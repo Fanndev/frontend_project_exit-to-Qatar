@@ -41,37 +41,36 @@ Dibangun dengan React + TypeScript untuk pengalaman pengguna yang responsif dan 
 | [React Router](https://reactrouter.com/)      | 6.x   | Client-side Routing     |
 | [Tailwind CSS](https://tailwindcss.com/)      | 3.x   | Styling                 |
 | [Axios](https://axios-http.com/)              | —     | HTTP Client             |
+| [Zustand](https://zustand-demo.pmnd.rs/)      | 4.x   | State Management        |
 
 ---
 
 ## 📁 Struktur Proyek
 
 ```
-exit-to-qatar/
-├── public/                 # Aset statis (favicon, gambar)
+FE-EXIT-TO-QATAR/
+├── public/                 # Aset statis (favicon, gambar publik)
 ├── src/
+│   ├── app/                # Konfigurasi aplikasi (router, providers)
 │   ├── assets/             # Gambar, ikon, font
 │   ├── components/         # Komponen UI yang reusable
-│   │   ├── common/         # Button, Card, Modal, dll
-│   │   ├── layout/         # Header, Footer, Navbar
-│   │   └── packages/       # Komponen khusus paket
+│   ├── layouts/            # Layout wrapper (MainLayout, AuthLayout, dll)
 │   ├── pages/              # Halaman utama aplikasi
-│   │   ├── Home.tsx
-│   │   ├── Packages.tsx    # Daftar semua paket
-│   │   ├── PackageDetail.tsx
-│   │   └── Register.tsx    # Form pendaftaran
-│   ├── hooks/              # Custom React hooks
-│   ├── services/           # API calls & business logic
-│   ├── types/              # TypeScript type definitions
-│   ├── utils/              # Helper functions
-│   ├── App.tsx
-│   └── main.tsx
-├── .env.example
-├── .eslintrc.json
-├── tailwind.config.ts
-├── tsconfig.json
-├── vite.config.ts
-└── package.json
+│   ├── services/           # API calls & HTTP client
+│   ├── stores/             # State management dengan Zustand
+│   ├── uiits/              # Helper functions & utilities
+│   ├── index.css           # Global styles
+│   └── main.tsx            # Entry point aplikasi
+├── .gitignore
+├── eslint.config.js        # Konfigurasi ESLint
+├── index.html              # HTML template
+├── package.json
+├── pnpm-lock.yaml
+├── README.md
+├── tsconfig.app.json       # TS config untuk aplikasi
+├── tsconfig.json           # TS config utama
+├── tsconfig.node.json      # TS config untuk Node (Vite config)
+└── vite.config.ts          # Konfigurasi Vite
 ```
 
 ---
@@ -83,94 +82,40 @@ exit-to-qatar/
 Pastikan sudah terinstal:
 
 - [Node.js](https://nodejs.org/) versi **18+**
-- [npm](https://npmjs.com/) atau [pnpm](https://pnpm.io/)
+- [pnpm](https://pnpm.io/) — package manager yang digunakan proyek ini
+
+```bash
+# Install pnpm jika belum ada
+npm install -g pnpm
+```
 
 ### Instalasi
 
 ```bash
 # 1. Clone repositori
-git clone https://github.com/username/exit-to-qatar.git
-cd exit-to-qatar
+git clone https://github.com/username/fe-exit-to-qatar.git
+cd fe-exit-to-qatar
 
 # 2. Install dependensi
-npm install
+pnpm install
 
-# 3. Salin file environment
-cp .env.example .env
-
-# 4. Isi variabel environment di file .env
-# (lihat bagian Environment Variables di bawah)
-
-# 5. Jalankan development server
-npm run dev
+# 3. Jalankan development server
+pnpm dev
 ```
 
 Aplikasi akan berjalan di `http://localhost:5173`
 
 ---
 
-## 🌐 Environment Variables
-
-Buat file `.env` di root proyek berdasarkan `.env.example`:
-
-```env
-VITE_API_BASE_URL=https://api.exittoqatar.com
-VITE_APP_NAME=Exit to Qatar
-```
-
-> ⚠️ Jangan pernah commit file `.env` ke repositori. File ini sudah ada di `.gitignore`.
-
----
-
 ## 📜 Scripts
 
-| Command              | Keterangan                  |
-| -------------------- | --------------------------- |
-| `npm run dev`        | Jalankan development server |
-| `npm run build`      | Build untuk production      |
-| `npm run preview`    | Preview hasil build         |
-| `npm run lint`       | Cek kode dengan ESLint      |
-| `npm run type-check` | Cek TypeScript tanpa build  |
-
----
-
-## 🤝 Kontribusi
-
-Kontribusi sangat disambut! Ikuti langkah berikut:
-
-1. **Fork** repositori ini
-2. Buat branch fitur baru: `git checkout -b feat/nama-fitur`
-3. Commit perubahan: `git commit -m "feat: tambah fitur X"`
-4. Push ke branch: `git push origin feat/nama-fitur`
-5. Buat **Pull Request**
-
-### Konvensi Commit
-
-Gunakan format [Conventional Commits](https://www.conventionalcommits.org/):
-
-```
-feat:     Fitur baru
-fix:      Perbaikan bug
-docs:     Perubahan dokumentasi
-style:    Perubahan styling/formatting
-refactor: Refactor kode
-chore:    Update dependensi / konfigurasi
-```
-
----
-
-## 📄 Lisensi
-
-Proyek ini dilisensikan di bawah [MIT License](LICENSE).
-
----
-
-## 📬 Kontak
-
-Pertanyaan atau saran? Hubungi kami melalui:
-
-- 📧 Email: hello@exittoqatar.com
-- 🐛 Issues: [GitHub Issues](https://github.com/username/exit-to-qatar/issues)
+| Command           | Keterangan                  |
+| ----------------- | --------------------------- |
+| `pnpm dev`        | Jalankan development server |
+| `pnpm build`      | Build untuk production      |
+| `pnpm preview`    | Preview hasil build         |
+| `pnpm lint`       | Cek kode dengan ESLint      |
+| `pnpm type-check` | Cek TypeScript tanpa build  |
 
 ---
 
