@@ -1,7 +1,9 @@
 export default function Home() {
   return (
     <>
-      <h1>Ini Landing Page</h1>
+      <div className=" min-h-screen flex justify-center items-center border">
+        <h1>Ini Landing Page</h1>
+      </div>
     </>
   );
 }

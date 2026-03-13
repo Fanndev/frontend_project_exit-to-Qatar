@@ -1,1 +1,566 @@
+@import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@300;400;500;700&display=swap');
+
 @import "tailwindcss";
+
+/* ============================================================
+   QATAR THEME — Base Layer
+   Palet warna dari Bendera Qatar:
+   - Maroon/Burgundy  : #8D1B3D  (warna utama bendera)
+   - Deep Maroon      : #5C0F26
+   - White            : #FFFFFF
+   - Off-white/Sand   : #F5EFE6
+   - Gold accent      : #C9A84C
+   ============================================================ */
+
+@layer base {
+  :root {
+    --qatar-maroon:       #8D1B3D;
+    --qatar-maroon-deep:  #5C0F26;
+    --qatar-maroon-light: #B5294F;
+    --qatar-white:        #FFFFFF;
+    --qatar-sand:         #F5EFE6;
+    --qatar-sand-dark:    #E8DDD0;
+    --qatar-gold:         #C9A84C;
+    --qatar-gold-light:   #E2C87A;
+    --qatar-text:         #2B1014;
+    --qatar-muted:        #7A5A62;
+    --radius:             0.5rem;
+  }
+
+  /* === Reset & Base === */
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-size: 16px;
+  }
+
+  body {
+    font-family: 'Tajawal', 'Segoe UI', sans-serif;
+    background-color: var(--qatar-sand);
+    color: var(--qatar-text);
+    line-height: 1.7;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* === Typography === */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Amiri', 'Georgia', serif;
+    color: var(--qatar-maroon-deep);
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  h1 { font-size: clamp(2rem, 5vw, 3.5rem); }
+  h2 { font-size: clamp(1.5rem, 4vw, 2.5rem); }
+  h3 { font-size: clamp(1.25rem, 3vw, 1.875rem); }
+  h4 { font-size: 1.25rem; }
+  h5 { font-size: 1.125rem; }
+  h6 { font-size: 1rem; }
+
+  p {
+    color: var(--qatar-text);
+    margin-bottom: 1rem;
+    line-height: 1.8;
+  }
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+
+  small {
+    font-size: 0.875rem;
+    color: var(--qatar-muted);
+  }
+
+  strong, b {
+    font-weight: 700;
+    color: var(--qatar-maroon-deep);
+  }
+
+  em, i {
+    font-style: italic;
+    color: var(--qatar-maroon);
+  }
+
+  /* === Links === */
+  a {
+    color: var(--qatar-maroon);
+    text-decoration: none;
+    transition: color 0.2s ease, opacity 0.2s ease;
+    font-weight: 500;
+  }
+
+  a:hover {
+    color: var(--qatar-gold);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  a:focus-visible {
+    outline: 2px solid var(--qatar-gold);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  /* === Lists === */
+  ul, ol {
+    padding-left: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  li {
+    margin-bottom: 0.4rem;
+    line-height: 1.7;
+    color: var(--qatar-text);
+  }
+
+  ul li::marker {
+    color: var(--qatar-maroon);
+  }
+
+  ol li::marker {
+    color: var(--qatar-maroon);
+    font-weight: 700;
+  }
+
+  /* === Blockquote === */
+  blockquote {
+    border-left: 4px solid var(--qatar-maroon);
+    background-color: var(--qatar-sand-dark);
+    padding: 1rem 1.5rem;
+    margin: 1.5rem 0;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    font-family: 'Amiri', serif;
+    font-style: italic;
+    color: var(--qatar-maroon-deep);
+    font-size: 1.1rem;
+  }
+
+  blockquote cite {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    font-style: normal;
+    color: var(--qatar-muted);
+  }
+
+  /* === Code === */
+  code {
+    font-family: 'Fira Code', 'Cascadia Code', monospace;
+    background-color: var(--qatar-maroon-deep);
+    color: var(--qatar-gold-light);
+    padding: 0.15em 0.45em;
+    border-radius: 4px;
+    font-size: 0.875em;
+  }
+
+  pre {
+    background-color: var(--qatar-maroon-deep);
+    color: var(--qatar-sand);
+    padding: 1.5rem;
+    border-radius: var(--radius);
+    overflow-x: auto;
+    margin: 1.5rem 0;
+    border: 1px solid rgba(201, 168, 76, 0.3);
+  }
+
+  pre code {
+    background: none;
+    padding: 0;
+    color: inherit;
+    font-size: 0.9rem;
+  }
+
+  /* === Images === */
+  img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    border-radius: var(--radius);
+  }
+
+  figure {
+    margin: 1.5rem 0;
+  }
+
+  figcaption {
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--qatar-muted);
+    margin-top: 0.5rem;
+    font-style: italic;
+  }
+
+  /* === Divider === */
+  hr {
+    border: none;
+    height: 2px;
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--qatar-maroon),
+      var(--qatar-gold),
+      var(--qatar-maroon),
+      transparent
+    );
+    margin: 2rem 0;
+    border-radius: 9999px;
+  }
+
+  /* === Tables === */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 0.95rem;
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 0 0 1px var(--qatar-maroon);
+  }
+
+  thead {
+    background-color: var(--qatar-maroon);
+    color: var(--qatar-white);
+  }
+
+  thead th {
+    padding: 0.875rem 1rem;
+    text-align: left;
+    font-family: 'Tajawal', sans-serif;
+    font-weight: 700;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--qatar-sand-dark);
+    transition: background-color 0.15s ease;
+  }
+
+  tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: rgba(141, 27, 61, 0.04);
+  }
+
+  tbody tr:hover {
+    background-color: rgba(201, 168, 76, 0.1);
+  }
+
+  td {
+    padding: 0.75rem 1rem;
+    color: var(--qatar-text);
+  }
+
+  /* === Form Elements === */
+  label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--qatar-maroon-deep);
+    margin-bottom: 0.4rem;
+    letter-spacing: 0.02em;
+  }
+
+  input,
+  textarea,
+  select {
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    border: 1.5px solid var(--qatar-sand-dark);
+    border-radius: var(--radius);
+    background-color: var(--qatar-white);
+    color: var(--qatar-text);
+    font-family: 'Tajawal', sans-serif;
+    font-size: 1rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    outline: none;
+    appearance: none;
+  }
+
+  input:focus,
+  textarea:focus,
+  select:focus {
+    border-color: var(--qatar-maroon);
+    box-shadow: 0 0 0 3px rgba(141, 27, 61, 0.15);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--qatar-muted);
+    opacity: 0.7;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: auto;
+    accent-color: var(--qatar-maroon);
+    cursor: pointer;
+  }
+
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238D1B3D' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    padding-right: 2.5rem;
+    cursor: pointer;
+  }
+
+  textarea {
+    min-height: 120px;
+    resize: vertical;
+  }
+
+  fieldset {
+    border: 1.5px solid var(--qatar-sand-dark);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  legend {
+    font-weight: 700;
+    color: var(--qatar-maroon);
+    padding: 0 0.5rem;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  /* === Buttons === */
+  button,
+  [type="button"],
+  [type="submit"],
+  [type="reset"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1.375rem;
+    background-color: var(--qatar-maroon);
+    color: var(--qatar-white);
+    border: 2px solid transparent;
+    border-radius: var(--radius);
+    font-family: 'Tajawal', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    outline: none;
+    white-space: nowrap;
+  }
+
+  button:hover,
+  [type="button"]:hover,
+  [type="submit"]:hover {
+    background-color: var(--qatar-maroon-deep);
+    box-shadow: 0 4px 16px rgba(141, 27, 61, 0.35);
+    transform: translateY(-1px);
+  }
+
+  button:active,
+  [type="button"]:active,
+  [type="submit"]:active {
+    transform: translateY(0);
+    box-shadow: none;
+  }
+
+  button:focus-visible,
+  [type="button"]:focus-visible,
+  [type="submit"]:focus-visible {
+    outline: 2px solid var(--qatar-gold);
+    outline-offset: 3px;
+  }
+
+  button:disabled,
+  [type="button"]:disabled,
+  [type="submit"]:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* === Scrollbar === */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--qatar-sand-dark);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--qatar-maroon);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--qatar-maroon-deep);
+  }
+
+  /* === Selection === */
+  ::selection {
+    background-color: var(--qatar-maroon);
+    color: var(--qatar-white);
+  }
+}
+
+/* ============================================================
+   COMPONENT LAYER — Utility Classes
+   ============================================================ */
+
+@layer components {
+
+  /* --- Card --- */
+  .card {
+    background-color: var(--qatar-white);
+    border-radius: calc(var(--radius) * 1.5);
+    padding: 1.75rem;
+    box-shadow:
+      0 1px 3px rgba(92, 15, 38, 0.06),
+      0 4px 16px rgba(92, 15, 38, 0.08);
+    border: 1px solid rgba(141, 27, 61, 0.08);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+  }
+
+  .card:hover {
+    box-shadow:
+      0 4px 12px rgba(92, 15, 38, 0.1),
+      0 12px 32px rgba(92, 15, 38, 0.12);
+    transform: translateY(-2px);
+  }
+
+  /* --- Badge --- */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background-color: rgba(141, 27, 61, 0.1);
+    color: var(--qatar-maroon);
+    border: 1px solid rgba(141, 27, 61, 0.2);
+  }
+
+  .badge-gold {
+    background-color: rgba(201, 168, 76, 0.15);
+    color: #7A5A10;
+    border-color: rgba(201, 168, 76, 0.4);
+  }
+
+  /* --- Section Container --- */
+  .section {
+    padding-top: 4rem;
+    padding-bottom: 4rem;
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+
+  /* --- Decorative Divider --- */
+  .divider-ornament {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 2rem 0;
+  }
+
+  .divider-ornament::before,
+  .divider-ornament::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--qatar-maroon));
+  }
+
+  .divider-ornament::after {
+    background: linear-gradient(to left, transparent, var(--qatar-maroon));
+  }
+
+  .divider-ornament span {
+    color: var(--qatar-gold);
+    font-size: 1.25rem;
+  }
+
+  /* --- Alert / Notice --- */
+  .alert {
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius);
+    border-left: 4px solid var(--qatar-maroon);
+    background-color: rgba(141, 27, 61, 0.06);
+    color: var(--qatar-maroon-deep);
+    font-size: 0.95rem;
+  }
+
+  .alert-gold {
+    border-left-color: var(--qatar-gold);
+    background-color: rgba(201, 168, 76, 0.08);
+    color: #5C3D00;
+  }
+
+  /* --- Btn Variants --- */
+  .btn-outline {
+    background-color: transparent;
+    color: var(--qatar-maroon);
+    border-color: var(--qatar-maroon);
+  }
+
+  .btn-outline:hover {
+    background-color: var(--qatar-maroon);
+    color: var(--qatar-white);
+  }
+
+  .btn-gold {
+    background-color: var(--qatar-gold);
+    color: var(--qatar-maroon-deep);
+    border-color: transparent;
+  }
+
+  .btn-gold:hover {
+    background-color: var(--qatar-gold-light);
+    box-shadow: 0 4px 16px rgba(201, 168, 76, 0.4);
+  }
+
+  /* --- Navbar --- */
+  .navbar {
+    background-color: var(--qatar-maroon-deep);
+    color: var(--qatar-white);
+    padding: 0.875rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 16px rgba(92, 15, 38, 0.4);
+  }
+
+  .navbar a {
+    color: var(--qatar-sand);
+    font-weight: 500;
+  }
+
+  .navbar a:hover {
+    color: var(--qatar-gold-light);
+    text-decoration: none;
+  }
+}
