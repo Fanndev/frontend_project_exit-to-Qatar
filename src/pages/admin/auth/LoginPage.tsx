@@ -26,7 +26,7 @@ export default function LoginPage() {
           <img
             src="/images/qatar_flag.webp"
             className="h-15 border-gray-400 border"
-          ></img>
+          />
           <h1 className="font-serif text-3xl font-bold text-[#5C0F26] tracking-tight">
             Login Admin
           </h1>
