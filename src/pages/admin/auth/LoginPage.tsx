@@ -23,22 +23,10 @@ export default function LoginPage() {
       <div className="relative z-10 w-full max-w-md bg-white rounded-2xl shadow-2xl px-8 py-10">
         {/* Brand */}
         <div className="flex flex-col items-center mb-8">
-          <div className="w-14 h-14 rounded-xl bg-[#F5EFE6] border border-[#C9A84C]/30 flex items-center justify-center mb-4">
-            <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-              <path
-                d="M14 2L2 8v12l12 6 12-6V8L14 2z"
-                fill="#8D1B3D"
-                stroke="#C9A84C"
-                strokeWidth="1.5"
-              />
-              <path
-                d="M14 2v24M2 8l12 6 12-6"
-                stroke="#C9A84C"
-                strokeWidth="1"
-                opacity="0.7"
-              />
-            </svg>
-          </div>
+          <img
+            src="/images/qatar_flag.webp"
+            className="h-15 border-gray-400 border"
+          ></img>
           <h1 className="font-serif text-3xl font-bold text-[#5C0F26] tracking-tight">
             Login Admin
           </h1>
