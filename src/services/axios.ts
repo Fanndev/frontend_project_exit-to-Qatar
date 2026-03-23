@@ -1,11 +1,45 @@
 import axios from "axios";
+import { useAuthStore } from "../stores/authStore";
+import decodeToken from "../uitils/decodeToken";
 
-const api = axios.create({
-  baseURL: "http://localhost:8000/api",
+export const authApi = axios.create({
+  baseURL: "http://127.0.0.1:8000/api/v1",
   timeout: 10000,
   headers: {
     "Content-Type": "application/json",
   },
 });
+
+const api = axios.create({
+  baseURL: "http://127.0.0.1:8000/api/v1",
+  timeout: 10000,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+api.interceptors.request.use(
+  async (config) => {
+    let accessToken = useAuthStore.getState().accessToken;
+
+    if (accessToken == "") {
+      await useAuthStore.getState().refreshToken();
+      accessToken = useAuthStore.getState().accessToken;
+    }
+
+    const now = new Date();
+    const accessExp = new Date(decodeToken(accessToken).exp * 1000);
+
+    if (now > accessExp) {
+      await useAuthStore.getState().refreshToken();
+      accessToken = useAuthStore.getState().accessToken;
+    }
+
+    config.headers.Authorization = `Bearer ${accessToken}`;
+
+    return config;
+  },
+  (error) => Promise.reject(error),
+);
 
 export default api;

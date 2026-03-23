@@ -23,7 +23,6 @@ const items = [
   { title: "Buses", icon: ShoppingCart },
   { title: "Transactions", icon: ShoppingCart },
   { title: "Payments", icon: ShoppingCart },
-  { title: "Payments", icon: ShoppingCart },
 ];
 
 const projects = [

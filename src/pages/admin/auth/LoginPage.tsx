@@ -1,17 +1,29 @@
 import { useState } from "react";
+import { useAuthStore } from "../../../stores/authStore";
+import { useShallow } from "zustand/shallow";
+import useStaffStore from "../../../stores/staffStore";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+
+  const { login, isLoading } = useAuthStore(
+    useShallow((state) => ({
+      login: state.login,
+      isLoading: state.isLoading,
+    })),
+  );
+
+  const { getAllData } = useStaffStore(
+    useShallow((state) => ({
+      getAllData: state.getAllData,
+    })),
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
-    // Tambahkan logika autentikasi di sini
-    await new Promise((r) => setTimeout(r, 1500));
-    setIsLoading(false);
+    login({ username, password });
   };
 
   return (
@@ -149,16 +161,6 @@ export default function LoginPage() {
                 )}
               </button>
             </div>
-          </div>
-
-          {/* Forgot Password */}
-          <div className="flex justify-end">
-            <a
-              href="#"
-              className="text-xs font-medium text-[#8D1B3D] hover:text-[#C9A84C] transition"
-            >
-              Lupa password?
-            </a>
           </div>
 
           {/* Submit */}
