@@ -13,7 +13,7 @@ const useStaffStore = create<StaffStore>((set) => ({
       const response = await api.get("/accounts/staff");
       console.log(response.data);
 
-      set({ isLoading: false });
+      set({ isLoading: false, staff: response.data });
     } catch (e) {
       set({ isError: true });
     }

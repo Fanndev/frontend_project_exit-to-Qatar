@@ -3,7 +3,7 @@ export interface AuthStore {
   isError: boolean;
   userId: number;
   accessToken: string;
-  login: (payload: { username: string; password: string }) => Promise<void>;
+  login: (payload: { username: string; password: string }) => Promise<boolean>;
   logout: () => Promise<void>;
   refreshToken: () => Promise<void>;
   checkCredential: () => Promise<void>;

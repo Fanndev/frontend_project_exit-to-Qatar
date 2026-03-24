@@ -12,3 +12,9 @@ export interface Staff {
   role: string;
   is_active: boolean;
 }
+
+export interface StaffForm {
+  id: string;
+  name: string; // Pastikan ini ada dan ejaannya sama (case-sensitive)
+  role: string;
+}

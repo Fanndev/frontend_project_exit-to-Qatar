@@ -1,3 +1,5 @@
+import "react-toastify/dist/ReactToastify.css";
+
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import LoadingPage from "../components/LoadingPage";
@@ -10,9 +12,8 @@ const AdminLoginPage = lazy(() => import("./../pages/admin/auth/LoginPage"));
 
 // AdminSections
 const AdminDashboard = lazy(() => import("../pages/admin/sections/Dashboard"));
-const AdminCustomer = lazy(
-  () => import("../pages/admin/sections/customer/page"),
-);
+const AdminStaff = lazy(() => import("../pages/admin/sections/staff/page"));
+const StaffForm = lazy(() => import("../pages/admin/sections/staff/form"));
 
 export default function Router() {
   return (
@@ -24,7 +25,8 @@ export default function Router() {
             <Route path="/admin">
               <Route path="login" element={<AdminLoginPage />} />
               <Route path="dashboard" element={<AdminDashboard />} />
-              <Route path="customers" element={<AdminCustomer />} />
+              <Route path="staff" element={<AdminStaff />} />
+              <Route path="staff/form" element={<StaffForm />} />
             </Route>
           </>
         </Routes>

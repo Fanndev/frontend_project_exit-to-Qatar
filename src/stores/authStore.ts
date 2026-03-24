@@ -18,8 +18,10 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
       const accessToken = response.data.access;
       set({ isLoading: false, isError: false, accessToken: accessToken });
+      return true;
     } catch (e) {
-      set({ isError: true });
+      set({ isError: true, isLoading: false });
+      return false;
     }
   },
   logout: async () => {
@@ -66,7 +68,6 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       }
 
       set({ isLoading: false, isError: false });
-      console.log({ message: "pass", data: get().isError });
     } catch (e) {
       set({ isError: true });
     }

@@ -1,12 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuthStore } from "../../../stores/authStore";
 import { useShallow } from "zustand/shallow";
-import useStaffStore from "../../../stores/staffStore";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+
+  const navigate = useNavigate();
 
   const { login, isLoading } = useAuthStore(
     useShallow((state) => ({
@@ -15,20 +18,31 @@ export default function LoginPage() {
     })),
   );
 
-  const { getAllData } = useStaffStore(
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await login({ username, password }).then((res) =>
+      res
+        ? navigate("/admin/dashboard")
+        : toast.error("Username dan Password Salah"),
+    );
+  };
+
+  const { checkCredential } = useAuthStore(
     useShallow((state) => ({
-      getAllData: state.getAllData,
+      checkCredential: state.checkCredential,
     })),
   );
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    login({ username, password });
-  };
+  useEffect(() => {
+    checkCredential().then(() => {
+      if (!useAuthStore.getState().isError) navigate("/admin/dashboard");
+    });
+  }, []);
 
   return (
     <div className="relative min-h-screen flex items-center justify-center px-4 py-12 bg-cover bg-center bg-[url('/images/qatar_city.webp')]">
       {/* Overlay */}
+
       <div className="absolute inset-0 bg-[#252525]/75" />
 
       {/* Card */}

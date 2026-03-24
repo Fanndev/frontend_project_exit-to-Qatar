@@ -1,0 +1,20 @@
+export interface ColumnConfig<T> {
+  key: keyof T | "actions" | "checkbox";
+  label: string;
+  render?: (item: T) => React.ReactNode; // Untuk kustomisasi UI di dalam cell
+}
+
+export interface DynamicTableProps<T> {
+  columns: ColumnConfig<T>[];
+  data: T[];
+  onEdit?: (item: T) => void;
+  onDelete?: (item: T) => void;
+  onBulkDelete?: (selectedItems: T[]) => void;
+  isLoading?: boolean;
+  bulkActions?: BulkAction<T>[];
+}
+export interface BulkAction<T> {
+  label: string;
+  onAction: (selectedItems: T[]) => void;
+  variant?: "default" | "outline" | "secondary";
+}
