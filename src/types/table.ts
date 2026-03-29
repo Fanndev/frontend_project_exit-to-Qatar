@@ -11,6 +11,7 @@ export interface DynamicTableProps<T> {
   onDelete?: (item: T) => void;
   onBulkDelete?: (selectedItems: T[]) => void;
   isLoading?: boolean;
+  formURL?: string;
   bulkActions?: BulkAction<T>[];
 }
 export interface BulkAction<T> {

@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useAuthStore } from "../stores/authStore";
-import decodeToken from "../uitils/decodeToken";
+import decodeToken from "../utils/decodeToken";
 
 export const authApi = axios.create({
   baseURL: "http://127.0.0.1:8000/api/v1",

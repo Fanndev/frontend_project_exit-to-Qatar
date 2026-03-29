@@ -1,9 +1,9 @@
 import { create } from "zustand";
 import type { AuthStore } from "../types/auth";
 import { authApi } from "../services/axios";
-import decodeToken from "../uitils/decodeToken";
+import decodeToken from "../utils/decodeToken";
 
-export const useAuthStore = create<AuthStore>((set, get) => ({
+export const useAuthStore = create<AuthStore>((set) => ({
   isLoading: false,
   isError: true,
   userId: 0,

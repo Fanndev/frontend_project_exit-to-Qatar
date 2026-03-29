@@ -3,6 +3,7 @@ import { Label } from "./ui/label";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
+import { Switch } from "./ui/switch";
 import {
   Select,
   SelectContent,
@@ -11,7 +12,6 @@ import {
   SelectValue,
 } from "./ui/select";
 
-// 1. Tipe Data Konfigurasi Field yang Lebih Lengkap
 export interface FormFieldConfig {
   name: string;
   label: string;
@@ -22,17 +22,20 @@ export interface FormFieldConfig {
     | "password"
     | "textarea"
     | "select"
-    | "file";
+    | "file"
+    | "boolean";
   placeholder?: string;
   required?: boolean;
-  options?: { label: string; value: string }[]; // Khusus untuk Select
-  defaultValue?: any;
+  options?: { label: string; value: string }[];
+  defaultValue?: string | number | boolean | File | null;
 }
 
 interface DynamicFormProps {
   fields: FormFieldConfig[];
-  onSubmit: (data: Record<string, any>) => void;
-  initialData?: Record<string, any> | null;
+  onSubmit: (
+    data: Record<string, string | number | boolean | File | null>,
+  ) => void;
+  initialData?: Record<string, string | number | boolean | File | null> | null;
   isLoading?: boolean;
   submitLabel?: string;
 }
@@ -44,18 +47,24 @@ export const MyForm: React.FC<DynamicFormProps> = ({
   isLoading,
   submitLabel,
 }) => {
-  const [formData, setFormData] = useState<Record<string, any>>({});
+  const [formData, setFormData] = useState<
+    Record<string, string | number | boolean | File | null>
+  >({});
 
   useEffect(() => {
-    const initialState: Record<string, any> = {};
+    const initialState: Record<
+      string,
+      string | number | boolean | File | null
+    > = {};
     fields.forEach((field) => {
       initialState[field.name] =
-        initialData?.[field.name] ?? field.defaultValue ?? "";
+        initialData?.[field.name] ??
+        field.defaultValue ??
+        (field.type === "boolean" ? false : "");
     });
     setFormData(initialState);
   }, [fields, initialData]);
 
-  // Handle Input Standar (Text, Number, Email)
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
@@ -66,16 +75,18 @@ export const MyForm: React.FC<DynamicFormProps> = ({
     }));
   };
 
-  // Handle Select
   const handleSelectChange = (name: string, value: string) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // Handle File Upload
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const name = e.target.name;
-    const file = e.target.files?.[0] || null;
+    const { name } = e.target;
+    const file = e.target.files?.[0] ?? null;
     setFormData((prev) => ({ ...prev, [name]: file }));
+  };
+
+  const handleBooleanChange = (name: string, checked: boolean) => {
+    setFormData((prev) => ({ ...prev, [name]: checked }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -96,23 +107,20 @@ export const MyForm: React.FC<DynamicFormProps> = ({
             >
               <Label htmlFor={field.name}>{field.label}</Label>
 
-              {/* Render berdasarkan tipe */}
               {field.type === "textarea" ? (
                 <Textarea
                   id={field.name}
                   name={field.name}
                   placeholder={field.placeholder}
-                  value={formData[field.name] || ""}
+                  value={(formData[field.name] as string) || ""}
                   onChange={handleChange}
                   required={field.required}
                   className="min-h-25"
                 />
               ) : field.type === "select" ? (
                 <Select
-                  value={formData[field.name] || ""}
-                  onValueChange={(val: any) =>
-                    handleSelectChange(field.name, val)
-                  }
+                  value={(formData[field.name] as string) || ""}
+                  onValueChange={(val) => handleSelectChange(field.name, val)}
                   required={field.required}
                 >
                   <SelectTrigger>
@@ -141,9 +149,42 @@ export const MyForm: React.FC<DynamicFormProps> = ({
                   />
                   {formData[field.name] instanceof File && (
                     <p className="text-xs text-muted-foreground">
-                      Terpilih: {formData[field.name].name}
+                      Terpilih: {(formData[field.name] as File).name}
                     </p>
                   )}
+                </div>
+              ) : field.type === "boolean" ? (
+                <div className="flex gap-0 border border-border rounded-md overflow-hidden w-fit">
+                  {[
+                    { label: "Aktif", value: true },
+                    { label: "Tidak Aktif", value: false },
+                  ].map((opt) => {
+                    const isSelected =
+                      (formData[field.name] as boolean) === opt.value;
+                    return (
+                      <label
+                        key={String(opt.value)}
+                        className={`px-5 py-1.5 text-sm cursor-pointer select-none border-r last:border-r-0 border-border transition-colors
+            ${
+              isSelected
+                ? "bg-secondary text-primary font-medium"
+                : "bg-background text-muted-foreground"
+            }`}
+                      >
+                        <input
+                          type="radio"
+                          name={field.name}
+                          value={String(opt.value)}
+                          checked={isSelected}
+                          onChange={() =>
+                            handleBooleanChange(field.name, opt.value)
+                          }
+                          className="sr-only"
+                        />
+                        {opt.label}
+                      </label>
+                    );
+                  })}
                 </div>
               ) : (
                 <Input
@@ -151,7 +192,7 @@ export const MyForm: React.FC<DynamicFormProps> = ({
                   name={field.name}
                   type={field.type}
                   placeholder={field.placeholder}
-                  value={formData[field.name] || ""}
+                  value={(formData[field.name] as string | number) || ""}
                   onChange={handleChange}
                   required={field.required}
                 />

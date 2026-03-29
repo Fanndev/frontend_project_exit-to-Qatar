@@ -1,12 +1,11 @@
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { MyForm, type FormFieldConfig } from "../../../../components/MyForm";
-import { useEffect } from "react";
 import useStaffStore from "../../../../stores/staffStore";
 import { useShallow } from "zustand/shallow";
 import { Button } from "../../../../components/ui/button";
 import { ChevronLeft } from "lucide-react";
 
-const businessFields: FormFieldConfig[] = [
+const createStaffField: FormFieldConfig[] = [
   {
     name: "username",
     label: "Username Staff",
@@ -28,50 +27,74 @@ const businessFields: FormFieldConfig[] = [
   },
 ];
 
+const updateStaffField: FormFieldConfig[] = [
+  {
+    name: "username",
+    label: "Username Staff",
+    type: "text",
+    placeholder: "Masukkan username...",
+    required: true,
+  },
+  {
+    name: "email",
+    label: "Email Staff",
+    type: "email",
+    placeholder: "Masukkan email...",
+  },
+  {
+    name: "is_active",
+    label: "Status Keaktifan",
+    type: "boolean",
+  },
+];
+
 export default function StaffForm() {
-  const handleCreate = (data: any) => {
-    console.log("CREATE", data);
-  };
-
-  const handleUpdate = (data: any) => {
-    console.log("UPDATE", data);
-  };
-
-  const param = useParams();
-  const [searchParams] = useSearchParams();
-
-  useEffect(() => {
-    console.log(param.mode);
-    console.log(searchParams.get("id"));
-  });
-
-  const { isLoading } = useStaffStore(
-    useShallow((state) => ({ isLoading: state.isLoading })),
+  const { isLoading, staffs, createData, updateData } = useStaffStore(
+    useShallow((state) => ({
+      isLoading: state.isLoading,
+      staffs: state.staffs,
+      createData: state.createData,
+      updateData: state.updateData,
+    })),
   );
 
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const id = searchParams.get("id");
+
+  // Cari staff yang cocok langsung saat render, bukan di useEffect
+  const staff: any = staffs.find((item) => String(item.id) === id);
+
+  const handleCreate = async (data: any) => {
+    await createData(data);
+    navigate(-1);
+  };
+
+  const handleUpdate = async (data: any) => {
+    await updateData({ ...data, id });
+    navigate(-1);
+  };
 
   return (
     <div className="max-w-md mx-auto flex flex-col items-center justify-center h-screen gap-3">
-      <div className="flex justify-between item-center w-full">
+      <div className="flex justify-between items-center w-full">
         <Button onClick={() => navigate(-1)}>
           <ChevronLeft /> Kembali
         </Button>
-        <h2>
-          {searchParams.get("id") ? "Ubah Data Staff" : "Tambah Data Staff"}
-        </h2>
+        <h2>{id ? "Ubah Data Staff" : "Tambah Data Staff"}</h2>
       </div>
 
-      {searchParams.get("id") ? (
+      {id ? (
         <MyForm
           isLoading={isLoading}
-          fields={businessFields}
+          fields={updateStaffField}
           onSubmit={handleUpdate}
+          initialData={staff}
         />
       ) : (
         <MyForm
           isLoading={isLoading}
-          fields={businessFields}
+          fields={createStaffField}
           onSubmit={handleCreate}
         />
       )}

@@ -1,8 +1,20 @@
 export interface StaffStore {
   isLoading: boolean;
   isError: boolean;
-  staff: Staff[];
+  staffs: Staff[];
   getAllData: () => Promise<void>;
+  createData: (data: {
+    username: string;
+    email: string;
+    password: string;
+  }) => Promise<void>;
+  updateData: (data: {
+    id: string | null;
+    username: string;
+    email: string;
+    is_active: boolean;
+  }) => Promise<void>;
+  deleteData: (id: string | number) => Promise<void>;
 }
 
 export interface Staff {
@@ -11,10 +23,4 @@ export interface Staff {
   email: string;
   role: string;
   is_active: boolean;
-}
-
-export interface StaffForm {
-  id: string;
-  name: string; // Pastikan ini ada dan ejaannya sama (case-sensitive)
-  role: string;
 }

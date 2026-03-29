@@ -1,5 +1,16 @@
 import AdminLayout from "../../../../layouts/AdminLayout";
 
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "./../../../../components/ui/dialog";
+
 import useStaffStore from "../../../../stores/staffStore";
 import { useShallow } from "zustand/shallow";
 import { useEffect } from "react";
@@ -7,28 +18,11 @@ import type { BulkAction, ColumnConfig } from "../../../../types/table";
 import type { Staff } from "../../../../types/staff";
 import { toast } from "react-toastify";
 import { MyTable } from "../../../../components/MyTable";
-import { Divide } from "lucide-react";
 
-const staffColumns: ColumnConfig<any>[] = [
-  { key: "username", label: "Username" },
-  { key: "email", label: "Email" },
-
-  {
-    key: "is_active",
-    label: "Status",
-    render: (item) =>
-      item ? (
-        <div className="bg-green-300 rounded-2xl text-center w-fit px-5">
-          Aktif
-        </div>
-      ) : (
-        <div className="bg-red-400 rounded-2xl text-center w-fit px-5">
-          Tidak Aktif
-        </div>
-      ),
-  },
-  { key: "actions", label: "Aksi" },
-];
+import MyPagination from "../../../../components/MyPagination";
+import { Button } from "../../../../components/ui/button";
+import { Pencil, Trash } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const handleBulkStatusUpdate = async (items: Staff[], newStatus: string) => {
   const ids = items.map((i) => i.id);
@@ -64,17 +58,81 @@ const myBulkActions: BulkAction<Staff>[] = [
       ),
   },
 ];
+
 export default async function AdminCustomerPage() {
-  const { staff, getAllData } = useStaffStore(
+  const navigate = useNavigate();
+
+  const { staffs, getAllData, deleteData } = useStaffStore(
     useShallow((state) => ({
-      staff: state.staff,
+      staffs: state.staffs,
       getAllData: state.getAllData,
-      isLoading: state.isLoading,
+      deleteData: state.deleteData,
     })),
   );
 
+  const staffColumns: ColumnConfig<any>[] = [
+    { key: "username", label: "Username" },
+    { key: "email", label: "Email" },
+
+    {
+      key: "is_active",
+      label: "Status",
+      render: (item) =>
+        item.is_active ? (
+          <div className="bg-green-300 rounded-2xl text-center w-fit px-5">
+            Aktif
+          </div>
+        ) : (
+          <div className="bg-red-400 rounded-2xl text-center w-fit px-5">
+            Tidak Aktif
+          </div>
+        ),
+    },
+    {
+      key: "actions",
+      label: "Aksi",
+      render: (item) => (
+        <div className="flex gap-2">
+          <Button
+            className="bg-white shadow-xl border border-slate-200"
+            onClick={() => {
+              navigate(`/admin/staff/form?id=${item.id}`);
+            }}
+          >
+            <Pencil className="text-blue-500" />
+          </Button>
+          <Dialog>
+            <DialogTrigger className="bg-white shadow-xl border border-slate-200 p-2">
+              <Trash className="text-red-500 size-5 " />
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle className="text-3xl">
+                  Hapus data staff?
+                </DialogTitle>
+                <DialogDescription>
+                  Data staff {item.username} akan dihapus
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose>Batal</DialogClose>
+                <Button
+                  onClick={async () => {
+                    await deleteData(item.id);
+                  }}
+                >
+                  Hapus Data
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+      ),
+    },
+  ];
+
   useEffect(() => {
-    if (staff.length <= 0) getAllData();
+    if (staffs.length <= 0) getAllData();
   });
 
   return (
@@ -88,10 +146,12 @@ export default async function AdminCustomerPage() {
           </h1>
           <MyTable
             columns={staffColumns}
-            data={staff}
+            data={staffs}
             bulkActions={myBulkActions}
+            formURL="/admin/staff/form"
           />
-        </div>
+        </div>{" "}
+        <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />
       </AdminLayout>
     </>
   );
