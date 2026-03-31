@@ -13,11 +13,12 @@ import {
   SidebarGroupLabel,
 } from "../components/ui/sidebar";
 
-import { Home, IdCardLanyard } from "lucide-react";
+import { Home, IdCardLanyard, Luggage } from "lucide-react";
 
 const items = [
   { title: "Dashboard", icon: Home, path: "/admin/dashboard" },
-  { title: "Staff", icon: IdCardLanyard, path: "/admin/staff" },
+  { title: "Staffs", icon: IdCardLanyard, path: "/admin/staffs" },
+  { title: "Services", icon: Luggage, path: "/admin/services" },
 ];
 
 export function AdminSidebar() {

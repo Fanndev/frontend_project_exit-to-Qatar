@@ -5,7 +5,7 @@ import { useShallow } from "zustand/shallow";
 import { Button } from "../../../../components/ui/button";
 import { ChevronLeft } from "lucide-react";
 
-const createStaffField: FormFieldConfig[] = [
+const StaffFormField: FormFieldConfig[] = [
   {
     name: "username",
     label: "Username Staff",
@@ -24,27 +24,6 @@ const createStaffField: FormFieldConfig[] = [
     label: "Password Staff",
     type: "password",
     placeholder: "Masukkan password...",
-  },
-];
-
-const updateStaffField: FormFieldConfig[] = [
-  {
-    name: "username",
-    label: "Username Staff",
-    type: "text",
-    placeholder: "Masukkan username...",
-    required: true,
-  },
-  {
-    name: "email",
-    label: "Email Staff",
-    type: "email",
-    placeholder: "Masukkan email...",
-  },
-  {
-    name: "is_active",
-    label: "Status Keaktifan",
-    type: "boolean",
   },
 ];
 
@@ -76,8 +55,8 @@ export default function StaffForm() {
   };
 
   return (
-    <div className="max-w-md mx-auto flex flex-col items-center justify-center h-screen gap-3">
-      <div className="flex justify-between items-center w-full">
+    <div className="max-w-md mx-auto flex flex-col items-center justify-center h-screen gap-3 p-5 ">
+      <div className="flex justify-start gap-2 items-center w-full">
         <Button onClick={() => navigate(-1)}>
           <ChevronLeft /> Kembali
         </Button>
@@ -87,14 +66,14 @@ export default function StaffForm() {
       {id ? (
         <MyForm
           isLoading={isLoading}
-          fields={updateStaffField}
+          fields={StaffFormField}
           onSubmit={handleUpdate}
           initialData={staff}
         />
       ) : (
         <MyForm
           isLoading={isLoading}
-          fields={createStaffField}
+          fields={StaffFormField}
           onSubmit={handleCreate}
         />
       )}

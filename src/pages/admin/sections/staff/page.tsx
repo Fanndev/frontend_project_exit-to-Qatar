@@ -59,7 +59,7 @@ const myBulkActions: BulkAction<Staff>[] = [
   },
 ];
 
-export default async function AdminCustomerPage() {
+export default async function AdminStaffPage() {
   const navigate = useNavigate();
 
   const { staffs, getAllData, deleteData } = useStaffStore(
@@ -96,7 +96,7 @@ export default async function AdminCustomerPage() {
           <Button
             className="bg-white shadow-xl border border-slate-200"
             onClick={() => {
-              navigate(`/admin/staff/form?id=${item.id}`);
+              navigate(`/admin/staffs/form?id=${item.id}`);
             }}
           >
             <Pencil className="text-blue-500" />
@@ -133,7 +133,7 @@ export default async function AdminCustomerPage() {
 
   useEffect(() => {
     if (staffs.length <= 0) getAllData();
-  });
+  }, []);
 
   return (
     <>
@@ -148,7 +148,7 @@ export default async function AdminCustomerPage() {
             columns={staffColumns}
             data={staffs}
             bulkActions={myBulkActions}
-            formURL="/admin/staff/form"
+            formURL="/admin/staffs/form"
           />
         </div>{" "}
         <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />

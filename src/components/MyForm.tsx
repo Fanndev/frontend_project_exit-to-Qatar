@@ -3,7 +3,7 @@ import { Label } from "./ui/label";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
-import { Switch } from "./ui/switch";
+// import { Switch } from "./ui/switch";
 import {
   Select,
   SelectContent,
@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
+import { RichTextEditor } from "./RichText";
 
 export interface FormFieldConfig {
   name: string;
@@ -23,6 +24,8 @@ export interface FormFieldConfig {
     | "textarea"
     | "select"
     | "file"
+    | "date"
+    | "richtext"
     | "boolean";
   placeholder?: string;
   required?: boolean;
@@ -95,10 +98,12 @@ export const MyForm: React.FC<DynamicFormProps> = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 w-full">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <form onSubmit={handleSubmit} className="space-y-6 w-full  ">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 ">
         {fields.map((field) => {
-          const isFullWidth = ["textarea", "file"].includes(field.type);
+          const isFullWidth = ["textarea", "file", "richtext"].includes(
+            field.type,
+          );
 
           return (
             <div
@@ -186,6 +191,25 @@ export const MyForm: React.FC<DynamicFormProps> = ({
                     );
                   })}
                 </div>
+              ) : field.type === "date" ? (
+                <Input
+                  id={field.name}
+                  name={field.name}
+                  type="date"
+                  value={(formData[field.name] as string) || ""}
+                  onChange={handleChange}
+                  required={field.required}
+                  className="cursor-pointer"
+                />
+              ) : field.type === "richtext" ? (
+                <RichTextEditor
+                  name={field.name}
+                  value={(formData[field.name] as string) || ""}
+                  onChange={(name, val) =>
+                    setFormData((prev) => ({ ...prev, [name]: val }))
+                  }
+                  placeholder={field.placeholder}
+                />
               ) : (
                 <Input
                   id={field.name}
