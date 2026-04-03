@@ -64,16 +64,15 @@ const myBulkActions: BulkAction<Service>[] = [
 export default async function AdminServicePage() {
   const navigate = useNavigate();
 
-  const { services, isLoading, isError, getAllData, deleteData } =
-    useServiceStore(
-      useShallow((state) => ({
-        services: state.services,
-        isLoading: state.isLoading,
-        isError: state.isError,
-        getAllData: state.getAllData,
-        deleteData: state.deleteData,
-      })),
-    );
+  const { services, getAllData, deleteData } = useServiceStore(
+    useShallow((state) => ({
+      services: state.services,
+      isLoading: state.isLoading,
+      isError: state.isError,
+      getAllData: state.getAllData,
+      deleteData: state.deleteData,
+    })),
+  );
 
   const serviceColumn: ColumnConfig<any>[] = [
     { key: "name", label: "name" },

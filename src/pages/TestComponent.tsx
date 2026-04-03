@@ -4,7 +4,7 @@ import { RichTextEditor } from "../components/RichText";
 export const MyPage = () => {
   const [content, setContent] = useState("");
 
-  const handleEditorChange = (name: string, value: string) => {
+  const handleEditorChange = (value: string) => {
     setContent(value); // Menyimpan string HTML ke state
   };
 

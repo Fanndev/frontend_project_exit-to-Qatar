@@ -21,11 +21,11 @@ export default function MyPagination({
     <Pagination>
       <PaginationContent className="felx gap-3">
         <PaginationItem>
-          <PaginationPrevious href={prevUrl} size={2} />
+          <PaginationPrevious href={prevUrl} size="lg" />
         </PaginationItem>
         {items.map((_, index: number) => (
           <PaginationItem>
-            <PaginationLink href="" size={2}>
+            <PaginationLink href="" size="lg">
               {index + 1}
             </PaginationLink>
           </PaginationItem>
@@ -34,7 +34,7 @@ export default function MyPagination({
           <PaginationEllipsis />
         </PaginationItem>
         <PaginationItem>
-          <PaginationNext href={nextUrl} size={2} />
+          <PaginationNext href={nextUrl} size="lg" />
         </PaginationItem>
       </PaginationContent>
     </Pagination>
