@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback, AvatarImage } from "../components/ui/avatar";
+import { useNavigate } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import {
   Sidebar,
@@ -10,29 +10,19 @@ import {
   SidebarMenuButton,
   SidebarHeader,
   SidebarFooter,
-  SidebarGroupAction,
   SidebarGroupLabel,
 } from "../components/ui/sidebar";
 
-import { Home, Plus, ShoppingCart, User } from "lucide-react";
+import { Home, IdCardLanyard, Luggage } from "lucide-react";
 
 const items = [
-  { title: "Dashboard", icon: Home },
-  { title: "Customers", icon: ShoppingCart },
-  { title: "Services", icon: ShoppingCart },
-  { title: "Buses", icon: ShoppingCart },
-  { title: "Transactions", icon: ShoppingCart },
-  { title: "Payments", icon: ShoppingCart },
-  { title: "Payments", icon: ShoppingCart },
-];
-
-const projects = [
-  { name: "name", url: "url", icon: Plus },
-  { name: "name", url: "url", icon: Plus },
-  { name: "name", url: "url", icon: Plus },
+  { title: "Dashboard", icon: Home, path: "/admin/dashboard" },
+  { title: "Staffs", icon: IdCardLanyard, path: "/admin/staffs" },
+  { title: "Services", icon: Luggage, path: "/admin/services" },
 ];
 
 export function AdminSidebar() {
+  const navigate = useNavigate();
   return (
     <Sidebar>
       <SidebarHeader>
@@ -48,26 +38,10 @@ export function AdminSidebar() {
 
                 return (
                   <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton className="flex justify-start">
-                      <Icon className="w-4 h-4" />
-                      <span>{item.title}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Area Admin</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {items.map((item) => {
-                const Icon = item.icon;
-
-                return (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton className="flex justify-start">
+                    <SidebarMenuButton
+                      className="flex justify-start"
+                      onClick={() => navigate(item.path ?? "")}
+                    >
                       <Icon className="w-4 h-4" />
                       <span>{item.title}</span>
                     </SidebarMenuButton>

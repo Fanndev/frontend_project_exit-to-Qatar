@@ -1,22 +1,48 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useAuthStore } from "../../../stores/authStore";
+import { useShallow } from "zustand/shallow";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+
+  const navigate = useNavigate();
+
+  const { login, isLoading } = useAuthStore(
+    useShallow((state) => ({
+      login: state.login,
+      isLoading: state.isLoading,
+    })),
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
-    // Tambahkan logika autentikasi di sini
-    await new Promise((r) => setTimeout(r, 1500));
-    setIsLoading(false);
+    await login({ username, password }).then((res) =>
+      res
+        ? navigate("/admin/dashboard")
+        : toast.error("Username dan Password Salah"),
+    );
   };
+
+  const { checkCredential } = useAuthStore(
+    useShallow((state) => ({
+      checkCredential: state.checkCredential,
+    })),
+  );
+
+  useEffect(() => {
+    checkCredential().then(() => {
+      if (!useAuthStore.getState().isError) navigate("/admin/dashboard");
+    });
+  }, []);
 
   return (
     <div className="relative min-h-screen flex items-center justify-center px-4 py-12 bg-cover bg-center bg-[url('/images/qatar_city.webp')]">
       {/* Overlay */}
+
       <div className="absolute inset-0 bg-[#252525]/75" />
 
       {/* Card */}
@@ -149,16 +175,6 @@ export default function LoginPage() {
                 )}
               </button>
             </div>
-          </div>
-
-          {/* Forgot Password */}
-          <div className="flex justify-end">
-            <a
-              href="#"
-              className="text-xs font-medium text-[#8D1B3D] hover:text-[#C9A84C] transition"
-            >
-              Lupa password?
-            </a>
           </div>
 
           {/* Submit */}

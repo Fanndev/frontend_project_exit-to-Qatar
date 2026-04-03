@@ -1,18 +1,18 @@
-import { lazy, Suspense } from "react";
+import "react-toastify/dist/ReactToastify.css";
+
+import { Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import LoadingPage from "../components/LoadingPage";
-
-// Guest Pages
-const HomePage = lazy(() => import("./../pages/guest/Home"));
-
-// Admin Pages
-const AdminLoginPage = lazy(() => import("./../pages/admin/auth/LoginPage"));
-
-// AdminSections
-const AdminDashboard = lazy(() => import("../pages/admin/sections/Dashboard"));
-const AdminCustomer = lazy(
-  () => import("../pages/admin/sections/customer/page"),
-);
+import {
+  HomePage,
+  AdminLoginPage,
+  AdminDashboard,
+  AdminStaff,
+  AdminStaffForm,
+  AdminService,
+  AdminServiceForm,
+} from "./pages";
+import { MyPage } from "../pages/TestComponent";
 
 export default function Router() {
   return (
@@ -21,11 +21,18 @@ export default function Router() {
         <Routes>
           <>
             <Route path="/" element={<HomePage />} />
+            <Route path="/testc" element={<MyPage />} />
             <Route path="/admin">
               <Route path="login" element={<AdminLoginPage />} />
               <Route path="dashboard" element={<AdminDashboard />} />
-              <Route path="customers" element={<AdminCustomer />} />
+              {/* STAFF ROUTES */}
+              <Route path="staffs" element={<AdminStaff />} />
+              <Route path="staffs/form" element={<AdminStaffForm />} />
+              {/* SERVICE ROUTES */}
+              <Route path="services" element={<AdminService />} />
+              <Route path="services/form" element={<AdminServiceForm />} />
             </Route>
+            <Route path="*" element={<HomePage />} />
           </>
         </Routes>
       </Suspense>
