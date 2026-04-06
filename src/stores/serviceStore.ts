@@ -11,7 +11,6 @@ const useServiceStore = create<ServiceStore>((set, get) => ({
       set({ isLoading: true });
 
       const response = await api.get("/v1/paket/");
-      console.log(response.data);
 
       set({ isLoading: false, services: response.data });
     } catch (e) {

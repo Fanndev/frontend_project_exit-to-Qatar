@@ -28,3 +28,19 @@ export const AdminService = lazy(
 export const AdminServiceForm = lazy(
   () => import("../pages/admin/sections/services/form"),
 );
+
+// Admin/Invoices
+export const AdminInvoice = lazy(
+  () => import("../pages/admin/sections/invoices/page"),
+);
+export const AdminInvoiceForm = lazy(
+  () => import("../pages/admin/sections/invoices/form"),
+);
+
+// Admin/Customers
+export const AdminCustomer = lazy(
+  () => import("../pages/admin/sections/customers/page"),
+);
+export const AdminCustomerForm = lazy(
+  () => import("../pages/admin/sections/customers/form"),
+);

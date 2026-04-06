@@ -1,0 +1,31 @@
+export interface CustomerStore {
+  isLoading: boolean;
+  isError: boolean;
+  customers: Customer[];
+  getAllData: () => Promise<void>;
+  createData: (data: {
+    username: string;
+    email: string;
+    password: string;
+  }) => Promise<void>;
+  updateData: (data: {
+    id: string | null;
+    username: string;
+    email: string;
+    is_active: boolean;
+  }) => Promise<void>;
+  deleteData: (id: string | number) => Promise<void>;
+}
+
+export interface Customer {
+  id: string | number;
+  package: number;
+  package_name: number;
+  full_name: number;
+  ktp_number: number;
+  domcile: string;
+  profession_saudi: Date;
+  invoice_number: string;
+  invoice_status: string | Date | undefined;
+  created_at: string | Date | undefined;
+}

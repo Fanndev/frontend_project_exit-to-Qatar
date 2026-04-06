@@ -11,6 +11,10 @@ import {
   AdminStaffForm,
   AdminService,
   AdminServiceForm,
+  AdminInvoice,
+  AdminInvoiceForm,
+  AdminCustomer,
+  AdminCustomerForm,
 } from "./pages";
 import { MyPage } from "../pages/TestComponent";
 
@@ -31,6 +35,12 @@ export default function Router() {
               {/* SERVICE ROUTES */}
               <Route path="services" element={<AdminService />} />
               <Route path="services/form" element={<AdminServiceForm />} />
+              {/* INVOICE ROUTES */}
+              <Route path="invoices" element={<AdminInvoice />} />
+              {/* <Route path="invoices/form" element={<AdminInvoiceForm />} /> */}
+              {/* CUSTOMER ROUTES */}
+              <Route path="customers" element={<AdminCustomer />} />
+              <Route path="customers/form" element={<AdminCustomerForm />} />
             </Route>
             <Route path="*" element={<HomePage />} />
           </>
