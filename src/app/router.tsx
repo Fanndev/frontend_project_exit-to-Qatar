@@ -37,7 +37,7 @@ export default function Router() {
               <Route path="services/form" element={<AdminServiceForm />} />
               {/* INVOICE ROUTES */}
               <Route path="invoices" element={<AdminInvoice />} />
-              {/* <Route path="invoices/form" element={<AdminInvoiceForm />} /> */}
+              <Route path="invoices/form" element={<AdminInvoiceForm />} />
               {/* CUSTOMER ROUTES */}
               <Route path="customers" element={<AdminCustomer />} />
               <Route path="customers/form" element={<AdminCustomerForm />} />
