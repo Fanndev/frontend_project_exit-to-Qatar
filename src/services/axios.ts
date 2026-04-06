@@ -2,8 +2,10 @@ import axios from "axios";
 import { useAuthStore } from "../stores/authStore";
 import decodeToken from "../utils/decodeToken";
 
+const apiURL = import.meta.env.VITE_API_URL;
+
 export const authApi = axios.create({
-  baseURL: "http://127.0.0.1:8000/api/v1",
+  baseURL: apiURL,
   timeout: 10000,
   headers: {
     "Content-Type": "application/json",
@@ -11,7 +13,7 @@ export const authApi = axios.create({
 });
 
 const api = axios.create({
-  baseURL: "http://127.0.0.1:8000/api/v1",
+  baseURL: apiURL,
   timeout: 10000,
   headers: {
     "Content-Type": "application/json",

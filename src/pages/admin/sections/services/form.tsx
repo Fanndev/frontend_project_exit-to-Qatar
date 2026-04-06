@@ -1,9 +1,9 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MyForm, type FormFieldConfig } from "../../../../components/MyForm";
-import useStaffStore from "../../../../stores/staffStore";
 import { useShallow } from "zustand/shallow";
 import { Button } from "../../../../components/ui/button";
 import { ChevronLeft } from "lucide-react";
+import useServiceStore from "../../../../stores/serviceStore";
 
 // Must Be Edited
 const ServiceFormField: FormFieldConfig[] = [
@@ -41,13 +41,13 @@ const ServiceFormField: FormFieldConfig[] = [
   {
     name: "departure_date",
     label: "Jadwal Keberangkatan",
-    type: "text",
+    type: "date",
     placeholder: "Masukkan jadwal keberangkatan...",
   },
   {
     name: "quota",
     label: "Kuota",
-    type: "text",
+    type: "number",
     placeholder: "Masukkan kuota paket...",
   },
   {
@@ -67,10 +67,10 @@ const ServiceFormField: FormFieldConfig[] = [
 // Must Be Edited
 export default function ServiceForm() {
   // Must Be Edited
-  const { isLoading, staffs, createData, updateData } = useStaffStore(
+  const { isLoading, services, createData, updateData } = useServiceStore(
     useShallow((state) => ({
       isLoading: state.isLoading,
-      staffs: state.staffs,
+      services: state.services,
       createData: state.createData,
       updateData: state.updateData,
     })),
@@ -81,7 +81,7 @@ export default function ServiceForm() {
   const id = searchParams.get("id");
 
   // Must Be Edited
-  const staff: any = staffs.find((item) => String(item.id) === id);
+  const staff: any = services.find((item) => String(item.id) === id);
 
   // Must Be Edited
   const handleCreate = async (data: any) => {

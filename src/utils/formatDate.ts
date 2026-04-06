@@ -18,11 +18,3 @@ export const formatDate = (
     // timeStyle: 'short'
   }).format(dateObj);
 };
-
-// Contoh Penggunaan:
-const hariIni = new Date();
-
-console.log(formatDate(hariIni, "short")); // Output: 30/03/26
-console.log(formatDate(hariIni, "medium")); // Output: 30 Mar 2026
-console.log(formatDate(hariIni, "long")); // Output: 30 Maret 2026
-console.log(formatDate(hariIni, "full")); // Output: Senin, 30 Maret 2026

@@ -11,7 +11,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
   login: async (payload: { username: string; password: string }) => {
     try {
       set({ isLoading: true });
-      const response = await authApi.post("/accounts/login/", payload);
+      const response = await authApi.post("/v1/accounts/login/", payload);
 
       const refreshToken = response.data.refresh;
       localStorage.setItem("refreshToken", refreshToken);
@@ -36,7 +36,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
     try {
       set({ isLoading: true });
 
-      const response = await authApi.post("/accounts/refresh/", {
+      const response = await authApi.post("/v1/accounts/refresh/", {
         refresh: localStorage.getItem("refreshToken"),
       });
 

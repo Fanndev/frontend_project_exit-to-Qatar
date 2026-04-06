@@ -10,7 +10,8 @@ const useServiceStore = create<ServiceStore>((set, get) => ({
     try {
       set({ isLoading: true });
 
-      const response = await api.get("/paket/");
+      const response = await api.get("/v1/paket/");
+      console.log(response.data);
 
       set({ isLoading: false, services: response.data });
     } catch (e) {
@@ -21,7 +22,7 @@ const useServiceStore = create<ServiceStore>((set, get) => ({
     try {
       set({ isLoading: true });
 
-      const response = await api.post("/paket/", data);
+      const response = await api.post("/v1/paket/", data);
       if (response.status >= 200 && response.status < 300) get().getAllData();
 
       set({ isLoading: false });
@@ -33,7 +34,9 @@ const useServiceStore = create<ServiceStore>((set, get) => ({
     try {
       set({ isLoading: true });
 
-      const response = await api.patch(`/paket/${data.id}/`, data);
+      const response = await api.patch(`/v1/paket/${data.id}/`, data);
+      console.log(response.data);
+
       if (response.status >= 200 && response.status < 300) get().getAllData();
 
       set({ isLoading: false });
@@ -45,7 +48,7 @@ const useServiceStore = create<ServiceStore>((set, get) => ({
     try {
       set({ isLoading: true });
 
-      const response = await api.delete(`/paket/${id}/`);
+      const response = await api.delete(`/v1/paket/${id}/`);
       if (response.status >= 200 && response.status < 300) get().getAllData();
 
       set({ isLoading: false });
