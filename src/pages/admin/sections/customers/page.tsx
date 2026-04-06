@@ -21,8 +21,6 @@ import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
 import { Pencil, Trash } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { formatRupiah } from "../../../../utils/formatRupiah";
-import { formatDate } from "../../../../utils/formatDate";
 import type { Invoice } from "../../../../types/invoice";
 import useCustomerStore from "../../../../stores/customerStore";
 import type { Customer } from "../../../../types/customer";
