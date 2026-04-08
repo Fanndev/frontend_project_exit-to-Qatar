@@ -12,7 +12,8 @@ const useInvoiceStore = create<InvoiceStore>((set, get) => ({
 
       const response = await api.get("/v1/invoice/");
 
-      set({ isLoading: false, invoices: response.data });
+      const payload = response.data?.results || response.data;
+      set({ isLoading: false, invoices: Array.isArray(payload) ? payload : [] });
     } catch (e) {
       set({ isError: true });
     }
@@ -50,6 +51,16 @@ const useInvoiceStore = create<InvoiceStore>((set, get) => ({
       const response = await api.delete(`/v1/invoice/${id}/`);
       if (response.status >= 200 && response.status < 300) get().getAllData();
 
+      set({ isLoading: false });
+    } catch (e) {
+      set({ isError: true });
+    }
+  },
+  bulkUpdateData: async (payload) => {
+    try {
+      set({ isLoading: true });
+      const response = await api.patch("/v1/invoice/bulk-update/", payload);
+      if (response.status >= 200 && response.status < 300) get().getAllData();
       set({ isLoading: false });
     } catch (e) {
       set({ isError: true });

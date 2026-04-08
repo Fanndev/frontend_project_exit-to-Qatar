@@ -15,6 +15,7 @@ export interface ServiceStore {
     is_active: boolean;
   }) => Promise<void>;
   deleteData: (id: string | number) => Promise<void>;
+  bulkUpdateData: (payload: any[]) => Promise<void>;
 }
 
 export interface Service {

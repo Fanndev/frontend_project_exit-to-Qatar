@@ -20,22 +20,16 @@ import { MyTable } from "../../../../components/MyTable";
 import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
 import { Pencil, Trash } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import type { Invoice } from "../../../../types/invoice";
+import { useNavigate, useLocation } from "react-router-dom";
 import useCustomerStore from "../../../../stores/customerStore";
 import type { Customer } from "../../../../types/customer";
 
-const handleBulkStatusUpdate = async (items: Invoice[], newStatus: string) => {
-  const ids = items.map((i) => i.id);
+const handleBulkStatusUpdate = async (items: Customer[], newStatus: string) => {
+  const payload = items.map((i) => ({ id: i.id, is_active: newStatus === "Active" }));
 
   try {
-    // Contoh panggil API patch masal
-    await fetch("/api/staff/bulk-update", {
-      method: "PATCH",
-      body: JSON.stringify({ ids, status: newStatus }),
-    });
-    toast.success(`${ids.length} Service berhasil diupdate ke ${newStatus}`);
-    // Refresh data Anda di sini
+    await useCustomerStore.getState().bulkUpdateData(payload);
+    toast.success(`${items.length} Jamaah berhasil diupdate ke ${newStatus}`);
   } catch (err) {
     toast.error("Gagal update masal");
   }
@@ -60,8 +54,9 @@ const myBulkActions: BulkAction<Customer>[] = [
   },
 ];
 
-export default async function AdminCustomerPage() {
+export default function AdminCustomerPage() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const { customers, getAllData, deleteData } = useCustomerStore(
     useShallow((state) => ({
@@ -109,7 +104,7 @@ export default async function AdminCustomerPage() {
                   Hapus data Jamaah?
                 </DialogTitle>
                 <DialogDescription>
-                  Data Jamaah "{item.name}" akan dihapus
+                  Data Jamaah "{item.full_name}" akan dihapus
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
@@ -149,7 +144,9 @@ export default async function AdminCustomerPage() {
               columns={CustomerColumn}
               data={customers}
               bulkActions={myBulkActions}
-              formURL="/admin/services/form"
+              formURL="/admin/customers/form"
+              searchKeys={["full_name", "package_name", "ktp_number"]}
+              searchPlaceholder="Cari jamaah..."
             />
           )}
         </div>{" "}

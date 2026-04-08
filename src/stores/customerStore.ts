@@ -12,7 +12,8 @@ const useCustomerStore = create<CustomerStore>((set, get) => ({
 
       const response = await api.get("/v1/jamaah/");
 
-      set({ isLoading: false, customers: response.data });
+      const payload = response.data?.results || response.data;
+      set({ isLoading: false, customers: Array.isArray(payload) ? payload : [] });
     } catch (e) {
       set({ isError: true });
     }
@@ -50,6 +51,16 @@ const useCustomerStore = create<CustomerStore>((set, get) => ({
       const response = await api.delete(`/v1/jamaah/${id}/`);
       if (response.status >= 200 && response.status < 300) get().getAllData();
 
+      set({ isLoading: false });
+    } catch (e) {
+      set({ isError: true });
+    }
+  },
+  bulkUpdateData: async (payload) => {
+    try {
+      set({ isLoading: true });
+      const response = await api.patch("/v1/jamaah/bulk-update/", payload);
+      if (response.status >= 200 && response.status < 300) get().getAllData();
       set({ isLoading: false });
     } catch (e) {
       set({ isError: true });

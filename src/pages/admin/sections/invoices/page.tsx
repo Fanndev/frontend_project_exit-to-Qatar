@@ -20,23 +20,17 @@ import { MyTable } from "../../../../components/MyTable";
 import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
 import { Pencil, Trash } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { formatRupiah } from "../../../../utils/formatRupiah";
-import { formatDate } from "../../../../utils/formatDate";
 import type { Invoice } from "../../../../types/invoice";
 import useInvoiceStore from "../../../../stores/invoiceStore";
 
 const handleBulkStatusUpdate = async (items: Invoice[], newStatus: string) => {
-  const ids = items.map((i) => i.id);
+  const payload = items.map((i) => ({ id: i.id, status: newStatus }));
 
   try {
-    // Contoh panggil API patch masal
-    await fetch("/api/staff/bulk-update", {
-      method: "PATCH",
-      body: JSON.stringify({ ids, status: newStatus }),
-    });
-    toast.success(`${ids.length} Service berhasil diupdate ke ${newStatus}`);
-    // Refresh data Anda di sini
+    await useInvoiceStore.getState().bulkUpdateData(payload);
+    toast.success(`${items.length} Tagihan berhasil diupdate ke ${newStatus}`);
   } catch (err) {
     toast.error("Gagal update masal");
   }
@@ -61,8 +55,9 @@ const myBulkActions: BulkAction<Invoice>[] = [
   },
 ];
 
-export default async function AdminInvoicePage() {
+export default function AdminInvoicePage() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const { invoices, getAllData, deleteData } = useInvoiceStore(
     useShallow((state) => ({
@@ -81,26 +76,17 @@ export default async function AdminInvoicePage() {
     {
       key: "total_amount",
       label: "Total Tagihan",
-      render: (item) => formatRupiah(item.price),
+      render: (item) => formatRupiah(item.total_amount),
     },
     {
       key: "dp_amount",
       label: "DP Tagihan",
-      render: (item) => (item ? formatRupiah(item.price) : "-"),
+      render: (item) => (item.dp_amount ? formatRupiah(item.dp_amount) : "-"),
     },
     {
       key: "remaining_amount",
       label: "Sisa Tagihan",
-      render: (item) => {
-        const dd = new Date(item.departure_date);
-        const now = new Date();
-
-        return (
-          <p className={dd < now ? `text-red-400` : "`"}>
-            {formatDate(item.departure_date)}
-          </p>
-        );
-      },
+      render: (item) => formatRupiah(item.remaining_amount || 0),
     },
     { key: "due_date", label: "Tenggat Tagihan" },
 
@@ -127,7 +113,7 @@ export default async function AdminInvoicePage() {
                   Hapus data Tagihan?
                 </DialogTitle>
                 <DialogDescription>
-                  Data Tagihan "{item.name}" akan dihapus
+                  Data Tagihan "{item.invoice_number}" akan dihapus
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
@@ -167,7 +153,9 @@ export default async function AdminInvoicePage() {
               columns={invoiceCollumn}
               data={invoices}
               bulkActions={myBulkActions}
-              formURL="/admin/services/form"
+              formURL="/admin/invoices/form"
+              searchKeys={["invoice_number", "jamaah_name"]}
+              searchPlaceholder="Cari tagihan..."
             />
           )}
         </div>{" "}

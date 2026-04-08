@@ -21,20 +21,15 @@ import { MyTable } from "../../../../components/MyTable";
 
 import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Pencil, Trash } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 
 const handleBulkStatusUpdate = async (items: Staff[], newStatus: string) => {
-  const ids = items.map((i) => i.id);
+  const payload = items.map((i) => ({ id: i.id, is_active: newStatus === "Active" }));
 
   try {
-    // Contoh panggil API patch masal
-    await fetch("/api/staff/bulk-update", {
-      method: "PATCH",
-      body: JSON.stringify({ ids, status: newStatus }),
-    });
-    toast.success(`${ids.length} staff berhasil diupdate ke ${newStatus}`);
-    // Refresh data Anda di sini
+    await useStaffStore.getState().bulkUpdateData(payload);
+    toast.success(`${items.length} staff berhasil diupdate ke ${newStatus}`);
   } catch (err) {
     toast.error("Gagal update masal");
   }
@@ -59,8 +54,9 @@ const myBulkActions: BulkAction<Staff>[] = [
   },
 ];
 
-export default async function AdminStaffPage() {
+export default function AdminStaffPage() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const { staffs, getAllData, deleteData } = useStaffStore(
     useShallow((state) => ({
@@ -144,11 +140,13 @@ export default async function AdminStaffPage() {
             {location.pathname.split("/")[2].charAt(0).toUpperCase() +
               location.pathname.split("/")[2].slice(1)}
           </h1>
-          <MyTable
+            <MyTable
             columns={staffColumns}
             data={staffs}
             bulkActions={myBulkActions}
             formURL="/admin/staffs/form"
+            searchKeys={["username", "email"]}
+            searchPlaceholder="Cari staff..."
           />
         </div>{" "}
         <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />

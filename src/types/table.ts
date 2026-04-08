@@ -13,6 +13,8 @@ export interface DynamicTableProps<T> {
   isLoading?: boolean;
   formURL?: string;
   bulkActions?: BulkAction<T>[];
+  searchKeys?: (keyof T)[];
+  searchPlaceholder?: string;
 }
 export interface BulkAction<T> {
   label: string;

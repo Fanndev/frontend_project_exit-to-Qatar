@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 
 import type { DynamicTableProps } from "../types/table";
 import {
@@ -19,6 +19,7 @@ import {
 } from "./ui/table";
 import { Checkbox } from "./ui/checkbox";
 import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 
 export function MyTable<T extends { id: string | number }>({
   columns,
@@ -26,16 +27,32 @@ export function MyTable<T extends { id: string | number }>({
   bulkActions,
   isLoading,
   formURL,
+  searchKeys,
+  searchPlaceholder = "Cari data...",
 }: DynamicTableProps<T>) {
   const navigate = useNavigate();
   const [selectedIds, setSelectedIds] = useState<(string | number)[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredData = useMemo(() => {
+    if (!searchQuery || !searchKeys || searchKeys.length === 0) return data;
+    const lowerQuery = searchQuery.toLowerCase();
+    return data.filter((item) =>
+      searchKeys.some((key) => {
+        const val = item[key];
+        return val != null && String(val).toLowerCase().includes(lowerQuery);
+      })
+    );
+  }, [data, searchQuery, searchKeys]);
 
   const selectedItems = data.filter((item) => selectedIds.includes(item.id));
   const clearSelection = () => setSelectedIds([]);
 
   const toggleSelectAll = () => {
     setSelectedIds(
-      selectedIds.length === data.length ? [] : data.map((item) => item.id),
+      selectedIds.length === filteredData.length
+        ? []
+        : filteredData.map((item) => item.id),
     );
   };
 
@@ -45,14 +62,32 @@ export function MyTable<T extends { id: string | number }>({
     );
   };
 
+  const actionCol = columns.find((c) => c.key === "actions");
+  const dataCols = columns.filter((c) => c.key !== "actions");
+
   return (
     <div className="w-full space-y-4">
-      {/* Tombol Tambah */}
-      {formURL && (
-        <div className="flex items-center justify-end">
-          <Button onClick={() => navigate(formURL)}>Tambah</Button>
+      {/* Top Bar: Search & Tambah */}
+      <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
+        <div className="w-full sm:w-72 relative">
+          {searchKeys && searchKeys.length > 0 && (
+            <>
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder={searchPlaceholder}
+                className="pl-9 bg-white"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </>
+          )}
         </div>
-      )}
+        {formURL && (
+          <Button onClick={() => navigate(formURL)} className="w-full sm:w-auto">
+            Tambah
+          </Button>
+        )}
+      </div>
 
       {/* Bulk Action Bar */}
       {selectedIds.length > 0 && (
@@ -96,23 +131,24 @@ export function MyTable<T extends { id: string | number }>({
         </div>
       )}
 
-      {/* Tabel */}
-      <div className="rounded-md border bg-white overflow-x-auto">
+      {/* Desktop View: Tabel */}
+      <div className="hidden md:block rounded-md border bg-white overflow-x-auto shadow-sm">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-12.5">
+              <TableHead className="w-[50px] text-center">
                 <Checkbox
                   checked={
-                    selectedIds.length === data.length && data.length > 0
+                    selectedIds.length === filteredData.length &&
+                    filteredData.length > 0
                   }
                   onCheckedChange={toggleSelectAll}
                 />
               </TableHead>
               {columns.map((col) => (
                 <TableHead
-                  key={col.key as string}
-                  className="whitespace-nowrap text-white"
+                  key={String(col.key)}
+                  className="whitespace-nowrap font-semibold text-white"
                 >
                   {col.label}
                 </TableHead>
@@ -130,7 +166,7 @@ export function MyTable<T extends { id: string | number }>({
                   Memuat data...
                 </TableCell>
               </TableRow>
-            ) : data.length === 0 ? (
+            ) : filteredData.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={columns.length + 1}
@@ -140,22 +176,19 @@ export function MyTable<T extends { id: string | number }>({
                 </TableCell>
               </TableRow>
             ) : (
-              data.map((item) => (
+              filteredData.map((item) => (
                 <TableRow
                   key={item.id}
                   className={selectedIds.includes(item.id) ? "bg-muted/30" : ""}
                 >
-                  <TableCell>
+                  <TableCell className="text-center">
                     <Checkbox
-                      checked={
-                        selectedIds.length === data.length ||
-                        selectedIds.includes(item.id)
-                      }
+                      checked={selectedIds.includes(item.id)}
                       onCheckedChange={() => toggleSelectOne(item.id)}
                     />
                   </TableCell>
                   {columns.map((col) => (
-                    <TableCell key={col.key as string}>
+                    <TableCell key={String(col.key)}>
                       {col.render
                         ? col.render(item)
                         : (item[col.key as keyof T] as React.ReactNode)}
@@ -166,6 +199,66 @@ export function MyTable<T extends { id: string | number }>({
             )}
           </TableBody>
         </Table>
+      </div>
+
+      {/* Mobile View: Cards */}
+      <div className="md:hidden flex flex-col gap-4">
+        {isLoading ? (
+          <div className="p-10 text-center text-sm text-muted-foreground bg-white rounded-lg border shadow-sm">
+            Memuat data...
+          </div>
+        ) : filteredData.length === 0 ? (
+          <div className="p-10 text-center text-sm text-muted-foreground bg-white rounded-lg border shadow-sm">
+            Tidak ada data.
+          </div>
+        ) : (
+          filteredData.map((item) => (
+            <div
+              key={item.id}
+              className={`bg-white rounded-xl shadow-sm border p-4 flex flex-col gap-4 relative transition-colors ${selectedIds.includes(item.id) ? "border-primary bg-primary/5" : "border-slate-200"
+                }`}
+            >
+              <div className="flex items-start gap-3">
+                <div className="mt-1">
+                  <Checkbox
+                    checked={selectedIds.includes(item.id)}
+                    onCheckedChange={() => toggleSelectOne(item.id)}
+                  />
+                </div>
+                <div className="flex flex-col w-full">
+                  {/* Menggunakan kolom pertama sebagai Title jika memungkinkan */}
+                  <span className="font-semibold text-lg text-slate-800 line-clamp-2">
+                    {dataCols[0]?.render ? dataCols[0].render(item) : (item[dataCols[0]?.key as keyof T] as React.ReactNode)}
+                  </span>
+                  {dataCols[1] && (
+                    <span className="text-sm text-muted-foreground">
+                      {dataCols[1].label}: {dataCols[1].render ? dataCols[1].render(item) : (item[dataCols[1].key as keyof T] as React.ReactNode)}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Sisa detail dirender sebagai list 2 kolom */}
+              <div className="grid grid-cols-2 gap-x-2 gap-y-3 bg-slate-50/50 p-3 rounded-lg">
+                {dataCols.slice(2).map((col) => (
+                  <div key={String(col.key)} className="flex flex-col">
+                    <span className="text-xs font-medium text-slate-400 capitalize">{col.label}</span>
+                    <div className="text-sm font-medium text-slate-700">
+                      {col.render ? col.render(item) : (item[col.key as keyof T] as React.ReactNode)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Footer Action */}
+              {actionCol && (
+                <div className="border-t border-slate-100 pt-3 mt-1 flex justify-end">
+                  {actionCol.render?.(item)}
+                </div>
+              )}
+            </div>
+          ))
+        )}
       </div>
     </div>
   );

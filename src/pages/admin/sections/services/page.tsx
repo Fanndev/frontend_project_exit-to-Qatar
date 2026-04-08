@@ -20,23 +20,18 @@ import { MyTable } from "../../../../components/MyTable";
 import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
 import { Pencil, Trash } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import useServiceStore from "../../../../stores/serviceStore";
 import { formatRupiah } from "../../../../utils/formatRupiah";
 import { formatDate } from "../../../../utils/formatDate";
 import type { Service } from "../../../../types/service";
 
 const handleBulkStatusUpdate = async (items: Service[], newStatus: string) => {
-  const ids = items.map((i) => i.id);
+  const payload = items.map((i) => ({ id: i.id, is_active: newStatus === "Active" }));
 
   try {
-    // Contoh panggil API patch masal
-    await fetch("/api/staff/bulk-update", {
-      method: "PATCH",
-      body: JSON.stringify({ ids, status: newStatus }),
-    });
-    toast.success(`${ids.length} Service berhasil diupdate ke ${newStatus}`);
-    // Refresh data Anda di sini
+    await useServiceStore.getState().bulkUpdateData(payload);
+    toast.success(`${items.length} Service berhasil diupdate ke ${newStatus}`);
   } catch (err) {
     toast.error("Gagal update masal");
   }
@@ -61,8 +56,9 @@ const myBulkActions: BulkAction<Service>[] = [
   },
 ];
 
-export default async function AdminServicePage() {
+export default function AdminServicePage() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const { services, getAllData, deleteData } = useServiceStore(
     useShallow((state) => ({
@@ -181,6 +177,8 @@ export default async function AdminServicePage() {
               data={services}
               bulkActions={myBulkActions}
               formURL="/admin/services/form"
+              searchKeys={["name"]}
+              searchPlaceholder="Cari paket..."
             />
           )}
         </div>{" "}

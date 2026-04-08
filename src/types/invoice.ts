@@ -15,11 +15,14 @@ export interface InvoiceStore {
     is_active: boolean;
   }) => Promise<void>;
   deleteData: (id: string | number) => Promise<void>;
+  bulkUpdateData: (payload: any[]) => Promise<void>;
 }
 
 export interface Invoice {
   id: string | number;
   invoice_number: number;
+  jamaah_name: string;
+  package_name: string;
   total_amount: number;
   dp_amount: number;
   remaining_amount: number;
