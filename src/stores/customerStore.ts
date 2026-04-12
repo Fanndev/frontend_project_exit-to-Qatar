@@ -12,8 +12,11 @@ const useCustomerStore = create<CustomerStore>((set, get) => ({
 
       const response = await api.get("/v1/jamaah/");
 
-      const payload = response.data?.results || response.data;
-      set({ isLoading: false, customers: Array.isArray(payload) ? payload : [] });
+      const payload = response.data?.results || response.data.data;
+      set({
+        isLoading: false,
+        customers: Array.isArray(payload) ? payload : [],
+      });
     } catch (e) {
       set({ isError: true });
     }

@@ -50,11 +50,12 @@ const ServiceFormField: FormFieldConfig[] = [
     type: "number",
     placeholder: "Masukkan kuota paket...",
   },
+
   {
     name: "terms_and_conditions",
-    label: "Syarat dan Ketentuan",
+    label: "Group Whatsapp",
     type: "richtext",
-    placeholder: "Masukkan syarat dan ketentuan paket...",
+    placeholder: "Masukkan link whatsapp group...",
   },
   {
     name: "is_active",

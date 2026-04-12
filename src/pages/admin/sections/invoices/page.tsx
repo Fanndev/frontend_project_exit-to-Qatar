@@ -12,18 +12,22 @@ import {
 } from "../../../../components/ui/dialog";
 
 import { useShallow } from "zustand/shallow";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { BulkAction, ColumnConfig } from "../../../../types/table";
 import { toast } from "react-toastify";
 import { MyTable } from "../../../../components/MyTable";
 
 import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
-import { Pencil, Trash } from "lucide-react";
+import { CircleX, ListFilterIcon, Pencil, Trash } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { formatRupiah } from "../../../../utils/formatRupiah";
 import type { Invoice } from "../../../../types/invoice";
 import useInvoiceStore from "../../../../stores/invoiceStore";
+import {
+  MultiActionButton,
+  type ActionItem,
+} from "../../../../components/Multiaction";
 
 const handleBulkStatusUpdate = async (items: Invoice[], newStatus: string) => {
   const payload = items.map((i) => ({ id: i.id, status: newStatus }));
@@ -69,6 +73,18 @@ export default function AdminInvoicePage() {
     })),
   );
 
+  const [renderedData, setRenderedData] = useState<any[]>(invoices);
+
+  const filterActions: ActionItem[] = [
+    {
+      label: "Hapus Filter",
+      icon: <CircleX />,
+      onAction: () => {
+        setRenderedData(invoices);
+      },
+    },
+  ];
+
   const invoiceCollumn: ColumnConfig<any>[] = [
     { key: "invoice_number", label: "Number" },
     { key: "jamaah_name", label: "Jamaah" },
@@ -112,9 +128,14 @@ export default function AdminInvoicePage() {
                 <DialogTitle className="text-3xl">
                   Hapus data Tagihan?
                 </DialogTitle>
-                <DialogDescription>
-                  Data Tagihan "{item.invoice_number}" akan dihapus
-                </DialogDescription>
+                <DialogHeader>
+                  <DialogTitle className="text-3xl">
+                    Hapus data Tagihan?
+                  </DialogTitle>
+                  <DialogDescription>
+                    Data Tagihan "{item.invoice_number}" akan dihapus
+                  </DialogDescription>
+                </DialogHeader>
               </DialogHeader>
               <DialogFooter>
                 <DialogClose>Batal</DialogClose>
@@ -134,7 +155,7 @@ export default function AdminInvoicePage() {
   ];
 
   useEffect(() => {
-    if (invoices.length <= 0) getAllData();
+    if (invoices.length <= 0) getAllData().then();
   }, []);
 
   return (
@@ -146,18 +167,37 @@ export default function AdminInvoicePage() {
             {location.pathname.split("/")[2].charAt(0).toUpperCase() +
               location.pathname.split("/")[2].slice(1)}
           </h1>
-          {invoices.length <= 0 ? (
-            "Tidak Ada Data"
-          ) : (
-            <MyTable
-              columns={invoiceCollumn}
-              data={invoices}
-              bulkActions={myBulkActions}
-              formURL="/admin/invoices/form"
-              searchKeys={["invoice_number", "jamaah_name"]}
-              searchPlaceholder="Cari tagihan..."
+          <div className="flex justify-end py-2 gap-2">
+            <input
+              onChange={(e) => {
+                const filteredData = invoices.filter((item) =>
+                  item.invoice_number.toString().includes(e.target.value),
+                );
+                setRenderedData(filteredData);
+                console.log(e.target.value);
+                console.log(renderedData);
+              }}
+              placeholder="Search Data"
             />
-          )}
+            <MultiActionButton
+              icon={<ListFilterIcon />}
+              label="Filter"
+              actions={filterActions}
+            />
+          </div>
+          <MyTable
+            columns={invoiceCollumn}
+            data={
+              renderedData.length === 0 && invoices.length > 0
+                ? invoices
+                : renderedData
+            }
+            bulkActions={myBulkActions}
+            formURL="/admin/invoices/form"
+            searchKeys={["invoice_number", "jamaah_name"]}
+            searchPlaceholder="Cari tagihan..."
+            detailURL="/admin/invoices"
+          />
         </div>{" "}
         <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />
       </AdminLayout>

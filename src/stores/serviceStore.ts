@@ -13,21 +13,27 @@ const useServiceStore = create<ServiceStore>((set, get) => ({
       const response = await api.get("/v1/paket/");
 
       const payload = response.data?.results || response.data;
-      set({ isLoading: false, services: Array.isArray(payload) ? payload : [] });
+      console.log(payload);
+      set({
+        isLoading: false,
+        services: Array.isArray(payload) ? payload : [],
+      });
     } catch (e) {
-      set({ isError: true });
+      set({ isError: true, isLoading: false });
     }
   },
   createData: async (data) => {
     try {
       set({ isLoading: true });
 
+      console.log(data);
       const response = await api.post("/v1/paket/", data);
-      if (response.status >= 200 && response.status < 300) get().getAllData();
 
+      console.log(response.status);
+      if (response.status >= 200 && response.status < 300) get().getAllData();
       set({ isLoading: false });
     } catch (e) {
-      set({ isError: true });
+      set({ isError: true, isLoading: false });
     }
   },
   updateData: async (data) => {
@@ -38,10 +44,9 @@ const useServiceStore = create<ServiceStore>((set, get) => ({
       console.log(response.data);
 
       if (response.status >= 200 && response.status < 300) get().getAllData();
-
       set({ isLoading: false });
     } catch (e) {
-      set({ isError: true });
+      set({ isError: true, isLoading: false });
     }
   },
   deleteData: async (id) => {
@@ -53,7 +58,7 @@ const useServiceStore = create<ServiceStore>((set, get) => ({
 
       set({ isLoading: false });
     } catch (e) {
-      set({ isError: true });
+      set({ isError: true, isLoading: false });
     }
   },
   bulkUpdateData: async (payload) => {
@@ -63,7 +68,7 @@ const useServiceStore = create<ServiceStore>((set, get) => ({
       if (response.status >= 200 && response.status < 300) get().getAllData();
       set({ isLoading: false });
     } catch (e) {
-      set({ isError: true });
+      set({ isError: true, isLoading: false });
     }
   },
 }));

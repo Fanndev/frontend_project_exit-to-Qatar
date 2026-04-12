@@ -1,5 +1,8 @@
 import { lazy } from "react";
 
+//
+export const NotFoundPage = lazy(() => import("./../pages/error/404"));
+
 // Guest Pages
 export const HomePage = lazy(() => import("./../pages/guest/Home"));
 
@@ -20,6 +23,9 @@ export const AdminStaff = lazy(
 export const AdminStaffForm = lazy(
   () => import("../pages/admin/sections/staff/form"),
 );
+export const AdminStaffDetail = lazy(
+  () => import("../pages/admin/sections/staff/detail"),
+);
 
 // Admin/Services
 export const AdminService = lazy(
@@ -27,6 +33,9 @@ export const AdminService = lazy(
 );
 export const AdminServiceForm = lazy(
   () => import("../pages/admin/sections/services/form"),
+);
+export const AdminServiceDetail = lazy(
+  () => import("../pages/admin/sections/services/detail"),
 );
 
 // Admin/Invoices
@@ -43,4 +52,16 @@ export const AdminCustomer = lazy(
 );
 export const AdminCustomerForm = lazy(
   () => import("../pages/admin/sections/customers/form"),
+);
+export const AdminCustomerDetail = lazy(
+  () => import("../pages/admin/sections/customers/detail"),
+);
+
+// Admin/Buses
+export const AdminBus = lazy(() => import("../pages/admin/sections/bus/page"));
+export const AdminBusForm = lazy(
+  () => import("../pages/admin/sections/bus/form"),
+);
+export const AdminBusDetail = lazy(
+  () => import("../pages/admin/sections/bus/detail"),
 );

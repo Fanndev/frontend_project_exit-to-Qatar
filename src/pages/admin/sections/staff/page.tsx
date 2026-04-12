@@ -13,7 +13,7 @@ import {
 
 import useStaffStore from "../../../../stores/staffStore";
 import { useShallow } from "zustand/shallow";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { BulkAction, ColumnConfig } from "../../../../types/table";
 import type { Staff } from "../../../../types/staff";
 import { toast } from "react-toastify";
@@ -22,10 +22,18 @@ import { MyTable } from "../../../../components/MyTable";
 import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Pencil, Trash } from "lucide-react";
+import { CircleX, Eye, ListFilterIcon, Pencil, Trash } from "lucide-react";
+import MultiActionButton, {
+  type ActionItem,
+} from "../../../../components/Multiaction";
+import api from "../../../../services/axios";
+import debounce from "../../../../utils/debounce";
 
 const handleBulkStatusUpdate = async (items: Staff[], newStatus: string) => {
-  const payload = items.map((i) => ({ id: i.id, is_active: newStatus === "Active" }));
+  const payload = items.map((i) => ({
+    id: i.id,
+    is_active: newStatus === "Active",
+  }));
 
   try {
     await useStaffStore.getState().bulkUpdateData(payload);
@@ -65,6 +73,17 @@ export default function AdminStaffPage() {
       deleteData: state.deleteData,
     })),
   );
+  const [renderedData, setRenderedData] = useState(staffs);
+
+  const filterActions: ActionItem[] = [
+    {
+      label: "Hapus Filter",
+      icon: <CircleX />,
+      onAction: () => {
+        setRenderedData(staffs);
+      },
+    },
+  ];
 
   const staffColumns: ColumnConfig<any>[] = [
     { key: "username", label: "Username" },
@@ -89,6 +108,14 @@ export default function AdminStaffPage() {
       label: "Aksi",
       render: (item) => (
         <div className="flex gap-2">
+          <Button
+            className="bg-white shadow-xl border border-slate-200"
+            onClick={() => {
+              navigate(`/admin/staffs/${item.id}`);
+            }}
+          >
+            <Eye className="text-green-500" />
+          </Button>
           <Button
             className="bg-white shadow-xl border border-slate-200"
             onClick={() => {
@@ -128,8 +155,8 @@ export default function AdminStaffPage() {
   ];
 
   useEffect(() => {
-    if (staffs.length <= 0) getAllData();
-  }, []);
+    if (staffs.length <= 0) getAllData().then();
+  }, [staffs]);
 
   return (
     <>
@@ -140,13 +167,34 @@ export default function AdminStaffPage() {
             {location.pathname.split("/")[2].charAt(0).toUpperCase() +
               location.pathname.split("/")[2].slice(1)}
           </h1>
-            <MyTable
+          <div className="flex justify-end py-2 gap-2">
+            <input
+              onChange={async (e) =>
+                debounce(async () => {
+                  const response = await api.get(
+                    `/v1/jamaah/?search=${e.target.value.toLowerCase()}`,
+                  );
+                  console.log("call api");
+                  setRenderedData(response.data.data);
+                }, 1000)
+              }
+              placeholder="Search Data"
+            />{" "}
+            <MultiActionButton
+              icon={<ListFilterIcon />}
+              label="Filter"
+              actions={filterActions}
+            />
+          </div>
+
+          <MyTable
             columns={staffColumns}
-            data={staffs}
+            data={renderedData}
             bulkActions={myBulkActions}
             formURL="/admin/staffs/form"
             searchKeys={["username", "email"]}
             searchPlaceholder="Cari staff..."
+            detailURL="/admin/staffs"
           />
         </div>{" "}
         <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />

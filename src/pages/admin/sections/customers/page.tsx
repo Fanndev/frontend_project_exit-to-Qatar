@@ -12,20 +12,35 @@ import {
 } from "../../../../components/ui/dialog";
 
 import { useShallow } from "zustand/shallow";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { BulkAction, ColumnConfig } from "../../../../types/table";
 import { toast } from "react-toastify";
 import { MyTable } from "../../../../components/MyTable";
 
 import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
-import { Pencil, Trash } from "lucide-react";
+import {
+  CircleX,
+  Eye,
+  ListFilterIcon,
+  Luggage,
+  Pencil,
+  Trash,
+} from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import useCustomerStore from "../../../../stores/customerStore";
 import type { Customer } from "../../../../types/customer";
+import MultiActionButton, {
+  type ActionItem,
+} from "../../../../components/Multiaction";
+import debounce from "../../../../utils/debounce";
+import api from "../../../../services/axios";
 
 const handleBulkStatusUpdate = async (items: Customer[], newStatus: string) => {
-  const payload = items.map((i) => ({ id: i.id, is_active: newStatus === "Active" }));
+  const payload = items.map((i) => ({
+    id: i.id,
+    is_active: newStatus === "Active",
+  }));
 
   try {
     await useCustomerStore.getState().bulkUpdateData(payload);
@@ -68,9 +83,32 @@ export default function AdminCustomerPage() {
     })),
   );
 
+  const [renderedData, setRenderedData] = useState<Customer[]>(customers);
+
+  const filterActions: ActionItem[] = [
+    {
+      label: "Hapus Filter",
+      icon: <CircleX />,
+      onAction: () => {
+        setRenderedData(customers);
+      },
+    },
+    {
+      label: "Berdasarkan Paket",
+      icon: <Luggage />,
+      onAction: () => {
+        setRenderedData(
+          customers.filter((item) =>
+            item.full_name.toString().toLocaleLowerCase().includes("cit"),
+          ),
+        );
+      },
+    },
+  ];
+
   const CustomerColumn: ColumnConfig<any>[] = [
-    { key: "package_name", label: "Paket" },
     { key: "full_name", label: "Nama" },
+    { key: "package_name", label: "Paket" },
     { key: "ktp_number", label: "Nomor KTP" },
     {
       key: "domicile",
@@ -89,7 +127,15 @@ export default function AdminCustomerPage() {
           <Button
             className="bg-white shadow-xl border border-slate-200"
             onClick={() => {
-              navigate(`/admin/invoices/form?id=${item.id}`);
+              navigate(`/admin/customers/${item.id}`);
+            }}
+          >
+            <Eye className="text-green-500" />
+          </Button>
+          <Button
+            className="bg-white shadow-xl border border-slate-200"
+            onClick={() => {
+              navigate(`/admin/customers/form?id=${item.id}`);
             }}
           >
             <Pencil className="text-blue-500" />
@@ -137,18 +183,36 @@ export default function AdminCustomerPage() {
             {location.pathname.split("/")[2].charAt(0).toUpperCase() +
               location.pathname.split("/")[2].slice(1)}
           </h1>
-          {customers.length <= 0 ? (
-            "Tidak Ada Data"
-          ) : (
-            <MyTable
-              columns={CustomerColumn}
-              data={customers}
-              bulkActions={myBulkActions}
-              formURL="/admin/customers/form"
-              searchKeys={["full_name", "package_name", "ktp_number"]}
-              searchPlaceholder="Cari jamaah..."
+
+          <div className="flex justify-end py-2 gap-2">
+            <input
+              onChange={debounce(async (e) => {
+                const response = await api.get(
+                  `/v1/jamaah/?search=${e.target.value.toLowerCase()}`,
+                );
+                console.log(response.data.data);
+                setRenderedData(response.data.data);
+              }, 1000)}
+              placeholder="Search Data"
             />
-          )}
+            <MultiActionButton
+              icon={<ListFilterIcon />}
+              label="Filter"
+              actions={filterActions}
+            />
+          </div>
+
+          <MyTable
+            columns={CustomerColumn}
+            data={
+              renderedData.length === 0 && customers.length > 0
+                ? customers
+                : renderedData
+            }
+            bulkActions={myBulkActions}
+            formURL="/admin/customers/form"
+            detailURL="/admin/customers"
+          />
         </div>{" "}
         <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />
       </AdminLayout>

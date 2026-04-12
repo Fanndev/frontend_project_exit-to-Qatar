@@ -15,8 +15,15 @@ import {
   AdminInvoiceForm,
   AdminCustomer,
   AdminCustomerForm,
+  AdminStaffDetail,
+  AdminServiceDetail,
+  AdminCustomerDetail,
+  AdminBus,
+  AdminBusDetail,
+  AdminBusForm,
 } from "./pages";
 import { MyPage } from "../pages/TestComponent";
+import NotFoundPage from "../pages/error/404";
 
 export default function Router() {
   return (
@@ -32,17 +39,24 @@ export default function Router() {
               {/* STAFF ROUTES */}
               <Route path="staffs" element={<AdminStaff />} />
               <Route path="staffs/form" element={<AdminStaffForm />} />
+              <Route path="staffs/:id" element={<AdminStaffDetail />} />
               {/* SERVICE ROUTES */}
               <Route path="services" element={<AdminService />} />
               <Route path="services/form" element={<AdminServiceForm />} />
+              <Route path="services/:id" element={<AdminServiceDetail />} />
               {/* INVOICE ROUTES */}
               <Route path="invoices" element={<AdminInvoice />} />
               <Route path="invoices/form" element={<AdminInvoiceForm />} />
               {/* CUSTOMER ROUTES */}
               <Route path="customers" element={<AdminCustomer />} />
               <Route path="customers/form" element={<AdminCustomerForm />} />
+              <Route path="customers/:id" element={<AdminCustomerDetail />} />
+              {/* BUS ROUTES */}
+              <Route path="buses" element={<AdminBus />} />
+              <Route path="buses/form" element={<AdminBusForm />} />
+              <Route path="buses/:id" element={<AdminBusDetail />} />
             </Route>
-            <Route path="*" element={<HomePage />} />
+            <Route path="*" element={<NotFoundPage />} />
           </>
         </Routes>
       </Suspense>

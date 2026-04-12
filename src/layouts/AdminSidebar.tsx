@@ -14,6 +14,7 @@ import {
 } from "../components/ui/sidebar";
 
 import {
+  Bus,
   HandCoins,
   Home,
   IdCardLanyard,
@@ -25,8 +26,9 @@ const items = [
   { title: "Dashboard", icon: Home, path: "/admin/dashboard" },
   { title: "Staf", icon: IdCardLanyard, path: "/admin/staffs" },
   { title: "Paket", icon: Luggage, path: "/admin/services" },
-  { title: "Tagihan", icon: HandCoins, path: "/admin/invoices" },
   { title: "Jamaah", icon: PersonStanding, path: "/admin/customers" },
+  { title: "Tagihan", icon: HandCoins, path: "/admin/invoices" },
+  { title: "Bus", icon: Bus, path: "/admin/buses" },
 ];
 
 export function AdminSidebar() {

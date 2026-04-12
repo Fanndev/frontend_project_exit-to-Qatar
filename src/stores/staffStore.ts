@@ -12,10 +12,10 @@ const useStaffStore = create<StaffStore>((set, get) => ({
 
       const response = await api.get("/v1/accounts/staff/");
 
-      const payload = response.data?.results || response.data;
-      set({ isLoading: false, staffs: Array.isArray(payload) ? payload : [] });
+      set({ isLoading: false, staffs: response.data });
+      console.log(get().staffs);
     } catch (e) {
-      set({ isError: true });
+      set({ isError: true, isLoading: false });
     }
   },
   createData: async (data) => {
@@ -27,7 +27,7 @@ const useStaffStore = create<StaffStore>((set, get) => ({
 
       set({ isLoading: false });
     } catch (e) {
-      set({ isError: true });
+      set({ isError: true, isLoading: false });
     }
   },
   updateData: async (data) => {
@@ -57,7 +57,10 @@ const useStaffStore = create<StaffStore>((set, get) => ({
   bulkUpdateData: async (payload) => {
     try {
       set({ isLoading: true });
-      const response = await api.patch("/v1/accounts/staff/bulk-update/", payload);
+      const response = await api.patch(
+        "/v1/accounts/staff/bulk-update/",
+        payload,
+      );
       if (response.status >= 200 && response.status < 300) get().getAllData();
       set({ isLoading: false });
     } catch (e) {

@@ -12,22 +12,28 @@ import {
 } from "./../../../../components/ui/dialog";
 
 import { useShallow } from "zustand/shallow";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { BulkAction, ColumnConfig } from "../../../../types/table";
 import { toast } from "react-toastify";
 import { MyTable } from "../../../../components/MyTable";
 
 import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
-import { Pencil, Trash } from "lucide-react";
+import { CircleX, Eye, ListFilterIcon, Pencil, Trash } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import useServiceStore from "../../../../stores/serviceStore";
 import { formatRupiah } from "../../../../utils/formatRupiah";
 import { formatDate } from "../../../../utils/formatDate";
 import type { Service } from "../../../../types/service";
+import MultiActionButton, {
+  type ActionItem,
+} from "../../../../components/Multiaction";
 
 const handleBulkStatusUpdate = async (items: Service[], newStatus: string) => {
-  const payload = items.map((i) => ({ id: i.id, is_active: newStatus === "Active" }));
+  const payload = items.map((i) => ({
+    id: i.id,
+    is_active: newStatus === "Active",
+  }));
 
   try {
     await useServiceStore.getState().bulkUpdateData(payload);
@@ -70,6 +76,18 @@ export default function AdminServicePage() {
     })),
   );
 
+  const [renderedData, setRenderedData] = useState<any[]>(services);
+
+  const filterActions: ActionItem[] = [
+    {
+      label: "Hapus Filter",
+      icon: <CircleX />,
+      onAction: () => {
+        setRenderedData(services);
+      },
+    },
+  ];
+
   const serviceColumn: ColumnConfig<any>[] = [
     { key: "name", label: "name" },
     {
@@ -90,7 +108,7 @@ export default function AdminServicePage() {
         const now = new Date();
 
         return (
-          <p className={dd < now ? `text-red-400` : "`"}>
+          <p className={dd < now ? `text-red-400` : ""}>
             {formatDate(item.departure_date)}
           </p>
         );
@@ -118,6 +136,14 @@ export default function AdminServicePage() {
       label: "Aksi",
       render: (item) => (
         <div className="flex gap-2">
+          <Button
+            className="bg-white shadow-xl border border-slate-200"
+            onClick={() => {
+              navigate(`/admin/services/${item.id}`);
+            }}
+          >
+            <Eye className="text-green-500" />
+          </Button>
           <Button
             className="bg-white shadow-xl border border-slate-200"
             onClick={() => {
@@ -169,18 +195,38 @@ export default function AdminServicePage() {
             {location.pathname.split("/")[2].charAt(0).toUpperCase() +
               location.pathname.split("/")[2].slice(1)}
           </h1>
-          {services.length <= 0 ? (
-            "Tidak Ada Data"
-          ) : (
-            <MyTable
-              columns={serviceColumn}
-              data={services}
-              bulkActions={myBulkActions}
-              formURL="/admin/services/form"
-              searchKeys={["name"]}
-              searchPlaceholder="Cari paket..."
+          <div className="flex justify-end py-2 gap-2">
+            <input
+              onChange={(e) => {
+                const filteredData = services.filter((item) =>
+                  item.name
+                    .toLowerCase()
+                    .includes(e.target.value.toLowerCase()),
+                );
+
+                setRenderedData(filteredData);
+              }}
+              placeholder="Search Data"
             />
-          )}
+            <MultiActionButton
+              icon={<ListFilterIcon />}
+              label="Filter"
+              actions={filterActions}
+            />
+          </div>
+          <MyTable
+            columns={serviceColumn}
+            data={
+              renderedData.length === 0 && services.length > 0
+                ? services
+                : renderedData
+            }
+            bulkActions={myBulkActions}
+            formURL="/admin/services/form"
+            searchKeys={["name"]}
+            searchPlaceholder="Cari paket..."
+            detailURL="/admin/services"
+          />
         </div>{" "}
         <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />
       </AdminLayout>
