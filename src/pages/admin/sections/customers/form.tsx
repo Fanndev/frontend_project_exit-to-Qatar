@@ -3,85 +3,96 @@ import { MyForm, type FormFieldConfig } from "../../../../components/MyForm";
 import { useShallow } from "zustand/shallow";
 import { Button } from "../../../../components/ui/button";
 import { ChevronLeft } from "lucide-react";
+import useCustomerStore from "../../../../stores/customerStore";
 import useServiceStore from "../../../../stores/serviceStore";
+import { useEffect } from "react";
 
-// Must Be Edited
-const ServiceFormField: FormFieldConfig[] = [
-  {
-    name: "name",
-    label: "Nama ",
-    type: "text",
-    placeholder: "Masukkan nama paket...",
-    required: true,
-  },
-  {
-    name: "group",
-    label: "Link Group",
-    type: "text",
-    placeholder: "Masukkan link group...",
-  },
-  {
-    name: "description",
-    label: "Deskripsi ",
-    type: "text",
-    placeholder: "Masukkan deskripsi paket...",
-  },
-  {
-    name: "price",
-    label: "Harga ",
-    type: "number",
-    placeholder: "Masukkan harga paket...",
-  },
-  {
-    name: "dp",
-    label: "DP ",
-    type: "number",
-    placeholder: "Masukkan DP paket...",
-  },
-  {
-    name: "departure_date",
-    label: "Jadwal Keberangkatan",
-    type: "date",
-    placeholder: "Masukkan jadwal keberangkatan...",
-  },
-  {
-    name: "quota",
-    label: "Kuota",
-    type: "number",
-    placeholder: "Masukkan kuota paket...",
-  },
-  {
-    name: "terms_and_conditions",
-    label: "Syarat dan Ketentuan",
-    type: "richtext",
-    placeholder: "Masukkan syarat dan ketentuan paket...",
-  },
-  {
-    name: "is_active",
-    label: "Status Keaktifan",
-    type: "boolean",
-    placeholder: "Masukkan status keaktifa paket...",
-  },
-];
-
-// Must Be Edited
-export default function ServiceForm() {
+export default function CustomerForm() {
   // Must Be Edited
-  const { isLoading, services, createData, updateData } = useServiceStore(
+  const { isLoading, customers, createData, updateData } = useCustomerStore(
     useShallow((state) => ({
       isLoading: state.isLoading,
-      services: state.services,
+      customers: state.customers,
       createData: state.createData,
       updateData: state.updateData,
     })),
   );
+
+  const { services, getAllServices } = useServiceStore(
+    useShallow((state) => ({
+      services: state.services,
+      getAllServices: state.getAllData,
+    })),
+  );
+
+  const CustomerFormField: FormFieldConfig[] = [
+    {
+      name: "package",
+      label: "Paket ",
+      type: "select",
+      required: true,
+      options: services
+        .filter((value) => {
+          const now = new Date();
+          const departure_date = new Date(value.departure_date);
+
+          return departure_date > now && value.is_active;
+        })
+        .map((value) => ({
+          label: value.name,
+          value: value.id.toString(),
+        })),
+    },
+    {
+      name: "full_name",
+      label: "Nama Lengkap",
+      type: "text",
+      required: true,
+    },
+    {
+      name: "ktp_number",
+      label: "No KTP",
+      type: "number",
+      required: true,
+    },
+    {
+      name: "domicile",
+      label: "Domisili",
+      type: "number",
+      required: true,
+    },
+    {
+      name: "profession_saudi",
+      label: "Profesi Saudi",
+      type: "text",
+      required: true,
+    },
+    {
+      name: "passport_photo",
+      label: "Foto Paspor",
+      type: "file",
+      required: true,
+    },
+    {
+      name: "phone",
+      label: "Nomor Handphone",
+      type: "number",
+      required: true,
+    },
+    {
+      name: "email",
+      label: "Email",
+      type: "email",
+      required: true,
+    },
+  ];
 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const id = searchParams.get("id");
 
   // Must Be Edited
-  const staff: any = services.find((item) => String(item.id) === id);
+  const customer: any = customers.find((item) => String(item.id) === id);
 
   // Must Be Edited
   const handleCreate = async (data: any) => {
@@ -95,6 +106,10 @@ export default function ServiceForm() {
     navigate(-1);
   };
 
+  useEffect(() => {
+    if (services.length <= 0) getAllServices();
+  });
+
   return (
     <div className="max-w-2xl mx-auto flex flex-col gap-3 p-5 ">
       <div className="flex justify-start gap-2 items-center w-full">
@@ -102,20 +117,20 @@ export default function ServiceForm() {
           <ChevronLeft /> Kembali
         </Button>
         {/* MUST BE EDITED */}
-        <h2>{id ? "Ubah Data Paket" : "Tambah Data Paket"}</h2>
+        <h2>{id ? "Ubah Data Customer" : "Tambah Data Customer"}</h2>
       </div>
       {/* MUST BE EDITED */}
       {id ? (
         <MyForm
           isLoading={isLoading}
-          fields={ServiceFormField}
+          fields={CustomerFormField}
           onSubmit={handleUpdate}
-          initialData={staff}
+          initialData={customer}
         />
       ) : (
         <MyForm
           isLoading={isLoading}
-          fields={ServiceFormField}
+          fields={CustomerFormField}
           onSubmit={handleCreate}
         />
       )}

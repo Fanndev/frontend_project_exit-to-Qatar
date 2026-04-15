@@ -13,6 +13,23 @@ export interface ActionItem {
   disabled?: boolean;
   /** Optional: show a destructive/danger style */
   danger?: boolean;
+  /**
+   * Optional: group name for this action.
+   * Actions with the same group string are visually grouped together.
+   * A divider and label are rendered between groups.
+   * Actions without a group are placed in a default unnamed group.
+   */
+  group?: string;
+  /**
+   * Optional: badge text shown at the right side of the item.
+   * Useful for labels like "New", "Pro", "Beta".
+   */
+  badge?: string;
+  /**
+   * Optional: badge variant — controls the color of the badge.
+   * @default "info"
+   */
+  badgeVariant?: "info" | "success" | "warning" | "danger";
 }
 
 export interface MultiActionButtonProps {
@@ -30,13 +47,41 @@ export interface MultiActionButtonProps {
   disabled?: boolean;
 }
 
+// ─── Internal types ───────────────────────────────────────────────────────────
+
+interface ActionGroup {
+  /** Empty string means "no group" (ungrouped items) */
+  group: string;
+  items: ActionItem[];
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+/** Groups a flat action list into ordered group buckets, preserving insertion order. */
+function groupActions(actions: ActionItem[]): ActionGroup[] {
+  const map = new Map<string, ActionItem[]>();
+  for (const action of actions) {
+    const key = action.group ?? "";
+    if (!map.has(key)) map.set(key, []);
+    map.get(key)!.push(action);
+  }
+  return Array.from(map.entries()).map(([group, items]) => ({ group, items }));
+}
+
+const BADGE_CLASSES: Record<NonNullable<ActionItem["badgeVariant"]>, string> = {
+  info: "bg-blue-50 text-blue-600",
+  success: "bg-emerald-50 text-emerald-600",
+  warning: "bg-amber-50 text-amber-600",
+  danger: "bg-red-50 text-red-600",
+};
+
 // ─── Chevron Icon ─────────────────────────────────────────────────────────────
 
 const ChevronIcon = ({ open }: { open: boolean }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    width="14"
-    height="14"
+    width="13"
+    height="13"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -73,6 +118,11 @@ export function MultiActionButton({
   const containerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
+  const groups = groupActions(actions);
+
+  /** Flat list of all items (preserving group order) — used for keyboard nav */
+  const flatItems = groups.flatMap((g) => g.items);
+
   // Close on outside click
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -106,7 +156,7 @@ export function MultiActionButton({
           break;
         case "ArrowDown":
           e.preventDefault();
-          setFocusedIndex((i) => Math.min(i + 1, actions.length - 1));
+          setFocusedIndex((i) => Math.min(i + 1, flatItems.length - 1));
           break;
         case "ArrowUp":
           e.preventDefault();
@@ -118,7 +168,7 @@ export function MultiActionButton({
           break;
       }
     },
-    [open, actions.length],
+    [open, flatItems.length],
   );
 
   useEffect(() => {
@@ -134,9 +184,17 @@ export function MultiActionButton({
     animation: `mab-pop 200ms cubic-bezier(0.34,1.56,0.64,1) both`,
   };
 
+  // Flat item index counter across groups (for itemRefs)
+  let flatIdx = 0;
+
   return (
     <>
-      <style>{`@keyframes mab-pop{from{opacity:0;transform:scale(.92) translateY(${isTop ? "4px" : "-4px"})}to{opacity:1;transform:scale(1) translateY(0)}}`}</style>
+      <style>{`
+        @keyframes mab-pop {
+          from { opacity: 0; transform: scale(0.93) translateY(${isTop ? "4px" : "-4px"}); }
+          to   { opacity: 1; transform: scale(1)    translateY(0); }
+        }
+      `}</style>
 
       <div
         ref={containerRef}
@@ -183,45 +241,85 @@ export function MultiActionButton({
             className={[
               "absolute z-50",
               menuPositionClass,
-              "min-w-[200px]",
+              "min-w-[220px]",
               "bg-white border border-gray-200 rounded-xl p-1.5",
               "shadow-[0_10px_24px_-4px_rgb(0,0,0,0.12),0_4px_8px_-2px_rgb(0,0,0,0.08),0_0_0_1px_rgb(0,0,0,0.04)]",
             ].join(" ")}
           >
-            {actions.map((action, idx) => (
-              <button
-                key={idx}
-                ref={(el) => {
-                  itemRefs.current[idx] = el;
-                }}
-                role="menuitem"
-                disabled={action.disabled}
-                onClick={() => {
-                  if (!action.disabled) {
-                    action.onAction();
-                    setOpen(false);
-                    setFocusedIndex(-1);
-                  }
-                }}
-                className={[
-                  "flex items-center gap-2.5 w-full",
-                  "px-3 py-2.5 rounded-lg",
-                  "border-none bg-transparent text-left",
-                  "text-[13.5px] font-medium leading-none",
-                  "transition-colors duration-100",
-                  "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-400",
-                  "disabled:opacity-40 disabled:cursor-not-allowed",
-                  action.danger
-                    ? "text-red-600 hover:bg-red-50 focus-visible:bg-red-50"
-                    : "text-gray-800 hover:bg-gray-100 focus-visible:bg-gray-100",
-                ].join(" ")}
-              >
-                <span className="flex items-center justify-center w-[18px] h-[18px] shrink-0 opacity-80">
-                  {action.icon}
-                </span>
-                <span className="flex-1">{action.label}</span>
-              </button>
-            ))}
+            {groups.map((section, sectionIdx) => {
+              return (
+                <div key={sectionIdx}>
+                  {/* Divider between groups */}
+                  {sectionIdx > 0 && (
+                    <div className="h-px bg-gray-100 my-1.5 mx-1" />
+                  )}
+
+                  {/* Group label */}
+                  {section.group !== "" && (
+                    <p className="px-2.5 pt-1 pb-0.5 text-[11px] font-medium uppercase tracking-wider text-gray-400 select-none">
+                      {section.group}
+                    </p>
+                  )}
+
+                  {/* Group items */}
+                  {section.items.map((action) => {
+                    const currentIdx = flatIdx++;
+                    const badgeClass =
+                      BADGE_CLASSES[action.badgeVariant ?? "info"];
+
+                    return (
+                      <button
+                        key={currentIdx}
+                        ref={(el) => {
+                          itemRefs.current[currentIdx] = el;
+                        }}
+                        role="menuitem"
+                        disabled={action.disabled}
+                        onClick={() => {
+                          if (!action.disabled) {
+                            action.onAction();
+                            setOpen(false);
+                            setFocusedIndex(-1);
+                          }
+                        }}
+                        className={[
+                          "flex items-center gap-2.5 w-full",
+                          "px-3 py-2.5 rounded-lg",
+                          "border-none bg-transparent text-left",
+                          "text-[13.5px] font-medium leading-none",
+                          "transition-colors duration-100",
+                          "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-400",
+                          "disabled:opacity-40 disabled:cursor-not-allowed",
+                          action.danger
+                            ? "text-red-600 hover:bg-red-50 focus-visible:bg-red-50"
+                            : "text-gray-800 hover:bg-gray-100 focus-visible:bg-gray-100",
+                        ].join(" ")}
+                      >
+                        {/* Icon */}
+                        <span className="flex items-center justify-center w-[18px] h-[18px] shrink-0 opacity-80">
+                          {action.icon}
+                        </span>
+
+                        {/* Label */}
+                        <span className="flex-1">{action.label}</span>
+
+                        {/* Badge */}
+                        {action.badge && (
+                          <span
+                            className={[
+                              "ml-auto text-[11px] px-1.5 py-0.5 rounded font-medium shrink-0",
+                              badgeClass,
+                            ].join(" ")}
+                          >
+                            {action.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

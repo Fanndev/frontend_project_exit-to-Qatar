@@ -22,7 +22,10 @@ const useStaffStore = create<StaffStore>((set, get) => ({
     try {
       set({ isLoading: true });
 
-      const response = await api.post("/v1/accounts/staff/", data);
+      const response = await api.post("/v1/accounts/staff/", {
+        ...data,
+        password: data.password == "" ? null : data.password,
+      });
       if (response.status >= 200 && response.status < 300) get().getAllData();
 
       set({ isLoading: false });
@@ -34,7 +37,12 @@ const useStaffStore = create<StaffStore>((set, get) => ({
     try {
       set({ isLoading: true });
 
-      const response = await api.patch(`/v1/accounts/staff/${data.id}/`, data);
+      console.log(data);
+
+      const response = await api.patch(`/v1/accounts/staff/${data.id}/`, {
+        ...data,
+        password: data.password == "" ? null : data.password,
+      });
       if (response.status >= 200 && response.status < 300) get().getAllData();
 
       set({ isLoading: false });

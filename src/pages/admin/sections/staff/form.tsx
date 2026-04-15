@@ -25,6 +25,12 @@ const StaffFormField: FormFieldConfig[] = [
     type: "password",
     placeholder: "Masukkan password...",
   },
+  {
+    name: "is_active",
+    label: "Keaktifan",
+    type: "boolean",
+    placeholder: "Keaktifan Staff",
+  },
 ];
 
 export default function StaffForm() {

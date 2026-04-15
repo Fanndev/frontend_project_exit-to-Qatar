@@ -29,6 +29,7 @@ import {
   MultiActionButton,
   type ActionItem,
 } from "../../../../components/Multiaction";
+import api from "../../../../services/axios";
 
 const handleBulkStatusUpdate = async (items: Staff[], newStatus: string) => {
   const payload = items.map((i) => ({
@@ -67,14 +68,17 @@ export default function AdminBusStore() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { buses, getAllData, deleteData } = useBusStore(
+  const { buses, getAllData, deleteData, cancelBus } = useBusStore(
     useShallow((state) => ({
       buses: state.buses,
       getAllData: state.getAllData,
       deleteData: state.deleteData,
+      cancelBus: state.cancelBus,
     })),
   );
   const [renderedData, setRenderedData] = useState(buses);
+  const [cancelDialog, setCancelDialog] = useState(false);
+  const [deleteDialog, setDeleteDialog] = useState(false);
 
   const filterActions: ActionItem[] = [
     {
@@ -84,10 +88,28 @@ export default function AdminBusStore() {
         setRenderedData(buses);
       },
     },
+    {
+      group: "Status",
+      label: "Bus Aktif",
+      icon: <CircleX />,
+      onAction: async () => {
+        const response = await api.get("/v1/bus/?status=active");
+        setRenderedData(response.data.data);
+      },
+    },
+    {
+      group: "Status",
+      label: "Bus Dibatalkan",
+      icon: <CircleX />,
+      onAction: async () => {
+        setRenderedData(buses);
+        const response = await api.get("/v1/bus/?status=cancelled");
+        setRenderedData(response.data.data);
+      },
+    },
   ];
 
   const BusColumn: ColumnConfig<any>[] = [
-    { key: "package", label: "Paket" },
     { key: "package_name", label: "Nama Paket" },
 
     {
@@ -122,7 +144,7 @@ export default function AdminBusStore() {
           <Button
             className="bg-white shadow-xl border border-slate-200"
             onClick={() => {
-              navigate(`/admin/staffs/${item.id}`);
+              navigate(`/admin/buses/${item.id}`);
             }}
           >
             <Eye className="text-green-500" />
@@ -130,12 +152,37 @@ export default function AdminBusStore() {
           <Button
             className="bg-white shadow-xl border border-slate-200"
             onClick={() => {
-              navigate(`/admin/staffs/form?id=${item.id}`);
+              navigate(`/admin/buses/form?id=${item.id}`);
             }}
           >
             <Pencil className="text-blue-500" />
           </Button>
-          <Dialog>
+          <Dialog open={cancelDialog} onOpenChange={setCancelDialog}>
+            <DialogTrigger className="bg-white shadow-xl border border-slate-200 p-2">
+              <CircleX className="text-red-500 size-5 " />
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle className="text-3xl">Batalkan Bus?</DialogTitle>
+                <DialogDescription>
+                  Data bus {item.bus_number} akan dibatalkan
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose>Batal</DialogClose>
+                <Button
+                  onClick={async () => {
+                    await cancelBus(item.id);
+                    setCancelDialog(false);
+                  }}
+                >
+                  Batalkan Bus
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog open={deleteDialog} onOpenChange={setDeleteDialog}>
             <DialogTrigger className="bg-white shadow-xl border border-slate-200 p-2">
               <Trash className="text-red-500 size-5 " />
             </DialogTrigger>
@@ -164,7 +211,8 @@ export default function AdminBusStore() {
   ];
 
   useEffect(() => {
-    if (buses.length <= 0) getAllData().then();
+    if (buses.length <= 0) getAllData();
+    setRenderedData(buses);
   }, [buses]);
 
   return (
@@ -199,9 +247,9 @@ export default function AdminBusStore() {
             columns={BusColumn}
             data={renderedData}
             bulkActions={myBulkActions}
-            formURL="/admin/staffs/form"
+            formURL="/admin/buses/form"
             searchPlaceholder="Cari staff..."
-            detailURL="/admin/staffs"
+            detailURL="/admin/buses"
           />
         </div>{" "}
         <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />

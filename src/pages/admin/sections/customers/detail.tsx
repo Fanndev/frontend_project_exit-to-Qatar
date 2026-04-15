@@ -1,8 +1,5 @@
 import {
-  BaggageClaim,
-  DollarSign,
   FileDigit,
-  GroupIcon,
   IdCard,
   MapPinHouse,
   ToolboxIcon,
@@ -13,8 +10,6 @@ import DynamicDetailPage from "../../../../components/DetailPage";
 import { useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/shallow";
-import useServiceStore from "../../../../stores/serviceStore";
-import { formatRupiah } from "../../../../utils/formatRupiah";
 import useCustomerStore from "../../../../stores/customerStore";
 
 export default function CustomerDetail() {

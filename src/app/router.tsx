@@ -21,6 +21,7 @@ import {
   AdminBus,
   AdminBusDetail,
   AdminBusForm,
+  AdminInvoiceDetail,
 } from "./pages";
 import { MyPage } from "../pages/TestComponent";
 import NotFoundPage from "../pages/error/404";
@@ -47,6 +48,7 @@ export default function Router() {
               {/* INVOICE ROUTES */}
               <Route path="invoices" element={<AdminInvoice />} />
               <Route path="invoices/form" element={<AdminInvoiceForm />} />
+              <Route path="invoices/:id" element={<AdminInvoiceDetail />} />
               {/* CUSTOMER ROUTES */}
               <Route path="customers" element={<AdminCustomer />} />
               <Route path="customers/form" element={<AdminCustomerForm />} />

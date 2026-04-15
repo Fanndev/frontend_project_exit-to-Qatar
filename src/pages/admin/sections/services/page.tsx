@@ -19,7 +19,15 @@ import { MyTable } from "../../../../components/MyTable";
 
 import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
-import { CircleX, Eye, ListFilterIcon, Pencil, Trash } from "lucide-react";
+import {
+  Check,
+  CircleX,
+  Eye,
+  ListFilterIcon,
+  Pencil,
+  Trash,
+  Trash2,
+} from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import useServiceStore from "../../../../stores/serviceStore";
 import { formatRupiah } from "../../../../utils/formatRupiah";
@@ -81,9 +89,23 @@ export default function AdminServicePage() {
   const filterActions: ActionItem[] = [
     {
       label: "Hapus Filter",
-      icon: <CircleX />,
+      icon: <Trash2 />,
       onAction: () => {
         setRenderedData(services);
+      },
+    },
+    {
+      label: "Paket Aktif",
+      icon: <Check />,
+      onAction: () => {
+        setRenderedData(services.filter((item) => item.is_active));
+      },
+    },
+    {
+      label: "Paket Tidak Aktif",
+      icon: <CircleX />,
+      onAction: () => {
+        setRenderedData(services.filter((item) => !item.is_active));
       },
     },
   ];
@@ -184,7 +206,8 @@ export default function AdminServicePage() {
 
   useEffect(() => {
     if (services.length <= 0) getAllData();
-  }, []);
+    setRenderedData(services);
+  }, [services]);
 
   return (
     <>

@@ -1,56 +1,112 @@
-import { AtSign, MapPin, PersonStanding, Twitch } from "lucide-react";
+import {
+  Package,
+  Hash,
+  Users,
+  MessageCircle,
+  Activity,
+  UserCheck,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
 import type { DetailConfig } from "../../../../components/DetailPage";
 import DynamicDetailPage from "../../../../components/DetailPage";
 import { useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import useStaffStore from "../../../../stores/staffStore";
 import { useShallow } from "zustand/shallow";
+import useBusStore from "../../../../stores/busStore";
 
-export default function StaffDetail() {
+export default function BusDetail() {
   const { id } = useParams();
-  const [staff, setStaff] = useState({});
+  const [data, setData] = useState<any>({});
 
-  const { staffs } = useStaffStore(
+  const { buses } = useBusStore(
     useShallow((state) => ({
-      staffs: state.staffs,
+      buses: state.buses,
     })),
   );
 
   useEffect(() => {
-    setStaff(
-      staffs.find((item: any) => {
-        if (item.id == id) return item;
-      }) ?? {},
-    );
-  }, []);
+    const foundBus = buses.find((item: any) => item.id == id);
+    if (foundBus) {
+      setData(foundBus);
+    }
+  }, [id, buses]);
 
-  const staffConfig: DetailConfig[] = [
+  const busConfig: DetailConfig[] = [
     {
-      key: "username",
-      label: "Username",
+      key: "package_name",
+      label: "Paket",
       type: "string",
-      icon: <Twitch size={16} />,
+      icon: <Package size={16} />,
     },
     {
-      key: "email",
-      label: "Email",
+      key: "bus_number",
+      label: "Nomor Bus",
       type: "string",
-      icon: <AtSign size={16} />,
+      icon: <Hash size={16} />,
     },
     {
-      key: "role",
-      label: "Role",
+      key: "capacity",
+      label: "Kapasitas",
       type: "string",
-      icon: <PersonStanding size={16} />,
+      icon: <Users size={16} />,
     },
-    { key: "is_active", label: "Keaktifan", type: "boolean" },
+    {
+      key: "current_count",
+      label: "Terisi",
+      type: "string",
+      icon: <UserCheck size={16} />,
+      render: (val) => `${val} Orang`,
+    },
+    {
+      key: "whatsapp_group",
+      label: "Group Whatsapp",
+      type: "string",
+      icon: <MessageCircle size={16} />,
+      render: (val) =>
+        val ? (
+          <a href={val} target="_blank" className="text-blue-500 underline">
+            Buka Link Group
+          </a>
+        ) : (
+          "-"
+        ),
+    },
+    {
+      key: "status",
+      label: "Status Operasional",
+      type: "boolean",
+      icon: <Activity size={16} />,
+      render: (val) =>
+        val ? (
+          <span className="text-green-600 font-medium">Aktif</span>
+        ) : (
+          <span className="text-red-600 font-medium">Non-Aktif</span>
+        ),
+    },
+    {
+      key: "is_full",
+      label: "Status Ketersediaan",
+      type: "boolean",
+      icon: <CheckCircle2 size={16} />,
+      render: (val) =>
+        val ? (
+          <span className="px-2 py-1 bg-red-100 text-red-700 rounded text-xs">
+            Penuh
+          </span>
+        ) : (
+          <span className="px-2 py-1 bg-green-100 text-green-700 rounded text-xs">
+            Tersedia
+          </span>
+        ),
+    },
   ];
 
   return (
     <DynamicDetailPage
-      data={staff}
-      config={staffConfig}
-      title={"Data Staff"}
+      data={data}
+      config={busConfig}
+      title={`Detail Bus: ${data.bus_number || ""}`}
       imageKey="hero_image"
     />
   );

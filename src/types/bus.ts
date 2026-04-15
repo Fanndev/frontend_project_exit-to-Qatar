@@ -15,6 +15,7 @@ export interface BusStore {
     is_active: boolean;
   }) => Promise<void>;
   deleteData: (id: string | number) => Promise<void>;
+  cancelBus: (id: string | number) => Promise<void>;
   bulkUpdateData: (payload: any[]) => Promise<void>;
 }
 

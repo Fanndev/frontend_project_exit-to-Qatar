@@ -1,67 +1,137 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "../components/ui/button";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarHeader,
-  SidebarFooter,
-  SidebarGroupLabel,
-} from "../components/ui/sidebar";
 
 import {
+  BanknoteArrowDown,
   Bus,
+  ChevronDown,
   HandCoins,
   Home,
   IdCardLanyard,
   Luggage,
   PersonStanding,
 } from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarHeader,
+  SidebarFooter,
+} from "../components/ui/sidebar";
+import { Button } from "../components/ui/button";
 
-const items = [
-  { title: "Dashboard", icon: Home, path: "/admin/dashboard" },
-  { title: "Staf", icon: IdCardLanyard, path: "/admin/staffs" },
-  { title: "Paket", icon: Luggage, path: "/admin/services" },
-  { title: "Jamaah", icon: PersonStanding, path: "/admin/customers" },
-  { title: "Tagihan", icon: HandCoins, path: "/admin/invoices" },
-  { title: "Bus", icon: Bus, path: "/admin/buses" },
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+type NavItem = {
+  title: string;
+  icon: React.ElementType;
+  path: string;
+};
+
+type NavGroup = {
+  label: string;
+  items: NavItem[];
+};
+
+// ─── Data ─────────────────────────────────────────────────────────────────────
+
+const navGroups: NavGroup[] = [
+  {
+    label: "Area Staff",
+    items: [
+      { title: "Dashboard", icon: Home, path: "/admin/dashboard" },
+      { title: "Staf", icon: IdCardLanyard, path: "/admin/staffs" },
+    ],
+  },
+  {
+    label: "Operasional",
+    items: [
+      { title: "Paket", icon: Luggage, path: "/admin/services" },
+      { title: "Jamaah", icon: PersonStanding, path: "/admin/customers" },
+      { title: "Bus", icon: Bus, path: "/admin/buses" },
+    ],
+  },
+  {
+    label: "Keuangan",
+    items: [
+      { title: "Tagihan", icon: HandCoins, path: "/admin/invoices" },
+      { title: "Pembayaran", icon: BanknoteArrowDown, path: "/admin/payments" },
+    ],
+  },
 ];
+
+// ─── CollapsibleGroup ─────────────────────────────────────────────────────────
+
+function CollapsibleGroup({
+  group,
+  navigate,
+}: {
+  group: NavGroup;
+  navigate: (path: string) => void;
+}) {
+  const [open, setOpen] = useState(true);
+
+  return (
+    <div className="px-2 py-1">
+      {/* Group header */}
+      <button
+        onClick={() => setOpen((prev) => !prev)}
+        className="w-full flex items-center justify-between px-2 py-1.5 rounded-md text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors"
+      >
+        <span>{group.label}</span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 transition-transform duration-200 ${
+            open ? "rotate-0" : "-rotate-90"
+          }`}
+        />
+      </button>
+
+      {/* Items */}
+      <div
+        className={`overflow-hidden transition-all duration-200 ease-in-out ${
+          open ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
+        }`}
+      >
+        <div className="mt-0.5 flex flex-col gap-0.5">
+          {group.items.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.title}
+                onClick={() => navigate(item.path)}
+                className="flex items-center justify-start gap-2 px-3 py-2  text-left rounded-md text-sm text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors w-full "
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{item.title}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── AdminSidebar ─────────────────────────────────────────────────────────────
 
 export function AdminSidebar() {
   const navigate = useNavigate();
+
   return (
     <Sidebar>
       <SidebarHeader>
         <h1 className="text-white">Admin</h1>
       </SidebarHeader>
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Area Staff</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {items.map((item) => {
-                const Icon = item.icon;
 
-                return (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton
-                      className="flex justify-start"
-                      onClick={() => navigate(item.path ?? "")}
-                    >
-                      <Icon className="w-4 h-4" />
-                      <span>{item.title}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+      <SidebarContent className="py-2">
+        {navGroups.map((group) => (
+          <CollapsibleGroup
+            key={group.label}
+            group={group}
+            navigate={navigate}
+          />
+        ))}
       </SidebarContent>
+
       <SidebarFooter>
         <Button>Logout</Button>
       </SidebarFooter>

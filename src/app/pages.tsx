@@ -45,6 +45,9 @@ export const AdminInvoice = lazy(
 export const AdminInvoiceForm = lazy(
   () => import("../pages/admin/sections/invoices/form"),
 );
+export const AdminInvoiceDetail = lazy(
+  () => import("../pages/admin/sections/invoices/detail"),
+);
 
 // Admin/Customers
 export const AdminCustomer = lazy(

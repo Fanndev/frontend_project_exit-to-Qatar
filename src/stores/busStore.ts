@@ -54,6 +54,18 @@ const useBusStore = create<BusStore>((set, get) => ({
       set({ isError: true });
     }
   },
+  cancelBus: async (id) => {
+    try {
+      set({ isLoading: true });
+
+      const response = await api.patch(`/v1/bus/${id}/cancel/`);
+      if (response.status >= 200 && response.status < 300) get().getAllData();
+
+      set({ isLoading: false });
+    } catch (e) {
+      set({ isError: true });
+    }
+  },
   bulkUpdateData: async (payload) => {
     try {
       set({ isLoading: true });

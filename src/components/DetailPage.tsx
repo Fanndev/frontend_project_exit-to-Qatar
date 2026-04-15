@@ -247,7 +247,7 @@ const DynamicDetailPage: React.FC<DynamicDetailProps> = ({
 
           {/* Grid Container: 1 kolom di mobile, 2 kolom di desktop */}
           <div className="p-4 md:p-10 grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-2">
-            {config.map((field, idx) => {
+            {config.map((field) => {
               const value = data[field.key];
               if (
                 value == null &&

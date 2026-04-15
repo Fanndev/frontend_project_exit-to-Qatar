@@ -1,4 +1,4 @@
-import { AtSign, MapPin, PersonStanding, Twitch } from "lucide-react";
+import { AtSign, PersonStanding, Twitch } from "lucide-react";
 import type { DetailConfig } from "../../../../components/DetailPage";
 import DynamicDetailPage from "../../../../components/DetailPage";
 import { useParams } from "react-router-dom";

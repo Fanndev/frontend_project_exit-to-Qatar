@@ -16,6 +16,7 @@ export interface DynamicTableProps<T> {
   searchKeys?: (keyof T)[];
   searchPlaceholder?: string;
   detailURL: string;
+  showAddButton?: boolean;
 }
 export interface BulkAction<T> {
   label: string;

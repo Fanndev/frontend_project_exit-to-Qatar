@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronDown, ArrowRight } from "lucide-react";
+import { ChevronDown, ArrowRight, Plus } from "lucide-react";
 
 import type { DynamicTableProps } from "../types/table";
 import {
@@ -29,6 +29,7 @@ export function MyTable<T extends { id: string | number }>({
   isLoading,
   formURL,
   detailURL,
+  showAddButton = true,
 }: DynamicTableProps<T>) {
   const navigate = useNavigate();
   const [selectedIds, setSelectedIds] = useState<(string | number)[]>([]);
@@ -54,16 +55,20 @@ export function MyTable<T extends { id: string | number }>({
   return (
     <div className="w-full space-y-3">
       {/* ── Top Bar ──────────────────────────────────────────────────────── */}
-      <div className="flex justify-end">
-        {formURL && (
-          <Button
-            onClick={() => navigate(formURL)}
-            className="w-full sm:w-auto shrink-0"
-          >
-            Tambah
-          </Button>
-        )}
-      </div>
+      {showAddButton ? (
+        <div className="flex justify-end">
+          {formURL && (
+            <Button
+              onClick={() => navigate(formURL)}
+              className="w-full sm:w-auto shrink-0"
+            >
+              <Plus /> Tambah Data
+            </Button>
+          )}
+        </div>
+      ) : (
+        ""
+      )}
 
       {/* ── Bulk Action Bar ───────────────────────────────────────────────── */}
       {selectedIds.length > 0 && (

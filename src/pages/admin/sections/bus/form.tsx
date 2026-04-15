@@ -1,37 +1,45 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MyForm, type FormFieldConfig } from "../../../../components/MyForm";
-import useStaffStore from "../../../../stores/staffStore";
+import useBusStore from "../../../../stores/busStore"; // Menggunakan busStore
 import { useShallow } from "zustand/shallow";
 import { Button } from "../../../../components/ui/button";
 import { ChevronLeft } from "lucide-react";
 
-const StaffFormField: FormFieldConfig[] = [
+const BusFormField: FormFieldConfig[] = [
   {
-    name: "username",
-    label: "Username Staff",
+    name: "bus_number",
+    label: "Nomor Bus",
     type: "text",
-    placeholder: "Masukkan username...",
+    placeholder: "Contoh: BUS-01",
     required: true,
   },
   {
-    name: "email",
-    label: "Email Staff",
-    type: "email",
-    placeholder: "Masukkan email...",
+    name: "package",
+    label: "ID Paket",
+    type: "number",
+    placeholder: "Masukkan ID Paket...",
+    required: true,
   },
   {
-    name: "password",
-    label: "Password Staff",
-    type: "password",
-    placeholder: "Masukkan password...",
+    name: "capacity",
+    label: "Kapasitas Penumpang",
+    type: "number",
+    placeholder: "Contoh: 30",
+    required: true,
+  },
+  {
+    name: "whatsapp_group",
+    label: "Link Group WhatsApp",
+    type: "text",
+    placeholder: "https://chat.whatsapp.com/...",
   },
 ];
 
-export default function StaffForm() {
-  const { isLoading, staffs, createData, updateData } = useStaffStore(
+export default function BusForm() {
+  const { isLoading, buses, createData, updateData } = useBusStore(
     useShallow((state) => ({
       isLoading: state.isLoading,
-      staffs: state.staffs,
+      buses: state.buses,
       createData: state.createData,
       updateData: state.updateData,
     })),
@@ -41,8 +49,8 @@ export default function StaffForm() {
   const [searchParams] = useSearchParams();
   const id = searchParams.get("id");
 
-  // Cari staff yang cocok langsung saat render, bukan di useEffect
-  const staff: any = staffs.find((item) => String(item.id) === id);
+  // Mencari data bus berdasarkan ID dari search params
+  const busData: any = buses.find((item) => String(item.id) === id);
 
   const handleCreate = async (data: any) => {
     await createData(data);
@@ -55,25 +63,27 @@ export default function StaffForm() {
   };
 
   return (
-    <div className="max-w-md mx-auto flex flex-col items-center justify-center h-screen gap-3 p-5 ">
+    <div className="max-w-md mx-auto flex flex-col items-center justify-center h-screen gap-3 p-5">
       <div className="flex justify-start gap-2 items-center w-full">
-        <Button onClick={() => navigate(-1)}>
-          <ChevronLeft /> Kembali
+        <Button variant="ghost" onClick={() => navigate(-1)}>
+          <ChevronLeft className="mr-2 h-4 w-4" /> Kembali
         </Button>
-        <h2>{id ? "Ubah Data Staff" : "Tambah Data Staff"}</h2>
+        <h2 className="text-xl font-bold">
+          {id ? "Ubah Data Bus" : "Tambah Data Bus"}
+        </h2>
       </div>
 
       {id ? (
         <MyForm
           isLoading={isLoading}
-          fields={StaffFormField}
+          fields={BusFormField}
           onSubmit={handleUpdate}
-          initialData={staff}
+          initialData={busData}
         />
       ) : (
         <MyForm
           isLoading={isLoading}
-          fields={StaffFormField}
+          fields={BusFormField}
           onSubmit={handleCreate}
         />
       )}

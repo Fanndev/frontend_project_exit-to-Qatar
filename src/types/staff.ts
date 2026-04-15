@@ -12,6 +12,7 @@ export interface StaffStore {
     id: string | null;
     username: string;
     email: string;
+    password: string;
     is_active: boolean;
   }) => Promise<void>;
   deleteData: (id: string | number) => Promise<void>;

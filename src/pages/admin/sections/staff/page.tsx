@@ -22,7 +22,15 @@ import { MyTable } from "../../../../components/MyTable";
 import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
 import { useNavigate, useLocation } from "react-router-dom";
-import { CircleX, Eye, ListFilterIcon, Pencil, Trash } from "lucide-react";
+import {
+  Check,
+  CircleX,
+  Eye,
+  ListFilterIcon,
+  Pencil,
+  Trash,
+  Trash2,
+} from "lucide-react";
 import MultiActionButton, {
   type ActionItem,
 } from "../../../../components/Multiaction";
@@ -73,15 +81,31 @@ export default function AdminStaffPage() {
       deleteData: state.deleteData,
     })),
   );
-  const [renderedData, setRenderedData] = useState(staffs);
+  const [renderedData, setRenderedData] = useState<Staff[]>([]);
 
   const filterActions: ActionItem[] = [
     {
       label: "Hapus Filter",
-      icon: <CircleX />,
+      icon: <Trash2 />,
       onAction: () => {
         setRenderedData(staffs);
       },
+    },
+    {
+      label: "Staff Aktif",
+      icon: <Check />,
+      onAction: () => {
+        setRenderedData(staffs.filter((item) => item.is_active));
+      },
+      group: "Keaktifan",
+    },
+    {
+      label: "Staff Tidak Aktif",
+      icon: <CircleX />,
+      onAction: () => {
+        setRenderedData(staffs.filter((item) => !item.is_active));
+      },
+      group: "Keaktifan",
     },
   ];
 
@@ -155,7 +179,8 @@ export default function AdminStaffPage() {
   ];
 
   useEffect(() => {
-    if (staffs.length <= 0) getAllData().then();
+    if (staffs.length <= 0) getAllData();
+    setRenderedData(staffs);
   }, [staffs]);
 
   return (
