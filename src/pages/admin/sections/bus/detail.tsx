@@ -6,7 +6,6 @@ import {
   Activity,
   UserCheck,
   CheckCircle2,
-  AlertCircle,
 } from "lucide-react";
 import type { DetailConfig } from "../../../../components/DetailPage";
 import DynamicDetailPage from "../../../../components/DetailPage";
