@@ -38,7 +38,6 @@ const usePaymentStore = create<PaymentStore>((set, get) => ({
       set({ isLoading: true });
 
       const response = await api.patch(`/v1/payment/${data.id}/`, data);
-      console.log(response.data);
 
       if (response.status >= 200 && response.status < 300) get().getAllData();
 

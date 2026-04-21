@@ -14,7 +14,7 @@ export const RichTextEditor: React.FC<{
     if (editorRef.current && editorRef.current.innerHTML !== value) {
       editorRef.current.innerHTML = value;
     }
-  }, []);
+  }, [value]);
 
   const execFormat = (command: string) => {
     editorRef.current?.focus();

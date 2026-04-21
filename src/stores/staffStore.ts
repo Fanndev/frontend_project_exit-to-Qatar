@@ -13,7 +13,6 @@ const useStaffStore = create<StaffStore>((set, get) => ({
       const response = await api.get("/v1/accounts/staff/");
 
       set({ isLoading: false, staffs: response.data });
-      console.log(get().staffs);
     } catch (e) {
       set({ isError: true, isLoading: false });
     }
@@ -22,10 +21,13 @@ const useStaffStore = create<StaffStore>((set, get) => ({
     try {
       set({ isLoading: true });
 
-      const response = await api.post("/v1/accounts/staff/", {
-        ...data,
-        password: data.password == "" ? null : data.password,
-      });
+      const cleanedData = Object.fromEntries(
+        Object.entries(data).filter(
+          ([_, value]) => value !== "" && value !== null && value !== undefined,
+        ),
+      );
+
+      const response = await api.post("/v1/accounts/staff/", cleanedData);
       if (response.status >= 200 && response.status < 300) get().getAllData();
 
       set({ isLoading: false });
@@ -37,12 +39,19 @@ const useStaffStore = create<StaffStore>((set, get) => ({
     try {
       set({ isLoading: true });
 
-      console.log(data);
+      const cleanedData = Object.fromEntries(
+        Object.entries(data).filter(
+          ([_, value]) => value !== "" && value !== null && value !== undefined,
+        ),
+      );
 
-      const response = await api.patch(`/v1/accounts/staff/${data.id}/`, {
-        ...data,
-        password: data.password == "" ? null : data.password,
-      });
+      const response = await api.patch(
+        `/v1/accounts/staff/${cleanedData.id}/`,
+        {
+          ...cleanedData,
+          password: cleanedData.password == "" ? null : cleanedData.password,
+        },
+      );
       if (response.status >= 200 && response.status < 300) get().getAllData();
 
       set({ isLoading: false });

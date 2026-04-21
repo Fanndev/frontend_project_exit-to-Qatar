@@ -19,7 +19,6 @@ export default function StaffDetail() {
   useEffect(() => {
     setStaff(
       staffs.find((item: any) => {
-        console.log("item", item);
         if (item.id == id) return item;
       }) ?? {},
     );

@@ -13,7 +13,6 @@ const useBusStore = create<BusStore>((set, get) => ({
       const response = await api.get("/v1/bus/");
 
       set({ isLoading: false, buses: response.data.data });
-      console.log(get().buses);
     } catch (e) {
       set({ isError: true, isLoading: false });
     }
@@ -22,11 +21,18 @@ const useBusStore = create<BusStore>((set, get) => ({
     try {
       set({ isLoading: true });
 
-      const response = await api.post("/v1/bus/", data);
+      const cleanedData = Object.fromEntries(
+        Object.entries(data).filter(
+          ([_, value]) => value !== "" && value !== null && value !== undefined,
+        ),
+      );
+
+      const response = await api.post("/v1/bus/", cleanedData);
       if (response.status >= 200 && response.status < 300) get().getAllData();
 
       set({ isLoading: false });
     } catch (e) {
+      console.log(e);
       set({ isError: true, isLoading: false });
     }
   },
@@ -34,12 +40,21 @@ const useBusStore = create<BusStore>((set, get) => ({
     try {
       set({ isLoading: true });
 
-      const response = await api.patch(`/v1/bus/${data.id}/`, data);
-      if (response.status >= 200 && response.status < 300) get().getAllData();
+      const cleanedData = Object.fromEntries(
+        Object.entries(data).filter(
+          ([_, value]) => value !== "" && value !== null && value !== undefined,
+        ),
+      );
 
+      const response = await api.patch(
+        `/v1/bus/${cleanedData.id}/`,
+        cleanedData,
+      );
+
+      if (response.status >= 200 && response.status < 300) get().getAllData();
       set({ isLoading: false });
     } catch (e) {
-      set({ isError: true });
+      set({ isError: true, isLoading: false });
     }
   },
   deleteData: async (id) => {
@@ -51,7 +66,7 @@ const useBusStore = create<BusStore>((set, get) => ({
 
       set({ isLoading: false });
     } catch (e) {
-      set({ isError: true });
+      set({ isError: true, isLoading: false });
     }
   },
   cancelBus: async (id) => {
@@ -63,7 +78,7 @@ const useBusStore = create<BusStore>((set, get) => ({
 
       set({ isLoading: false });
     } catch (e) {
-      set({ isError: true });
+      set({ isError: true, isLoading: false });
     }
   },
   bulkUpdateData: async (payload) => {
@@ -73,7 +88,7 @@ const useBusStore = create<BusStore>((set, get) => ({
       if (response.status >= 200 && response.status < 300) get().getAllData();
       set({ isLoading: false });
     } catch (e) {
-      set({ isError: true });
+      set({ isError: true, isLoading: false });
     }
   },
 }));

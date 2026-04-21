@@ -4,39 +4,12 @@ import useBusStore from "../../../../stores/busStore"; // Menggunakan busStore
 import { useShallow } from "zustand/shallow";
 import { Button } from "../../../../components/ui/button";
 import { ChevronLeft } from "lucide-react";
-
-const BusFormField: FormFieldConfig[] = [
-  {
-    name: "bus_number",
-    label: "Nomor Bus",
-    type: "text",
-    placeholder: "Contoh: BUS-01",
-    required: true,
-  },
-  {
-    name: "package",
-    label: "ID Paket",
-    type: "number",
-    placeholder: "Masukkan ID Paket...",
-    required: true,
-  },
-  {
-    name: "capacity",
-    label: "Kapasitas Penumpang",
-    type: "number",
-    placeholder: "Contoh: 30",
-    required: true,
-  },
-  {
-    name: "whatsapp_group",
-    label: "Link Group WhatsApp",
-    type: "text",
-    placeholder: "https://chat.whatsapp.com/...",
-  },
-];
+import { useEffect, useState } from "react";
+import useServiceStore from "../../../../stores/serviceStore";
+import api from "../../../../services/axios";
 
 export default function BusForm() {
-  const { isLoading, buses, createData, updateData } = useBusStore(
+  const { isLoading, createData, updateData } = useBusStore(
     useShallow((state) => ({
       isLoading: state.isLoading,
       buses: state.buses,
@@ -45,12 +18,67 @@ export default function BusForm() {
     })),
   );
 
+  const { services, getAllServices } = useServiceStore(
+    useShallow((state) => ({
+      services: state.services,
+      getAllServices: state.getAllData,
+    })),
+  );
+
+  const BusFormField: FormFieldConfig[] = [
+    // {
+    //   name: "bus_number",
+    //   label: "Nomor Bus",
+    //   type: "number",
+    //   placeholder: "Masukkan Nomor Bus",
+    //   required: true,
+    // },
+    {
+      name: "package",
+      label: "ID Paket",
+      type: "select",
+      placeholder: "Pilih Paket...",
+      required: true,
+      keyUpdate: "package_name",
+      options: services
+        .filter((value) => {
+          const now = new Date();
+          const departure_date = new Date(value.departure_date);
+
+          return departure_date > now && value.is_active;
+        })
+        .map((value) => ({
+          label: value.name,
+          value: value.id.toString(),
+        })),
+    },
+    {
+      name: "capacity",
+      label: "Kapasitas Penumpang",
+      type: "number",
+      placeholder: "Contoh: 30",
+      required: true,
+      validate: (value: any) => {
+        if (value < 20 || value > 34)
+          return "Kapasitas harus diatas 20 dan dibawah 34";
+        return null;
+      },
+    },
+    {
+      name: "whatsapp_group",
+      label: "Link Group WhatsApp",
+      type: "text",
+      placeholder: "https://chat.whatsapp.com/...",
+    },
+  ];
+
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const id = searchParams.get("id");
 
   // Mencari data bus berdasarkan ID dari search params
-  const busData: any = buses.find((item) => String(item.id) === id);
+
+  const [initData, setInitData] = useState({});
 
   const handleCreate = async (data: any) => {
     await createData(data);
@@ -61,6 +89,11 @@ export default function BusForm() {
     await updateData({ ...data, id });
     navigate(-1);
   };
+
+  useEffect(() => {
+    if (services.length <= 0) getAllServices();
+    if (id) api.get(`/v1/bus/${id}`).then((res) => setInitData(res.data));
+  }, []);
 
   return (
     <div className="max-w-md mx-auto flex flex-col items-center justify-center h-screen gap-3 p-5">
@@ -78,7 +111,7 @@ export default function BusForm() {
           isLoading={isLoading}
           fields={BusFormField}
           onSubmit={handleUpdate}
-          initialData={busData}
+          initialData={initData}
         />
       ) : (
         <MyForm

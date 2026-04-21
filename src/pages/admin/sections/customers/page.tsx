@@ -190,7 +190,7 @@ export default function AdminCustomerPage() {
                 const response = await api.get(
                   `/v1/jamaah/?search=${e.target.value.toLowerCase()}`,
                 );
-                console.log(response.data.data);
+
                 setRenderedData(response.data.data);
               }, 1000)}
               placeholder="Search Data"

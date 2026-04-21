@@ -68,7 +68,7 @@ export default function AdminBusStore() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { buses, getAllData, deleteData, cancelBus } = useBusStore(
+  const { buses, getAllData, cancelBus } = useBusStore(
     useShallow((state) => ({
       buses: state.buses,
       getAllData: state.getAllData,
@@ -78,7 +78,6 @@ export default function AdminBusStore() {
   );
   const [renderedData, setRenderedData] = useState(buses);
   const [cancelDialog, setCancelDialog] = useState(false);
-  const [deleteDialog, setDeleteDialog] = useState(false);
 
   const filterActions: ActionItem[] = [
     {
@@ -114,19 +113,31 @@ export default function AdminBusStore() {
 
     {
       key: "bus_number",
+
       label: "Nomor Bus",
     },
     {
       key: "capacity",
       label: "Kapasitas",
     },
-    {
-      key: "whatsapp_group",
-      label: "Group Whatsapp",
-    },
+    // {
+    //   key: "whatsapp_group",
+    //   label: "Group Whatsapp",
+    // },
     {
       key: "status",
       label: " Status",
+      render: (item) => {
+        return (
+          <div
+            className={`rounded-xl  text-center ${item.status == "active" ? "bg-green-400" : "bg-red-400"}`}
+          >
+            <p className="text-white px-2">
+              {item.status == "active" ? "Active" : "Dibatalkan"}
+            </p>
+          </div>
+        );
+      },
     },
     {
       key: "current_count",
@@ -135,6 +146,10 @@ export default function AdminBusStore() {
     {
       key: "is_full",
       label: " Ketersediaan",
+      render: (item) => {
+        if (item) return "Full";
+        return "Tersedia";
+      },
     },
     {
       key: "actions",
@@ -181,30 +196,6 @@ export default function AdminBusStore() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
-
-          <Dialog open={deleteDialog} onOpenChange={setDeleteDialog}>
-            <DialogTrigger className="bg-white shadow-xl border border-slate-200 p-2">
-              <Trash className="text-red-500 size-5 " />
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle className="text-3xl">Hapus data Bus?</DialogTitle>
-                <DialogDescription>
-                  Data bus {item.bus_number} akan dihapus
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <DialogClose>Batal</DialogClose>
-                <Button
-                  onClick={async () => {
-                    await deleteData(item.id);
-                  }}
-                >
-                  Hapus Data
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
         </div>
       ),
     },
@@ -231,8 +222,6 @@ export default function AdminBusStore() {
                   item.bus_number.toString().includes(e.target.value),
                 );
                 setRenderedData(filteredData);
-                console.log(e.target.value);
-                console.log(renderedData);
               }}
               placeholder="Search Data"
             />

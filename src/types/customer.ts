@@ -4,15 +4,19 @@ export interface CustomerStore {
   customers: Customer[];
   getAllData: () => Promise<void>;
   createData: (data: {
-    username: string;
-    email: string;
-    password: string;
+    package: number;
+    full_name: number;
+    ktp_number: number;
+    domcile: string;
+    profession_saudi: Date;
   }) => Promise<void>;
   updateData: (data: {
-    id: string | null;
-    username: string;
-    email: string;
-    is_active: boolean;
+    id: string;
+    package: number;
+    full_name: number;
+    ktp_number: number;
+    domcile: string;
+    profession_saudi: Date;
   }) => Promise<void>;
   deleteData: (id: string | number) => Promise<void>;
   bulkUpdateData: (payload: any[]) => Promise<void>;

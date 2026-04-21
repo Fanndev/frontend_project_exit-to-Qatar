@@ -13,6 +13,7 @@ import { useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/shallow";
 import useBusStore from "../../../../stores/busStore";
+import api from "../../../../services/axios";
 
 export default function BusDetail() {
   const { id } = useParams();
@@ -25,10 +26,7 @@ export default function BusDetail() {
   );
 
   useEffect(() => {
-    const foundBus = buses.find((item: any) => item.id == id);
-    if (foundBus) {
-      setData(foundBus);
-    }
+    api.get(`/v1/bus/${id}`).then((res) => setData(res.data));
   }, [id, buses]);
 
   const busConfig: DetailConfig[] = [

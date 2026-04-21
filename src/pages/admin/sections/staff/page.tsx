@@ -199,7 +199,7 @@ export default function AdminStaffPage() {
                   const response = await api.get(
                     `/v1/jamaah/?search=${e.target.value.toLowerCase()}`,
                   );
-                  console.log("call api");
+
                   setRenderedData(response.data.data);
                 }, 1000)
               }

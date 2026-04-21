@@ -4,71 +4,160 @@ import { useShallow } from "zustand/shallow";
 import { Button } from "../../../../components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import useServiceStore from "../../../../stores/serviceStore";
+import { useEffect, useState } from "react";
+import api from "../../../../services/axios";
 
-// Must Be Edited
 const ServiceFormField: FormFieldConfig[] = [
   {
     name: "name",
-    label: "Nama ",
+    label: "Nama Paket",
     type: "text",
     placeholder: "Masukkan nama paket...",
     required: true,
+    validate: (value) => {
+      if (!value || String(value).trim() === "")
+        return "Nama paket wajib diisi";
+      if (String(value).trim().length < 3)
+        return "Nama paket minimal 3 karakter";
+      return null;
+    },
   },
   {
     name: "group",
-    label: "Link Group",
+    label: "Group Perjalanan",
     type: "text",
     placeholder: "Masukkan link group...",
   },
   {
     name: "description",
-    label: "Deskripsi ",
+    label: "Deskripsi",
     type: "text",
     placeholder: "Masukkan deskripsi paket...",
+    validate: (value) => {
+      if (!value || String(value).trim() === "") return null;
+      if (String(value).trim().length < 10)
+        return "Deskripsi minimal 10 karakter";
+      return null;
+    },
   },
   {
     name: "price",
-    label: "Harga ",
+    label: "Harga",
     type: "number",
     placeholder: "Masukkan harga paket...",
+    required: true,
+    validate: (value) => {
+      if (value === "" || value === null || value === undefined)
+        return "Harga wajib diisi";
+      if (Number(value) <= 0) return "Harga harus lebih dari 0";
+      return null;
+    },
   },
   {
     name: "dp",
-    label: "DP ",
+    label: "DP",
     type: "number",
     placeholder: "Masukkan DP paket...",
+    validate: (value, allValues) => {
+      if (value === "" || value === null || value === undefined) return null;
+      if (Number(value) <= 0) return "DP harus lebih dari 0";
+      // ← Validasi silang: DP harus lebih kecil dari harga
+      if (
+        allValues.price !== "" &&
+        allValues.price !== null &&
+        Number(value) >= Number(allValues.price)
+      ) {
+        return `DP (Rp ${Number(value).toLocaleString("id-ID")}) harus lebih kecil dari harga paket (Rp ${Number(allValues.price).toLocaleString("id-ID")})`;
+      }
+      return null;
+    },
   },
   {
     name: "departure_date",
     label: "Jadwal Keberangkatan",
     type: "date",
     placeholder: "Masukkan jadwal keberangkatan...",
+    required: true,
+    validate: (value) => {
+      if (!value) return "Jadwal keberangkatan wajib diisi";
+      const selected = new Date(String(value));
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (selected < today)
+        return "Jadwal keberangkatan tidak boleh di masa lalu";
+      return null;
+    },
   },
   {
     name: "quota",
     label: "Kuota",
     type: "number",
     placeholder: "Masukkan kuota paket...",
+    required: true,
+    validate: (value) => {
+      if (value === "" || value === null || value === undefined)
+        return "Kuota wajib diisi";
+      if (!Number.isInteger(Number(value))) return "Kuota harus bilangan bulat";
+      if (Number(value) < 1) return "Kuota minimal 1 orang";
+      return null;
+    },
   },
-
+  {
+    name: "max_bus",
+    label: "Jumlah Maksimal Bus",
+    type: "number",
+    placeholder: "Default: 3",
+    defaultValue: 3,
+    validate: (value) => {
+      // Default ke 3 jika kosong — valid
+      if (value === "" || value === null || value === undefined) return null;
+      if (!Number.isInteger(Number(value)))
+        return "Jumlah bus harus bilangan bulat";
+      if (Number(value) < 1) return "Jumlah bus minimal 1";
+      if (Number(value) > 20) return "Jumlah bus maksimal 20";
+      return null;
+    },
+  },
   {
     name: "terms_and_conditions",
-    label: "Group Whatsapp",
+    label: "Syarat dan Ketentuan",
     type: "richtext",
+    placeholder: "Masukkan syarat dan ketentuan...",
+    validate: (value) => {
+      if (
+        !value ||
+        String(value)
+          .replace(/<[^>]*>/g, "")
+          .trim() === ""
+      ) {
+        return "Syarat dan ketentuan wajib diisi";
+      }
+      return null;
+    },
+  },
+  {
+    name: "whatsapp_group",
+    label: "Whatsapp Group",
+    type: "text",
     placeholder: "Masukkan link whatsapp group...",
+    validate: (value) => {
+      if (!value || String(value).trim() === "") return null;
+      const isWhatsApp = String(value).startsWith("https://");
+      if (!isWhatsApp) return "Link WhatsApp Group harus diawali https://..";
+      return null;
+    },
   },
   {
     name: "is_active",
     label: "Status Keaktifan",
     type: "boolean",
-    placeholder: "Masukkan status keaktifa paket...",
+    placeholder: "Masukkan status keaktifan paket...",
+    // Tidak ada validasi khusus — nilai boolean selalu valid
   },
 ];
 
-// Must Be Edited
 export default function ServiceForm() {
-  // Must Be Edited
-  const { isLoading, services, createData, updateData } = useServiceStore(
+  const { isLoading, createData, updateData } = useServiceStore(
     useShallow((state) => ({
       isLoading: state.isLoading,
       services: state.services,
@@ -81,37 +170,53 @@ export default function ServiceForm() {
   const [searchParams] = useSearchParams();
   const id = searchParams.get("id");
 
-  // Must Be Edited
-  const staff: any = services.find((item) => String(item.id) === id);
+  const [initData, setInitData] = useState({});
 
-  // Must Be Edited
   const handleCreate = async (data: any) => {
-    await createData(data);
+    // Paket tidak aktif tidak bisa didaftarkan (guard layer kedua selain UI)
+    if (data.is_active === false) {
+      alert("Paket tidak aktif tidak bisa didaftarkan.");
+      return;
+    }
+    // Terapkan default max_bus = 3 jika tidak diisi
+    const payload = {
+      ...data,
+      max_bus:
+        data.max_bus !== "" && data.max_bus !== null ? Number(data.max_bus) : 3,
+    };
+    await createData(payload);
     navigate(-1);
   };
 
-  // Must Be Edited
   const handleUpdate = async (data: any) => {
-    await updateData({ ...data, id });
+    const payload = {
+      ...data,
+      id,
+      max_bus:
+        data.max_bus !== "" && data.max_bus !== null ? Number(data.max_bus) : 3,
+    };
+    await updateData(payload);
     navigate(-1);
   };
+
+  useEffect(() => {
+    api.get(`/v1/paket/${id}`).then((res) => setInitData(res.data));
+  }, [id]);
 
   return (
-    <div className="max-w-2xl mx-auto flex flex-col gap-3 p-5 ">
+    <div className="max-w-2xl mx-auto flex flex-col gap-3 p-5">
       <div className="flex justify-start gap-2 items-center w-full">
         <Button onClick={() => navigate(-1)}>
           <ChevronLeft /> Kembali
         </Button>
-        {/* MUST BE EDITED */}
         <h2>{id ? "Ubah Data Paket" : "Tambah Data Paket"}</h2>
       </div>
-      {/* MUST BE EDITED */}
       {id ? (
         <MyForm
           isLoading={isLoading}
           fields={ServiceFormField}
           onSubmit={handleUpdate}
-          initialData={staff}
+          initialData={initData}
         />
       ) : (
         <MyForm

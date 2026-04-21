@@ -155,8 +155,6 @@ export default function AdminInvoicePage() {
       key: "status",
       label: "Status",
       render: (item) => {
-        console.log("status", item.status);
-
         return (
           <div
             className={`px-2 py-1 font-semibold rounded-lg text-white ${item.status == "pending" ? "bg-amber-400" : item.status == "dp_paid" ? "bg-green-600" : item.status == "fully_paid" ? "bg-green-400" : "bg-red-400"} `}

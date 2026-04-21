@@ -3,28 +3,16 @@ import type { DetailConfig } from "../../../../components/DetailPage";
 import DynamicDetailPage from "../../../../components/DetailPage";
 import { useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { useShallow } from "zustand/shallow";
-import useServiceStore from "../../../../stores/serviceStore";
 import { formatRupiah } from "../../../../utils/formatRupiah";
+import api from "../../../../services/axios";
 
 export default function StaffDetail() {
   const { id } = useParams();
   const [service, setService] = useState({});
 
-  const { services } = useServiceStore(
-    useShallow((state) => ({
-      services: state.services,
-    })),
-  );
-
   useEffect(() => {
-    setService(
-      services.find((item: any) => {
-        console.log("item", item);
-        if (item.id == id) return item;
-      }) ?? {},
-    );
-  }, []);
+    api.get(`/v1/paket/${id}`).then((res) => setService(res.data));
+  }, [id]);
 
   const ServiceConfig: DetailConfig[] = [
     {

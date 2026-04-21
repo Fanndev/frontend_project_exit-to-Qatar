@@ -28,7 +28,6 @@ export default function InvoiceDetail() {
   useEffect(() => {
     setData(
       invoices.find((item: any) => {
-        console.log("item", item);
         if (item.id == id) return item;
       }) ?? {},
     );

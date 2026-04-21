@@ -5,7 +5,8 @@ import { Button } from "../../../../components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import useCustomerStore from "../../../../stores/customerStore";
 import useServiceStore from "../../../../stores/serviceStore";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import api from "../../../../services/axios";
 
 export default function CustomerForm() {
   // Must Be Edited
@@ -54,11 +55,15 @@ export default function CustomerForm() {
       label: "No KTP",
       type: "number",
       required: true,
+      validate: (item: any, _) => {
+        if (item?.toString().length < 16) return "Masukkan No KTP yang valid";
+        return null;
+      },
     },
     {
       name: "domicile",
       label: "Domisili",
-      type: "number",
+      type: "text",
       required: true,
     },
     {
@@ -71,7 +76,7 @@ export default function CustomerForm() {
       name: "passport_photo",
       label: "Foto Paspor",
       type: "file",
-      required: true,
+      required: false,
     },
     {
       name: "phone",
@@ -92,7 +97,8 @@ export default function CustomerForm() {
   const id = searchParams.get("id");
 
   // Must Be Edited
-  const customer: any = customers.find((item) => String(item.id) === id);
+
+  const [initialData, setInitialData] = useState({});
 
   // Must Be Edited
   const handleCreate = async (data: any) => {
@@ -108,7 +114,8 @@ export default function CustomerForm() {
 
   useEffect(() => {
     if (services.length <= 0) getAllServices();
-  });
+    if (id) api.get(`/v1/jamaah/${id}`).then((res) => setInitialData(res.data));
+  }, []);
 
   return (
     <div className="max-w-2xl mx-auto flex flex-col gap-3 p-5 ">
@@ -125,7 +132,7 @@ export default function CustomerForm() {
           isLoading={isLoading}
           fields={CustomerFormField}
           onSubmit={handleUpdate}
-          initialData={customer}
+          initialData={initialData}
         />
       ) : (
         <MyForm

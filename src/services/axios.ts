@@ -3,6 +3,7 @@ import { useAuthStore } from "../stores/authStore";
 import decodeToken from "../utils/decodeToken";
 
 const apiURL = import.meta.env.VITE_API_URL;
+// const apiURL = "/api";
 
 export const authApi = axios.create({
   baseURL: apiURL,

@@ -9,26 +9,15 @@ import type { DetailConfig } from "../../../../components/DetailPage";
 import DynamicDetailPage from "../../../../components/DetailPage";
 import { useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { useShallow } from "zustand/shallow";
-import useCustomerStore from "../../../../stores/customerStore";
+import api from "../../../../services/axios";
 
 export default function CustomerDetail() {
   const { id } = useParams();
-  const [customer, setCustomer] = useState({});
 
-  const { customers } = useCustomerStore(
-    useShallow((state) => ({
-      customers: state.customers,
-    })),
-  );
+  const [data, setData] = useState({});
 
   useEffect(() => {
-    setCustomer(
-      customers.find((item: any) => {
-        console.log("item", item);
-        if (item.id == id) return item;
-      }) ?? {},
-    );
+    api.get(`/v1/jamaah/${id}`).then((res) => setData(res.data));
   }, []);
 
   const customerConfig: DetailConfig[] = [
@@ -56,6 +45,9 @@ export default function CustomerDetail() {
       type: "string",
       icon: <MapPinHouse size={16} />,
     },
+
+    { key: "phone", label: "Nomor Handphone", type: "string" },
+    { key: "email", label: "Email", type: "string" },
     {
       key: "profession_saudi",
       label: "Profesi Saudi",
@@ -63,16 +55,18 @@ export default function CustomerDetail() {
       icon: <ToolboxIcon size={16} />,
     },
 
-    { key: "package", label: "Paket", type: "string" },
+    { key: "package_name", label: "Paket", type: "string" },
+    { key: "package_departure_date", label: "Keberangkatan", type: "date" },
     { key: "invoice_number", label: "No. Tagihan", type: "string" },
     { key: "invoice_status", label: "Status Tagihan", type: "string" },
     { key: "bus", label: "Bus", type: "string" },
     { key: "bus_number", label: "Nomor Bus", type: "string" },
+    { key: "passport_photo", label: "Passport Photo", type: "image" },
   ];
 
   return (
     <DynamicDetailPage
-      data={customer}
+      data={data}
       config={customerConfig}
       title={"Data Customer"}
       imageKey="hero_image"

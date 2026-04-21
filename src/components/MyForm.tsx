@@ -1,17 +1,23 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Label } from "./ui/label";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./ui/select";
 import { RichTextEditor } from "./RichText";
-import { Upload, Loader2, Save, RefreshCw } from "lucide-react";
+import {
+  Upload,
+  Loader2,
+  Save,
+  RefreshCw,
+  AlertCircle,
+  ChevronsUpDown,
+  Check,
+  Search,
+  X,
+} from "lucide-react";
+
+type FieldValue = string | number | boolean | File | null;
+type FormValues = Record<string, FieldValue>;
 
 export interface FormFieldConfig {
   name: string;
@@ -30,31 +36,33 @@ export interface FormFieldConfig {
   placeholder?: string;
   required?: boolean;
   options?: { label: string; value: string }[];
-  defaultValue?: string | number | boolean | File | null;
+  defaultValue?: FieldValue;
+  keyUpdate?: string;
+  validate?: (value: FieldValue, allValues: FormValues) => string | null;
 }
 
 interface DynamicFormProps {
   fields: FormFieldConfig[];
-  onSubmit: (
-    data: Record<string, string | number | boolean | File | null>,
-  ) => void;
-  initialData?: Record<string, string | number | boolean | File | null> | null;
+  onSubmit: (data: FormValues) => void;
+  initialData?: FormValues | null;
   isLoading?: boolean;
   submitLabel?: string;
 }
 
-// ─── Shared field wrapper ─────────────────────────────────────────────────────
+// ─── Field wrapper ────────────────────────────────────────────────────────────
 
 const FieldWrapper = ({
   label,
   required,
   children,
   name,
+  error,
 }: {
   label: string;
   required?: boolean;
   children: React.ReactNode;
   name: string;
+  error?: string | null;
 }) => (
   <div className="space-y-1.5">
     <Label
@@ -65,6 +73,12 @@ const FieldWrapper = ({
       {required && <span className="text-rose-500 text-xs">*</span>}
     </Label>
     {children}
+    {error && (
+      <p className="flex items-center gap-1.5 text-xs text-rose-500 font-medium">
+        <AlertCircle className="w-3 h-3 shrink-0" />
+        {error}
+      </p>
+    )}
   </div>
 );
 
@@ -72,6 +86,182 @@ const FieldWrapper = ({
 
 const inputClass =
   "bg-white border-slate-200 text-slate-800 placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/10 shadow-sm rounded-lg transition-all duration-150 h-10";
+
+const inputErrorClass =
+  "border-rose-400 focus:border-rose-400 focus:ring-rose-100";
+
+// ─── Searchable Select (Combobox) ─────────────────────────────────────────────
+
+interface SearchableSelectProps {
+  name: string;
+  value: string;
+  options: { label: string; value: string }[];
+  placeholder?: string;
+  hasError?: boolean;
+  onChange: (value: string) => void;
+  onBlur?: () => void;
+}
+
+const SearchableSelect: React.FC<SearchableSelectProps> = ({
+  name,
+  value,
+  options,
+  placeholder = "Pilih opsi...",
+  hasError,
+  onChange,
+  onBlur,
+}) => {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const selectedOption = options.find((o) => o.value === value);
+
+  const filtered = search.trim()
+    ? options.filter((o) =>
+        o.label.toLowerCase().includes(search.toLowerCase()),
+      )
+    : options;
+
+  // Tutup dropdown jika klik di luar
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
+        setOpen(false);
+        setSearch("");
+        onBlur?.();
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [onBlur]);
+
+  // Fokus ke search input saat dropdown terbuka
+  useEffect(() => {
+    if (open) setTimeout(() => searchRef.current?.focus(), 50);
+  }, [open]);
+
+  const handleSelect = (optValue: string) => {
+    onChange(optValue === value ? "" : optValue);
+    setOpen(false);
+    setSearch("");
+  };
+
+  const handleClear = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onChange("");
+    setSearch("");
+  };
+
+  return (
+    <div ref={containerRef} className="relative w-full">
+      {/* ── Trigger button ── */}
+      <button
+        id={name}
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className={`
+          w-full h-10 px-3 flex items-center justify-between gap-2
+          rounded-lg border bg-white text-sm shadow-sm
+          transition-all duration-150 outline-none
+          ${hasError ? "border-rose-400 focus:ring-2 focus:ring-rose-100" : "border-slate-200 focus:border-primary focus:ring-2 focus:ring-primary/10"}
+          ${open ? (hasError ? "border-rose-400 ring-2 ring-rose-100" : "border-primary ring-2 ring-primary/10") : ""}
+        `}
+      >
+        <span
+          className={`truncate ${selectedOption ? "text-slate-800" : "text-slate-400"}`}
+        >
+          {selectedOption ? selectedOption.label : placeholder}
+        </span>
+        <div className="flex items-center gap-1 shrink-0">
+          {/* Tombol clear jika ada nilai terpilih */}
+          {value && (
+            <span
+              role="button"
+              onClick={handleClear}
+              className="text-slate-400 hover:text-slate-600 transition-colors p-0.5 rounded"
+            >
+              <X className="w-3.5 h-3.5" />
+            </span>
+          )}
+          <ChevronsUpDown
+            className={`w-4 h-4 text-slate-400 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+          />
+        </div>
+      </button>
+
+      {/* ── Dropdown ── */}
+      {open && (
+        <div
+          className="
+            absolute z-50 top-[calc(100%+4px)] left-0 w-full
+            bg-white border border-slate-200 rounded-xl shadow-lg
+            overflow-hidden
+          "
+        >
+          {/* Search input */}
+          <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-100">
+            <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <input
+              ref={searchRef}
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari opsi..."
+              className="
+                flex-1 text-sm bg-transparent outline-none
+                text-slate-800 placeholder:text-slate-400
+              "
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+
+          {/* Options list */}
+          <ul className="max-h-52 overflow-y-auto py-1">
+            {filtered.length === 0 ? (
+              <li className="px-3 py-6 text-center text-sm text-slate-400">
+                Tidak ada opsi yang cocok
+              </li>
+            ) : (
+              filtered.map((opt) => {
+                const isSelected = opt.value === value;
+                return (
+                  <li
+                    key={opt.value}
+                    onClick={() => handleSelect(opt.value)}
+                    className={`
+                      flex items-center justify-between gap-2
+                      px-3 py-2 text-sm cursor-pointer
+                      transition-colors duration-100 mx-1 rounded-lg
+                      ${isSelected ? "bg-primary/5 text-primary font-medium" : "text-slate-700 hover:bg-slate-50"}
+                    `}
+                  >
+                    <span className="truncate">{opt.label}</span>
+                    {isSelected && (
+                      <Check className="w-3.5 h-3.5 shrink-0 text-primary" />
+                    )}
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+};
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -82,15 +272,12 @@ export const MyForm: React.FC<DynamicFormProps> = ({
   isLoading,
   submitLabel,
 }) => {
-  const [formData, setFormData] = useState<
-    Record<string, string | number | boolean | File | null>
-  >({});
+  const [formData, setFormData] = useState<FormValues>({});
+  const [errors, setErrors] = useState<Record<string, string | null>>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    const initialState: Record<
-      string,
-      string | number | boolean | File | null
-    > = {};
+    const initialState: FormValues = {};
     fields.forEach((field) => {
       initialState[field.name] =
         initialData?.[field.name] ??
@@ -98,34 +285,99 @@ export const MyForm: React.FC<DynamicFormProps> = ({
         (field.type === "boolean" ? false : "");
     });
     setFormData(initialState);
+    setErrors({});
+    setTouched({});
   }, [fields, initialData]);
+
+  const validateField = useCallback(
+    (
+      fieldName: string,
+      value: FieldValue,
+      allValues: FormValues,
+    ): string | null => {
+      const fieldConfig = fields.find((f) => f.name === fieldName);
+      if (!fieldConfig?.validate) return null;
+      return fieldConfig.validate(value, allValues);
+    },
+    [fields],
+  );
+
+  const validateAll = useCallback(
+    (values: FormValues): boolean => {
+      const newErrors: Record<string, string | null> = {};
+      let isValid = true;
+      fields.forEach((field) => {
+        const error = validateField(field.name, values[field.name], values);
+        newErrors[field.name] = error;
+        if (error) isValid = false;
+      });
+      setErrors(newErrors);
+      return isValid;
+    },
+    [fields, validateField],
+  );
+
+  const updateField = useCallback(
+    (name: string, value: FieldValue) => {
+      setFormData((prev) => {
+        const next = { ...prev, [name]: value };
+        if (touched[name]) {
+          const error = validateField(name, value, next);
+          setErrors((prevErr) => ({ ...prevErr, [name]: error }));
+        }
+        fields.forEach((f) => {
+          if (f.name !== name && touched[f.name] && f.validate) {
+            const error = f.validate(next[f.name], next);
+            setErrors((prevErr) => ({ ...prevErr, [f.name]: error }));
+          }
+        });
+        return next;
+      });
+    },
+    [fields, touched, validateField],
+  );
+
+  const markTouched = useCallback((name: string) => {
+    setTouched((prev) => ({ ...prev, [name]: true }));
+  }, []);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
     const { name, value, type } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === "number" ? Number(value) : value,
-    }));
+    updateField(name, type === "number" ? Number(value) : value);
+  };
+
+  const handleBlur = (name: string) => {
+    markTouched(name);
+    const error = validateField(name, formData[name], formData);
+    setErrors((prev) => ({ ...prev, [name]: error }));
   };
 
   const handleSelectChange = (name: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    markTouched(name);
+    updateField(name, value);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name } = e.target;
     const file = e.target.files?.[0] ?? null;
-    setFormData((prev) => ({ ...prev, [name]: file }));
+    markTouched(name);
+    updateField(name, file);
   };
 
   const handleBooleanChange = (name: string, checked: boolean) => {
-    setFormData((prev) => ({ ...prev, [name]: checked }));
+    markTouched(name);
+    updateField(name, checked);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const allTouched: Record<string, boolean> = {};
+    fields.forEach((f) => (allTouched[f.name] = true));
+    setTouched(allTouched);
+    const isValid = validateAll(formData);
+    if (!isValid) return;
     onSubmit(formData);
   };
 
@@ -138,6 +390,9 @@ export const MyForm: React.FC<DynamicFormProps> = ({
           const isFullWidth = ["textarea", "file", "richtext"].includes(
             field.type,
           );
+          const error = errors[field.name];
+          const hasError = Boolean(error);
+          const errClass = hasError ? inputErrorClass : "";
 
           return (
             <div
@@ -148,6 +403,7 @@ export const MyForm: React.FC<DynamicFormProps> = ({
                 label={field.label}
                 required={field.required}
                 name={field.name}
+                error={error}
               >
                 {/* ── Textarea ── */}
                 {field.type === "textarea" ? (
@@ -157,43 +413,31 @@ export const MyForm: React.FC<DynamicFormProps> = ({
                     placeholder={field.placeholder}
                     value={(formData[field.name] as string) || ""}
                     onChange={handleChange}
+                    onBlur={() => handleBlur(field.name)}
                     required={field.required}
-                    className={`${inputClass} min-h-28 h-auto resize-none py-2.5`}
+                    className={`${inputClass} ${errClass} min-h-28 h-auto resize-none py-2.5`}
                   />
-                ) : /* ── Select ── */
+                ) : /* ── Searchable Select ── */
                 field.type === "select" ? (
-                  <Select
-                    value={(formData[field.name] as string) || ""}
-                    onValueChange={(val) => handleSelectChange(field.name, val)}
-                    required={field.required}
-                  >
-                    <SelectTrigger className={`${inputClass} w-full`}>
-                      <SelectValue
-                        placeholder={field.placeholder || "Pilih opsi..."}
-                      />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white border-slate-200 shadow-lg rounded-xl">
-                      {field.options?.map((opt) => (
-                        <SelectItem
-                          key={opt.value}
-                          value={opt.value}
-                          className="rounded-lg cursor-pointer focus:bg-primary/5 focus:text-primary"
-                        >
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SearchableSelect
+                    name={field.name}
+                    value={(formData[field.name] as string) ?? ""}
+                    options={field.options ?? []}
+                    placeholder={field.placeholder}
+                    hasError={hasError}
+                    onChange={(val) => handleSelectChange(field.name, val)}
+                    onBlur={() => handleBlur(field.name)}
+                  />
                 ) : /* ── File ── */
                 field.type === "file" ? (
                   <div className="flex flex-col gap-2">
                     <label
                       htmlFor={field.name}
                       className={`
-                        flex items-center gap-3 px-4 h-10 w-full rounded-lg border border-slate-200 bg-white
-                        text-sm text-slate-500 cursor-pointer shadow-sm
+                        flex items-center gap-3 px-4 h-10 w-full rounded-lg border
+                        ${hasError ? "border-rose-400" : "border-slate-200"}
+                        bg-white text-sm text-slate-500 cursor-pointer shadow-sm
                         hover:border-primary/40 hover:bg-primary/[0.02] transition-all duration-150
-                        focus-within:ring-2 focus-within:ring-primary/10 focus-within:border-primary
                       `}
                     >
                       <Upload className="w-4 h-4 text-slate-400 shrink-0" />
@@ -221,7 +465,9 @@ export const MyForm: React.FC<DynamicFormProps> = ({
                   </div>
                 ) : /* ── Boolean toggle ── */
                 field.type === "boolean" ? (
-                  <div className="flex gap-0 border border-slate-200 rounded-lg overflow-hidden w-fit bg-white shadow-sm h-10">
+                  <div
+                    className={`flex gap-0 border rounded-lg overflow-hidden w-fit bg-white shadow-sm h-10 ${hasError ? "border-rose-400" : "border-slate-200"}`}
+                  >
                     {[
                       { label: "Aktif", value: true },
                       { label: "Tidak Aktif", value: false },
@@ -266,18 +512,19 @@ export const MyForm: React.FC<DynamicFormProps> = ({
                     type="date"
                     value={(formData[field.name] as string) || ""}
                     onChange={handleChange}
+                    onBlur={() => handleBlur(field.name)}
                     required={field.required}
-                    className={`${inputClass} cursor-pointer`}
+                    className={`${inputClass} ${errClass} cursor-pointer`}
                   />
                 ) : /* ── RichText ── */
                 field.type === "richtext" ? (
-                  <div className="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden focus-within:ring-2 focus-within:ring-primary/10 focus-within:border-primary transition-all">
+                  <div
+                    className={`rounded-lg border bg-white shadow-sm overflow-hidden focus-within:ring-2 focus-within:ring-primary/10 transition-all ${hasError ? "border-rose-400" : "border-slate-200 focus-within:border-primary"}`}
+                  >
                     <RichTextEditor
                       name={field.name}
-                      value={(formData[field.name] as string) || ""}
-                      onChange={(name, val) =>
-                        setFormData((prev) => ({ ...prev, [name]: val }))
-                      }
+                      value={formData[field.name] as string}
+                      onChange={(name, val) => updateField(name, val)}
                       placeholder={field.placeholder}
                     />
                   </div>
@@ -290,8 +537,9 @@ export const MyForm: React.FC<DynamicFormProps> = ({
                     placeholder={field.placeholder}
                     value={(formData[field.name] as string | number) || ""}
                     onChange={handleChange}
+                    onBlur={() => handleBlur(field.name)}
                     required={field.required}
-                    className={inputClass}
+                    className={`${inputClass} ${errClass}`}
                   />
                 )}
               </FieldWrapper>
@@ -308,11 +556,7 @@ export const MyForm: React.FC<DynamicFormProps> = ({
           className={`
             w-full md:w-auto min-w-44 h-10 gap-2 text-sm font-semibold rounded-lg
             shadow-sm transition-all duration-150
-            ${
-              isEdit
-                ? "bg-primary hover:bg-primary/90"
-                : "bg-emerald-500 hover:bg-emerald-600"
-            }
+            ${isEdit ? "bg-primary hover:bg-primary/90" : "bg-emerald-500 hover:bg-emerald-600"}
             disabled:opacity-60 disabled:cursor-not-allowed
           `}
         >
