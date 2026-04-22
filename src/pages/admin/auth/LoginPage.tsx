@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useAuthStore } from "../../../stores/authStore";
 import { useShallow } from "zustand/shallow";
 import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("");
@@ -20,11 +19,9 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await login({ username, password }).then((res) =>
-      res
-        ? navigate("/admin/dashboard")
-        : toast.error("Username dan Password Salah"),
-    );
+    await login({ username, password }).then((res) => {
+      if (res) navigate("/admin/dashboard");
+    });
   };
 
   const { checkCredential } = useAuthStore(

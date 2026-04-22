@@ -43,7 +43,7 @@ const ServiceFormField: FormFieldConfig[] = [
   {
     name: "price",
     label: "Harga",
-    type: "number",
+    type: "currency",
     placeholder: "Masukkan harga paket...",
     required: true,
     validate: (value) => {
@@ -56,7 +56,7 @@ const ServiceFormField: FormFieldConfig[] = [
   {
     name: "dp",
     label: "DP",
-    type: "number",
+    type: "currency",
     placeholder: "Masukkan DP paket...",
     validate: (value, allValues) => {
       if (value === "" || value === null || value === undefined) return null;
@@ -137,13 +137,13 @@ const ServiceFormField: FormFieldConfig[] = [
   },
   {
     name: "whatsapp_group",
-    label: "Whatsapp Group",
+    label: "Link Group WhatsApp",
     type: "text",
-    placeholder: "Masukkan link whatsapp group...",
+    placeholder: "Contoh: https://chat.whatsapp.com/Gj3...",
     validate: (value) => {
       if (!value || String(value).trim() === "") return null;
-      const isWhatsApp = String(value).startsWith("https://");
-      if (!isWhatsApp) return "Link WhatsApp Group harus diawali https://..";
+      const isValidLink = String(value).startsWith("https://chat.whatsapp.com/");
+      if (!isValidLink) return "Link WhatsApp Group harus valid (https://chat.whatsapp.com/...)";
       return null;
     },
   },
@@ -184,8 +184,8 @@ export default function ServiceForm() {
       max_bus:
         data.max_bus !== "" && data.max_bus !== null ? Number(data.max_bus) : 3,
     };
-    await createData(payload);
-    navigate(-1);
+    const result = await createData(payload);
+    if (result) navigate(-1);
   };
 
   const handleUpdate = async (data: any) => {
@@ -195,8 +195,8 @@ export default function ServiceForm() {
       max_bus:
         data.max_bus !== "" && data.max_bus !== null ? Number(data.max_bus) : 3,
     };
-    await updateData(payload);
-    navigate(-1);
+    const result = await updateData(payload);
+    if (result) navigate(-1);
   };
 
   useEffect(() => {

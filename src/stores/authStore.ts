@@ -2,6 +2,8 @@ import { create } from "zustand";
 import type { AuthStore } from "../types/auth";
 import { authApi } from "../services/axios";
 import decodeToken from "../utils/decodeToken";
+import { toast } from "react-toastify";
+import { useLoadingStore } from "./loadingStore";
 
 export const useAuthStore = create<AuthStore>((set) => ({
   isLoading: false,
@@ -9,28 +11,45 @@ export const useAuthStore = create<AuthStore>((set) => ({
   userId: 0,
   accessToken: "",
   login: async (payload: { username: string; password: string }) => {
-    try {
-      set({ isLoading: true });
-      const response = await authApi.post("/v1/accounts/login/", payload);
+    const result = await useLoadingStore.getState().execute(
+      async () => {
+        const response = await authApi.post("/v1/accounts/login/", payload);
 
-      const refreshToken = response.data.refresh;
-      localStorage.setItem("refreshToken", refreshToken);
+        const refreshToken = response.data.refresh;
+        localStorage.setItem("refreshToken", refreshToken);
 
-      const accessToken = response.data.access;
-      set({ isLoading: false, isError: false, accessToken: accessToken });
-      return true;
-    } catch (e) {
-      set({ isError: true, isLoading: false });
-      return false;
-    }
+        const accessToken = response.data.access;
+        const decoded = decodeToken(accessToken);
+        const username = decoded.username || decoded.name || "Admin";
+        const role = decoded.is_superuser ? "Super Admin" : (decoded.is_staff ? "Staf Admin" : "User");
+
+        set({ isError: false, accessToken: accessToken });
+        return { username, role };
+      },
+      {
+        onSuccess: (data: any) => {
+          toast.success(`Selamat datang, ${data.username}! Anda masuk sebagai ${data.role}.`);
+        },
+        errorMessage: "Gagal masuk. Periksa username dan password Anda.",
+        showSuccessToast: false, // We use custom toast in onSuccess
+      },
+    );
+    return !!result;
   },
   logout: async () => {
-    try {
-      set({ isLoading: true });
-      set({ isLoading: false });
-    } catch (e) {
-      set({ isError: true });
-    }
+    await useLoadingStore.getState().execute(
+      async () => {
+        localStorage.removeItem("refreshToken");
+        set({ isError: true, accessToken: "", userId: 0 });
+        return true;
+      },
+      {
+        onSuccess: () => {
+          toast.info("Anda telah keluar dari sistem.");
+        },
+        showSuccessToast: false, // Use custom info toast instead of success toast
+      },
+    );
   },
   refreshToken: async () => {
     try {

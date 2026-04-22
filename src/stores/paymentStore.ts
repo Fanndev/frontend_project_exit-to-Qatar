@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import api from "../services/axios";
 import type { PaymentStore } from "../types/payment";
+import { useLoadingStore } from "./loadingStore";
 
 const usePaymentStore = create<PaymentStore>((set, get) => ({
   isLoading: false,
@@ -22,52 +23,41 @@ const usePaymentStore = create<PaymentStore>((set, get) => ({
     }
   },
   createData: async (data) => {
-    try {
-      set({ isLoading: true });
-
-      const response = await api.post("/v1/payment/", data);
-      if (response.status >= 200 && response.status < 300) get().getAllData();
-
-      set({ isLoading: false });
-    } catch (e) {
-      set({ isError: true });
-    }
+    await useLoadingStore.getState().execute(
+      async () => await api.post("/v1/payment/", data),
+      {
+        successMessage: "Pembayaran berhasil dicatat.",
+        onSuccess: () => get().getAllData(),
+      },
+    );
   },
   updateData: async (data) => {
-    try {
-      set({ isLoading: true });
-
-      const response = await api.patch(`/v1/payment/${data.id}/`, data);
-
-      if (response.status >= 200 && response.status < 300) get().getAllData();
-
-      set({ isLoading: false });
-    } catch (e) {
-      set({ isError: true });
-    }
+    await useLoadingStore.getState().execute(
+      async () => await api.patch(`/v1/payment/${data.id}/`, data),
+      {
+        successMessage: "Data pembayaran berhasil diperbarui.",
+        onSuccess: () => get().getAllData(),
+      },
+    );
   },
   deleteData: async (id) => {
-    try {
-      set({ isLoading: true });
-
-      const response = await api.delete(`/v1/payment/${id}/`);
-      if (response.status >= 200 && response.status < 300) get().getAllData();
-
-      set({ isLoading: false });
-    } catch (e) {
-      set({ isError: true });
-    }
+    await useLoadingStore.getState().execute(
+      async () => await api.delete(`/v1/payment/${id}/`),
+      {
+        successMessage: "Catatan pembayaran berhasil dihapus.",
+        onSuccess: () => get().getAllData(),
+      },
+    );
   },
 
   bulkUpdateData: async (payload) => {
-    try {
-      set({ isLoading: true });
-      const response = await api.patch("/v1/payment/bulk-update/", payload);
-      if (response.status >= 200 && response.status < 300) get().getAllData();
-      set({ isLoading: false });
-    } catch (e) {
-      set({ isError: true });
-    }
+    await useLoadingStore.getState().execute(
+      async () => await api.patch("/v1/payment/bulk-update/", payload),
+      {
+        successMessage: "Berhasil memperbarui data massal.",
+        onSuccess: () => get().getAllData(),
+      },
+    );
   },
 }));
 

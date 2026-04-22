@@ -32,7 +32,8 @@ export interface FormFieldConfig {
     | "file"
     | "date"
     | "richtext"
-    | "boolean";
+    | "boolean"
+    | "currency";
   placeholder?: string;
   required?: boolean;
   options?: { label: string; value: string }[];
@@ -421,7 +422,7 @@ export const MyForm: React.FC<DynamicFormProps> = ({
                 field.type === "select" ? (
                   <SearchableSelect
                     name={field.name}
-                    value={(formData[field.name] as string) ?? ""}
+                    value={formData[field.name] != null ? String(formData[field.name]) : ""}
                     options={field.options ?? []}
                     placeholder={field.placeholder}
                     hasError={hasError}
@@ -526,6 +527,30 @@ export const MyForm: React.FC<DynamicFormProps> = ({
                       value={formData[field.name] as string}
                       onChange={(name, val) => updateField(name, val)}
                       placeholder={field.placeholder}
+                    />
+                  </div>
+                ) : field.type === "currency" ? (
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-medium pointer-events-none">
+                      Rp
+                    </span>
+                    <Input
+                      id={field.name}
+                      name={field.name}
+                      type="text"
+                      placeholder={field.placeholder}
+                      value={
+                        formData[field.name] != null
+                          ? Number(formData[field.name]).toLocaleString("id-ID")
+                          : ""
+                      }
+                      onChange={(e) => {
+                        const rawValue = e.target.value.replace(/\D/g, "");
+                        updateField(field.name, rawValue ? Number(rawValue) : "");
+                      }}
+                      onBlur={() => handleBlur(field.name)}
+                      required={field.required}
+                      className={`${inputClass} ${errClass} pl-10`}
                     />
                   </div>
                 ) : (

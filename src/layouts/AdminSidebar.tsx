@@ -18,6 +18,7 @@ import {
   SidebarFooter,
 } from "../components/ui/sidebar";
 import { Button } from "../components/ui/button";
+import { useAuthStore } from "../stores/authStore";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -115,6 +116,12 @@ function CollapsibleGroup({
 
 export function AdminSidebar() {
   const navigate = useNavigate();
+  const logout = useAuthStore((state) => state.logout);
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/admin/login");
+  };
 
   return (
     <Sidebar>
@@ -133,7 +140,7 @@ export function AdminSidebar() {
       </SidebarContent>
 
       <SidebarFooter>
-        <Button>Logout</Button>
+        <Button onClick={handleLogout}>Logout</Button>
       </SidebarFooter>
     </Sidebar>
   );

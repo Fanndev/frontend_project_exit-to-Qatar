@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { StaffStore } from "../types/staff";
 import api from "../services/axios";
+import { useLoadingStore } from "./loadingStore";
 
 const useStaffStore = create<StaffStore>((set, get) => ({
   isLoading: false,
@@ -18,71 +19,57 @@ const useStaffStore = create<StaffStore>((set, get) => ({
     }
   },
   createData: async (data) => {
-    try {
-      set({ isLoading: true });
-
-      const cleanedData = Object.fromEntries(
-        Object.entries(data).filter(
-          ([_, value]) => value !== "" && value !== null && value !== undefined,
-        ),
-      );
-
-      const response = await api.post("/v1/accounts/staff/", cleanedData);
-      if (response.status >= 200 && response.status < 300) get().getAllData();
-
-      set({ isLoading: false });
-    } catch (e) {
-      set({ isError: true, isLoading: false });
-    }
+    await useLoadingStore.getState().execute(
+      async () => {
+        const cleanedData = Object.fromEntries(
+          Object.entries(data).filter(
+            ([_, value]) => value !== "" && value !== null && value !== undefined,
+          ),
+        );
+        return await api.post("/v1/accounts/staff/", cleanedData);
+      },
+      {
+        successMessage: "Staf berhasil ditambahkan.",
+        onSuccess: () => get().getAllData(),
+      },
+    );
   },
   updateData: async (data) => {
-    try {
-      set({ isLoading: true });
-
-      const cleanedData = Object.fromEntries(
-        Object.entries(data).filter(
-          ([_, value]) => value !== "" && value !== null && value !== undefined,
-        ),
-      );
-
-      const response = await api.patch(
-        `/v1/accounts/staff/${cleanedData.id}/`,
-        {
+    await useLoadingStore.getState().execute(
+      async () => {
+        const cleanedData = Object.fromEntries(
+          Object.entries(data).filter(
+            ([_, value]) => value !== "" && value !== null && value !== undefined,
+          ),
+        );
+        return await api.patch(`/v1/accounts/staff/${cleanedData.id}/`, {
           ...cleanedData,
           password: cleanedData.password == "" ? null : cleanedData.password,
-        },
-      );
-      if (response.status >= 200 && response.status < 300) get().getAllData();
-
-      set({ isLoading: false });
-    } catch (e) {
-      set({ isError: true });
-    }
+        });
+      },
+      {
+        successMessage: "Data staf berhasil diperbarui.",
+        onSuccess: () => get().getAllData(),
+      },
+    );
   },
   deleteData: async (id) => {
-    try {
-      set({ isLoading: true });
-
-      const response = await api.delete(`/v1/accounts/staff/${id}/`);
-      if (response.status >= 200 && response.status < 300) get().getAllData();
-
-      set({ isLoading: false });
-    } catch (e) {
-      set({ isError: true });
-    }
+    await useLoadingStore.getState().execute(
+      async () => await api.delete(`/v1/accounts/staff/${id}/`),
+      {
+        successMessage: "Staf berhasil dihapus.",
+        onSuccess: () => get().getAllData(),
+      },
+    );
   },
   bulkUpdateData: async (payload) => {
-    try {
-      set({ isLoading: true });
-      const response = await api.patch(
-        "/v1/accounts/staff/bulk-update/",
-        payload,
-      );
-      if (response.status >= 200 && response.status < 300) get().getAllData();
-      set({ isLoading: false });
-    } catch (e) {
-      set({ isError: true });
-    }
+    await useLoadingStore.getState().execute(
+      async () => await api.patch("/v1/accounts/staff/bulk-update/", payload),
+      {
+        successMessage: "Berhasil memperbarui data massal.",
+        onSuccess: () => get().getAllData(),
+      },
+    );
   },
 }));
 

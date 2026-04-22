@@ -1,5 +1,3 @@
-import "react-toastify/dist/ReactToastify.css";
-
 import { Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import LoadingPage from "../components/LoadingPage";

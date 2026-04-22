@@ -61,6 +61,7 @@ export default function CustomerDetail() {
     { key: "invoice_status", label: "Status Tagihan", type: "string" },
     { key: "bus", label: "Bus", type: "string" },
     { key: "bus_number", label: "Nomor Bus", type: "string" },
+    { key: "ktp_photo", label: "KTP Photo", type: "image" },
     { key: "passport_photo", label: "Passport Photo", type: "image" },
   ];
 

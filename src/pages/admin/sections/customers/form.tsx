@@ -53,10 +53,11 @@ export default function CustomerForm() {
     {
       name: "ktp_number",
       label: "No KTP",
-      type: "number",
+      type: "text",
       required: true,
       validate: (item: any, _) => {
-        if (item?.toString().length < 16) return "Masukkan No KTP yang valid";
+        if (!/^\d+$/.test(item)) return "Nomor KTP harus berupa angka";
+        if (item?.toString().length !== 16) return "Nomor KTP harus tepat 16 digit";
         return null;
       },
     },
@@ -76,13 +77,23 @@ export default function CustomerForm() {
       name: "passport_photo",
       label: "Foto Paspor",
       type: "file",
+      required: true,
+    },
+    {
+      name: "ktp_photo",
+      label: "Foto KTP",
+      type: "file",
       required: false,
     },
     {
       name: "phone",
       label: "Nomor Handphone",
-      type: "number",
+      type: "text",
       required: true,
+      validate: (item: any) => {
+        if (!/^\d+$/.test(item)) return "Nomor Handphone harus berupa angka";
+        return null;
+      },
     },
     {
       name: "email",

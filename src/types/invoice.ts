@@ -17,6 +17,7 @@ export interface InvoiceStore {
   deleteData: (id: string | number) => Promise<void>;
   cancelInvoice: (id: string | number) => Promise<void>;
   bulkUpdateData: (payload: any[]) => Promise<void>;
+  downloadInvoice: (id: string | number) => Promise<void>;
 }
 
 export interface Invoice {

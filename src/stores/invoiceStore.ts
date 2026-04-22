@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import api from "../services/axios";
 import type { InvoiceStore } from "../types/invoice";
+import { useLoadingStore } from "./loadingStore";
 
 const useInvoiceStore = create<InvoiceStore>((set, get) => ({
   isLoading: false,
@@ -21,65 +22,73 @@ const useInvoiceStore = create<InvoiceStore>((set, get) => ({
       set({ isError: true });
     }
   },
-  createData: async (data) => {
-    try {
-      set({ isLoading: true });
-
-      const response = await api.post("/v1/invoice/", data);
-      if (response.status >= 200 && response.status < 300) get().getAllData();
-
-      set({ isLoading: false });
-    } catch (e) {
-      set({ isError: true });
-    }
+  createData: async (data: any) => {
+    await useLoadingStore.getState().execute(
+      async () => await api.post("/v1/invoice/", data),
+      {
+        successMessage: "Invoice berhasil dibuat.",
+        onSuccess: () => get().getAllData(),
+      },
+    );
   },
   updateData: async (data) => {
-    try {
-      set({ isLoading: true });
-
-      const response = await api.patch(`/v1/invoice/${data.id}/`, data);
-
-      if (response.status >= 200 && response.status < 300) get().getAllData();
-
-      set({ isLoading: false });
-    } catch (e) {
-      set({ isError: true });
-    }
+    await useLoadingStore.getState().execute(
+      async () => {
+        const { id, ...payload } = data;
+        return await api.patch(`/v1/invoice/${id}/`, payload);
+      },
+      {
+        successMessage: "Invoice berhasil diperbarui.",
+        onSuccess: () => get().getAllData(),
+      },
+    );
   },
   deleteData: async (id) => {
-    try {
-      set({ isLoading: true });
-
-      const response = await api.delete(`/v1/invoice/${id}/`);
-      if (response.status >= 200 && response.status < 300) get().getAllData();
-
-      set({ isLoading: false });
-    } catch (e) {
-      set({ isError: true });
-    }
+    await useLoadingStore.getState().execute(
+      async () => await api.delete(`/v1/invoice/${id}/`),
+      {
+        successMessage: "Invoice berhasil dihapus.",
+        onSuccess: () => get().getAllData(),
+      },
+    );
+  },
+  downloadInvoice: async (id) => {
+    await useLoadingStore.getState().execute(
+      async () => {
+        const response = await api.get(`/v1/invoice/${id}/download/`, {
+          responseType: "blob",
+        });
+        const url = window.URL.createObjectURL(new Blob([response.data]));
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute("download", `invoice-${id}.pdf`);
+        document.body.appendChild(link);
+        link.click();
+        return response;
+      },
+      {
+        successMessage: "Unduhan invoice dimulai.",
+      },
+    );
   },
   cancelInvoice: async (id) => {
-    try {
-      set({ isLoading: true });
-
-      const response = await api.patch(`/v1/invoice/${id}/cancel`);
-      if (response.status >= 200 && response.status < 300) get().getAllData();
-
-      set({ isLoading: false });
-    } catch (e) {
-      set({ isError: true });
-    }
+    await useLoadingStore.getState().execute(
+      async () => await api.patch(`/v1/invoice/${id}/cancel`),
+      {
+        successMessage: "Invoice berhasil dibatalkan.",
+        onSuccess: () => get().getAllData(),
+      },
+    );
   },
 
   bulkUpdateData: async (payload) => {
-    try {
-      set({ isLoading: true });
-      const response = await api.patch("/v1/invoice/bulk-update/", payload);
-      if (response.status >= 200 && response.status < 300) get().getAllData();
-      set({ isLoading: false });
-    } catch (e) {
-      set({ isError: true });
-    }
+    await useLoadingStore.getState().execute(
+      async () => await api.patch("/v1/invoice/bulk-update/", payload),
+      {
+        successMessage: "Berhasil memperbarui data massal.",
+        onSuccess: () => get().getAllData(),
+      },
+    );
   },
 }));
 

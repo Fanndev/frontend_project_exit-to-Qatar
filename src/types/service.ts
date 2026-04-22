@@ -3,19 +3,11 @@ export interface ServiceStore {
   isError: boolean;
   services: Service[];
   getAllData: () => Promise<void>;
-  createData: (data: {
-    username: string;
-    email: string;
-    password: string;
-  }) => Promise<void>;
-  updateData: (data: {
-    id: string | null;
-    username: string;
-    email: string;
-    is_active: boolean;
-  }) => Promise<void>;
+  createData: (data: any) => Promise<any>;
+  updateData: (data: any) => Promise<any>;
   deleteData: (id: string | number) => Promise<void>;
   bulkUpdateData: (payload: any[]) => Promise<void>;
+  bulkDeleteData: (ids: (string | number)[]) => Promise<void>;
 }
 
 export interface Service {

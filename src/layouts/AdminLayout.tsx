@@ -4,6 +4,7 @@ import { AdminSidebar } from "./AdminSidebar";
 import { useAuthStore } from "../stores/authStore";
 import { useShallow } from "zustand/shallow";
 import { useNavigate } from "react-router-dom";
+import LoadingOverlay from "../components/LoadingOverlay";
 
 export default function AdminLayout({
   children,
@@ -25,6 +26,7 @@ export default function AdminLayout({
   }, []);
   return (
     <SidebarProvider>
+      <LoadingOverlay />
       <AdminSidebar />
       <main className="w-screen">
         <SidebarTrigger />

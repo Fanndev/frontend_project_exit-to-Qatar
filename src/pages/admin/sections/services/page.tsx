@@ -14,7 +14,6 @@ import {
 import { useShallow } from "zustand/shallow";
 import { useEffect, useState } from "react";
 import type { BulkAction, ColumnConfig } from "../../../../types/table";
-import { toast } from "react-toastify";
 import { MyTable } from "../../../../components/MyTable";
 
 import MyPagination from "../../../../components/MyPagination";
@@ -43,32 +42,8 @@ const handleBulkStatusUpdate = async (items: Service[], newStatus: string) => {
     is_active: newStatus === "Active",
   }));
 
-  try {
-    await useServiceStore.getState().bulkUpdateData(payload);
-    toast.success(`${items.length} Service berhasil diupdate ke ${newStatus}`);
-  } catch (err) {
-    toast.error("Gagal update masal");
-  }
+  await useServiceStore.getState().bulkUpdateData(payload);
 };
-
-const myBulkActions: BulkAction<Service>[] = [
-  {
-    label: "Set Aktif",
-    onAction: (items: any) => handleBulkStatusUpdate(items, "Active"),
-  },
-  {
-    label: "Set Non-Aktif",
-    onAction: (items: any) => handleBulkStatusUpdate(items, "Inactive"),
-  },
-  {
-    label: "Hapus Permanen",
-    onAction: (items: any) =>
-      console.log(
-        "Hapus banyak ID:",
-        items.map((i: any) => i.id),
-      ),
-  },
-];
 
 export default function AdminServicePage() {
   const navigate = useNavigate();
@@ -84,7 +59,51 @@ export default function AdminServicePage() {
     })),
   );
 
-  const [renderedData, setRenderedData] = useState<any[]>(services);
+  const [renderedData, setRenderedData] = useState<any[]>([]);
+  const [isFiltered, setIsFiltered] = useState(false);
+
+  // Bulk Confirmation State
+  const [bulkConfirm, setBulkConfirm] = useState<{
+    open: boolean;
+    type: "Active" | "Inactive" | "Delete" | null;
+    items: Service[];
+  }>({
+    open: false,
+    type: null,
+    items: [],
+  });
+
+  const handleExecuteBulk = async () => {
+    if (!bulkConfirm.type) return;
+
+    if (bulkConfirm.type === "Delete") {
+      await useServiceStore
+        .getState()
+        .bulkDeleteData(bulkConfirm.items.map((i) => i.id));
+    } else {
+      await handleBulkStatusUpdate(bulkConfirm.items, bulkConfirm.type);
+    }
+
+    setBulkConfirm({ open: false, type: null, items: [] });
+  };
+
+  const myBulkActions: BulkAction<Service>[] = [
+    {
+      label: "Set Aktif",
+      onAction: (items: any) =>
+        setBulkConfirm({ open: true, type: "Active", items }),
+    },
+    {
+      label: "Set Non-Aktif",
+      onAction: (items: any) =>
+        setBulkConfirm({ open: true, type: "Inactive", items }),
+    },
+    {
+      label: "Hapus Permanen",
+      onAction: (items: any) =>
+        setBulkConfirm({ open: true, type: "Delete", items }),
+    },
+  ];
 
   const filterActions: ActionItem[] = [
     {
@@ -92,6 +111,7 @@ export default function AdminServicePage() {
       icon: <Trash2 />,
       onAction: () => {
         setRenderedData(services);
+        setIsFiltered(false);
       },
     },
     {
@@ -99,6 +119,7 @@ export default function AdminServicePage() {
       icon: <Check />,
       onAction: () => {
         setRenderedData(services.filter((item) => item.is_active));
+        setIsFiltered(true);
       },
     },
     {
@@ -106,6 +127,7 @@ export default function AdminServicePage() {
       icon: <CircleX />,
       onAction: () => {
         setRenderedData(services.filter((item) => !item.is_active));
+        setIsFiltered(true);
       },
     },
   ];
@@ -120,7 +142,7 @@ export default function AdminServicePage() {
     {
       key: "dp",
       label: "DP",
-      render: (item) => (item ? formatRupiah(item.price) : "-"),
+      render: (item) => (item.dp ? formatRupiah(item.dp) : "-"),
     },
     {
       key: "departure_date",
@@ -175,6 +197,49 @@ export default function AdminServicePage() {
             <Pencil className="text-blue-500" />
           </Button>
           <Dialog>
+            <DialogTrigger asChild>
+              <Button
+                className="bg-white shadow-xl border border-slate-200"
+                title={item.is_active ? "Nonaktifkan Paket" : "Aktifkan Paket"}
+              >
+                {item.is_active ? (
+                  <CircleX className="text-orange-500" />
+                ) : (
+                  <Check className="text-emerald-500" />
+                )}
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle className="text-3xl">
+                  {item.is_active ? "Nonaktifkan Paket?" : "Aktifkan Paket?"}
+                </DialogTitle>
+                <DialogDescription>
+                  Apakah Anda yakin ingin{" "}
+                  {item.is_active ? "menonaktifkan" : "mengaktifkan"} paket "
+                  {item.name}"?
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <DialogClose>Batal</DialogClose>
+                </DialogClose>
+                <DialogClose asChild>
+                  <Button
+                    onClick={async () => {
+                      await useServiceStore.getState().updateData({
+                        ...item,
+                        is_active: !item.is_active,
+                      });
+                    }}
+                  >
+                    Ya, {item.is_active ? "Nonaktifkan" : "Aktifkan"}
+                  </Button>
+                </DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          <Dialog>
             <DialogTrigger className="bg-white shadow-xl border border-slate-200 p-2">
               <Trash className="text-red-500 size-5 " />
             </DialogTrigger>
@@ -206,8 +271,8 @@ export default function AdminServicePage() {
 
   useEffect(() => {
     if (services.length <= 0) getAllData();
-    setRenderedData(services);
-  }, [services]);
+    if (!isFiltered) setRenderedData(services);
+  }, [services, isFiltered]);
 
   return (
     <>
@@ -239,17 +304,61 @@ export default function AdminServicePage() {
           </div>
           <MyTable
             columns={serviceColumn}
-            data={
-              renderedData.length === 0 && services.length > 0
-                ? services
-                : renderedData
-            }
+            data={renderedData}
             bulkActions={myBulkActions}
             formURL="/admin/services/form"
             searchKeys={["name"]}
             searchPlaceholder="Cari paket..."
             detailURL="/admin/services"
           />
+
+          {/* Bulk Confirmation Dialog */}
+          <Dialog
+            open={bulkConfirm.open}
+            onOpenChange={(open) =>
+              !open && setBulkConfirm((p) => ({ ...p, open: false }))
+            }
+          >
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle className="text-3xl">
+                  {bulkConfirm.type === "Delete"
+                    ? "Hapus Permanen?"
+                    : bulkConfirm.type === "Active"
+                      ? "Aktifkan Paket?"
+                      : "Nonaktifkan Paket?"}
+                </DialogTitle>
+                <DialogDescription>
+                  Apakah Anda yakin ingin{" "}
+                  {bulkConfirm.type === "Delete"
+                    ? "menghapus permanen"
+                    : bulkConfirm.type === "Active"
+                      ? "mengaktifkan"
+                      : "menonaktifkan"}{" "}
+                  {bulkConfirm.items.length} data paket terpilih?
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose
+                  onClick={() =>
+                    setBulkConfirm({ open: false, type: null, items: [] })
+                  }
+                >
+                  Batal
+                </DialogClose>
+                <Button
+                  className={
+                    bulkConfirm.type === "Delete"
+                      ? "bg-red-500 hover:bg-red-600"
+                      : ""
+                  }
+                  onClick={handleExecuteBulk}
+                >
+                  Ya, Lanjutkan
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>{" "}
         <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />
       </AdminLayout>
