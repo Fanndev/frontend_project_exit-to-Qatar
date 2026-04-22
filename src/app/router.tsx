@@ -22,6 +22,9 @@ import {
   AdminBusDetail,
   AdminBusForm,
   AdminInvoiceDetail,
+  JadwalBusPage,
+  DestinasiPage,
+  KontakPage,
 } from "./pages";
 import { MyPage } from "../pages/TestComponent";
 import NotFoundPage from "../pages/error/404";
@@ -33,6 +36,9 @@ export default function Router() {
         <Routes>
           <>
             <Route path="/" element={<HomePage />} />
+            <Route path="/jadwal-bus" element={<JadwalBusPage />} />
+            <Route path="/destinasi" element={<DestinasiPage />} />
+            <Route path="/kontak" element={<KontakPage />} />
             <Route path="/testc" element={<MyPage />} />
             <Route path="/admin">
               <Route path="login" element={<AdminLoginPage />} />

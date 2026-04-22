@@ -5,6 +5,9 @@ export const NotFoundPage = lazy(() => import("./../pages/error/404"));
 
 // Guest Pages
 export const HomePage = lazy(() => import("./../pages/guest/Home"));
+export const JadwalBusPage = lazy(() => import("./../pages/guest/JadwalBus"));
+export const DestinasiPage = lazy(() => import("./../pages/guest/Destinasi"));
+export const KontakPage = lazy(() => import("./../pages/guest/Kontak"));
 
 // Admin Pages
 export const AdminLoginPage = lazy(
