@@ -1,76 +1,442 @@
-import {
-  FileDigit,
-  IdCard,
-  MapPinHouse,
-  ToolboxIcon,
-  User,
-} from "lucide-react";
-import type { DetailConfig } from "../../../../components/DetailPage";
-import DynamicDetailPage from "../../../../components/DetailPage";
-import { useParams } from "react-router-dom";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
+import AdminLayout from "../../../../layouts/AdminLayout";
+import { useParams, useNavigate } from "react-router-dom";
 import api from "../../../../services/axios";
+import { formatRupiah } from "../../../../utils/formatRupiah";
+import { Button } from "../../../../components/ui/button";
+import {
+  ArrowLeft,
+  Pencil,
+  User,
+  Phone,
+  Mail,
+  MapPin,
+  Briefcase,
+  IdCard,
+  Bus,
+  Luggage,
+  CreditCard,
+  CalendarDays,
+  ShieldCheck,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  QrCode,
+  FileImage,
+  Hash,
+} from "lucide-react";
+
+// ─── Badge helpers
+
+const STATUS_BADGE: Record<string, { cls: string; label: string }> = {
+  active:     { cls: "bg-emerald-100 text-emerald-800 border border-emerald-300", label: "Active" },
+  registered: { cls: "bg-sky-100 text-sky-800 border border-sky-300",             label: "Registered" },
+  departed:   { cls: "bg-indigo-100 text-indigo-800 border border-indigo-300",     label: "Departed" },
+  returned:   { cls: "bg-violet-100 text-violet-800 border border-violet-300",     label: "Returned" },
+  cancelled:  { cls: "bg-red-100 text-red-800 border border-red-300",             label: "Cancelled" },
+  blacklist:  { cls: "bg-gray-900 text-white border border-gray-700",             label: "Blacklist" },
+};
+
+const PAYMENT_BADGE: Record<string, { cls: string; label: string }> = {
+  fully_paid: { cls: "bg-emerald-100 text-emerald-800 border border-emerald-300", label: "Lunas" },
+  dp_paid:    { cls: "bg-blue-100 text-blue-800 border border-blue-300",          label: "DP Dibayar" },
+  pending:    { cls: "bg-amber-100 text-amber-800 border border-amber-300",       label: "Pending" },
+  cancelled:  { cls: "bg-red-100 text-red-800 border border-red-300",            label: "Dibatalkan" },
+  refunded:   { cls: "bg-purple-100 text-purple-800 border border-purple-300",   label: "Refund" },
+};
+
+const DOC_BADGE: Record<string, { cls: string; label: string; icon: React.ReactElement }> = {
+  approved: { cls: "bg-emerald-100 text-emerald-700 border border-emerald-200", label: "Approved", icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
+  pending:  { cls: "bg-amber-100 text-amber-700 border border-amber-200",        label: "Pending",  icon: <Clock className="w-3.5 h-3.5" /> },
+};
+
+function StatusPill({ type, value }: { type: "jamaah" | "payment" | "doc"; value: string }) {
+  const key = value?.toLowerCase() ?? "";
+  if (type === "doc") {
+    const entry = DOC_BADGE[key] ?? { cls: "bg-gray-100 text-gray-600 border border-gray-200", label: value || "—", icon: <span /> };
+    return (
+      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${entry.cls}`}>
+        {entry.icon}
+        {entry.label}
+      </span>
+    );
+  }
+  const map = type === "jamaah" ? STATUS_BADGE : PAYMENT_BADGE;
+  const entry = map[key] ?? { cls: "bg-gray-100 text-gray-600 border border-gray-200", label: value || "—" };
+  return (
+    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${entry.cls}`}>
+      {entry.label}
+    </span>
+  );
+}
+
+// ─── Section title
+
+function SectionTitle({ children }: { children: React.ReactNode; }) {
+  return (
+    <div className="flex items-center gap-2 mb-4">
+      <div className="h-4 w-1 rounded-full bg-[#7a1f1f]" />
+      <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">{children}</h2>
+    </div>
+  );
+}
+
+// ─── Info row inside a card
+
+function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode; }) {
+  return (
+    <div className="flex items-start justify-between py-3 border-b border-slate-100 last:border-0 gap-4">
+      <div className="flex items-center gap-2 text-gray-500 text-sm shrink-0">
+        <span className="text-[#7a1f1f] shrink-0">{icon}</span>
+        {label}
+      </div>
+      <div className="font-semibold text-gray-900 text-sm text-right">{value || "—"}</div>
+    </div>
+  );
+}
+
+// ─── Photo card
+
+function PhotoCard({ src, label }: { src?: string; label: string }) {
+  if (!src) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-2 h-40 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 text-gray-400">
+        <FileImage className="w-8 h-8 opacity-40" />
+        <span className="text-xs">{label} belum diupload</span>
+      </div>
+    );
+  }
+  return (
+    <div className="rounded-xl overflow-hidden border border-slate-200 shadow-sm">
+      <img src={src} alt={label} className="w-full h-44 object-cover" />
+      <div className="text-xs text-center py-2 text-gray-500 bg-slate-50">{label}</div>
+    </div>
+  );
+}
+
+// ─── Main Page
 
 export default function CustomerDetail() {
   const { id } = useParams();
-
-  const [data, setData] = useState({});
+  const navigate = useNavigate();
+  const [customer, setCustomer] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get(`/v1/jamaah/${id}`).then((res) => setData(res.data));
-  }, []);
+    setLoading(true);
+    api.get(`/v1/jamaah/${id}`)
+      .then((res) => setCustomer(res.data))
+      .catch(() => setCustomer(null))
+      .finally(() => setLoading(false));
+  }, [id]);
 
-  const customerConfig: DetailConfig[] = [
-    {
-      key: "id",
-      label: "ID",
-      type: "string",
-      icon: <IdCard size={16} />,
-    },
-    {
-      key: "full_name",
-      label: "Full Name",
-      type: "string",
-      icon: <User size={16} />,
-    },
-    {
-      key: "ktp_number",
-      label: "Nomor KTP",
-      type: "string",
-      icon: <FileDigit size={16} />,
-    },
-    {
-      key: "domicile",
-      label: "Domisili",
-      type: "string",
-      icon: <MapPinHouse size={16} />,
-    },
+  // Safely extract nested data
+  const invoice = customer?.invoice ?? {};
+  const pkg     = customer?.package ?? {};
+  const bus     = customer?.bus ?? {};
+  const statusEntry = STATUS_BADGE[customer?.status?.toLowerCase()] ?? null;
 
-    { key: "phone", label: "Nomor Handphone", type: "string" },
-    { key: "email", label: "Email", type: "string" },
-    {
-      key: "profession_saudi",
-      label: "Profesi Saudi",
-      type: "string",
-      icon: <ToolboxIcon size={16} />,
-    },
-
-    { key: "package_name", label: "Paket", type: "string" },
-    { key: "package_departure_date", label: "Keberangkatan", type: "date" },
-    { key: "invoice_number", label: "No. Tagihan", type: "string" },
-    { key: "invoice_status", label: "Status Tagihan", type: "string" },
-    { key: "bus", label: "Bus", type: "string" },
-    { key: "bus_number", label: "Nomor Bus", type: "string" },
-    { key: "ktp_photo", label: "KTP Photo", type: "image" },
-    { key: "passport_photo", label: "Passport Photo", type: "image" },
-  ];
+  const avatarLetter = customer?.full_name?.charAt(0)?.toUpperCase() ?? "?";
 
   return (
-    <DynamicDetailPage
-      data={data}
-      config={customerConfig}
-      title={"Data Customer"}
-      imageKey="hero_image"
-    />
+    <AdminLayout>
+      <div className="container mx-auto py-8 max-w-5xl">
+
+        {/* Header */}
+        <div className="flex items-center justify-between mb-6">
+          <button
+            onClick={() => navigate("/admin/customers")}
+            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Kembali ke Daftar Jamaah
+          </button>
+          <Button
+            size="sm"
+            className="gap-1.5 bg-[#7a1f1f] hover:bg-[#651818] text-white"
+            onClick={() => navigate(`/admin/customers/form?id=${id}`)}
+          >
+            <Pencil className="w-4 h-4" />
+            Edit Data
+          </Button>
+        </div>
+
+        {loading ? (
+          <div className="flex items-center justify-center h-64 text-gray-400 text-sm">Memuat data jamaah...</div>
+        ) : !customer ? (
+          <div className="flex items-center justify-center h-64 text-gray-400 text-sm">Data tidak ditemukan.</div>
+        ) : (
+          <div className="space-y-6">
+
+            {/* ── Hero Card ── */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="bg-gradient-to-r from-[#7a1f1f] to-[#9b2c2c] px-6 py-6">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  {/* Avatar */}
+                  <div className="h-16 w-16 rounded-2xl bg-white/20 flex items-center justify-center text-white text-2xl font-bold shrink-0 border-2 border-white/30">
+                    {avatarLetter}
+                  </div>
+                  <div className="flex-1">
+                    <div className="text-white/60 text-xs font-semibold uppercase tracking-widest mb-0.5">
+                      Jamaah #{customer.id}
+                    </div>
+                    <h1 className="text-2xl md:text-3xl font-bold text-white">{customer.full_name}</h1>
+                    <div className="flex flex-wrap items-center gap-2 mt-2">
+                      {statusEntry && (
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${statusEntry.cls}`}>
+                          {statusEntry.label}
+                        </span>
+                      )}
+                      {customer.is_checked_in && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/20 text-white border border-white/30">
+                          <CheckCircle2 className="w-3 h-3" /> Check-in
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  {/* Payment badge top right */}
+                  {invoice.status && (
+                    <div className="shrink-0">
+                      <StatusPill type="payment" value={invoice.status} />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Quick stats row */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-slate-100 border-t border-slate-100">
+                {[
+                  { label: "Paket",       value: pkg.name ?? customer.package_name ?? "—" },
+                  { label: "No. Invoice", value: invoice.invoice_number ?? customer.invoice_number ?? "—" },
+                  { label: "Bus",         value: bus.bus_number ? `Bus ${bus.bus_number}` : "—" },
+                  { label: "Kursi",       value: customer.seat_number ? `Kursi ${customer.seat_number}` : "—" },
+                ].map((s) => (
+                  <div key={s.label} className="px-4 py-3">
+                    <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">{s.label}</div>
+                    <div className="text-sm font-bold text-gray-900 truncate mt-0.5">{s.value}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* ── Two-column grid ── */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+              {/* Left: Personal Info */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                <SectionTitle>Data Pribadi</SectionTitle>
+                <InfoRow icon={<User className="w-4 h-4" />}       label="Nama Lengkap"    value={customer.full_name} />
+                <InfoRow icon={<IdCard className="w-4 h-4" />}     label="Nomor KTP"        value={customer.ktp_number} />
+                <InfoRow icon={<Phone className="w-4 h-4" />}      label="No. HP"           value={customer.phone} />
+                <InfoRow icon={<Mail className="w-4 h-4" />}       label="Email"            value={customer.email} />
+                <InfoRow icon={<MapPin className="w-4 h-4" />}     label="Domisili"         value={customer.domicile} />
+                <InfoRow icon={<Briefcase className="w-4 h-4" />}  label="Profesi di Saudi" value={customer.profession_saudi} />
+              </div>
+
+              {/* Right: Document status + Check-in */}
+              <div className="space-y-4">
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                  <SectionTitle>Status Dokumen</SectionTitle>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { label: "Paspor",  value: customer.passport_status },
+                      { label: "Visa",    value: customer.visa_status },
+                    ].map((d) => (
+                      <div key={d.label} className="rounded-xl bg-slate-50 border border-slate-100 p-4 flex flex-col gap-2">
+                        <div className="flex items-center gap-2">
+                          <ShieldCheck className="w-4 h-4 text-[#7a1f1f]" />
+                          <span className="text-xs font-bold text-gray-500 uppercase tracking-wide">{d.label}</span>
+                        </div>
+                        <StatusPill type="doc" value={d.value ?? "pending"} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Check-in status */}
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                  <SectionTitle>Status Check-In</SectionTitle>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${customer.is_checked_in ? "bg-emerald-100" : "bg-slate-100"}`}>
+                        {customer.is_checked_in
+                          ? <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                          : <XCircle className="w-5 h-5 text-gray-400" />}
+                      </div>
+                      <div>
+                        <div className={`font-semibold text-sm ${customer.is_checked_in ? "text-emerald-700" : "text-gray-500"}`}>
+                          {customer.is_checked_in ? "Sudah Check-In" : "Belum Check-In"}
+                        </div>
+                        {customer.check_in_time && (
+                          <div className="text-xs text-gray-400 mt-0.5">
+                            {new Date(customer.check_in_time).toLocaleString("id-ID")}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    {customer.qr_token && (
+                      <div className="flex items-center gap-1 text-xs text-gray-400">
+                        <QrCode className="w-4 h-4" />
+                        QR Aktif
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* ── Package & Bus row ── */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+              {/* Package */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                <SectionTitle>Paket Perjalanan</SectionTitle>
+                <div className="flex items-start gap-3 mb-4">
+                  <div className="h-10 w-10 rounded-lg bg-[#7a1f1f]/10 flex items-center justify-center shrink-0">
+                    <Luggage className="w-5 h-5 text-[#7a1f1f]" />
+                  </div>
+                  <div>
+                    <div className="font-semibold text-gray-800">{pkg.name ?? customer.package_name ?? "—"}</div>
+                    <div className="text-xs text-gray-400 mt-0.5">{pkg.group ?? "Reguler"}</div>
+                  </div>
+                </div>
+                {(pkg.departure_date ?? customer.package_departure_date) && (
+                  <div className="flex items-center gap-2 text-sm text-gray-600 mt-2">
+                    <CalendarDays className="w-4 h-4 text-[#7a1f1f]" />
+                    {new Date(pkg.departure_date ?? customer.package_departure_date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
+                  </div>
+                )}
+                {(pkg.id ?? customer.package_id) && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-4 gap-1.5 w-full"
+                    onClick={() => navigate(`/admin/services/${pkg.id ?? customer.package_id}`)}
+                  >
+                    <Luggage className="w-4 h-4" />
+                    Lihat Detail Paket
+                  </Button>
+                )}
+              </div>
+
+              {/* Bus */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                <SectionTitle>Penugasan Bus</SectionTitle>
+                {bus.bus_number || customer.bus ? (
+                  <>
+                    <div className="flex items-start gap-3 mb-4">
+                      <div className="h-10 w-10 rounded-lg bg-indigo-100 flex items-center justify-center shrink-0">
+                        <Bus className="w-5 h-5 text-indigo-600" />
+                      </div>
+                      <div>
+                        <div className="font-semibold text-gray-800">Bus {bus.bus_number ?? "—"}</div>
+                        <div className="text-xs text-gray-400 mt-0.5">
+                          {customer.seat_number ? `Kursi ${customer.seat_number}` : "Kursi belum di-assign"}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Hash className="w-4 h-4 text-gray-400" />
+                      <span className="text-sm text-gray-600">Nomor Kursi:
+                        <span className="font-semibold text-gray-800 ml-1">
+                          {customer.seat_number ?? "—"}
+                        </span>
+                      </span>
+                    </div>
+                    {(bus.id ?? customer.bus) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-4 gap-1.5 w-full"
+                        onClick={() => navigate(`/admin/buses/${bus.id ?? customer.bus}`)}
+                      >
+                        <Bus className="w-4 h-4 text-indigo-500" />
+                        Lihat Detail Bus
+                      </Button>
+                    )}
+                  </>
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-8 text-gray-400">
+                    <Bus className="w-8 h-8 opacity-30 mb-2" />
+                    <p className="text-sm">Belum di-assign ke bus</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* ── Invoice / Payment ── */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-100">
+                <SectionTitle>Tagihan & Pembayaran</SectionTitle>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {[
+                  { icon: <Hash className="w-4 h-4" />,        label: "No. Invoice",         value: invoice.invoice_number ?? customer.invoice_number ?? "—" },
+                  { icon: <CreditCard className="w-4 h-4" />,  label: "Status Pembayaran",
+                    value: <StatusPill type="payment" value={invoice.status ?? customer.invoice_status ?? "pending"} /> },
+                  { icon: <CreditCard className="w-4 h-4" />,  label: "Total Tagihan",       value: invoice.total_amount ? formatRupiah(invoice.total_amount) : "—" },
+                  { icon: <CreditCard className="w-4 h-4" />,  label: "Nominal DP",          value: invoice.dp_amount ? formatRupiah(invoice.dp_amount) : "—" },
+                  { icon: <CreditCard className="w-4 h-4" />,  label: "Sisa Pembayaran",     value: invoice.remaining_amount ? formatRupiah(invoice.remaining_amount) : "—" },
+                  { icon: <CalendarDays className="w-4 h-4" />,label: "Jatuh Tempo",
+                    value: invoice.due_date ? new Date(invoice.due_date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "—" },
+                ].map((row) => (
+                  <div key={row.label} className="flex items-center justify-between px-5 py-3.5">
+                    <div className="flex items-center gap-2 text-gray-500 text-sm">
+                      <span className="text-[#7a1f1f]">{row.icon}</span>
+                      {row.label}
+                    </div>
+                    <div className="font-semibold text-gray-900 text-sm text-right">{row.value}</div>
+                  </div>
+                ))}
+              </div>
+              {invoice.id && (
+                <div className="px-5 py-4 border-t border-slate-100 bg-slate-50">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={() => navigate(`/admin/invoices/${invoice.id}`)}
+                  >
+                    <CreditCard className="w-4 h-4 text-[#7a1f1f]" />
+                    Lihat Detail Invoice
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            {/* ── Identity Photos ── */}
+            {(customer.ktp_photo || customer.passport_photo) && (
+              <div>
+                <SectionTitle>Foto Dokumen Identitas</SectionTitle>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <PhotoCard src={customer.ktp_photo} label="Foto KTP" />
+                  <PhotoCard src={customer.passport_photo} label="Foto Paspor" />
+                </div>
+              </div>
+            )}
+
+            {/* ── Footer ── */}
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              <Button
+                variant="outline"
+                className="flex-1 gap-2"
+                onClick={() => navigate("/admin/customers")}
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Kembali ke Daftar
+              </Button>
+              <Button
+                className="flex-1 gap-2 bg-[#7a1f1f] hover:bg-[#651818] text-white"
+                onClick={() => navigate(`/admin/customers/form?id=${id}`)}
+              >
+                <Pencil className="w-4 h-4" />
+                Edit Data Jamaah
+              </Button>
+            </div>
+
+          </div>
+        )}
+      </div>
+    </AdminLayout>
   );
 }
