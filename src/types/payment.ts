@@ -27,8 +27,13 @@ export interface Payment {
   jamaah_name: string;
   amount: string; // Di JSON berupa string "7000000.00"
   payment_type: "dp" | "full" | "refund" | string;
-  status: "success" | "refunded" | "failed" | string;
+  payment_method: "xendit_qris" | "bank_transfer" | "refund" | string;
+  status: "pending" | "success" | "failed" | "expired" | "refunded" | string;
   reference: string;
   note: string | null;
+  xendit_invoice_id: string | null;
+  xendit_qr_string: string | null;
+  transfer_proof: string | null;
+  verified_at: string | null;
   created_at: string; // ISO Date string
 }

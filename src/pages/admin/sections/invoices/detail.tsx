@@ -1,122 +1,653 @@
-import {
-  BadgePercent,
-  Bus,
-  CalendarClock,
-  CreditCard,
-  Fingerprint,
-  Hash,
-  Luggage,
-  PlaneTakeoff,
-  QrCode,
-  Receipt,
-  User,
-  Wallet,
-} from "lucide-react";
-import type { DetailConfig } from "../../../../components/DetailPage";
-import DynamicDetailPage from "../../../../components/DetailPage";
-import { useParams } from "react-router-dom";
+import AdminLayout from "../../../../layouts/AdminLayout";
+import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { formatRupiah } from "../../../../utils/formatRupiah";
+import api from "../../../../services/axios";
+import { Button } from "../../../../components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "../../../../components/ui/dialog";
 import useInvoiceStore from "../../../../stores/invoiceStore";
+import { formatRupiah } from "../../../../utils/formatRupiah";
+import {
+  ArrowLeft,
+  ReceiptText,
+  User,
+  Luggage,
+  CalendarClock,
+  Wallet,
+  BadgePercent,
+  PlaneTakeoff,
+  CircleX,
+  CheckCircle2,
+  Clock,
+  Hash,
+  CreditCard,
+  Banknote,
+  FileCheck2,
+  RefreshCw,
+  ExternalLink,
+} from "lucide-react";
+
+// ─── Status config ─────────────────────────────────────────────────────────────
+
+const STATUS_CONFIG: Record<
+  string,
+  {
+    label: string;
+    color: string;
+    bg: string;
+    border: string;
+    icon: React.ReactNode;
+    desc: string;
+  }
+> = {
+  pending: {
+    label: "Pending",
+    color: "text-amber-700",
+    bg: "bg-amber-50",
+    border: "border-amber-200",
+    icon: <Clock className="w-4 h-4" />,
+    desc: "Menunggu pembayaran dari jamaah.",
+  },
+  dp_paid: {
+    label: "DP Terbayar",
+    color: "text-blue-700",
+    bg: "bg-blue-50",
+    border: "border-blue-200",
+    icon: <BadgePercent className="w-4 h-4" />,
+    desc: "DP telah diterima. Menunggu pelunasan.",
+  },
+  fully_paid: {
+    label: "Lunas",
+    color: "text-emerald-700",
+    bg: "bg-emerald-50",
+    border: "border-emerald-200",
+    icon: <CheckCircle2 className="w-4 h-4" />,
+    desc: "Pembayaran lunas. QR check-in aktif.",
+  },
+  cancelled: {
+    label: "Dibatalkan",
+    color: "text-red-600",
+    bg: "bg-red-50",
+    border: "border-red-200",
+    icon: <CircleX className="w-4 h-4" />,
+    desc: "Tagihan telah dibatalkan.",
+  },
+  refunded: {
+    label: "Refunded",
+    color: "text-purple-700",
+    bg: "bg-purple-50",
+    border: "border-purple-200",
+    icon: <RefreshCw className="w-4 h-4" />,
+    desc: "Dana telah dikembalikan.",
+  },
+};
+
+// ─── Sub-components ────────────────────────────────────────────────────────────
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-2 mb-4">
+      <div className="h-4 w-1 rounded-full bg-[#7a1f1f]" />
+      <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">
+        {children}
+      </h2>
+    </div>
+  );
+}
+
+function InfoRow({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start justify-between py-3 border-b border-slate-100 last:border-0 gap-4">
+      <div className="flex items-center gap-2 text-gray-500 text-sm shrink-0">
+        <span className="text-[#7a1f1f] shrink-0">{icon}</span>
+        {label}
+      </div>
+      <div className="font-semibold text-gray-900 text-sm text-right">
+        {value || "—"}
+      </div>
+    </div>
+  );
+}
+
+// ─── Payment method & status labels ────────────────────────────────────────────
+
+const PAYMENT_STATUS_COLOR: Record<string, string> = {
+  success: "text-emerald-700 bg-emerald-50 border-emerald-200",
+  pending: "text-amber-700 bg-amber-50 border-amber-200",
+  failed: "text-red-600 bg-red-50 border-red-200",
+  expired: "text-gray-600 bg-gray-50 border-gray-200",
+  refunded: "text-purple-700 bg-purple-50 border-purple-200",
+};
+
+const PAYMENT_METHOD_LABEL: Record<string, string> = {
+  xendit_qris: "QRIS Xendit",
+  bank_transfer: "Transfer Bank",
+  refund: "Refund",
+};
+
+// ─── Page ──────────────────────────────────────────────────────────────────────
 
 export default function InvoiceDetail() {
   const { id } = useParams();
-  const [data, setData] = useState({});
+  const navigate = useNavigate();
 
-  const invoices = useInvoiceStore((state) => state.invoices);
+  const cancelInvoice = useInvoiceStore((state) => state.cancelInvoice);
+
+  const [invoice, setInvoice] = useState<any>(null);
+  const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchAll = () => {
+    setLoading(true);
+    Promise.all([
+      api.get(`/v1/invoice/${id}/`),
+      api.get(`/v1/payment/by-invoice/${id}/`).catch(() => ({ data: [] })),
+    ])
+      .then(([invRes, phRes]) => {
+        setInvoice(invRes.data);
+        const ph = phRes.data?.data ?? phRes.data?.results ?? phRes.data;
+        setPaymentHistory(Array.isArray(ph) ? ph : []);
+      })
+      .catch(() => setInvoice(null))
+      .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
-    setData(
-      invoices.find((item: any) => {
-        if (item.id == id) return item;
-      }) ?? {},
-    );
-  }, []);
+    fetchAll();
+  }, [id]);
 
-  const ServiceConfig: DetailConfig[] = [
-    {
-      key: "id",
-      label: "ID",
-      type: "string",
-      icon: <Fingerprint size={16} />, // Lebih unik untuk ID sistem
-    },
-    {
-      key: "invoice_number",
-      label: "Nomor Tagihan",
-      type: "string",
-      icon: <Hash size={16} />, // Simbol nomor/hash
-    },
-    {
-      key: "jamaah_name",
-      label: "Jamaah",
-      type: "string",
-      icon: <User size={16} />, // Standar untuk profil orang
-    },
-    {
-      key: "jamaah_ktp",
-      label: "No Identitas Jamaah",
-      type: "string",
-      icon: <CreditCard size={16} />, // Representasi kartu identitas
-    },
-    {
-      key: "package_name",
-      label: "Paket",
-      type: "string",
-      icon: <Luggage size={16} />, // Visualisasi paket/box
-    },
-    {
-      key: "package_departure_date",
-      label: "Keberangkatan",
-      type: "date",
-      icon: <PlaneTakeoff size={16} />, // Spesifik untuk keberangkatan (travel)
-    },
-    {
-      key: "total_amount",
-      label: "Total Tagihan",
-      type: "string",
-      icon: <Wallet size={16} />, // Dompet untuk total uang
-      render: (item) => formatRupiah(item),
-    },
-    {
-      key: "dp_amount",
-      label: "DP",
-      type: "string",
-      icon: <BadgePercent size={16} />, // Menunjukkan pembayaran sebagian/persentase
-      render: (item) => formatRupiah(item),
-    },
-    {
-      key: "remaining_amount",
-      label: "Sisa Tagihan",
-      type: "string",
-      icon: <Receipt size={16} />, // Nota/sisa yang harus dibayar
-      render: (item) => formatRupiah(item),
-    },
-    {
-      key: "status",
-      label: "Bus Status",
-      type: "string",
-      icon: <Bus size={16} />, // Sesuai label Bus Status
-    },
-    {
-      key: "due_date",
-      label: "Tenggat Waktu",
-      type: "date",
-      icon: <CalendarClock size={16} />, // Kalender dengan penekanan waktu/deadline
-    },
-    {
-      key: "qr_code",
-      label: "Kode QR",
-      type: "string",
-      icon: <QrCode size={16} />, // Sangat spesifik untuk QR
-    },
-  ];
+  const status = invoice?.status ?? "";
+  const cfg = STATUS_CONFIG[status];
+  const total = Number(invoice?.total_amount ?? 0);
+  const dp = Number(invoice?.dp_amount ?? 0);
+  const remaining = Number(invoice?.remaining_amount ?? 0);
+  const paid = total - remaining;
+  const isPending = status === "pending";
+  const isFullyPaid = status === "fully_paid";
+  const pct = total > 0 ? Math.min(Math.round((paid / total) * 100), 100) : 0;
+  const barColor =
+    pct >= 100 ? "#10b981" : pct >= 50 ? "#3b82f6" : "#f59e0b";
 
   return (
-    <DynamicDetailPage
-      data={data}
-      config={ServiceConfig}
-      title={"Data Tagihan"}
-      imageKey="hero_image"
-    />
+    <AdminLayout>
+      <div className="container mx-auto py-8 max-w-5xl">
+        {/* ── Header ── */}
+        <div className="flex items-center justify-between mb-6">
+          <button
+            onClick={() => navigate("/admin/invoices")}
+            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Kembali ke Daftar Tagihan
+          </button>
+
+          {invoice && invoice.jamaah && (
+            <Button
+              size="sm"
+              className="gap-1.5 bg-[#7a1f1f] hover:bg-[#651818] text-white"
+              onClick={() => navigate(`/admin/customers/${invoice.jamaah}`)}
+            >
+              <User className="w-4 h-4" />
+              Lihat Jamaah
+            </Button>
+          )}
+        </div>
+
+        {/* ── States ── */}
+        {loading ? (
+          <div className="flex items-center justify-center h-64 text-gray-400 text-sm">
+            Memuat data tagihan...
+          </div>
+        ) : !invoice ? (
+          <div className="flex flex-col items-center justify-center h-64 text-gray-400 gap-3">
+            <ReceiptText className="w-10 h-10 opacity-30" />
+            <p className="text-sm">Data tagihan tidak ditemukan.</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate("/admin/invoices")}
+            >
+              Kembali ke Daftar
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {/* ── Hero Card ── */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div
+                className={`px-6 py-6 ${
+                  isFullyPaid
+                    ? "bg-gradient-to-r from-emerald-600 to-emerald-800"
+                    : isPending
+                    ? "bg-gradient-to-r from-amber-500 to-amber-700"
+                    : status === "cancelled"
+                    ? "bg-gradient-to-r from-red-600 to-red-800"
+                    : status === "refunded"
+                    ? "bg-gradient-to-r from-purple-600 to-purple-800"
+                    : "bg-gradient-to-r from-blue-600 to-blue-800"
+                }`}
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className="h-14 w-14 rounded-2xl bg-white/15 flex items-center justify-center shrink-0 border-2 border-white/20">
+                      <ReceiptText className="w-6 h-6 text-white" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-semibold uppercase tracking-widest mb-0.5 text-white/60">
+                        Nomor Tagihan
+                      </div>
+                      <h1 className="text-2xl font-bold text-white font-mono">
+                        {invoice.invoice_number}
+                      </h1>
+                      <div className="text-sm text-white/60 mt-0.5">
+                        {invoice.jamaah_name} · {invoice.package_name}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="shrink-0">
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold border ${
+                        cfg
+                          ? "bg-white/10 text-white border-white/20"
+                          : "bg-gray-100 text-gray-700 border-gray-200"
+                      }`}
+                    >
+                      {cfg?.icon}
+                      {cfg?.label ?? status}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick stats strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-slate-100">
+                {[
+                  { label: "Total", value: formatRupiah(total) },
+                  { label: "Terbayar", value: formatRupiah(paid) },
+                  {
+                    label: "Sisa",
+                    value: formatRupiah(remaining),
+                  },
+                  { label: "Progress", value: `${pct}%` },
+                ].map((s) => (
+                  <div key={s.label} className="px-4 py-3">
+                    <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">
+                      {s.label}
+                    </div>
+                    <div className="text-sm font-bold text-gray-900 mt-0.5">
+                      {s.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* ── Two-column grid ── */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Left: Informasi Jamaah & Paket */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                <SectionTitle>Informasi Jamaah & Paket</SectionTitle>
+                <InfoRow
+                  icon={<User className="w-4 h-4" />}
+                  label="Nama Jamaah"
+                  value={
+                    invoice.jamaah ? (
+                      <button
+                        onClick={() =>
+                          navigate(`/admin/customers/${invoice.jamaah}`)
+                        }
+                        className="flex items-center gap-1 text-[#7a1f1f] hover:underline text-sm font-semibold"
+                      >
+                        {invoice.jamaah_name}
+                        <ExternalLink className="w-3 h-3" />
+                      </button>
+                    ) : (
+                      invoice.jamaah_name
+                    )
+                  }
+                />
+                {invoice.jamaah_ktp && (
+                  <InfoRow
+                    icon={<CreditCard className="w-4 h-4" />}
+                    label="No. KTP"
+                    value={
+                      <span className="font-mono text-xs">
+                        {invoice.jamaah_ktp}
+                      </span>
+                    }
+                  />
+                )}
+                <InfoRow
+                  icon={<Luggage className="w-4 h-4" />}
+                  label="Paket Perjalanan"
+                  value={invoice.package_name}
+                />
+                {invoice.package_departure_date && (
+                  <InfoRow
+                    icon={<PlaneTakeoff className="w-4 h-4" />}
+                    label="Tgl Keberangkatan"
+                    value={new Date(
+                      invoice.package_departure_date
+                    ).toLocaleDateString("id-ID", {
+                      day: "2-digit",
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  />
+                )}
+                <InfoRow
+                  icon={<CalendarClock className="w-4 h-4" />}
+                  label="Tenggat Pembayaran"
+                  value={
+                    invoice.due_date
+                      ? new Date(invoice.due_date).toLocaleDateString("id-ID", {
+                          day: "2-digit",
+                          month: "long",
+                          year: "numeric",
+                        })
+                      : "—"
+                  }
+                />
+              </div>
+
+              {/* Right: Status Tagihan */}
+              <div className="space-y-6">
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                  <SectionTitle>Status Tagihan</SectionTitle>
+                  <div
+                    className={`flex items-start gap-3 p-4 rounded-xl border ${
+                      cfg?.bg ?? "bg-gray-50"
+                    } ${cfg?.border ?? "border-gray-200"}`}
+                  >
+                    <span
+                      className={`${
+                        cfg?.color ?? "text-gray-600"
+                      } mt-0.5 shrink-0`}
+                    >
+                      {cfg?.icon}
+                    </span>
+                    <div>
+                      <div
+                        className={`font-semibold text-sm ${
+                          cfg?.color ?? "text-gray-700"
+                        }`}
+                      >
+                        {cfg?.label ?? status}
+                      </div>
+                      <div className="text-xs text-gray-500 mt-0.5">
+                        {cfg?.desc ?? "Status tidak diketahui."}
+                      </div>
+                    </div>
+                  </div>
+
+                  {invoice.jamaah && (
+                    <button
+                      onClick={() =>
+                        navigate(`/admin/customers/${invoice.jamaah}`)
+                      }
+                      className="mt-4 w-full flex items-center justify-center gap-1.5 text-sm text-[#7a1f1f] font-medium border border-[#7a1f1f]/20 bg-[#7a1f1f]/5 rounded-xl py-2.5 hover:bg-[#7a1f1f]/10 transition-colors"
+                    >
+                      <User className="w-4 h-4" />
+                      Lihat Profil Jamaah
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Invoice ID */}
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                  <SectionTitle>Identitas Invoice</SectionTitle>
+                  <InfoRow
+                    icon={<Hash className="w-4 h-4" />}
+                    label="Nomor Tagihan"
+                    value={
+                      <span className="font-mono text-xs bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">
+                        {invoice.invoice_number}
+                      </span>
+                    }
+                  />
+                  <InfoRow
+                    icon={<CalendarClock className="w-4 h-4" />}
+                    label="Dibuat Pada"
+                    value={
+                      invoice.created_at
+                        ? new Date(invoice.created_at).toLocaleDateString(
+                            "id-ID",
+                            {
+                              day: "2-digit",
+                              month: "long",
+                              year: "numeric",
+                            }
+                          )
+                        : "—"
+                    }
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* ── Rincian Pembayaran (full-width) ── */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+              <SectionTitle>Rincian Pembayaran</SectionTitle>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
+                <div>
+                  <InfoRow
+                    icon={<Wallet className="w-4 h-4" />}
+                    label="Total Tagihan"
+                    value={
+                      <span className="font-bold text-gray-900">
+                        {formatRupiah(total)}
+                      </span>
+                    }
+                  />
+                  <InfoRow
+                    icon={<BadgePercent className="w-4 h-4" />}
+                    label="Nominal DP"
+                    value={dp ? formatRupiah(dp) : "—"}
+                  />
+                </div>
+                <div>
+                  <InfoRow
+                    icon={<Banknote className="w-4 h-4" />}
+                    label="Sudah Dibayar"
+                    value={
+                      <span
+                        className={
+                          paid > 0 ? "text-emerald-600 font-bold" : ""
+                        }
+                      >
+                        {formatRupiah(paid)}
+                      </span>
+                    }
+                  />
+                  <InfoRow
+                    icon={<FileCheck2 className="w-4 h-4" />}
+                    label="Sisa Tagihan"
+                    value={
+                      <span
+                        className={`font-bold ${
+                          remaining === 0 ? "text-emerald-600" : "text-red-500"
+                        }`}
+                      >
+                        {formatRupiah(remaining)}
+                      </span>
+                    }
+                  />
+                </div>
+              </div>
+
+              {/* Progress bar */}
+              <div className="mt-5 pt-4 border-t border-slate-100">
+                <div className="flex justify-between text-xs text-gray-500 mb-1.5">
+                  <span>
+                    Terbayar:{" "}
+                    <strong className="text-gray-700">
+                      {formatRupiah(paid)}
+                    </strong>
+                  </span>
+                  <span>{pct}%</span>
+                </div>
+                <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{ width: `${pct}%`, background: barColor }}
+                  />
+                </div>
+                <div className="flex justify-between text-xs text-gray-400 mt-1.5">
+                  <span>Total: {formatRupiah(total)}</span>
+                  <span>
+                    Sisa:{" "}
+                    <span className="font-semibold text-red-500">
+                      {formatRupiah(remaining)}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* ── Riwayat Pembayaran (full-width) ── */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="h-4 w-1 rounded-full bg-[#7a1f1f]" />
+                  <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">
+                    Riwayat Pembayaran
+                  </h2>
+                </div>
+                <span className="text-xs text-gray-400">
+                  {paymentHistory.length} transaksi
+                </span>
+              </div>
+
+              {paymentHistory.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-10 text-gray-400">
+                  <Banknote className="w-7 h-7 mb-2 opacity-30" />
+                  <p className="text-xs">Belum ada riwayat pembayaran</p>
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {paymentHistory.map((ph: any, i: number) => (
+                    <div
+                      key={ph.id ?? i}
+                      className="px-5 py-3.5 hover:bg-slate-50 transition-colors"
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <div className="font-semibold text-sm text-gray-800">
+                          {formatRupiah(ph.amount)}
+                        </div>
+                        <span
+                          className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${
+                            PAYMENT_STATUS_COLOR[ph.status] ??
+                            "text-gray-600 bg-gray-50 border-gray-200"
+                          }`}
+                        >
+                          {ph.status}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-xs text-gray-400">
+                        <span>
+                          {PAYMENT_METHOD_LABEL[ph.payment_method] ??
+                            ph.payment_method}
+                          {" · "}
+                          {ph.payment_type === "dp"
+                            ? "DP"
+                            : ph.payment_type === "full"
+                            ? "Lunas"
+                            : ph.payment_type}
+                        </span>
+                        {ph.created_at && (
+                          <span>
+                            {new Date(ph.created_at).toLocaleDateString(
+                              "id-ID",
+                              {
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric",
+                              }
+                            )}
+                          </span>
+                        )}
+                      </div>
+                      {ph.note && (
+                        <div className="text-xs text-gray-400 mt-1 truncate">
+                          {ph.note}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* ── Footer Actions ── */}
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              <Button
+                variant="outline"
+                className="flex-1 gap-2"
+                onClick={() => navigate("/admin/invoices")}
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Kembali ke Daftar
+              </Button>
+              {isPending && (
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button variant="destructive" className="flex-1 gap-2">
+                      <CircleX className="w-4 h-4" />
+                      Batalkan Tagihan
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle className="text-xl font-bold">
+                        Batalkan Tagihan?
+                      </DialogTitle>
+                      <DialogDescription>
+                        Tagihan{" "}
+                        <span className="font-semibold text-gray-700">
+                          "{invoice?.invoice_number}"
+                        </span>{" "}
+                        akan dibatalkan dan tidak bisa dikembalikan.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="border-t pt-3">
+                      <DialogClose asChild>
+                        <Button variant="outline">Tutup</Button>
+                      </DialogClose>
+                      <Button
+                        variant="destructive"
+                        onClick={async () => {
+                          await cancelInvoice(id!);
+                          fetchAll();
+                        }}
+                      >
+                        Ya, Batalkan
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </AdminLayout>
   );
 }

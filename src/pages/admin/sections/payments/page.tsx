@@ -1,5 +1,4 @@
 import AdminLayout from "../../../../layouts/AdminLayout";
-
 import {
   Dialog,
   DialogClose,
@@ -8,268 +7,975 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "../../../../components/ui/dialog";
-
 import { useShallow } from "zustand/shallow";
-import { useEffect, useState } from "react";
-import type { BulkAction, ColumnConfig } from "../../../../types/table";
+import { useEffect, useState, useCallback } from "react";
+import type { ColumnConfig } from "../../../../types/table";
 import { toast } from "react-toastify";
 import { MyTable } from "../../../../components/MyTable";
-
 import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
 import {
-  BanknoteArrowUp,
-  CircleX,
   Eye,
-  ListFilterIcon,
-  Loader,
-  Trash,
-  Trash2,
+  Search,
+  ChevronDown,
+  X,
+  RefreshCw,
+  Banknote,
+  Clock,
+  CheckCircle2,
+  CreditCard,
+  QrCode,
+  ArrowDownUp,
+  ImageIcon,
+  ShieldCheck,
+  ShieldX,
+  ReceiptText,
+  Undo2,
+  FileCheck2,
 } from "lucide-react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { formatRupiah } from "../../../../utils/formatRupiah";
-import type { Invoice } from "../../../../types/invoice";
-import useInvoiceStore from "../../../../stores/invoiceStore";
-import {
-  MultiActionButton,
-  type ActionItem,
-} from "../../../../components/Multiaction";
+import usePaymentStore from "../../../../stores/paymentStore";
 import api from "../../../../services/axios";
 import debounce from "../../../../utils/debounce";
-import usePaymentStore from "../../../../stores/paymentStore";
 
-const handleBulkStatusUpdate = async (items: Invoice[], newStatus: string) => {
-  const payload = items.map((i) => ({ id: i.id, status: newStatus }));
+// ─── Status config ────────────────────────────────────────────────────────────
 
-  try {
-    await useInvoiceStore.getState().bulkUpdateData(payload);
-    toast.success(`${items.length} Tagihan berhasil diupdate ke ${newStatus}`);
-  } catch (err) {
-    toast.error("Gagal update masal");
-  }
+const STATUS_CONFIG: Record<
+  string,
+  { label: string; color: string; bg: string; border: string; dot: string }
+> = {
+  pending: {
+    label: "Menunggu",
+    color: "text-amber-700",
+    bg: "bg-amber-50",
+    border: "border-amber-200",
+    dot: "bg-amber-400",
+  },
+  success: {
+    label: "Berhasil",
+    color: "text-emerald-700",
+    bg: "bg-emerald-50",
+    border: "border-emerald-200",
+    dot: "bg-emerald-500",
+  },
+  failed: {
+    label: "Gagal",
+    color: "text-red-600",
+    bg: "bg-red-50",
+    border: "border-red-200",
+    dot: "bg-red-500",
+  },
+  expired: {
+    label: "Kedaluwarsa",
+    color: "text-gray-600",
+    bg: "bg-gray-50",
+    border: "border-gray-200",
+    dot: "bg-gray-400",
+  },
+  refunded: {
+    label: "Refund",
+    color: "text-purple-700",
+    bg: "bg-purple-50",
+    border: "border-purple-200",
+    dot: "bg-purple-500",
+  },
 };
 
-const myBulkActions: BulkAction<Invoice>[] = [
-  {
-    label: "Set Aktif",
-    onAction: (items: any) => handleBulkStatusUpdate(items, "Active"),
-  },
-  {
-    label: "Set Non-Aktif",
-    onAction: (items: any) => handleBulkStatusUpdate(items, "Inactive"),
-  },
-  {
-    label: "Hapus Permanen",
-    onAction: (items: any) =>
-      console.log(
-        "Hapus banyak ID:",
-        items.map((i: any) => i.id),
-      ),
-  },
+function StatusBadge({ status }: { status: string }) {
+  const cfg = STATUS_CONFIG[status] ?? {
+    label: status,
+    color: "text-gray-600",
+    bg: "bg-gray-50",
+    border: "border-gray-200",
+    dot: "bg-gray-400",
+  };
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap border ${cfg.bg} ${cfg.color} ${cfg.border}`}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
+      {cfg.label}
+    </span>
+  );
+}
+
+// ─── Payment Type Badge ───────────────────────────────────────────────────────
+
+const TYPE_CONFIG: Record<string, { label: string; cls: string }> = {
+  dp: { label: "DP", cls: "bg-blue-50 text-blue-700 border-blue-200" },
+  full: { label: "Lunas", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  refund: { label: "Refund", cls: "bg-purple-50 text-purple-700 border-purple-200" },
+};
+
+function TypeBadge({ type }: { type: string }) {
+  const cfg = TYPE_CONFIG[type] ?? { label: type, cls: "bg-gray-50 text-gray-600 border-gray-200" };
+  return (
+    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${cfg.cls}`}>
+      {cfg.label}
+    </span>
+  );
+}
+
+// ─── Payment Method Badge ─────────────────────────────────────────────────────
+
+const METHOD_CONFIG: Record<string, { label: string; icon: React.ReactNode }> = {
+  xendit_qris: { label: "QRIS", icon: <QrCode className="w-3 h-3" /> },
+  bank_transfer: { label: "Transfer", icon: <CreditCard className="w-3 h-3" /> },
+  refund: { label: "Refund", icon: <Undo2 className="w-3 h-3" /> },
+};
+
+function MethodBadge({ method }: { method: string }) {
+  const cfg = METHOD_CONFIG[method] ?? { label: method, icon: null };
+  return (
+    <span className="inline-flex items-center gap-1 text-xs text-gray-600 font-medium">
+      {cfg.icon}
+      {cfg.label}
+    </span>
+  );
+}
+
+// ─── Status Filter Dropdown ───────────────────────────────────────────────────
+
+type StatusKey = "all" | "pending" | "success" | "failed" | "expired" | "refunded";
+
+const FILTER_OPTIONS: { value: StatusKey; label: string }[] = [
+  { value: "all", label: "Semua Status" },
+  { value: "pending", label: "Menunggu" },
+  { value: "success", label: "Berhasil" },
+  { value: "failed", label: "Gagal" },
+  { value: "expired", label: "Kedaluwarsa" },
+  { value: "refunded", label: "Refund" },
 ];
+
+function StatusFilter({
+  value,
+  onChange,
+}: {
+  value: StatusKey;
+  onChange: (v: StatusKey) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const isFiltered = value !== "all";
+  const label = FILTER_OPTIONS.find((o) => o.value === value)?.label ?? "Semua Status";
+
+  return (
+    <div className="relative">
+      <button
+        id="payment-status-filter"
+        onClick={() => setOpen((v) => !v)}
+        className={[
+          "inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-all whitespace-nowrap h-[38px]",
+          isFiltered
+            ? "bg-[#7a1f1f] text-white border-[#7a1f1f]"
+            : "bg-white text-gray-700 border-slate-200 hover:border-slate-300",
+        ].join(" ")}
+      >
+        <span>{label}</span>
+        {isFiltered ? (
+          <X
+            className="w-3.5 h-3.5"
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange("all");
+              setOpen(false);
+            }}
+          />
+        ) : (
+          <ChevronDown
+            className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`}
+          />
+        )}
+      </button>
+
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div
+            className="absolute top-[calc(100%+6px)] left-0 z-50 min-w-[190px] rounded-xl shadow-xl py-1.5"
+            style={{ background: "#fff", border: "1px solid #e2e8f0" }}
+          >
+            {FILTER_OPTIONS.map((opt) => {
+              const cfg = STATUS_CONFIG[opt.value];
+              return (
+                <button
+                  key={opt.value}
+                  onClick={() => {
+                    onChange(opt.value);
+                    setOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 px-3.5 py-2 text-sm text-left transition-colors"
+                  style={{
+                    background: opt.value === value ? "#fff1f2" : "transparent",
+                    color: opt.value === value ? "#7a1f1f" : "#374151",
+                    fontWeight: opt.value === value ? 600 : 400,
+                  }}
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full ${cfg?.dot ?? "bg-slate-300"}`}
+                  />
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ─── Method Filter Dropdown ───────────────────────────────────────────────────
+
+type MethodKey = "all" | "xendit_qris" | "bank_transfer";
+
+const METHOD_FILTER_OPTIONS: { value: MethodKey; label: string }[] = [
+  { value: "all", label: "Semua Metode" },
+  { value: "xendit_qris", label: "QRIS Xendit" },
+  { value: "bank_transfer", label: "Transfer Bank" },
+];
+
+function MethodFilter({
+  value,
+  onChange,
+}: {
+  value: MethodKey;
+  onChange: (v: MethodKey) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const isFiltered = value !== "all";
+  const label = METHOD_FILTER_OPTIONS.find((o) => o.value === value)?.label ?? "Semua Metode";
+
+  return (
+    <div className="relative">
+      <button
+        id="payment-method-filter"
+        onClick={() => setOpen((v) => !v)}
+        className={[
+          "inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-all whitespace-nowrap h-[38px]",
+          isFiltered
+            ? "bg-[#7a1f1f] text-white border-[#7a1f1f]"
+            : "bg-white text-gray-700 border-slate-200 hover:border-slate-300",
+        ].join(" ")}
+      >
+        <CreditCard className="w-3.5 h-3.5" />
+        <span>{label}</span>
+        {isFiltered ? (
+          <X
+            className="w-3.5 h-3.5"
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange("all");
+              setOpen(false);
+            }}
+          />
+        ) : (
+          <ChevronDown
+            className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`}
+          />
+        )}
+      </button>
+
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div
+            className="absolute top-[calc(100%+6px)] left-0 z-50 min-w-[190px] rounded-xl shadow-xl py-1.5"
+            style={{ background: "#fff", border: "1px solid #e2e8f0" }}
+          >
+            {METHOD_FILTER_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className="flex w-full items-center gap-2 px-3.5 py-2 text-sm text-left transition-colors"
+                style={{
+                  background: opt.value === value ? "#fff1f2" : "transparent",
+                  color: opt.value === value ? "#7a1f1f" : "#374151",
+                  fontWeight: opt.value === value ? 600 : 400,
+                }}
+              >
+                {opt.value === "xendit_qris" && <QrCode className="w-3.5 h-3.5 text-gray-400" />}
+                {opt.value === "bank_transfer" && <CreditCard className="w-3.5 h-3.5 text-gray-400" />}
+                {opt.value === "all" && <span className="w-3.5 h-3.5 flex items-center justify-center"><ArrowDownUp className="w-3 h-3 text-gray-400" /></span>}
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ─── Stat Card ────────────────────────────────────────────────────────────────
+
+function StatCard({
+  icon,
+  label,
+  value,
+  sub,
+  color,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: number | string;
+  sub?: string;
+  color: string;
+}) {
+  return (
+    <div
+      className={`flex items-center gap-3 px-5 py-4 rounded-2xl border bg-white shadow-sm ${color}`}
+    >
+      <div className="shrink-0 opacity-80">{icon}</div>
+      <div>
+        <div className="text-xl font-bold text-gray-900 leading-none">{value}</div>
+        <div className="text-xs text-gray-500 mt-1 font-medium">{label}</div>
+        {sub && <div className="text-[10px] text-gray-400 mt-0.5">{sub}</div>}
+      </div>
+    </div>
+  );
+}
+
+// ─── Verify Bank Transfer Modal ───────────────────────────────────────────────
+
+function VerifyModal({
+  payment,
+  open,
+  onOpenChange,
+  onDone,
+}: {
+  payment: any;
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  onDone: () => void;
+}) {
+  const [loading, setLoading] = useState(false);
+  const [note, setNote] = useState("");
+
+  const handleAction = async (action: "approve" | "reject") => {
+    setLoading(true);
+    try {
+      await api.post(`/v1/payment/bank-transfer/${payment.id}/verify/`, {
+        action,
+        note: note || undefined,
+      });
+      toast.success(
+        action === "approve"
+          ? `Pembayaran ${payment.invoice_number} berhasil di-approve!`
+          : `Pembayaran ${payment.invoice_number} ditolak.`
+      );
+      onDone();
+      onOpenChange(false);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message ?? "Gagal memproses verifikasi.";
+      toast.error(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Build transfer proof URL
+  const proofUrl = payment?.transfer_proof
+    ? payment.transfer_proof.startsWith("http")
+      ? payment.transfer_proof
+      : `${(api.defaults.baseURL ?? "").replace(/\/api\/?$/, "")}${payment.transfer_proof.startsWith("/") ? "" : "/"}${payment.transfer_proof}`
+    : null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[520px]">
+        <DialogHeader>
+          <DialogTitle className="text-xl font-bold tracking-tight">
+            Verifikasi Transfer Bank
+          </DialogTitle>
+          <DialogDescription className="text-sm text-gray-500">
+            Periksa bukti transfer dan setujui atau tolak pembayaran ini.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 py-2">
+          {/* Payment info */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Jamaah</div>
+              <div className="text-sm font-semibold text-gray-900 mt-0.5">{payment?.jamaah_name || "—"}</div>
+            </div>
+            <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Nominal</div>
+              <div className="text-sm font-bold text-gray-900 mt-0.5">{formatRupiah(Number(payment?.amount ?? 0))}</div>
+            </div>
+            <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Tipe</div>
+              <div className="mt-0.5"><TypeBadge type={payment?.payment_type ?? ""} /></div>
+            </div>
+            <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Invoice</div>
+              <div className="text-xs font-mono font-semibold text-gray-700 mt-1">{payment?.invoice_number || "—"}</div>
+            </div>
+          </div>
+
+          {/* Transfer proof preview */}
+          {proofUrl ? (
+            <div>
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">
+                Bukti Transfer
+              </label>
+              <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+                <img
+                  src={proofUrl}
+                  alt="Bukti Transfer"
+                  className="w-full max-h-64 object-contain"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = "none";
+                  }}
+                />
+              </div>
+              <a
+                href={proofUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-[#7a1f1f] hover:underline mt-1.5 inline-flex items-center gap-1"
+              >
+                <ImageIcon className="w-3 h-3" /> Buka gambar penuh
+              </a>
+            </div>
+          ) : (
+            <div className="flex items-center justify-center py-6 text-gray-400 text-sm bg-slate-50 rounded-xl border border-dashed border-slate-200">
+              <ImageIcon className="w-5 h-5 mr-2 opacity-50" />
+              Tidak ada bukti transfer
+            </div>
+          )}
+
+          {/* Note */}
+          {payment?.note && (
+            <div>
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-1">
+                Catatan dari Pengirim
+              </label>
+              <p className="text-sm text-gray-700 bg-slate-50 p-3 rounded-lg border border-slate-100">
+                {payment.note}
+              </p>
+            </div>
+          )}
+
+          {/* Admin note */}
+          <div>
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-1">
+              Catatan Admin (opsional)
+            </label>
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Tulis catatan verifikasi..."
+              rows={2}
+              className="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 resize-none transition-colors"
+            />
+          </div>
+        </div>
+
+        <DialogFooter className="pt-2 border-t border-slate-100 gap-2">
+          <DialogClose asChild>
+            <Button variant="outline" disabled={loading}>
+              Batal
+            </Button>
+          </DialogClose>
+          <Button
+            variant="destructive"
+            onClick={() => handleAction("reject")}
+            disabled={loading}
+            className="gap-1.5"
+          >
+            <ShieldX className="w-4 h-4" />
+            {loading ? "Memproses..." : "Tolak"}
+          </Button>
+          <Button
+            onClick={() => handleAction("approve")}
+            disabled={loading}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+          >
+            <ShieldCheck className="w-4 h-4" />
+            {loading ? "Memproses..." : "Setujui"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Payment Detail Modal ─────────────────────────────────────────────────────
+
+function DetailModal({
+  payment,
+  open,
+  onOpenChange,
+}: {
+  payment: any;
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+}) {
+  const proofUrl = payment?.transfer_proof
+    ? payment.transfer_proof.startsWith("http")
+      ? payment.transfer_proof
+      : `${(api.defaults.baseURL ?? "").replace(/\/api\/?$/, "")}${payment.transfer_proof.startsWith("/") ? "" : "/"}${payment.transfer_proof}`
+    : null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[480px]">
+        <DialogHeader>
+          <DialogTitle className="text-xl font-bold tracking-tight">
+            Detail Pembayaran
+          </DialogTitle>
+          <DialogDescription className="text-sm text-gray-500">
+            Informasi lengkap transaksi pembayaran.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-3 py-2">
+          {/* Status & Amount Hero */}
+          <div className="flex items-center justify-between bg-slate-50 rounded-xl p-4 border border-slate-100">
+            <div>
+              <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Nominal</div>
+              <div className="text-xl font-bold text-gray-900 mt-0.5">
+                {formatRupiah(Number(payment?.amount ?? 0))}
+              </div>
+            </div>
+            <StatusBadge status={payment?.status ?? ""} />
+          </div>
+
+          {/* Info Grid */}
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { label: "Invoice", value: payment?.invoice_number || "—", mono: true },
+              { label: "Jamaah", value: payment?.jamaah_name || "—" },
+              { label: "Tipe Pembayaran", value: <TypeBadge type={payment?.payment_type ?? ""} /> },
+              { label: "Metode", value: <MethodBadge method={payment?.payment_method ?? ""} /> },
+              { label: "Referensi", value: payment?.reference || "—", mono: true },
+              {
+                label: "Tanggal",
+                value: payment?.created_at
+                  ? new Date(payment.created_at).toLocaleDateString("id-ID", {
+                    day: "2-digit",
+                    month: "long",
+                    year: "numeric",
+                  })
+                  : "—",
+              },
+            ].map((item, i) => (
+              <div key={i} className="py-2">
+                <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">{item.label}</div>
+                <div className={`text-sm font-semibold text-gray-800 mt-0.5 ${(item as any).mono ? "font-mono text-xs" : ""}`}>
+                  {item.value}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Verified at */}
+          {payment?.verified_at && (
+            <div className="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg">
+              <FileCheck2 className="w-3.5 h-3.5" />
+              <span>
+                Diverifikasi pada{" "}
+                {new Date(payment.verified_at).toLocaleDateString("id-ID", {
+                  day: "2-digit",
+                  month: "long",
+                  year: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </span>
+            </div>
+          )}
+
+          {/* Transfer proof */}
+          {proofUrl && (
+            <div>
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-1.5">
+                Bukti Transfer
+              </label>
+              <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+                <img
+                  src={proofUrl}
+                  alt="Bukti Transfer"
+                  className="w-full max-h-48 object-contain"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = "none";
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Note */}
+          {payment?.note && (
+            <div>
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-1">
+                Catatan
+              </label>
+              <p className="text-sm text-gray-700 bg-slate-50 p-3 rounded-lg border border-slate-100">
+                {payment.note}
+              </p>
+            </div>
+          )}
+        </div>
+
+        <DialogFooter className="pt-2 border-t border-slate-100">
+          <DialogClose asChild>
+            <Button variant="outline">Tutup</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function AdminPaymentPage() {
   const navigate = useNavigate();
-  const location = useLocation();
 
-  const { payments, getAllData, deleteData } = usePaymentStore(
+  const { payments, getAllData } = usePaymentStore(
     useShallow((state) => ({
       payments: state.payments,
-      isLoading: state.isLoading,
-      isError: state.isError,
       getAllData: state.getAllData,
-      deleteData: state.deleteData,
-    })),
+    }))
   );
 
-  const [renderedData, setRenderedData] = useState<any[]>(payments);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterStatus, setFilterStatus] = useState<StatusKey>("all");
+  const [filterMethod, setFilterMethod] = useState<MethodKey>("all");
+  const [renderedData, setRenderedData] = useState<any[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const filterActions: ActionItem[] = [
-    {
-      label: "Hapus Filter",
-      icon: <Trash2 />,
-      onAction: () => {
-        setRenderedData(payments);
-      },
-    },
-    {
-      label: "Pending",
-      icon: <Loader />,
-      onAction: async () => {
-        const response = await api.get("/v1/invoice/?status=pending");
-        setRenderedData(response.data.data);
-      },
-      group: "Status",
-    },
-    {
-      label: "DP Terbayarkan",
-      icon: <BanknoteArrowUp />,
-      onAction: async () => {
-        const response = await api.get("/v1/invoice/?status=dp_paid");
-        setRenderedData(response.data.data);
-      },
-      group: "Status",
-    },
-    {
-      label: "Full Terbayarkan",
-      icon: <BanknoteArrowUp />,
-      onAction: async () => {
-        const response = await api.get("/v1/invoice/?status=fully_paid");
-        setRenderedData(response.data.data);
-      },
-      group: "Status",
-    },
-    {
-      label: "Dibatalkan",
-      icon: <CircleX />,
-      onAction: async () => {
-        const response = await api.get("/v1/invoice/?status=cancelled");
-        setRenderedData(response.data.data);
-      },
-      group: "Status",
-    },
-  ];
+  // Modal states
+  const [selectedPayment, setSelectedPayment] = useState<any>(null);
+  const [verifyOpen, setVerifyOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
 
-  const invoiceCollumn: ColumnConfig<any>[] = [
-    { key: "invoice_number", label: "Number" },
-    { key: "jamaah_name", label: "Jamaah" },
-    { key: "package_name", label: "Paket" },
+  // ── Filtering ──
+  const applyLocalFilters = useCallback(
+    (data: any[], status: StatusKey, method: MethodKey) => {
+      let filtered = [...data];
+      if (status !== "all") filtered = filtered.filter((p) => p.status === status);
+      if (method !== "all") filtered = filtered.filter((p) => p.payment_method === method);
+      return filtered;
+    },
+    []
+  );
+
+  // Debounced server search
+  const serverSearch = debounce(async (q: string) => {
+    if (!q.trim()) {
+      setRenderedData(applyLocalFilters(payments, filterStatus, filterMethod));
+      return;
+    }
+    try {
+      const response = await api.get(`/v1/payment/?search=${q}`);
+      const data = response.data?.data ?? response.data?.results ?? [];
+      setRenderedData(applyLocalFilters(Array.isArray(data) ? data : [], filterStatus, filterMethod));
+    } catch {
+      toast.error("Gagal mencari data pembayaran");
+    }
+  }, 600);
+
+  // React to filter changes
+  useEffect(() => {
+    if (searchQuery.trim()) {
+      serverSearch(searchQuery);
+    } else {
+      setRenderedData(applyLocalFilters(payments, filterStatus, filterMethod));
+    }
+  }, [payments, filterStatus, filterMethod]);
+
+  useEffect(() => {
+    if (payments.length <= 0) getAllData();
+  }, []);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    setSearchQuery("");
+    setFilterStatus("all");
+    setFilterMethod("all");
+    await getAllData();
+    setRefreshing(false);
+  };
+
+  const handleSearch = (val: string) => {
+    setSearchQuery(val);
+    serverSearch(val);
+  };
+
+  // ── Stats ──
+  const countByStatus = (s: string) => payments.filter((p: any) => p.status === s).length;
+  const pendingTransfers = payments.filter(
+    (p: any) => p.status === "pending" && p.payment_method === "bank_transfer"
+  ).length;
+  const totalSuccess = payments
+    .filter((p: any) => p.status === "success")
+    .reduce((sum: number, p: any) => sum + Number(p.amount ?? 0), 0);
+
+  const activeFilterCount = [
+    filterStatus !== "all" ? 1 : 0,
+    filterMethod !== "all" ? 1 : 0,
+  ].reduce((a, b) => a + b, 0);
+
+  // ── Columns ──
+  const paymentColumns: ColumnConfig<any>[] = [
     {
-      key: "total_amount",
-      label: "Total Tagihan",
-      render: (item) => formatRupiah(item.total_amount),
+      key: "invoice_number",
+      label: "Invoice",
+      render: (item) => (
+        <div className="flex items-center gap-2.5">
+          <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-[#7a1f1f]/70 to-[#7a1f1f] flex items-center justify-center text-white text-xs font-bold uppercase shrink-0">
+            {item.jamaah_name?.charAt(0) ?? "?"}
+          </div>
+          <div>
+            <div className="font-semibold text-gray-900 text-sm">{item.jamaah_name || "—"}</div>
+            <span className="font-mono text-[11px] text-gray-400">{item.invoice_number || "—"}</span>
+          </div>
+        </div>
+      ),
     },
     {
-      key: "dp_amount",
-      label: "DP Tagihan",
-      render: (item) => (item.dp_amount ? formatRupiah(item.dp_amount) : "-"),
+      key: "amount",
+      label: "Nominal",
+      render: (item) => (
+        <div>
+          <div className="font-semibold text-gray-900 text-sm">
+            {formatRupiah(Number(item.amount ?? 0))}
+          </div>
+          <TypeBadge type={item.payment_type ?? ""} />
+        </div>
+      ),
     },
     {
-      key: "remaining_amount",
-      label: "Sisa Tagihan",
-      render: (item) => formatRupiah(item.remaining_amount || 0),
+      key: "payment_method",
+      label: "Metode",
+      render: (item) => <MethodBadge method={item.payment_method ?? ""} />,
     },
     {
       key: "status",
       label: "Status",
-      render: (item) => {
-        console.log("status", item.status);
-
-        return (
-          <div
-            className={`px-2 py-1 font-semibold rounded-lg text-white ${item.status == "pending" ? "bg-amber-400" : item.status == "dp_paid" ? "bg-green-600" : item.status == "fully_paid" ? "bg-green-400" : "bg-red-400"} `}
-          >
-            {item.status == "pending"
-              ? "Pending"
-              : item.status == "dp_paid"
-                ? "DP Terbayarkan"
-                : item.status == "fully_paid"
-                  ? "Full Terbayarkan"
-                  : "Dibatalkan"}
-          </div>
-        );
-      },
+      render: (item) => <StatusBadge status={item.status} />,
     },
-    { key: "due_date", label: "Tenggat Tagihan" },
-
+    {
+      key: "created_at",
+      label: "Tanggal",
+      render: (item) =>
+        item.created_at ? (
+          <span className="text-sm text-gray-600">
+            {new Date(item.created_at).toLocaleDateString("id-ID", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+            })}
+          </span>
+        ) : (
+          <span className="text-gray-400 text-sm">—</span>
+        ),
+    },
     {
       key: "actions",
       label: "Aksi",
       render: (item) => (
-        <div className="flex gap-2">
-          {" "}
+        <div className="flex gap-1.5">
+          {/* Detail */}
           <Button
-            className="bg-white shadow-xl border border-slate-200"
+            id={`payment-detail-${item.id}`}
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300"
+            title="Lihat Detail"
             onClick={() => {
-              navigate(`/admin/invoices/${item.id}`);
+              setSelectedPayment(item);
+              setDetailOpen(true);
             }}
           >
-            <Eye className="text-green-500" />
+            <Eye className="w-4 h-4 text-emerald-600" />
           </Button>
-          <Dialog>
-            <DialogTrigger className="bg-white shadow-xl border border-slate-200 p-2">
-              <Trash className="text-red-500 size-5 " />
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle className="text-3xl">
-                  Hapus data Tagihan?
-                </DialogTitle>
-                <DialogHeader>
-                  <DialogTitle className="text-3xl">
-                    Hapus data Tagihan?
-                  </DialogTitle>
-                  <DialogDescription>
-                    Data Tagihan "{item.invoice_number}" akan dihapus
-                  </DialogDescription>
-                </DialogHeader>
-              </DialogHeader>
-              <DialogFooter>
-                <DialogClose>Batal</DialogClose>
-                <Button
-                  onClick={async () => {
-                    await deleteData(item.id);
-                  }}
-                >
-                  Hapus Data
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+
+          {/* Navigate to invoice */}
+          <Button
+            id={`payment-invoice-${item.id}`}
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300"
+            title="Lihat Invoice"
+            onClick={() => navigate(`/admin/invoices/${item.invoice}`)}
+          >
+            <ReceiptText className="w-4 h-4 text-blue-600" />
+          </Button>
+
+          {/* Verify button — only for pending bank_transfer */}
+          {item.status === "pending" && item.payment_method === "bank_transfer" && (
+            <Button
+              id={`payment-verify-${item.id}`}
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8 border border-amber-200 bg-amber-50 hover:bg-amber-100 hover:border-amber-300"
+              title="Verifikasi Transfer"
+              onClick={() => {
+                setSelectedPayment(item);
+                setVerifyOpen(true);
+              }}
+            >
+              <ShieldCheck className="w-4 h-4 text-amber-600" />
+            </Button>
+          )}
         </div>
       ),
     },
   ];
 
-  useEffect(() => {
-    if (payments.length <= 0) getAllData();
-    setRenderedData(payments);
-  }, [payments]);
-
   return (
     <>
       <AdminLayout>
         <div className="container mx-auto py-10">
-          <h1>
-            Data{" "}
-            {location.pathname.split("/")[2].charAt(0).toUpperCase() +
-              location.pathname.split("/")[2].slice(1)}
-          </h1>
-          <div className="flex justify-end py-2 gap-2">
-            <input
-              onChange={debounce(async (e) => {
-                const response = await api.get(
-                  `/v1/invoice/?search=${e.target.value}`,
-                );
-                setRenderedData(response.data.data);
-              }, 1000)}
-              placeholder="Search Data"
+          {/* ── Page Header ── */}
+          <div className="flex items-start justify-between mb-6">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Manajemen Pembayaran</h1>
+              <p className="text-sm text-gray-500 mt-1">
+                Kelola dan verifikasi semua transaksi pembayaran jamaah.
+              </p>
+            </div>
+            <button
+              id="payment-refresh-btn"
+              onClick={handleRefresh}
+              disabled={refreshing}
+              className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors disabled:opacity-50 mt-1"
+              title="Refresh data"
+            >
+              <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
+          </div>
+
+          {/* ── Stat Cards ── */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <StatCard
+              icon={<Banknote className="w-6 h-6 text-slate-600" />}
+              label="Total Transaksi"
+              value={payments.length}
+              color="border-slate-200"
             />
-            <MultiActionButton
-              icon={<ListFilterIcon />}
-              label="Filter"
-              actions={filterActions}
+            <StatCard
+              icon={<Clock className="w-6 h-6 text-amber-500" />}
+              label="Menunggu Verifikasi"
+              value={pendingTransfers}
+              sub={`${countByStatus("pending")} total pending`}
+              color="border-amber-200"
+            />
+            <StatCard
+              icon={<CheckCircle2 className="w-6 h-6 text-emerald-600" />}
+              label="Berhasil"
+              value={countByStatus("success")}
+              color="border-emerald-200"
+            />
+            <StatCard
+              icon={<Banknote className="w-6 h-6 text-blue-600" />}
+              label="Total Terkonfirmasi"
+              value={formatRupiah(totalSuccess)}
+              color="border-blue-200"
             />
           </div>
+
+          {/* ── Toolbar: Search + Filters ── */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mb-4">
+            {/* Search */}
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <input
+                id="payment-search-input"
+                className="w-full pl-9 pr-9 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 transition-colors h-[38px]"
+                value={searchQuery}
+                onChange={(e) => handleSearch(e.target.value)}
+                placeholder="Cari invoice, jamaah, referensi..."
+              />
+              {searchQuery && (
+                <button
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setRenderedData(applyLocalFilters(payments, filterStatus, filterMethod));
+                  }}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Filters */}
+            <StatusFilter
+              value={filterStatus}
+              onChange={(v) => {
+                setFilterStatus(v);
+                setSearchQuery("");
+              }}
+            />
+            <MethodFilter
+              value={filterMethod}
+              onChange={(v) => {
+                setFilterMethod(v);
+                setSearchQuery("");
+              }}
+            />
+
+            {/* Reset + Count */}
+            <div className="flex items-center gap-2">
+              {activeFilterCount > 0 && (
+                <button
+                  onClick={() => {
+                    setFilterStatus("all");
+                    setFilterMethod("all");
+                    setSearchQuery("");
+                    setRenderedData(payments);
+                  }}
+                  className="flex items-center gap-1 text-xs text-[#7a1f1f] font-medium hover:underline"
+                >
+                  <X className="w-3 h-3" />
+                  Reset
+                </button>
+              )}
+              <span className="text-xs text-gray-400 whitespace-nowrap px-1">
+                {renderedData.length} ditampilkan
+              </span>
+            </div>
+          </div>
+
+          {/* ── Table ── */}
           <MyTable
-            columns={invoiceCollumn}
-            data={
-              renderedData.length === 0 && payments.length > 0
-                ? payments
-                : renderedData
-            }
-            bulkActions={myBulkActions}
-            formURL="/admin/invoices/form"
-            searchKeys={["invoice_number", "jamaah_name"]}
-            searchPlaceholder="Cari tagihan..."
-            detailURL="/admin/invoices"
+            columns={paymentColumns}
+            data={renderedData}
+            formURL="/admin/payments/form"
+            detailURL="/admin/payments"
             showAddButton={false}
           />
-        </div>{" "}
+        </div>
         <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />
       </AdminLayout>
+
+      {/* ── Modals (rendered outside layout to avoid z-index issues) ── */}
+      {selectedPayment && (
+        <>
+          <VerifyModal
+            payment={selectedPayment}
+            open={verifyOpen}
+            onOpenChange={setVerifyOpen}
+            onDone={() => getAllData()}
+          />
+          <DetailModal
+            payment={selectedPayment}
+            open={detailOpen}
+            onOpenChange={setDetailOpen}
+          />
+        </>
+      )}
     </>
   );
 }

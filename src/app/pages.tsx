@@ -63,6 +63,11 @@ export const AdminCustomerDetail = lazy(
   () => import("../pages/admin/sections/customers/detail"),
 );
 
+// Admin/Payments
+export const AdminPayment = lazy(
+  () => import("../pages/admin/sections/payments/page"),
+);
+
 // Admin/Buses
 export const AdminBus = lazy(() => import("../pages/admin/sections/bus/page"));
 export const AdminBusForm = lazy(

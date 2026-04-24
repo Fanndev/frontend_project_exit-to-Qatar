@@ -20,6 +20,7 @@ import {
   AdminBusDetail,
   AdminBusForm,
   AdminInvoiceDetail,
+  AdminPayment,
   JadwalBusPage,
   DestinasiPage,
   KontakPage,
@@ -57,6 +58,8 @@ export default function Router() {
               <Route path="customers" element={<AdminCustomer />} />
               <Route path="customers/form" element={<AdminCustomerForm />} />
               <Route path="customers/:id" element={<AdminCustomerDetail />} />
+              {/* PAYMENT ROUTES */}
+              <Route path="payments" element={<AdminPayment />} />
               {/* BUS ROUTES */}
               <Route path="buses" element={<AdminBus />} />
               <Route path="buses/form" element={<AdminBusForm />} />
