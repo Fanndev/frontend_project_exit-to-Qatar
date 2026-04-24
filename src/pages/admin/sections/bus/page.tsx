@@ -1,5 +1,4 @@
 import AdminLayout from "../../../../layouts/AdminLayout";
-
 import {
   Dialog,
   DialogClose,
@@ -10,188 +9,264 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../../../../components/ui/dialog";
-
-import useStaffStore from "../../../../stores/staffStore";
 import { useShallow } from "zustand/shallow";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import type { BulkAction, ColumnConfig } from "../../../../types/table";
-import type { Staff } from "../../../../types/staff";
 import { toast } from "react-toastify";
 import { MyTable } from "../../../../components/MyTable";
-
 import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
-import { useNavigate, useLocation } from "react-router-dom";
-import { CircleX, Eye, ListFilterIcon, Pencil, Trash } from "lucide-react";
-import useBusStore from "../../../../stores/busStore";
-import type { Bus } from "../../../../types/bus";
 import {
-  MultiActionButton,
-  type ActionItem,
-} from "../../../../components/Multiaction";
+  Bus,
+  CircleX,
+  Eye,
+  Pencil,
+  Search,
+  ArrowLeft,
+  Users,
+  ChevronDown,
+  X,
+} from "lucide-react";
+import { useNavigate, useLocation } from "react-router-dom";
+import useBusStore from "../../../../stores/busStore";
+import type { Bus as BusType } from "../../../../types/bus";
 import api from "../../../../services/axios";
 
-const handleBulkStatusUpdate = async (items: Staff[], newStatus: string) => {
-  const payload = items.map((i) => ({
-    id: i.id,
-    is_active: newStatus === "Active",
-  }));
+// ─── Status Badge ─────────────────────────────────────────────────────────────
 
-  try {
-    await useStaffStore.getState().bulkUpdateData(payload);
-    toast.success(`${items.length} staff berhasil diupdate ke ${newStatus}`);
-  } catch (err) {
-    toast.error("Gagal update masal");
-  }
-};
+function BusStatusBadge({ status }: { status: string }) {
+  const isActive = status === "active";
+  return (
+    <span className={[
+      "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap",
+      isActive
+        ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+        : "bg-red-100 text-red-700 border border-red-300",
+    ].join(" ")}>
+      <span className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-emerald-500" : "bg-red-500"}`} />
+      {isActive ? "Aktif" : "Dibatalkan"}
+    </span>
+  );
+}
 
-const myBulkActions: BulkAction<Bus>[] = [
-  {
-    label: "Set Aktif",
-    onAction: (items: any) => handleBulkStatusUpdate(items, "Active"),
-  },
-  {
-    label: "Set Non-Aktif",
-    onAction: (items: any) => handleBulkStatusUpdate(items, "Inactive"),
-  },
-  {
-    label: "Hapus Permanen",
-    onAction: (items: any) =>
-      console.log(
-        "Hapus banyak ID:",
-        items.map((i: any) => i.id),
-      ),
-  },
+// ─── Capacity Bar ─────────────────────────────────────────────────────────────
+
+function CapacityBar({ current, capacity }: { current: number; capacity: number }) {
+  const pct = Math.min((current / capacity) * 100, 100);
+  const color = pct >= 100 ? "bg-red-500" : pct >= 80 ? "bg-amber-400" : "bg-emerald-500";
+  return (
+    <div>
+      <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
+        <span className="flex items-center gap-1"><Users className="w-3 h-3" />{current}/{capacity}</span>
+        <span className={pct >= 100 ? "text-red-500 font-semibold" : ""}>{pct >= 100 ? "Penuh" : "Tersedia"}</span>
+      </div>
+      <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+        <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
+
+// ─── Filter Status Dropdown ───────────────────────────────────────────────────
+
+const STATUS_OPTIONS = [
+  { value: "",          label: "Semua Status" },
+  { value: "active",    label: "✅ Bus Aktif" },
+  { value: "cancelled", label: "❌ Dibatalkan" },
 ];
 
-export default function AdminBusStore() {
+function StatusFilterDropdown({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const isActive = value !== "";
+  const label = STATUS_OPTIONS.find((o) => o.value === value)?.label ?? "Status";
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className={[
+          "inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-medium border transition-all whitespace-nowrap",
+          isActive ? "bg-[#7a1f1f] text-white border-[#7a1f1f]" : "bg-white text-gray-700 border-slate-200 hover:border-slate-300",
+        ].join(" ")}
+      >
+        <span>{isActive ? label : "Status Bus"}</span>
+        {isActive
+          ? <X className="w-3.5 h-3.5" onClick={(e) => { e.stopPropagation(); onChange(""); setOpen(false); }} />
+          : <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`} />}
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute top-[calc(100%+6px)] left-0 z-50 min-w-[180px] rounded-xl shadow-xl py-1.5" style={{ background: "#fff", border: "1px solid #e2e8f0" }}>
+            {STATUS_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => { onChange(opt.value); setOpen(false); }}
+                style={{
+                  display: "flex", alignItems: "center", gap: 8,
+                  width: "100%", textAlign: "left", padding: "8px 14px", fontSize: 14,
+                  background: opt.value === value ? "#fff1f2" : "transparent",
+                  color: opt.value === value ? "#7a1f1f" : "#374151",
+                  fontWeight: opt.value === value ? 600 : 400,
+                }}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ─── Main page ────────────────────────────────────────────────────────────────
+
+export default function AdminBusPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  // Read ?package=<id>&packageName=<name> from URL (set by services page bus button)
+  const urlParams = new URLSearchParams(location.search);
+  const packageFilterId   = urlParams.get("package") ?? "";
+  const packageFilterName = urlParams.get("packageName") ? decodeURIComponent(urlParams.get("packageName")!) : "";
+
   const { buses, getAllData, cancelBus } = useBusStore(
     useShallow((state) => ({
-      buses: state.buses,
-      getAllData: state.getAllData,
+      buses:      state.buses,
+      getAllData:  state.getAllData,
       deleteData: state.deleteData,
-      cancelBus: state.cancelBus,
+      cancelBus:  state.cancelBus,
     })),
   );
-  const [renderedData, setRenderedData] = useState(buses);
-  const [cancelDialog, setCancelDialog] = useState(false);
 
-  const filterActions: ActionItem[] = [
-    {
-      label: "Hapus Filter",
-      icon: <CircleX />,
-      onAction: () => {
+  const [renderedData, setRenderedData] = useState<BusType[]>([]);
+  const [searchQuery,  setSearchQuery]  = useState("");
+  const [filterStatus, setFilterStatus] = useState("");
+
+  // ── Fetch with filters ──
+  const fetchBuses = useCallback(async (packageId: string, status: string, search: string) => {
+    try {
+      const params = new URLSearchParams();
+      if (packageId) params.append("package", packageId);
+      if (status)    params.append("status", status);
+      if (search)    params.append("search", search);
+
+      if (params.toString()) {
+        const res = await api.get(`/v1/bus/?${params.toString()}`);
+        const data = res.data?.results ?? res.data?.data ?? [];
+        setRenderedData(Array.isArray(data) ? data : []);
+      } else {
         setRenderedData(buses);
-      },
-    },
-    {
-      group: "Status",
-      label: "Bus Aktif",
-      icon: <CircleX />,
-      onAction: async () => {
-        const response = await api.get("/v1/bus/?status=active");
-        setRenderedData(response.data.data);
-      },
-    },
-    {
-      group: "Status",
-      label: "Bus Dibatalkan",
-      icon: <CircleX />,
-      onAction: async () => {
-        setRenderedData(buses);
-        const response = await api.get("/v1/bus/?status=cancelled");
-        setRenderedData(response.data.data);
-      },
-    },
+      }
+    } catch {
+      toast.error("Gagal mengambil data bus");
+    }
+  }, [buses]);
+
+  // Initial load: if package filter in URL, fetch immediately
+  useEffect(() => {
+    if (buses.length <= 0) getAllData();
+  }, []);
+
+  useEffect(() => {
+    fetchBuses(packageFilterId, filterStatus, searchQuery);
+  }, [buses, packageFilterId, filterStatus]);
+
+  const handleClearPackageFilter = () => {
+    navigate("/admin/bus", { replace: true });
+    setRenderedData(buses);
+  };
+
+  const myBulkActions: BulkAction<BusType>[] = [
+    { label: "Set Aktif",      onAction: (_items: any) => toast.info("Bulk aktif — coming soon") },
+    { label: "Set Non-Aktif",  onAction: (_items: any) => toast.info("Bulk non-aktif — coming soon") },
   ];
 
   const BusColumn: ColumnConfig<any>[] = [
-    { key: "package_name", label: "Nama Paket" },
-
     {
-      key: "bus_number",
-
-      label: "Nomor Bus",
-    },
-    {
-      key: "capacity",
-      label: "Kapasitas",
-    },
-    // {
-    //   key: "whatsapp_group",
-    //   label: "Group Whatsapp",
-    // },
-    {
-      key: "status",
-      label: " Status",
-      render: (item) => {
-        return (
-          <div
-            className={`rounded-xl  text-center ${item.status == "active" ? "bg-green-400" : "bg-red-400"}`}
-          >
-            <p className="text-white px-2">
-              {item.status == "active" ? "Active" : "Dibatalkan"}
-            </p>
-          </div>
-        );
-      },
-    },
-    {
-      key: "current_count",
-      label: " Current Count",
-    },
-    {
-      key: "is_full",
-      label: " Ketersediaan",
-      render: (item) => {
-        if (item) return "Full";
-        return "Tersedia";
-      },
-    },
-    {
-      key: "actions",
-      label: "Aksi",
+      key: "package_name", label: "Paket",
       render: (item) => (
-        <div className="flex gap-2">
+        <div className="text-sm font-semibold text-gray-800">{item.package_name ?? "-"}</div>
+      ),
+    },
+    {
+      key: "bus_number", label: "Bus #",
+      render: (item) => (
+        <div className="flex items-center gap-2">
+          <div className="h-8 w-8 rounded-lg bg-indigo-100 flex items-center justify-center shrink-0">
+            <Bus className="w-4 h-4 text-indigo-600" />
+          </div>
+          <span className="font-semibold text-gray-800">Bus {item.bus_number}</span>
+        </div>
+      ),
+    },
+    {
+      key: "capacity", label: "Kapasitas",
+      render: (item) => (
+        <div className="min-w-[120px]">
+          <CapacityBar current={item.current_count ?? 0} capacity={item.capacity ?? 34} />
+        </div>
+      ),
+    },
+    {
+      key: "status", label: "Status",
+      render: (item) => <BusStatusBadge status={item.status} />,
+    },
+    {
+      key: "actions", label: "Aksi",
+      render: (item) => (
+        <div className="flex gap-1.5">
           <Button
-            className="bg-white shadow-xl border border-slate-200"
-            onClick={() => {
-              navigate(`/admin/buses/${item.id}`);
-            }}
+            size="icon" variant="ghost"
+            className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50"
+            title="Lihat Detail"
+            onClick={() => navigate(`/admin/buses/${item.id}`)}
           >
-            <Eye className="text-green-500" />
+            <Eye className="w-4 h-4 text-emerald-600" />
           </Button>
           <Button
-            className="bg-white shadow-xl border border-slate-200"
-            onClick={() => {
-              navigate(`/admin/buses/form?id=${item.id}`);
-            }}
+            size="icon" variant="ghost"
+            className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50"
+            title="Edit Bus"
+            onClick={() => navigate(`/admin/buses/form?id=${item.id}`)}
           >
-            <Pencil className="text-blue-500" />
+            <Pencil className="w-4 h-4 text-blue-600" />
           </Button>
-          <Dialog open={cancelDialog} onOpenChange={setCancelDialog}>
-            <DialogTrigger className="bg-white shadow-xl border border-slate-200 p-2">
-              <CircleX className="text-red-500 size-5 " />
+
+          {/* Cancel bus dialog */}
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button
+                size="icon" variant="ghost"
+                className="h-8 w-8 border border-red-200 bg-red-50 hover:bg-red-100"
+                title="Batalkan Bus"
+                disabled={item.status === "cancelled"}
+              >
+                <CircleX className="w-4 h-4 text-red-500" />
+              </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle className="text-3xl">Batalkan Bus?</DialogTitle>
+                <DialogTitle className="text-xl font-bold">Batalkan Bus?</DialogTitle>
                 <DialogDescription>
-                  Data bus {item.bus_number} akan dibatalkan
+                  Bus nomor <span className="font-semibold text-gray-700">{item.bus_number}</span> pada paket{" "}
+                  <span className="font-semibold text-gray-700">"{item.package_name}"</span> akan dibatalkan.{" "}
+                  <span className="text-red-600 text-xs block mt-1">
+                    ⚠️ Semua jamaah di bus ini akan ikut dibatalkan.
+                  </span>
                 </DialogDescription>
               </DialogHeader>
-              <DialogFooter>
-                <DialogClose>Batal</DialogClose>
+              <DialogFooter className="border-t pt-3">
+                <DialogClose asChild>
+                  <Button variant="outline">Batal</Button>
+                </DialogClose>
                 <Button
+                  variant="destructive"
                   onClick={async () => {
                     await cancelBus(item.id);
-                    setCancelDialog(false);
                   }}
                 >
-                  Batalkan Bus
+                  Ya, Batalkan Bus
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -200,11 +275,6 @@ export default function AdminBusStore() {
       ),
     },
   ];
-
-  useEffect(() => {
-    if (buses.length <= 0) getAllData();
-    setRenderedData(buses);
-  }, [buses]);
 
   return (
     <>
@@ -215,21 +285,58 @@ export default function AdminBusStore() {
             {location.pathname.split("/")[2].charAt(0).toUpperCase() +
               location.pathname.split("/")[2].slice(1)}
           </h1>
-          <div className="flex justify-end py-2 gap-2">
-            <input
-              onChange={(e) => {
-                const filteredData = buses.filter((item) =>
-                  item.bus_number.toString().includes(e.target.value),
-                );
-                setRenderedData(filteredData);
-              }}
-              placeholder="Search Data"
+
+          {/* ── Package filter banner (from services page deeplink) ── */}
+          {packageFilterId && (
+            <div className="flex items-center gap-3 mb-4 px-4 py-3 bg-indigo-50 border border-indigo-200 rounded-xl">
+              <Bus className="w-5 h-5 text-indigo-600 shrink-0" />
+              <div className="flex-1">
+                <span className="text-sm text-indigo-700">
+                  Menampilkan bus untuk paket:{" "}
+                  <span className="font-semibold">{packageFilterName || `ID ${packageFilterId}`}</span>
+                </span>
+              </div>
+              <button
+                onClick={handleClearPackageFilter}
+                className="flex items-center gap-1 text-sm text-indigo-600 font-medium hover:underline shrink-0"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Tampilkan semua bus
+              </button>
+            </div>
+          )}
+
+          {/* ─── Toolbar ─── */}
+          <div className="flex flex-col md:flex-row justify-between gap-3 py-3">
+            <div className="relative flex-1 max-w-xl">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <input
+                className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 transition-colors"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  fetchBuses(packageFilterId, filterStatus, e.target.value);
+                }}
+                placeholder="Cari nama paket atau nomor bus..."
+              />
+            </div>
+          </div>
+
+          {/* ─── Filter bar ─── */}
+          <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-slate-100 mb-3">
+            <StatusFilterDropdown
+              value={filterStatus}
+              onChange={(v) => { setFilterStatus(v); fetchBuses(packageFilterId, v, searchQuery); }}
             />
-            <MultiActionButton
-              icon={<ListFilterIcon />}
-              label="Filter"
-              actions={filterActions}
-            />
+            {filterStatus && (
+              <button
+                onClick={() => { setFilterStatus(""); fetchBuses(packageFilterId, "", searchQuery); }}
+                className="flex items-center gap-1 text-sm text-[#7a1f1f] font-medium hover:underline"
+              >
+                <X className="w-3.5 h-3.5" /> Reset
+              </button>
+            )}
+            <span className="ml-auto text-xs text-gray-400">{renderedData.length} bus ditampilkan</span>
           </div>
 
           <MyTable
@@ -237,10 +344,9 @@ export default function AdminBusStore() {
             data={renderedData}
             bulkActions={myBulkActions}
             formURL="/admin/buses/form"
-            searchPlaceholder="Cari staff..."
             detailURL="/admin/buses"
           />
-        </div>{" "}
+        </div>
         <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />
       </AdminLayout>
     </>
