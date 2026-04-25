@@ -21,6 +21,9 @@ import {
   AdminBusForm,
   AdminInvoiceDetail,
   AdminPayment,
+  AdminDeparture,
+  AdminRefund,
+  AdminReports,
   JadwalBusPage,
   DestinasiPage,
   KontakPage,
@@ -60,6 +63,12 @@ export default function Router() {
               <Route path="customers/:id" element={<AdminCustomerDetail />} />
               {/* PAYMENT ROUTES */}
               <Route path="payments" element={<AdminPayment />} />
+              {/* DEPARTURE ROUTES */}
+              <Route path="departures" element={<AdminDeparture />} />
+              {/* REFUND ROUTES */}
+              <Route path="refunds" element={<AdminRefund />} />
+              {/* REPORT ROUTES */}
+              <Route path="reports" element={<AdminReports />} />
               {/* BUS ROUTES */}
               <Route path="buses" element={<AdminBus />} />
               <Route path="buses/form" element={<AdminBusForm />} />
