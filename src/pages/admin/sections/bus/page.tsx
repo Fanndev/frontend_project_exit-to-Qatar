@@ -37,13 +37,17 @@ import api from "../../../../services/axios";
 function BusStatusBadge({ status }: { status: string }) {
   const isActive = status === "active";
   return (
-    <span className={[
-      "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap",
-      isActive
-        ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-        : "bg-red-100 text-red-700 border border-red-300",
-    ].join(" ")}>
-      <span className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-emerald-500" : "bg-red-500"}`} />
+    <span
+      className={[
+        "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap",
+        isActive
+          ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+          : "bg-red-100 text-red-700 border border-red-300",
+      ].join(" ")}
+    >
+      <span
+        className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-emerald-500" : "bg-red-500"}`}
+      />
       {isActive ? "Aktif" : "Dibatalkan"}
     </span>
   );
@@ -51,17 +55,32 @@ function BusStatusBadge({ status }: { status: string }) {
 
 // ─── Capacity Bar ─────────────────────────────────────────────────────────────
 
-function CapacityBar({ current, capacity }: { current: number; capacity: number }) {
+function CapacityBar({
+  current,
+  capacity,
+}: {
+  current: number;
+  capacity: number;
+}) {
   const pct = Math.min((current / capacity) * 100, 100);
-  const color = pct >= 100 ? "bg-red-500" : pct >= 80 ? "bg-amber-400" : "bg-emerald-500";
+  const color =
+    pct >= 100 ? "bg-red-500" : pct >= 80 ? "bg-amber-400" : "bg-emerald-500";
   return (
     <div>
       <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
-        <span className="flex items-center gap-1"><Users className="w-3 h-3" />{current}/{capacity}</span>
-        <span className={pct >= 100 ? "text-red-500 font-semibold" : ""}>{pct >= 100 ? "Penuh" : "Tersedia"}</span>
+        <span className="flex items-center gap-1">
+          <Users className="w-3 h-3" />
+          {current}/{capacity}
+        </span>
+        <span className={pct >= 100 ? "text-red-500 font-semibold" : ""}>
+          {pct >= 100 ? "Penuh" : "Tersedia"}
+        </span>
       </div>
       <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-        <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
+        <div
+          className={`h-full rounded-full transition-all ${color}`}
+          style={{ width: `${pct}%` }}
+        />
       </div>
     </div>
   );
@@ -70,40 +89,71 @@ function CapacityBar({ current, capacity }: { current: number; capacity: number 
 // ─── Filter Status Dropdown ───────────────────────────────────────────────────
 
 const STATUS_OPTIONS = [
-  { value: "",          label: "Semua Status" },
-  { value: "active",    label: "✅ Bus Aktif" },
+  { value: "", label: "Semua Status" },
+  { value: "active", label: "✅ Bus Aktif" },
   { value: "cancelled", label: "❌ Dibatalkan" },
 ];
 
-function StatusFilterDropdown({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function StatusFilterDropdown({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const isActive = value !== "";
-  const label = STATUS_OPTIONS.find((o) => o.value === value)?.label ?? "Status";
+  const label =
+    STATUS_OPTIONS.find((o) => o.value === value)?.label ?? "Status";
   return (
     <div className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
         className={[
           "inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-medium border transition-all whitespace-nowrap",
-          isActive ? "bg-[#7a1f1f] text-white border-[#7a1f1f]" : "bg-white text-gray-700 border-slate-200 hover:border-slate-300",
+          isActive
+            ? "bg-[#7a1f1f] text-white border-[#7a1f1f]"
+            : "bg-white text-gray-700 border-slate-200 hover:border-slate-300",
         ].join(" ")}
       >
         <span>{isActive ? label : "Status Bus"}</span>
-        {isActive
-          ? <X className="w-3.5 h-3.5" onClick={(e) => { e.stopPropagation(); onChange(""); setOpen(false); }} />
-          : <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`} />}
+        {isActive ? (
+          <X
+            className="w-3.5 h-3.5"
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange("");
+              setOpen(false);
+            }}
+          />
+        ) : (
+          <ChevronDown
+            className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`}
+          />
+        )}
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute top-[calc(100%+6px)] left-0 z-50 min-w-[180px] rounded-xl shadow-xl py-1.5" style={{ background: "#fff", border: "1px solid #e2e8f0" }}>
+          <div
+            className="absolute top-[calc(100%+6px)] left-0 z-50 min-w-[180px] rounded-xl shadow-xl py-1.5"
+            style={{ background: "#fff", border: "1px solid #e2e8f0" }}
+          >
             {STATUS_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
-                onClick={() => { onChange(opt.value); setOpen(false); }}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
                 style={{
-                  display: "flex", alignItems: "center", gap: 8,
-                  width: "100%", textAlign: "left", padding: "8px 14px", fontSize: 14,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  width: "100%",
+                  textAlign: "left",
+                  padding: "8px 14px",
+                  fontSize: 14,
                   background: opt.value === value ? "#fff1f2" : "transparent",
                   color: opt.value === value ? "#7a1f1f" : "#374151",
                   fontWeight: opt.value === value ? 600 : 400,
@@ -127,41 +177,46 @@ export default function AdminBusPage() {
 
   // Read ?package=<id>&packageName=<name> from URL (set by services page bus button)
   const urlParams = new URLSearchParams(location.search);
-  const packageFilterId   = urlParams.get("package") ?? "";
-  const packageFilterName = urlParams.get("packageName") ? decodeURIComponent(urlParams.get("packageName")!) : "";
+  const packageFilterId = urlParams.get("package") ?? "";
+  const packageFilterName = urlParams.get("packageName")
+    ? decodeURIComponent(urlParams.get("packageName")!)
+    : "";
 
   const { buses, getAllData, cancelBus } = useBusStore(
     useShallow((state) => ({
-      buses:      state.buses,
-      getAllData:  state.getAllData,
+      buses: state.buses,
+      getAllData: state.getAllData,
       deleteData: state.deleteData,
-      cancelBus:  state.cancelBus,
+      cancelBus: state.cancelBus,
     })),
   );
 
   const [renderedData, setRenderedData] = useState<BusType[]>([]);
-  const [searchQuery,  setSearchQuery]  = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
 
   // ── Fetch with filters ──
-  const fetchBuses = useCallback(async (packageId: string, status: string, search: string) => {
-    try {
-      const params = new URLSearchParams();
-      if (packageId) params.append("package", packageId);
-      if (status)    params.append("status", status);
-      if (search)    params.append("search", search);
+  const fetchBuses = useCallback(
+    async (packageId: string, status: string, search: string) => {
+      try {
+        const params = new URLSearchParams();
+        if (packageId) params.append("package", packageId);
+        if (status) params.append("status", status);
+        if (search) params.append("search", search);
 
-      if (params.toString()) {
-        const res = await api.get(`/v1/bus/?${params.toString()}`);
-        const data = res.data?.results ?? res.data?.data ?? [];
-        setRenderedData(Array.isArray(data) ? data : []);
-      } else {
-        setRenderedData(buses);
+        if (params.toString()) {
+          const res = await api.get(`/v1/bus/?${params.toString()}`);
+          const data = res.data?.results ?? res.data?.data ?? [];
+          setRenderedData(Array.isArray(data) ? data : []);
+        } else {
+          setRenderedData(buses);
+        }
+      } catch {
+        toast.error("Gagal mengambil data bus");
       }
-    } catch {
-      toast.error("Gagal mengambil data bus");
-    }
-  }, [buses]);
+    },
+    [buses],
+  );
 
   // Initial load: if package filter in URL, fetch immediately
   useEffect(() => {
@@ -178,46 +233,65 @@ export default function AdminBusPage() {
   };
 
   const myBulkActions: BulkAction<BusType>[] = [
-    { label: "Set Aktif",      onAction: (_items: any) => toast.info("Bulk aktif — coming soon") },
-    { label: "Set Non-Aktif",  onAction: (_items: any) => toast.info("Bulk non-aktif — coming soon") },
+    {
+      label: "Set Aktif",
+      onAction: (_items: any) => toast.info("Bulk aktif — coming soon"),
+    },
+    {
+      label: "Set Non-Aktif",
+      onAction: (_items: any) => toast.info("Bulk non-aktif — coming soon"),
+    },
   ];
 
   const BusColumn: ColumnConfig<any>[] = [
     {
-      key: "package_name", label: "Paket",
+      key: "package_name",
+      label: "Paket",
       render: (item) => (
-        <div className="text-sm font-semibold text-gray-800">{item.package_name ?? "-"}</div>
+        <div className="text-sm font-semibold text-gray-800">
+          {item.package_name ?? "-"}
+        </div>
       ),
     },
     {
-      key: "bus_number", label: "Bus #",
+      key: "bus_number",
+      label: "Bus #",
       render: (item) => (
         <div className="flex items-center gap-2">
           <div className="h-8 w-8 rounded-lg bg-indigo-100 flex items-center justify-center shrink-0">
             <Bus className="w-4 h-4 text-indigo-600" />
           </div>
-          <span className="font-semibold text-gray-800">Bus {item.bus_number}</span>
+          <span className="font-semibold text-gray-800">
+            Bus {item.bus_number}
+          </span>
         </div>
       ),
     },
     {
-      key: "capacity", label: "Kapasitas",
+      key: "capacity",
+      label: "Kapasitas",
       render: (item) => (
         <div className="min-w-[120px]">
-          <CapacityBar current={item.current_count ?? 0} capacity={item.capacity ?? 34} />
+          <CapacityBar
+            current={item.current_count ?? 0}
+            capacity={item.capacity ?? 34}
+          />
         </div>
       ),
     },
     {
-      key: "status", label: "Status",
+      key: "status",
+      label: "Status",
       render: (item) => <BusStatusBadge status={item.status} />,
     },
     {
-      key: "actions", label: "Aksi",
+      key: "actions",
+      label: "Aksi",
       render: (item) => (
         <div className="flex gap-1.5">
           <Button
-            size="icon" variant="ghost"
+            size="icon"
+            variant="ghost"
             className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50"
             title="Lihat Detail"
             onClick={() => navigate(`/admin/buses/${item.id}`)}
@@ -225,7 +299,8 @@ export default function AdminBusPage() {
             <Eye className="w-4 h-4 text-emerald-600" />
           </Button>
           <Button
-            size="icon" variant="ghost"
+            size="icon"
+            variant="ghost"
             className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50"
             title="Edit Bus"
             onClick={() => navigate(`/admin/buses/form?id=${item.id}`)}
@@ -237,7 +312,8 @@ export default function AdminBusPage() {
           <Dialog>
             <DialogTrigger asChild>
               <Button
-                size="icon" variant="ghost"
+                size="icon"
+                variant="ghost"
                 className="h-8 w-8 border border-red-200 bg-red-50 hover:bg-red-100"
                 title="Batalkan Bus"
                 disabled={item.status === "cancelled"}
@@ -247,10 +323,19 @@ export default function AdminBusPage() {
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle className="text-xl font-bold">Batalkan Bus?</DialogTitle>
+                <DialogTitle className="text-xl font-bold">
+                  Batalkan Bus?
+                </DialogTitle>
                 <DialogDescription>
-                  Bus nomor <span className="font-semibold text-gray-700">{item.bus_number}</span> pada paket{" "}
-                  <span className="font-semibold text-gray-700">"{item.package_name}"</span> akan dibatalkan.{" "}
+                  Bus nomor{" "}
+                  <span className="font-semibold text-gray-700">
+                    {item.bus_number}
+                  </span>{" "}
+                  pada paket{" "}
+                  <span className="font-semibold text-gray-700">
+                    "{item.package_name}"
+                  </span>{" "}
+                  akan dibatalkan.{" "}
                   <span className="text-red-600 text-xs block mt-1">
                     ⚠️ Semua jamaah di bus ini akan ikut dibatalkan.
                   </span>
@@ -293,7 +378,9 @@ export default function AdminBusPage() {
               <div className="flex-1">
                 <span className="text-sm text-indigo-700">
                   Menampilkan bus untuk paket:{" "}
-                  <span className="font-semibold">{packageFilterName || `ID ${packageFilterId}`}</span>
+                  <span className="font-semibold">
+                    {packageFilterName || `ID ${packageFilterId}`}
+                  </span>
                 </span>
               </div>
               <button
@@ -326,17 +413,25 @@ export default function AdminBusPage() {
           <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-slate-100 mb-3">
             <StatusFilterDropdown
               value={filterStatus}
-              onChange={(v) => { setFilterStatus(v); fetchBuses(packageFilterId, v, searchQuery); }}
+              onChange={(v) => {
+                setFilterStatus(v);
+                fetchBuses(packageFilterId, v, searchQuery);
+              }}
             />
             {filterStatus && (
               <button
-                onClick={() => { setFilterStatus(""); fetchBuses(packageFilterId, "", searchQuery); }}
+                onClick={() => {
+                  setFilterStatus("");
+                  fetchBuses(packageFilterId, "", searchQuery);
+                }}
                 className="flex items-center gap-1 text-sm text-[#7a1f1f] font-medium hover:underline"
               >
                 <X className="w-3.5 h-3.5" /> Reset
               </button>
             )}
-            <span className="ml-auto text-xs text-gray-400">{renderedData.length} bus ditampilkan</span>
+            <span className="ml-auto text-xs text-gray-400">
+              {renderedData.length} bus ditampilkan
+            </span>
           </div>
 
           <MyTable
