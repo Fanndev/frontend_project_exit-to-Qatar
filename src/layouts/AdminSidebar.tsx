@@ -10,6 +10,9 @@ import {
   IdCardLanyard,
   Luggage,
   PersonStanding,
+  PlaneTakeoff,
+  RotateCcw,
+  BarChart3,
 } from "lucide-react";
 import {
   Sidebar,
@@ -49,6 +52,7 @@ const navGroups: NavGroup[] = [
       { title: "Paket", icon: Luggage, path: "/admin/services" },
       { title: "Jamaah", icon: PersonStanding, path: "/admin/customers" },
       { title: "Bus", icon: Bus, path: "/admin/buses" },
+      { title: "Jadwal Keberangkatan", icon: PlaneTakeoff, path: "/admin/departures" },
     ],
   },
   {
@@ -56,6 +60,8 @@ const navGroups: NavGroup[] = [
     items: [
       { title: "Tagihan", icon: HandCoins, path: "/admin/invoices" },
       { title: "Pembayaran", icon: BanknoteArrowDown, path: "/admin/payments" },
+      { title: "Refund", icon: RotateCcw, path: "/admin/refunds" },
+      { title: "Laporan", icon: BarChart3, path: "/admin/reports" },
     ],
   },
 ];
