@@ -820,11 +820,8 @@ export default function AdminCustomerPage() {
       key: "dokumen", label: "Dokumen",
       render: (item) => (
         <div className="flex flex-col gap-1">
-          <span className={`text-[10px] px-2 py-0.5 rounded font-medium ${DOC_BADGE[item.passport_status] ?? DOC_BADGE.pending}`}>
+          <span className={`text-[13px] px-2 py-0.5 rounded font-medium ${DOC_BADGE[item.passport_status] ?? DOC_BADGE.pending}`}>
             Paspor: {item.passport_status === "approved" ? "✓ OK" : "⏳ Pending"}
-          </span>
-          <span className={`text-[10px] px-2 py-0.5 rounded font-medium ${DOC_BADGE[item.visa_status] ?? DOC_BADGE.pending}`}>
-            Visa: {item.visa_status === "approved" ? "✓ OK" : "⏳ Pending"}
           </span>
         </div>
       ),

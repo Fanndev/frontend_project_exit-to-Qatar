@@ -78,15 +78,17 @@ const Home: React.FC = () => {
           </div>
 
           <div className="w-[30%] flex justify-end">
-            <button
-              className={`px-7 py-2.5 rounded-full font-bold transition-all duration-300 hover:scale-[1.03] shadow-md ${
-                isScrolled
-                  ? "bg-[#8B1E3F] text-white hover:bg-[#7a1a36]"
-                  : "bg-white text-[#8B1E3F] hover:bg-gray-100"
-              }`}
-            >
-              Booking Sekarang
-            </button>
+            <Link to="/jadwal-bus">
+              <button
+                className={`px-7 py-2.5 rounded-full font-bold transition-all duration-300 hover:scale-[1.03] shadow-md ${
+                  isScrolled
+                    ? "bg-[#8B1E3F] text-white hover:bg-[#7a1a36]"
+                    : "bg-white text-[#8B1E3F] hover:bg-gray-100"
+                }`}
+              >
+                Booking Sekarang
+              </button>
+            </Link>
           </div>
         </div>
       </nav>
@@ -118,9 +120,11 @@ const Home: React.FC = () => {
               Perjalanan bus premium ke Qatar dengan itinerary singkat, praktis,
               dan pengalaman terbaik.
             </p>
-            <button className="bg-white text-[#8B1E3F] px-8 py-4 rounded-full font-bold text-lg hover:bg-gray-100 hover:scale-[1.03] transition-all duration-300 shadow-xl shadow-black/10">
-              Lihat Paket Bus Sekarang
-            </button>
+            <Link to="/jadwal-bus">
+              <button className="bg-white text-[#8B1E3F] px-8 py-4 rounded-full font-bold text-lg hover:bg-gray-100 hover:scale-[1.03] transition-all duration-300 shadow-xl shadow-black/10">
+                Lihat Paket Bus Sekarang
+              </button>
+            </Link>
           </div>
 
           <div className="lg:w-1/2 relative h-full flex justify-end">
@@ -156,9 +160,11 @@ const Home: React.FC = () => {
           </p>
 
           {/* Mobile CTA (Hidden on Desktop since hero has it) */}
-          <button className="lg:hidden w-full bg-[#8B1E3F] hover:bg-[#7a1a36] active:scale-[0.98] transition-all duration-200 text-white font-bold py-4 rounded-full text-[15px] shadow-[0_8px_16px_-6px_rgba(139,30,63,0.4)]">
-            Lihat Paket Bus Sekarang
-          </button>
+          <Link to="/jadwal-bus">
+            <button className="lg:hidden w-full bg-[#8B1E3F] hover:bg-[#7a1a36] active:scale-[0.98] transition-all duration-200 text-white font-bold py-4 rounded-full text-[15px] shadow-[0_8px_16px_-6px_rgba(139,30,63,0.4)]">
+              Lihat Paket Bus Sekarang
+            </button>
+          </Link>
 
           {/* --- FEATURE CARDS --- */}
           <div className="grid grid-cols-2 gap-4 mt-12 lg:grid-cols-4 lg:gap-8 lg:mt-20">

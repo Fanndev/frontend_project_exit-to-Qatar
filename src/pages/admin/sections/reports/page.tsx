@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import AdminLayout from "../../../../layouts/AdminLayout";
+import api from "../../../../services/axios";
 import {
   AreaChart, Area,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -14,62 +15,128 @@ import {
   PieChart as PieChartIcon,
   BarChart3,
   Layers,
-  ChevronRight
+  ChevronRight,
+  MessageSquare
 } from "lucide-react";
 import { Button } from "../../../../components/ui/button";
 import { formatRupiah } from "../../../../utils/formatRupiah";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "../../../../components/ui/dialog";
 
-// ─── Mock Data ────────────────────────────────────────────────────────────────
+// ─── Types & Constants ────────────────────────────────────────────────────────
 
-const MOCK_REVENUE_DATA = {
-  daily: [
-    { name: "Sen", value: 12000000 },
-    { name: "Sel", value: 15000000 },
-    { name: "Rab", value: 10000000 },
-    { name: "Kam", value: 18000000 },
-    { name: "Jum", value: 25000000 },
-    { name: "Sab", value: 30000000 },
-    { name: "Min", value: 22000000 },
-  ],
-  weekly: [
-    { name: "Minggu 1", value: 85000000 },
-    { name: "Minggu 2", value: 120000000 },
-    { name: "Minggu 3", value: 95000000 },
-    { name: "Minggu 4", value: 150000000 },
-  ],
-  monthly: [
-    { name: "Jan", value: 450000000 },
-    { name: "Feb", value: 520000000 },
-    { name: "Mar", value: 480000000 },
-    { name: "Apr", value: 610000000 },
-    { name: "Mei", value: 750000000 },
-    { name: "Jun", value: 680000000 },
-  ],
+interface DashboardData {
+  kpi: {
+    total_revenue: { value: number; trend?: number; trend_label?: string };
+    revenue_this_month: { value: number; trend?: number; trend_label?: string };
+    total_jamaah: { value: number; trend?: number; trend_label?: string };
+    total_departures: { value: number };
+    refund_rate: { value: number; trend?: number; trend_label?: string };
+  };
+  payment_distribution: { method: string; percentage: number }[];
+  operational_today: { active_buses: number; total_checkin: number; pending_checkin: number; boarding_packages: number };
+  activity_logs: { id: string | number; time: string; message: string; type: string }[];
+  last_updated: string;
+}
+
+interface RevenueData {
+  period: string;
+  chart_data: { label: string; value: number }[];
+  summary: { highest_peak: number; average: number; total_period: number };
+}
+
+interface PackagePerformance {
+  package_id: string;
+  name: string;
+  jamaah_count: number;
+  revenue: number;
+  cancels: number;
+}
+
+const METHOD_COLORS: Record<string, string> = {
+  "Bank Transfer": "#10b981",
+  "QRIS": "#3b82f6",
+  "Refund / Lainnya": "#f43f5e",
 };
 
-const MOCK_PAYMENT_DIST = [
-  { name: "Bank Transfer", value: 65, color: "#10b981" },
-  { name: "QRIS", value: 25, color: "#3b82f6" },
-  { name: "Refund / Lainnya", value: 10, color: "#f43f5e" },
-];
-
-const MOCK_PACKAGE_STATS = [
-  { name: "VIP Qatar 2026", count: 145, revenue: 2900000000, cancels: 2 },
-  { name: "Reguler Mei 2026", count: 98, revenue: 1470000000, cancels: 5 },
-  { name: "Premium Juni 2026", count: 76, revenue: 1368000000, cancels: 1 },
-  { name: "Ekonomi April 2026", count: 112, revenue: 1344000000, cancels: 8 },
-  { name: "Keluarga Maret 2026", count: 42, revenue: 588000000, cancels: 0 },
-];
-
-const MOCK_ACTIVITY_LOGS = [
-  { id: 1, time: "10:00", text: "Bus 1 boarding dibuka untuk VIP Qatar", type: "ops", icon: <Plane className="w-3 h-3" /> },
-  { id: 2, time: "09:45", text: "Refund #REF-992 selesai diproses finance", type: "finance", icon: <CheckCircle2 className="w-3 h-3" /> },
-  { id: 3, time: "09:30", text: "Revenue update +Rp20.000.000", type: "revenue", icon: <TrendingUp className="w-3 h-3" /> },
-  { id: 4, time: "08:15", text: "5 jamaah baru terdaftar di Paket Reguler", type: "jamaah", icon: <Users className="w-3 h-3" /> },
-  { id: 5, time: "Dunia", text: "Laporan harian otomatis digenerate", type: "system", icon: <FileText className="w-3 h-3" /> },
-];
+const LOG_ICONS: Record<string, React.ReactNode> = {
+  ops: <Plane className="w-3 h-3" />,
+  finance: <CheckCircle2 className="w-3 h-3" />,
+  revenue: <TrendingUp className="w-3 h-3" />,
+  jamaah: <Users className="w-3 h-3" />,
+  system: <FileText className="w-3 h-3" />,
+};
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
+
+function EvaluationDialog({
+  packageId,
+  packageName,
+  open,
+  onOpenChange,
+}: {
+  packageId: string;
+  packageName: string;
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+}) {
+  const [note, setNote] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async () => {
+    if (!note.trim()) return;
+    try {
+      setLoading(true);
+      await api.post(`/api/v1/admin/packages/${packageId}/evaluations/`, { note });
+      alert("Evaluasi disimpan!");
+      onOpenChange(false);
+      setNote("");
+    } catch (err) {
+      console.error(err);
+      alert("Gagal menyimpan evaluasi.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle>Evaluasi Paket</DialogTitle>
+          <DialogDescription>
+            Catat hasil evaluasi dan kekurangan untuk paket <strong>{packageName}</strong> agar tim dapat melakukan perbaikan.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="mt-4">
+          <textarea
+            className="w-full min-h-[120px] p-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#7a1f1f]/20 focus:border-[#7a1f1f] resize-y"
+            placeholder="Tuliskan evaluasi, feedback jamaah, atau kendala operasional di sini..."
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </div>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>
+            Batal
+          </Button>
+          <Button 
+            disabled={loading || !note.trim()}
+            className="bg-[#7a1f1f] hover:bg-[#651818] text-white"
+            onClick={handleSubmit}
+          >
+            {loading ? "Menyimpan..." : "Simpan Evaluasi"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 function StatCard({
   label,
@@ -136,13 +203,65 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 export default function AdminReportsPage() {
   const [revenueTab, setRevenueTab] = useState<"daily" | "weekly" | "monthly">("monthly");
   const [refreshing, setRefreshing] = useState(false);
+  const [evaluationOpen, setEvaluationOpen] = useState(false);
+  const [selectedPackage, setSelectedPackage] = useState({ id: "", name: "" });
 
-  const handleRefresh = () => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
+  const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
+  const [revenueData, setRevenueData] = useState<RevenueData | null>(null);
+  const [packagesData, setPackagesData] = useState<PackagePerformance[]>([]);
+
+  const fetchDashboard = async () => {
+    try {
+      const res = await api.get("/api/v1/admin/reports/dashboard");
+      if (res.data.status === "success") setDashboardData(res.data.data);
+    } catch (err) { console.error(err); }
   };
 
-  const revenueData = MOCK_REVENUE_DATA[revenueTab];
+  const fetchRevenue = async (period: string) => {
+    try {
+      const res = await api.get(`/api/v1/admin/reports/revenue?period=${period}`);
+      if (res.data.status === "success") setRevenueData(res.data.data);
+    } catch (err) { console.error(err); }
+  };
+
+  const fetchPackages = async () => {
+    try {
+      const res = await api.get("/api/v1/admin/reports/packages/performance");
+      if (res.data.status === "success") setPackagesData(res.data.data);
+    } catch (err) { console.error(err); }
+  };
+
+  const fetchAll = async () => {
+    setRefreshing(true);
+    await Promise.all([fetchDashboard(), fetchRevenue(revenueTab), fetchPackages()]);
+    setRefreshing(false);
+  };
+
+  useEffect(() => {
+    fetchAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    fetchRevenue(revenueTab);
+  }, [revenueTab]);
+
+  const handleExport = () => {
+    window.open(`${api.defaults.baseURL || ""}/api/v1/admin/reports/export?format=excel`, "_blank");
+  };
+
+  const handleRefresh = () => {
+    fetchAll();
+  };
+
+  // Safely use data
+  const kpi = dashboardData?.kpi;
+  const paymentDist = dashboardData?.payment_distribution || [];
+  const ops = dashboardData?.operational_today;
+  const logs = dashboardData?.activity_logs || [];
+  const lastUpdated = dashboardData?.last_updated ? new Date(dashboardData.last_updated).toLocaleString("id-ID", {
+    day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit"
+  }) : "-";
 
   return (
     <AdminLayout>
@@ -166,10 +285,10 @@ export default function AdminReportsPage() {
           <div className="flex flex-wrap items-center gap-3">
             <div className="text-right mr-2 hidden md:block">
               <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest leading-none">Terakhir Diupdate</p>
-              <p className="text-xs text-slate-600 font-bold mt-1">25 April 2026, 08:54</p>
+              <p className="text-xs text-slate-600 font-bold mt-1">{lastUpdated}</p>
             </div>
 
-            <Button variant="outline" size="sm" className="bg-white border-slate-200 text-slate-700 font-bold gap-2">
+            <Button onClick={handleExport} variant="outline" size="sm" className="bg-white border-slate-200 text-slate-700 font-bold gap-2">
               <Download className="w-4 h-4" /> Export
             </Button>
 
@@ -185,52 +304,44 @@ export default function AdminReportsPage() {
         </div>
 
         {/* ── KPI Summary Cards ── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-8">
           <StatCard
             label="Total Revenue"
-            value="Rp7.4B"
-            trend={12.5}
-            trendLabel="↑ dari bulan lalu"
+            value={kpi ? formatRupiah(kpi.total_revenue.value) : "-"}
+            trend={kpi?.total_revenue.trend}
+            trendLabel={kpi?.total_revenue.trend_label}
             icon={<Banknote className="w-5 h-5" />}
             color="text-emerald-600"
           />
           <StatCard
             label="Revenue Bulan Ini"
-            value="Rp680M"
-            trend={-4.2}
-            trendLabel="↓ dibanding target"
+            value={kpi ? formatRupiah(kpi.revenue_this_month.value) : "-"}
+            trend={kpi?.revenue_this_month.trend}
+            trendLabel={kpi?.revenue_this_month.trend_label}
             icon={<CreditCard className="w-5 h-5" />}
             color="text-blue-600"
           />
           <StatCard
             label="Total Jamaah"
-            value="1,240"
-            trend={8.1}
-            trendLabel="↑ pendaftaran baru"
+            value={kpi?.total_jamaah.value.toString() || "-"}
+            trend={kpi?.total_jamaah.trend}
+            trendLabel={kpi?.total_jamaah.trend_label}
             icon={<Users className="w-5 h-5" />}
             color="text-indigo-600"
           />
           <StatCard
             label="Keberangkatan"
-            value="38"
+            value={kpi?.total_departures.value.toString() || "-"}
             icon={<Plane className="w-5 h-5" />}
             color="text-amber-600"
           />
           <StatCard
             label="Refund Rate"
-            value="1.4%"
-            trend={-0.5}
-            trendLabel="↓ tren menurun"
+            value={kpi ? `${kpi.refund_rate.value}%` : "-"}
+            trend={kpi?.refund_rate.trend}
+            trendLabel={kpi?.refund_rate.trend_label}
             icon={<RotateCcw className="w-5 h-5" />}
             color="text-rose-600"
-          />
-          <StatCard
-            label="Conv. Rate"
-            value="18.5%"
-            trend={2.3}
-            trendLabel="↑ dari leads"
-            icon={<PlayCircle className="w-5 h-5" />}
-            color="text-violet-600"
           />
         </div>
 
@@ -255,7 +366,7 @@ export default function AdminReportsPage() {
                     onClick={() => setRevenueTab(tab)}
                     className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${revenueTab === tab
                         ? "bg-white text-rose-900 shadow-sm shadow-rose-900/10 ring-1 ring-slate-200"
-                        : "text-slate-400 hover:text-slate-600"
+                        : "bg-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-200/50 shadow-none"
                       }`}
                   >
                     {tab.charAt(0).toUpperCase() + tab.slice(1)}
@@ -266,7 +377,7 @@ export default function AdminReportsPage() {
 
             <div className="h-[320px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={revenueData}>
+                <AreaChart data={revenueData?.chart_data || []}>
                   <defs>
                     <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#10b981" stopOpacity={0.15} />
@@ -275,7 +386,7 @@ export default function AdminReportsPage() {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                   <XAxis
-                    dataKey="name"
+                    dataKey="label"
                     axisLine={false}
                     tickLine={false}
                     tick={{ fontSize: 11, fontWeight: 700, fill: '#94a3b8' }}
@@ -308,7 +419,7 @@ export default function AdminReportsPage() {
                 </div>
                 <div>
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Puncak Tertinggi</p>
-                  <p className="text-sm font-bold text-slate-800">{formatRupiah(Math.max(...revenueData.map(d => d.value)))}</p>
+                  <p className="text-sm font-bold text-slate-800">{revenueData?.summary ? formatRupiah(revenueData.summary.highest_peak) : "-"}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -317,7 +428,7 @@ export default function AdminReportsPage() {
                 </div>
                 <div>
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Rata-rata</p>
-                  <p className="text-sm font-bold text-slate-800">{formatRupiah(Math.round(revenueData.reduce((a, b) => a + b.value, 0) / revenueData.length))}</p>
+                  <p className="text-sm font-bold text-slate-800">{revenueData?.summary ? formatRupiah(revenueData.summary.average) : "-"}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -326,7 +437,7 @@ export default function AdminReportsPage() {
                 </div>
                 <div>
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Total Periode</p>
-                  <p className="text-sm font-bold text-slate-800">{formatRupiah(revenueData.reduce((a, b) => a + b.value, 0))}</p>
+                  <p className="text-sm font-bold text-slate-800">{revenueData?.summary ? formatRupiah(revenueData.summary.total_period) : "-"}</p>
                 </div>
               </div>
             </div>
@@ -347,17 +458,17 @@ export default function AdminReportsPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
-                      data={MOCK_PAYMENT_DIST}
+                      data={paymentDist}
                       cx="50%"
                       cy="50%"
                       innerRadius={65}
                       outerRadius={90}
                       paddingAngle={8}
-                      dataKey="value"
+                      dataKey="percentage"
                       animationDuration={1500}
                     >
-                      {MOCK_PAYMENT_DIST.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} strokeWidth={0} />
+                      {paymentDist.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={METHOD_COLORS[entry.method] || "#94a3b8"} strokeWidth={0} />
                       ))}
                     </Pie>
                     <Tooltip />
@@ -366,13 +477,13 @@ export default function AdminReportsPage() {
               </div>
 
               <div className="w-full space-y-3 mt-4">
-                {MOCK_PAYMENT_DIST.map((item, index) => (
+                {paymentDist.map((item, index) => (
                   <div key={index} className="flex items-center justify-between group cursor-default">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                      <span className="text-xs font-bold text-slate-600 transition-colors group-hover:text-slate-900">{item.name}</span>
+                      <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: METHOD_COLORS[item.method] || "#94a3b8" }} />
+                      <span className="text-xs font-bold text-slate-600 transition-colors group-hover:text-slate-900">{item.method}</span>
                     </div>
-                    <span className="text-xs font-extrabold text-slate-400 group-hover:text-slate-700">{item.value}%</span>
+                    <span className="text-xs font-extrabold text-slate-400 group-hover:text-slate-700">{item.percentage}%</span>
                   </div>
                 ))}
               </div>
@@ -390,29 +501,30 @@ export default function AdminReportsPage() {
                 <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Performa Paket</h2>
                 <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mt-1">Top sales & pembatalan</p>
               </div>
-              <Button variant="ghost" size="sm" className="text-rose-800 font-bold gap-1 p-0 hover:bg-transparent">
+              <Button variant="ghost" size="sm" className="bg-transparent text-rose-800 font-bold gap-1 p-0 hover:bg-transparent hover:text-rose-950 shadow-none">
                 Detail <ChevronRight className="w-4 h-4" />
               </Button>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead>
-                  <tr className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50">
-                    <th className="text-left pb-3 font-bold">Paket</th>
-                    <th className="text-center pb-3 font-bold">Jamaah</th>
-                    <th className="text-right pb-3 font-bold">Revenue</th>
-                    <th className="text-center pb-3 font-bold">Status</th>
+                <thead className="bg-transparent">
+                  <tr className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
+                    <th className="text-left pb-3 pt-2 font-bold min-w-[120px] text-slate-400">Paket</th>
+                    <th className="text-center pb-3 pt-2 font-bold text-slate-400">Jamaah</th>
+                    <th className="text-right pb-3 pt-2 font-bold text-slate-400">Revenue</th>
+                    <th className="text-center pb-3 pt-2 font-bold text-slate-400">Status</th>
+                    <th className="text-right pb-3 pt-2 font-bold text-slate-400">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50">
-                  {MOCK_PACKAGE_STATS.map((pkg, i) => (
+                  {packagesData.map((pkg, i) => (
                     <tr key={i} className="group hover:bg-slate-50/50 transition-colors">
                       <td className="py-4">
                         <p className="text-sm font-bold text-slate-800">{pkg.name}</p>
                       </td>
                       <td className="py-4 text-center">
-                        <span className="text-sm font-bold text-slate-600">{pkg.count}</span>
+                        <span className="text-sm font-bold text-slate-600">{pkg.jamaah_count}</span>
                       </td>
                       <td className="py-4 text-right">
                         <span className="text-sm font-bold text-slate-800">Rp{(pkg.revenue / 1000000000).toFixed(1)}M</span>
@@ -423,6 +535,20 @@ export default function AdminReportsPage() {
                             {pkg.cancels} Batal
                           </div>
                         </div>
+                      </td>
+                      <td className="py-4 text-right">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="h-8 text-xs font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-50 px-3 transition-colors border-slate-200 bg-white"
+                          onClick={() => {
+                            setSelectedPackage({ id: pkg.package_id, name: pkg.name });
+                            setEvaluationOpen(true);
+                          }}
+                        >
+                          <MessageSquare className="w-3.5 h-3.5 mr-1.5" />
+                          Evaluasi
+                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -448,19 +574,19 @@ export default function AdminReportsPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-sm border border-white/10">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-rose-200">Bus Aktif</p>
-                  <p className="text-2xl font-black mt-1">12</p>
+                  <p className="text-2xl font-black mt-1">{ops?.active_buses || 0}</p>
                 </div>
                 <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-sm border border-white/10">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-rose-200">Total Check-in</p>
-                  <p className="text-2xl font-black mt-1">142</p>
+                  <p className="text-2xl font-black mt-1">{ops?.total_checkin || 0}</p>
                 </div>
                 <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-sm border border-white/10">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-rose-200">Belum Check-in</p>
-                  <p className="text-2xl font-black mt-1 text-yellow-300">18</p>
+                  <p className="text-2xl font-black mt-1 text-yellow-300">{ops?.pending_checkin || 0}</p>
                 </div>
                 <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-sm border border-white/10">
                   <p className="text-[10px] font-bold uppercase tracking-widest text-rose-200">Boarding</p>
-                  <p className="text-2xl font-black mt-1">4 Paket</p>
+                  <p className="text-2xl font-black mt-1">{ops?.boarding_packages || 0} Paket</p>
                 </div>
               </div>
             </div>
@@ -469,7 +595,7 @@ export default function AdminReportsPage() {
             <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 overflow-hidden">
               <h2 className="text-xl font-extrabold text-slate-900 tracking-tight mb-6">Logs Aktivitas</h2>
               <div className="space-y-4">
-                {MOCK_ACTIVITY_LOGS.map((log) => (
+                {logs.map((log) => (
                   <div key={log.id} className="flex items-start gap-4 group">
                     <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 transition-transform group-hover:scale-110 ${log.type === 'revenue' ? 'bg-emerald-50 text-emerald-600' :
                         log.type === 'finance' ? 'bg-blue-50 text-blue-600' :
@@ -477,10 +603,10 @@ export default function AdminReportsPage() {
                             log.type === 'ops' ? 'bg-amber-50 text-amber-600' :
                               'bg-slate-50 text-slate-500'
                       }`}>
-                      {log.icon}
+                      {LOG_ICONS[log.type] || <FileText className="w-3 h-3" />}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold text-slate-700 leading-tight">{log.text}</p>
+                      <p className="text-sm font-bold text-slate-700 leading-tight">{log.message}</p>
                       <p className="text-[10px] font-bold text-slate-400 mt-1">{log.time}</p>
                     </div>
                   </div>
@@ -492,6 +618,12 @@ export default function AdminReportsPage() {
         </div>
 
       </div>
+      <EvaluationDialog 
+        open={evaluationOpen} 
+        onOpenChange={setEvaluationOpen} 
+        packageId={selectedPackage.id}
+        packageName={selectedPackage.name} 
+      />
     </AdminLayout>
   );
 }

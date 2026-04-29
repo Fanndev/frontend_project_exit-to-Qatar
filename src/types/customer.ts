@@ -7,6 +7,7 @@ export interface CustomerStore {
   updateData: (data: any) => Promise<void>;
   deleteData: (id: string | number) => Promise<void>;
   bulkUpdateData: (payload: any[]) => Promise<void>;
+  checkInByQR: (qrToken: string) => Promise<any>;
 }
 
 export interface Customer {
@@ -42,6 +43,8 @@ export interface Customer {
   visa_status?: string;
   // — Seat
   seat_number?: string | number;
+  is_checked_in?: boolean;
+  check_in_time?: string;
   // — Invoice (flat fields for backward compat)
   invoice_number?: string;
   invoice_status?: string | Date | undefined;

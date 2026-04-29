@@ -6,8 +6,15 @@ import {
   SheetTitle,
   SheetDescription,
 } from "../../../../components/ui/sheet";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "../../../../components/ui/dialog";
 import { Button } from "../../../../components/ui/button";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
   Search,
   ChevronDown,
@@ -16,7 +23,7 @@ import {
   Users,
   UserCheck,
   UserX,
-  Bus,
+  Bus as BusIcon,
   QrCode,
   FileDown,
   Eye,
@@ -30,6 +37,11 @@ import {
   Undo2,
   Sparkles,
 } from "lucide-react";
+import { Html5QrcodeScanner } from "html5-qrcode";
+import useServiceStore from "../../../../stores/serviceStore";
+import useBusStore from "../../../../stores/busStore";
+import useCustomerStore from "../../../../stores/customerStore";
+
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -61,7 +73,7 @@ interface DepartureSchedule {
   checked_in: number;
   status: "upcoming" | "boarding" | "departed" | "returned" | "cancelled";
   buses: BusInfo[];
-  unchecked_jamaah: JamaahUnchecked[];
+  unchecked_jamaah: JamaahUnchecked[];
 }
 
 interface ActivityItem {
@@ -70,122 +82,6 @@ interface ActivityItem {
   message: string;
   type: "info" | "success" | "warning" | "checkin";
 }
-
-// ─── Mock Data ────────────────────────────────────────────────────────────────
-
-const MOCK_DEPARTURES: DepartureSchedule[] = [
-  {
-    id: 1,
-    package_name: "Umroh Qatar VIP 2026",
-    package_group: "VIP",
-    departure_date: "2026-05-08",
-    total_jamaah: 90,
-    total_buses: 3,
-    active_buses: 3,
-    checked_in: 70,
-    status: "boarding",
-    buses: [
-      { id: 1, bus_number: 1, capacity: 34, current_count: 34, checked_in: 34, status: "ready" },
-      { id: 2, bus_number: 2, capacity: 34, current_count: 34, checked_in: 20, status: "boarding" },
-      { id: 3, bus_number: 3, capacity: 22, current_count: 22, checked_in: 16, status: "boarding" },
-    ],
-    unchecked_jamaah: [
-      { id: 101, name: "Ahmad Fauzi", seat: 25, bus_number: 2, phone: "6281234567890" },
-      { id: 102, name: "Siti Rahayu", seat: 30, bus_number: 2, phone: "6281234567891" },
-      { id: 103, name: "Budi Santoso", seat: 31, bus_number: 2, phone: "6281234567892" },
-      { id: 104, name: "Dewi Kartika", seat: 32, bus_number: 2, phone: "6281234567893" },
-      { id: 105, name: "Agus Wijaya", seat: 33, bus_number: 2, phone: "6281234567894" },
-      { id: 106, name: "Nur Hidayah", seat: 34, bus_number: 2, phone: "6281234567895" },
-      { id: 107, name: "Rini Susanti", seat: 1, bus_number: 3, phone: "6281234567896" },
-      { id: 108, name: "Hendra Gunawan", seat: 5, bus_number: 3, phone: "6281234567897" },
-      { id: 109, name: "Fitri Amalia", seat: 10, bus_number: 3, phone: "6281234567898" },
-      { id: 110, name: "Irfan Maulana", seat: 15, bus_number: 3, phone: "6281234567899" },
-      { id: 111, name: "Yusuf Hakim", seat: 18, bus_number: 3, phone: "6281234567800" },
-      { id: 112, name: "Sri Wahyuni", seat: 20, bus_number: 3, phone: "6281234567801" },
-      { id: 113, name: "Rachmat Hidayat", seat: 12, bus_number: 2, phone: "6281234567802" },
-      { id: 114, name: "Lestari Putri", seat: 15, bus_number: 2, phone: "6281234567803" },
-      { id: 115, name: "Dimas Prasetyo", seat: 18, bus_number: 2, phone: "6281234567804" },
-      { id: 116, name: "Anisa Rahma", seat: 20, bus_number: 2, phone: "6281234567805" },
-      { id: 117, name: "Bayu Purnomo", seat: 22, bus_number: 2, phone: "6281234567806" },
-      { id: 118, name: "Candra Dewi", seat: 28, bus_number: 2, phone: "6281234567807" },
-      { id: 119, name: "Dian Permata", seat: 3, bus_number: 3, phone: "6281234567808" },
-      { id: 120, name: "Eka Saputra", seat: 7, bus_number: 3, phone: "6281234567809" },
-    ],
-  },
-  {
-    id: 2,
-    package_name: "Umroh Reguler Mei 2026",
-    package_group: "Reguler",
-    departure_date: "2026-05-15",
-    total_jamaah: 68,
-    total_buses: 2,
-    active_buses: 2,
-    checked_in: 0,
-    status: "upcoming",
-    buses: [
-      { id: 4, bus_number: 1, capacity: 34, current_count: 34, checked_in: 0, status: "boarding" },
-      { id: 5, bus_number: 2, capacity: 34, current_count: 34, checked_in: 0, status: "boarding" },
-    ],
-    unchecked_jamaah: [],
-  },
-  {
-    id: 3,
-    package_name: "Umroh Ekonomi April 2026",
-    package_group: "Ekonomi",
-    departure_date: "2026-04-20",
-    total_jamaah: 34,
-    total_buses: 1,
-    active_buses: 1,
-    checked_in: 34,
-    status: "departed",
-    buses: [
-      { id: 6, bus_number: 1, capacity: 34, current_count: 34, checked_in: 34, status: "departed" },
-    ],
-    unchecked_jamaah: [],
-  },
-  {
-    id: 4,
-    package_name: "Umroh Premium Juni 2026",
-    package_group: "Premium",
-    departure_date: "2026-06-01",
-    total_jamaah: 56,
-    total_buses: 2,
-    active_buses: 2,
-    checked_in: 0,
-    status: "upcoming",
-    buses: [
-      { id: 7, bus_number: 1, capacity: 28, current_count: 28, checked_in: 0, status: "boarding" },
-      { id: 8, bus_number: 2, capacity: 28, current_count: 28, checked_in: 0, status: "boarding" },
-    ],
-    unchecked_jamaah: [],
-  },
-  {
-    id: 5,
-    package_name: "Umroh Keluarga Maret 2026",
-    package_group: "Keluarga",
-    departure_date: "2026-03-10",
-    total_jamaah: 28,
-    total_buses: 1,
-    active_buses: 1,
-    checked_in: 28,
-    status: "returned",
-    buses: [
-      { id: 9, bus_number: 1, capacity: 28, current_count: 28, checked_in: 28, status: "departed" },
-    ],
-    unchecked_jamaah: [],
-  },
-];
-
-const MOCK_ACTIVITIES: ActivityItem[] = [
-  { id: 1, time: "09:30", message: "Bus 1 VIP berangkat ke bandara", type: "success" },
-  { id: 2, time: "09:15", message: "Bus 1 VIP terisi penuh — 34/34 check-in", type: "success" },
-  { id: 3, time: "09:00", message: "Irfan Maulana check-in — Bus 3 Kursi 15", type: "checkin" },
-  { id: 4, time: "08:55", message: "Fitri Amalia check-in — Bus 3 Kursi 10", type: "checkin" },
-  { id: 5, time: "08:45", message: "20 jamaah belum check-in untuk VIP 2026", type: "warning" },
-  { id: 6, time: "08:30", message: "Ahmad Fauzi check-in — Bus 2 Kursi 25", type: "checkin" },
-  { id: 7, time: "08:15", message: "Boarding dibuka — Umroh Qatar VIP 2026", type: "info" },
-  { id: 8, time: "08:00", message: "Sistem check-in aktif untuk 3 paket hari ini", type: "info" },
-];
 
 // ─── Status Config ────────────────────────────────────────────────────────────
 
@@ -589,6 +485,73 @@ function DepartureDetailDrawer({
   );
 }
 
+// ─── QR Scanner Modal ────────────────────────────────────────────────────────
+
+function QRScannerModal({
+  isOpen,
+  onClose,
+  onScanSuccess,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onScanSuccess: (decodedText: string) => void;
+}) {
+  const scannerRef = useRef<Html5QrcodeScanner | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      // Small delay to ensure the container is rendered
+      const timer = setTimeout(() => {
+        const scanner = new Html5QrcodeScanner(
+          "qr-reader",
+          { 
+            fps: 10, 
+            qrbox: { width: 250, height: 250 },
+            aspectRatio: 1.0
+          },
+          /* verbose= */ false
+        );
+
+        scanner.render(
+          (decodedText) => {
+            onScanSuccess(decodedText);
+            // We don't automatically close so admin can scan multiple
+          },
+          () => {
+            // Silently handle scan errors
+          }
+        );
+        scannerRef.current = scanner;
+      }, 300);
+
+      return () => {
+        clearTimeout(timer);
+        if (scannerRef.current) {
+          scannerRef.current.clear().catch((e) => console.error("Failed to clear", e));
+          scannerRef.current = null;
+        }
+      };
+    }
+  }, [isOpen, onScanSuccess]);
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[480px]">
+        <DialogHeader>
+          <DialogTitle>Scan QR Check-in</DialogTitle>
+          <DialogDescription>
+            Hadapkan QR Code jamaah ke kamera. Pastikan pencahayaan cukup.
+          </DialogDescription>
+        </DialogHeader>
+        <div id="qr-reader" className="w-full rounded-xl overflow-hidden border border-slate-200 mt-2"></div>
+        <div className="flex justify-end mt-4">
+          <Button variant="outline" onClick={onClose}>Tutup Kamera</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // ─── Status Filter Options ────────────────────────────────────────────────────
 
 const STATUS_OPTIONS: FilterOption[] = [
@@ -602,65 +565,139 @@ const STATUS_OPTIONS: FilterOption[] = [
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
 export default function AdminDeparturePage() {
+  // Real stores
+  const { services, getAllData: getPackages } = useServiceStore();
+  const { buses, getAllData: getBuses } = useBusStore();
+  const { customers, getAllData: getCustomers, checkInByQR } = useCustomerStore();
+
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [filterDate, setFilterDate] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const [renderedData, setRenderedData] = useState<DepartureSchedule[]>(MOCK_DEPARTURES);
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
+
+  // Initial load
+  useEffect(() => {
+    getPackages();
+    getBuses();
+    getCustomers();
+  }, [getPackages, getBuses, getCustomers]);
+
+  // Map real data to UI structure
+  const scheduleData: DepartureSchedule[] = useMemo(() => {
+    return services.map(pkg => {
+      const pkgBuses = buses.filter(b => b.package === pkg.id);
+      const pkgJamaah = customers.filter(c => c.package?.id === pkg.id);
+      const checkedInCount = pkgJamaah.filter(c => c.is_checked_in).length;
+      
+      const now = new Date();
+      const departureDate = new Date(pkg.departure_date);
+      let status: any = "upcoming";
+      if (departureDate.toDateString() === now.toDateString()) status = "boarding";
+      else if (departureDate < now) status = "departed";
+
+      return {
+        id: Number(pkg.id),
+        package_name: pkg.name,
+        package_group: pkg.group || "Reguler",
+        departure_date: String(pkg.departure_date),
+        total_jamaah: pkgJamaah.length,
+        total_buses: pkgBuses.length,
+        active_buses: pkgBuses.filter(b => b.is_active).length,
+        checked_in: checkedInCount,
+        status: status,
+        buses: pkgBuses.map(b => ({
+          id: b.id,
+          bus_number: b.bus_number,
+          capacity: b.capacity,
+          current_count: b.current_count,
+          checked_in: pkgJamaah.filter(c => c.bus?.id === b.id && c.is_checked_in).length,
+          status: b.is_active ? (status === "boarding" ? "boarding" : status === "departed" ? "departed" : "ready") : "cancelled"
+        })),
+        unchecked_jamaah: pkgJamaah.filter(c => !c.is_checked_in).map(c => ({
+          id: Number(c.id),
+          name: c.full_name,
+          seat: Number(c.seat_number) || 0,
+          bus_number: Number(c.bus?.id) || 0, // Simplified to use ID as bus number for now or handle accordingly
+          phone: c.phone || ""
+        }))
+      };
+    });
+  }, [services, buses, customers]);
+
+  const [renderedData, setRenderedData] = useState<DepartureSchedule[]>([]);
 
   // Drawer
   const [selectedSchedule, setSelectedSchedule] = useState<DepartureSchedule | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Apply filters
-  const applyFilters = useCallback(
-    (status: string, date: string, search: string) => {
-      let data = [...MOCK_DEPARTURES];
-      if (status) data = data.filter((d) => d.status === status);
-      if (date) data = data.filter((d) => d.departure_date === date);
-      if (search) {
-        const q = search.toLowerCase();
-        data = data.filter(
-          (d) =>
-            d.package_name.toLowerCase().includes(q) ||
-            d.package_group.toLowerCase().includes(q)
-        );
-      }
-      setRenderedData(data);
-    },
-    []
-  );
+  const applyFilters = useCallback(() => {
+    let data = [...scheduleData];
+    if (filterStatus) data = data.filter((d) => d.status === filterStatus);
+    if (filterDate) data = data.filter((d) => d.departure_date === filterDate);
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      data = data.filter(
+        (d) =>
+          d.package_name.toLowerCase().includes(q) ||
+          d.package_group.toLowerCase().includes(q)
+      );
+    }
+    setRenderedData(data);
+  }, [scheduleData, filterStatus, filterDate, searchQuery]);
 
   useEffect(() => {
-    applyFilters(filterStatus, filterDate, searchQuery);
-  }, [filterStatus, filterDate, searchQuery, applyFilters]);
+    applyFilters();
+  }, [applyFilters]);
 
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
     setRefreshing(true);
-    setSearchQuery("");
-    setFilterStatus("");
-    setFilterDate("");
-    setTimeout(() => {
-      setRenderedData(MOCK_DEPARTURES);
-      setRefreshing(false);
-    }, 600);
+    await Promise.all([getPackages(), getBuses(), getCustomers()]);
+    setRefreshing(false);
+  };
+
+  const handleScanSuccess = async (qrToken: string) => {
+    // Play sound or feedback if possible, or just call API
+    try {
+      await checkInByQR(qrToken);
+      // Data will refresh automatically due to onSuccess in store
+    } catch (err) {
+      console.error("Scan failed", err);
+    }
   };
 
   // KPIs
-  const totalJamaah = MOCK_DEPARTURES.reduce((s, d) => s + d.total_jamaah, 0);
-  const totalCheckedIn = MOCK_DEPARTURES.reduce((s, d) => s + d.checked_in, 0);
+  const totalJamaah = scheduleData.reduce((s, d) => s + d.total_jamaah, 0);
+  const totalCheckedIn = scheduleData.reduce((s, d) => s + d.checked_in, 0);
   const totalNotChecked = totalJamaah - totalCheckedIn;
-  const totalActiveBuses = MOCK_DEPARTURES.reduce((s, d) => s + d.active_buses, 0);
+  const totalActiveBuses = scheduleData.reduce((s, d) => s + d.active_buses, 0);
+
+  // Activities from real check-in logs
+  const realActivities = useMemo(() => {
+    return customers
+      .filter(c => c.is_checked_in && c.check_in_time)
+      .sort((a, b) => new Date(b.check_in_time!).getTime() - new Date(a.check_in_time!).getTime())
+      .slice(0, 10)
+      .map(c => ({
+        id: Number(c.id),
+        time: new Date(c.check_in_time!).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
+        message: `${c.full_name} check-in — Bus ${c.bus?.bus_number || "?"} Kursi ${c.seat_number || "?"}`,
+        type: "checkin" as const
+      }));
+  }, [customers]);
 
   // Unique dates for filter
-  const dateOptions: FilterOption[] = [
+  const dateOptions: FilterOption[] = useMemo(() => [
     { value: "", label: "Semua Tanggal" },
-    ...Array.from(new Set(MOCK_DEPARTURES.map((d) => d.departure_date))).map((d) => ({
+    ...Array.from(new Set(scheduleData.map((d) => d.departure_date))).map((d) => ({
       value: d,
       label: new Date(d).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }),
-    })),
-  ];
+    }))
+  ], [scheduleData]);
 
   const activeFilterCount = [filterStatus, filterDate].filter(Boolean).length;
 
@@ -680,6 +717,7 @@ export default function AdminDeparturePage() {
               <Button
                 id="departure-scan-qr"
                 size="sm"
+                onClick={() => setIsScannerOpen(true)}
                 className="gap-1.5 bg-[#7a1f1f] hover:bg-[#651818] text-white"
               >
                 <QrCode className="w-4 h-4" />
@@ -712,7 +750,7 @@ export default function AdminDeparturePage() {
               icon={<Users className="w-6 h-6 text-slate-600" />}
               label="Total Jamaah"
               value={totalJamaah}
-              sub={`${MOCK_DEPARTURES.length} paket keberangkatan`}
+              sub={`${scheduleData.length} paket keberangkatan`}
               color="border-slate-200"
             />
             <StatCard
@@ -730,10 +768,10 @@ export default function AdminDeparturePage() {
               color="border-amber-200"
             />
             <StatCard
-              icon={<Bus className="w-6 h-6 text-blue-600" />}
+              icon={<BusIcon className="w-6 h-6 text-blue-600" />}
               label="Bus Aktif"
               value={totalActiveBuses}
-              sub={`${MOCK_DEPARTURES.reduce((s, d) => s + d.total_buses, 0)} total bus`}
+              sub={`${scheduleData.reduce((s, d) => s + d.total_buses, 0)} total bus`}
               color="border-blue-200"
             />
           </div>
@@ -850,7 +888,7 @@ export default function AdminDeparturePage() {
 
                         {/* Buses */}
                         <div className="flex items-center gap-1.5">
-                          <Bus className="w-4 h-4 text-gray-400" />
+                          <BusIcon className="w-4 h-4 text-gray-400" />
                           <span className="text-sm font-semibold text-gray-800">
                             {dep.active_buses}/{dep.total_buses}
                           </span>
@@ -898,22 +936,27 @@ export default function AdminDeparturePage() {
 
             {/* Right: Activity Panel */}
             <div className="hidden xl:block">
-              <ActivityPanel activities={MOCK_ACTIVITIES} />
+              <ActivityPanel activities={realActivities} />
             </div>
           </div>
 
           {/* Mobile Activity Panel */}
           <div className="xl:hidden mt-6">
-            <ActivityPanel activities={MOCK_ACTIVITIES} />
+            <ActivityPanel activities={realActivities} />
           </div>
         </div>
       </AdminLayout>
 
-      {/* Drawer */}
       <DepartureDetailDrawer
         schedule={selectedSchedule}
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
+      />
+
+      <QRScannerModal
+        isOpen={isScannerOpen}
+        onClose={() => setIsScannerOpen(false)}
+        onScanSuccess={handleScanSuccess}
       />
     </>
   );

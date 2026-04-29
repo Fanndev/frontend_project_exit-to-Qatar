@@ -29,25 +29,25 @@ import {
 // ─── Badge helpers
 
 const STATUS_BADGE: Record<string, { cls: string; label: string }> = {
-  active:     { cls: "bg-emerald-100 text-emerald-800 border border-emerald-300", label: "Active" },
-  registered: { cls: "bg-sky-100 text-sky-800 border border-sky-300",             label: "Registered" },
-  departed:   { cls: "bg-indigo-100 text-indigo-800 border border-indigo-300",     label: "Departed" },
-  returned:   { cls: "bg-violet-100 text-violet-800 border border-violet-300",     label: "Returned" },
-  cancelled:  { cls: "bg-red-100 text-red-800 border border-red-300",             label: "Cancelled" },
-  blacklist:  { cls: "bg-gray-900 text-white border border-gray-700",             label: "Blacklist" },
+  active: { cls: "bg-emerald-100 text-emerald-800 border border-emerald-300", label: "Active" },
+  registered: { cls: "bg-sky-100 text-sky-800 border border-sky-300", label: "Registered" },
+  departed: { cls: "bg-indigo-100 text-indigo-800 border border-indigo-300", label: "Departed" },
+  returned: { cls: "bg-violet-100 text-violet-800 border border-violet-300", label: "Returned" },
+  cancelled: { cls: "bg-red-100 text-red-800 border border-red-300", label: "Cancelled" },
+  blacklist: { cls: "bg-gray-900 text-white border border-gray-700", label: "Blacklist" },
 };
 
 const PAYMENT_BADGE: Record<string, { cls: string; label: string }> = {
   fully_paid: { cls: "bg-emerald-100 text-emerald-800 border border-emerald-300", label: "Lunas" },
-  dp_paid:    { cls: "bg-blue-100 text-blue-800 border border-blue-300",          label: "DP Dibayar" },
-  pending:    { cls: "bg-amber-100 text-amber-800 border border-amber-300",       label: "Pending" },
-  cancelled:  { cls: "bg-red-100 text-red-800 border border-red-300",            label: "Dibatalkan" },
-  refunded:   { cls: "bg-purple-100 text-purple-800 border border-purple-300",   label: "Refund" },
+  dp_paid: { cls: "bg-blue-100 text-blue-800 border border-blue-300", label: "DP Dibayar" },
+  pending: { cls: "bg-amber-100 text-amber-800 border border-amber-300", label: "Pending" },
+  cancelled: { cls: "bg-red-100 text-red-800 border border-red-300", label: "Dibatalkan" },
+  refunded: { cls: "bg-purple-100 text-purple-800 border border-purple-300", label: "Refund" },
 };
 
 const DOC_BADGE: Record<string, { cls: string; label: string; icon: React.ReactElement }> = {
   approved: { cls: "bg-emerald-100 text-emerald-700 border border-emerald-200", label: "Approved", icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
-  pending:  { cls: "bg-amber-100 text-amber-700 border border-amber-200",        label: "Pending",  icon: <Clock className="w-3.5 h-3.5" /> },
+  pending: { cls: "bg-amber-100 text-amber-700 border border-amber-200", label: "Pending", icon: <Clock className="w-3.5 h-3.5" /> },
 };
 
 function StatusPill({ type, value }: { type: "jamaah" | "payment" | "doc"; value: string }) {
@@ -132,8 +132,8 @@ export default function CustomerDetail() {
 
   // Safely extract nested data
   const invoice = customer?.invoice ?? {};
-  const pkg     = customer?.package ?? {};
-  const bus     = customer?.bus ?? {};
+  const pkg = customer?.package ?? {};
+  const bus = customer?.bus ?? {};
   const statusEntry = STATUS_BADGE[customer?.status?.toLowerCase()] ?? null;
 
   const avatarLetter = customer?.full_name?.charAt(0)?.toUpperCase() ?? "?";
@@ -206,10 +206,10 @@ export default function CustomerDetail() {
               {/* Quick stats row */}
               <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-slate-100 border-t border-slate-100">
                 {[
-                  { label: "Paket",       value: pkg.name ?? customer.package_name ?? "—" },
+                  { label: "Paket", value: pkg.name ?? customer.package_name ?? "—" },
                   { label: "No. Invoice", value: invoice.invoice_number ?? customer.invoice_number ?? "—" },
-                  { label: "Bus",         value: bus.bus_number ? `Bus ${bus.bus_number}` : "—" },
-                  { label: "Kursi",       value: customer.seat_number ? `Kursi ${customer.seat_number}` : "—" },
+                  { label: "Bus", value: bus.bus_number ? `Bus ${bus.bus_number}` : "—" },
+                  { label: "Kursi", value: customer.seat_number ? `Kursi ${customer.seat_number}` : "—" },
                 ].map((s) => (
                   <div key={s.label} className="px-4 py-3">
                     <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">{s.label}</div>
@@ -225,12 +225,12 @@ export default function CustomerDetail() {
               {/* Left: Personal Info */}
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                 <SectionTitle>Data Pribadi</SectionTitle>
-                <InfoRow icon={<User className="w-4 h-4" />}       label="Nama Lengkap"    value={customer.full_name} />
-                <InfoRow icon={<IdCard className="w-4 h-4" />}     label="Nomor KTP"        value={customer.ktp_number} />
-                <InfoRow icon={<Phone className="w-4 h-4" />}      label="No. HP"           value={customer.phone} />
-                <InfoRow icon={<Mail className="w-4 h-4" />}       label="Email"            value={customer.email} />
-                <InfoRow icon={<MapPin className="w-4 h-4" />}     label="Domisili"         value={customer.domicile} />
-                <InfoRow icon={<Briefcase className="w-4 h-4" />}  label="Profesi di Saudi" value={customer.profession_saudi} />
+                <InfoRow icon={<User className="w-4 h-4" />} label="Nama Lengkap" value={customer.full_name} />
+                <InfoRow icon={<IdCard className="w-4 h-4" />} label="Nomor KTP" value={customer.ktp_number} />
+                <InfoRow icon={<Phone className="w-4 h-4" />} label="No. HP" value={customer.phone} />
+                <InfoRow icon={<Mail className="w-4 h-4" />} label="Email" value={customer.email} />
+                <InfoRow icon={<MapPin className="w-4 h-4" />} label="Domisili" value={customer.domicile} />
+                <InfoRow icon={<Briefcase className="w-4 h-4" />} label="Profesi di Saudi" value={customer.profession_saudi} />
               </div>
 
               {/* Right: Document status + Check-in */}
@@ -239,8 +239,8 @@ export default function CustomerDetail() {
                   <SectionTitle>Status Dokumen</SectionTitle>
                   <div className="grid grid-cols-2 gap-3">
                     {[
-                      { label: "Paspor",  value: customer.passport_status },
-                      { label: "Visa",    value: customer.visa_status },
+                      { label: "Paspor", value: customer.passport_status },
+                      { label: "Visa", value: customer.visa_status },
                     ].map((d) => (
                       <div key={d.label} className="rounded-xl bg-slate-50 border border-slate-100 p-4 flex flex-col gap-2">
                         <div className="flex items-center gap-2">
@@ -371,14 +371,18 @@ export default function CustomerDetail() {
               </div>
               <div className="divide-y divide-slate-100">
                 {[
-                  { icon: <Hash className="w-4 h-4" />,        label: "No. Invoice",         value: invoice.invoice_number ?? customer.invoice_number ?? "—" },
-                  { icon: <CreditCard className="w-4 h-4" />,  label: "Status Pembayaran",
-                    value: <StatusPill type="payment" value={invoice.status ?? customer.invoice_status ?? "pending"} /> },
-                  { icon: <CreditCard className="w-4 h-4" />,  label: "Total Tagihan",       value: invoice.total_amount ? formatRupiah(invoice.total_amount) : "—" },
-                  { icon: <CreditCard className="w-4 h-4" />,  label: "Nominal DP",          value: invoice.dp_amount ? formatRupiah(invoice.dp_amount) : "—" },
-                  { icon: <CreditCard className="w-4 h-4" />,  label: "Sisa Pembayaran",     value: invoice.remaining_amount ? formatRupiah(invoice.remaining_amount) : "—" },
-                  { icon: <CalendarDays className="w-4 h-4" />,label: "Jatuh Tempo",
-                    value: invoice.due_date ? new Date(invoice.due_date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "—" },
+                  { icon: <Hash className="w-4 h-4" />, label: "No. Invoice", value: invoice.invoice_number ?? customer.invoice_number ?? "—" },
+                  {
+                    icon: <CreditCard className="w-4 h-4" />, label: "Status Pembayaran",
+                    value: <StatusPill type="payment" value={invoice.status ?? customer.invoice_status ?? "pending"} />
+                  },
+                  { icon: <CreditCard className="w-4 h-4" />, label: "Total Tagihan", value: invoice.total_amount ? formatRupiah(invoice.total_amount) : "—" },
+                  { icon: <CreditCard className="w-4 h-4" />, label: "Nominal DP", value: invoice.dp_amount ? formatRupiah(invoice.dp_amount) : "—" },
+                  { icon: <CreditCard className="w-4 h-4" />, label: "Sisa Pembayaran", value: invoice.remaining_amount ? formatRupiah(invoice.remaining_amount) : "—" },
+                  {
+                    icon: <CalendarDays className="w-4 h-4" />, label: "Jatuh Tempo",
+                    value: invoice.due_date ? new Date(invoice.due_date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "—"
+                  },
                 ].map((row) => (
                   <div key={row.label} className="flex items-center justify-between px-5 py-3.5">
                     <div className="flex items-center gap-2 text-gray-500 text-sm">

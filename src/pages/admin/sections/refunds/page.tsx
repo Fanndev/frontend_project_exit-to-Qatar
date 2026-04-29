@@ -1,11 +1,12 @@
 import AdminLayout from "../../../../layouts/AdminLayout";
+import api from "../../../../services/axios";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "../../../../components/ui/sheet";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "../../../../components/ui/dialog";
 import { Button } from "../../../../components/ui/button";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
@@ -29,8 +30,7 @@ import {
   FileText,
   ChevronRight,
   Bell,
-  CircleDot,
-  Send,
+  CircleDot
 } from "lucide-react";
 import { formatRupiah } from "../../../../utils/formatRupiah";
 
@@ -39,8 +39,7 @@ import { formatRupiah } from "../../../../utils/formatRupiah";
 type RefundStatus =
   | "pending_contact"
   | "waiting_decision"
-  | "refund_process"
-  | "rescheduled"
+  | "pending_process"
   | "completed"
   | "cancelled";
 
@@ -53,21 +52,33 @@ interface RefundTimelineItem {
 }
 
 interface RefundCase {
-  id: number;
-  jamaah_name: string;
-  jamaah_phone: string;
-  invoice_number: string;
-  invoice_status: string;
-  package_name: string;
-  total_paid: number;
-  refund_amount: number;
+  id: string;
   status: RefundStatus;
   decision: JamaahDecision;
   reason: string;
-  new_package?: string;
+  admin_notes: string | null;
+  refund_amount: number | null;
+  jamaah_id: string;
+  jamaah_name: string;
+  jamaah_phone: string;
+  jamaah_email?: string;
+  jamaah_domicile?: string;
+  invoice_id: string;
+  invoice_number: string;
+  invoice_total_paid: number;
+  invoice_total_amount?: number;
+  invoice_dp_amount?: number;
+  invoice_remaining?: number;
+  invoice_status: string;
+  package_id: string;
+  package_name: string;
+  package_departure?: string;
+  new_package_id: string | null;
+  new_package_name: string | null;
+  new_package_price?: number | null;
   created_at: string;
+  updated_at: string;
   timeline: RefundTimelineItem[];
-  admin_notes: string;
 }
 
 interface ReminderItem {
@@ -81,145 +92,186 @@ interface ReminderItem {
 
 const MOCK_REFUNDS: RefundCase[] = [
   {
-    id: 1,
-    jamaah_name: "Citra Dewi",
-    jamaah_phone: "6281234567890",
-    invoice_number: "INV-20260408-C0B8EE",
-    invoice_status: "paid",
-    package_name: "Umroh Qatar VIP 2026",
-    total_paid: 20000000,
-    refund_amount: 17000000,
+    id: "1",
     status: "waiting_decision",
     decision: "undecided",
     reason: "Tidak bisa berangkat karena alasan keluarga",
-    created_at: "2026-04-08",
-    timeline: [
-      { date: "2026-04-08", label: "Pengajuan refund diterima", type: "info" },
-      { date: "2026-04-09", label: "Admin menghubungi jamaah via WhatsApp", type: "contact" },
-      { date: "2026-04-10", label: "Menunggu keputusan jamaah", type: "info" },
-    ],
     admin_notes: "Jamaah meminta waktu 2 hari untuk diskusi keluarga. Follow up tanggal 12.",
+    refund_amount: 17000000,
+    jamaah_id: "j-1",
+    jamaah_name: "Citra Dewi",
+    jamaah_phone: "6281234567890",
+    invoice_id: "inv-1",
+    invoice_number: "INV-20260408-C0B8EE",
+    invoice_total_paid: 20000000,
+    invoice_status: "paid",
+    package_id: "p-1",
+    package_name: "Umroh Qatar VIP 2026",
+    new_package_id: null,
+    new_package_name: null,
+    created_at: "2026-04-08T10:00:00Z",
+    updated_at: "2026-04-08T10:00:00Z",
+    timeline: [
+      { date: "2026-04-08T10:00:00Z", label: "Pengajuan refund diterima", type: "info" },
+      { date: "2026-04-09T10:00:00Z", label: "Admin menghubungi jamaah via WhatsApp", type: "contact" },
+      { date: "2026-04-10T10:00:00Z", label: "Menunggu keputusan jamaah", type: "info" },
+    ]
   },
   {
-    id: 2,
-    jamaah_name: "Alex Rahman",
-    jamaah_phone: "6281234567891",
-    invoice_number: "INV-20260408-236598",
-    invoice_status: "paid",
-    package_name: "Umroh Qatar VIP 2026",
-    total_paid: 20000000,
-    refund_amount: 17000000,
-    status: "refund_process",
+    id: "2",
+    status: "pending_process",
     decision: "refund",
     reason: "Masalah kesehatan, tidak diizinkan dokter",
-    created_at: "2026-04-05",
-    timeline: [
-      { date: "2026-04-05", label: "Pengajuan refund diterima", type: "info" },
-      { date: "2026-04-06", label: "Admin menghubungi jamaah", type: "contact" },
-      { date: "2026-04-07", label: "Jamaah memilih refund uang", type: "decision" },
-      { date: "2026-04-08", label: "Refund diproses oleh finance", type: "process" },
-    ],
     admin_notes: "Surat dokter sudah diterima. Potongan admin 15%. Dana dikembalikan via transfer bank.",
+    refund_amount: 17000000,
+    jamaah_id: "j-2",
+    jamaah_name: "Alex Rahman",
+    jamaah_phone: "6281234567891",
+    invoice_id: "inv-2",
+    invoice_number: "INV-20260408-236598",
+    invoice_total_paid: 20000000,
+    invoice_status: "paid",
+    package_id: "p-1",
+    package_name: "Umroh Qatar VIP 2026",
+    new_package_id: null,
+    new_package_name: null,
+    created_at: "2026-04-05T10:00:00Z",
+    updated_at: "2026-04-05T10:00:00Z",
+    timeline: [
+      { date: "2026-04-05T10:00:00Z", label: "Pengajuan refund diterima", type: "info" },
+      { date: "2026-04-06T10:00:00Z", label: "Admin menghubungi jamaah", type: "contact" },
+      { date: "2026-04-07T10:00:00Z", label: "Jamaah memilih refund uang", type: "decision" },
+      { date: "2026-04-08T10:00:00Z", label: "Refund diproses oleh finance", type: "process" },
+    ]
   },
   {
-    id: 3,
-    jamaah_name: "Budi Santoso",
-    jamaah_phone: "6281234567892",
-    invoice_number: "INV-20260320-F1A2B3",
-    invoice_status: "paid",
-    package_name: "Umroh Reguler Mei 2026",
-    total_paid: 15000000,
-    refund_amount: 0,
-    status: "rescheduled",
+    id: "3",
+    status: "completed",
     decision: "reschedule",
     reason: "Jadwal bentrok dengan pekerjaan",
-    new_package: "Umroh Premium Juni 2026",
-    created_at: "2026-04-01",
-    timeline: [
-      { date: "2026-04-01", label: "Pengajuan refund diterima", type: "info" },
-      { date: "2026-04-02", label: "Admin menghubungi jamaah", type: "contact" },
-      { date: "2026-04-03", label: "Jamaah memilih reschedule ke Juni 2026", type: "decision" },
-      { date: "2026-04-04", label: "Paket baru dikonfirmasi", type: "done" },
-    ],
     admin_notes: "Jamaah dipindahkan ke paket Juni. Selisih harga Rp2.000.000 sudah dibayar.",
+    refund_amount: 0,
+    jamaah_id: "j-3",
+    jamaah_name: "Budi Santoso",
+    jamaah_phone: "6281234567892",
+    invoice_id: "inv-3",
+    invoice_number: "INV-20260320-F1A2B3",
+    invoice_total_paid: 15000000,
+    invoice_status: "paid",
+    package_id: "p-2",
+    package_name: "Umroh Reguler Mei 2026",
+    new_package_id: "p-3",
+    new_package_name: "Umroh Premium Juni 2026",
+    created_at: "2026-04-01T10:00:00Z",
+    updated_at: "2026-04-01T10:00:00Z",
+    timeline: [
+      { date: "2026-04-01T10:00:00Z", label: "Pengajuan refund diterima", type: "info" },
+      { date: "2026-04-02T10:00:00Z", label: "Admin menghubungi jamaah", type: "contact" },
+      { date: "2026-04-03T10:00:00Z", label: "Jamaah memilih reschedule ke Juni 2026", type: "decision" },
+      { date: "2026-04-04T10:00:00Z", label: "Paket baru dikonfirmasi", type: "done" },
+    ]
   },
   {
-    id: 4,
-    jamaah_name: "Dewi Kartika",
-    jamaah_phone: "6281234567893",
-    invoice_number: "INV-20260315-D4E5F6",
-    invoice_status: "paid",
-    package_name: "Umroh Ekonomi April 2026",
-    total_paid: 12000000,
-    refund_amount: 10200000,
+    id: "4",
     status: "completed",
     decision: "refund",
     reason: "Keluarga mendadak tidak bisa ikut",
-    created_at: "2026-03-20",
-    timeline: [
-      { date: "2026-03-20", label: "Pengajuan refund diterima", type: "info" },
-      { date: "2026-03-21", label: "Admin menghubungi jamaah", type: "contact" },
-      { date: "2026-03-22", label: "Jamaah memilih refund uang", type: "decision" },
-      { date: "2026-03-25", label: "Refund diproses finance", type: "process" },
-      { date: "2026-03-28", label: "Dana refund sudah ditransfer", type: "done" },
-    ],
     admin_notes: "Refund selesai. Bukti transfer sudah dikirim via WA.",
+    refund_amount: 10200000,
+    jamaah_id: "j-4",
+    jamaah_name: "Dewi Kartika",
+    jamaah_phone: "6281234567893",
+    invoice_id: "inv-4",
+    invoice_number: "INV-20260315-D4E5F6",
+    invoice_total_paid: 12000000,
+    invoice_status: "paid",
+    package_id: "p-4",
+    package_name: "Umroh Ekonomi April 2026",
+    new_package_id: null,
+    new_package_name: null,
+    created_at: "2026-03-20T10:00:00Z",
+    updated_at: "2026-03-20T10:00:00Z",
+    timeline: [
+      { date: "2026-03-20T10:00:00Z", label: "Pengajuan refund diterima", type: "info" },
+      { date: "2026-03-21T10:00:00Z", label: "Admin menghubungi jamaah", type: "contact" },
+      { date: "2026-03-22T10:00:00Z", label: "Jamaah memilih refund uang", type: "decision" },
+      { date: "2026-03-25T10:00:00Z", label: "Refund diproses finance", type: "process" },
+      { date: "2026-03-28T10:00:00Z", label: "Dana refund sudah ditransfer", type: "done" },
+    ]
   },
   {
-    id: 5,
-    jamaah_name: "Eko Prasetyo",
-    jamaah_phone: "6281234567894",
-    invoice_number: "INV-20260410-G7H8I9",
-    invoice_status: "paid",
-    package_name: "Umroh Qatar VIP 2026",
-    total_paid: 20000000,
-    refund_amount: 0,
+    id: "5",
     status: "pending_contact",
     decision: "undecided",
     reason: "Visa ditolak",
-    created_at: "2026-04-10",
-    timeline: [
-      { date: "2026-04-10", label: "Pengajuan refund diterima", type: "info" },
-    ],
     admin_notes: "",
+    refund_amount: 0,
+    jamaah_id: "j-5",
+    jamaah_name: "Eko Prasetyo",
+    jamaah_phone: "6281234567894",
+    invoice_id: "inv-5",
+    invoice_number: "INV-20260410-G7H8I9",
+    invoice_total_paid: 20000000,
+    invoice_status: "paid",
+    package_id: "p-1",
+    package_name: "Umroh Qatar VIP 2026",
+    new_package_id: null,
+    new_package_name: null,
+    created_at: "2026-04-10T10:00:00Z",
+    updated_at: "2026-04-10T10:00:00Z",
+    timeline: [
+      { date: "2026-04-10T10:00:00Z", label: "Pengajuan refund diterima", type: "info" },
+    ]
   },
   {
-    id: 6,
-    jamaah_name: "Fitri Amalia",
-    jamaah_phone: "6281234567895",
-    invoice_number: "INV-20260412-J0K1L2",
-    invoice_status: "paid",
-    package_name: "Umroh Premium Juni 2026",
-    total_paid: 18000000,
-    refund_amount: 0,
+    id: "6",
     status: "pending_contact",
     decision: "undecided",
     reason: "Alasan pribadi",
-    created_at: "2026-04-12",
-    timeline: [
-      { date: "2026-04-12", label: "Pengajuan refund diterima", type: "info" },
-    ],
     admin_notes: "",
+    refund_amount: 0,
+    jamaah_id: "j-6",
+    jamaah_name: "Fitri Amalia",
+    jamaah_phone: "6281234567895",
+    invoice_id: "inv-6",
+    invoice_number: "INV-20260412-J0K1L2",
+    invoice_total_paid: 18000000,
+    invoice_status: "paid",
+    package_id: "p-3",
+    package_name: "Umroh Premium Juni 2026",
+    new_package_id: null,
+    new_package_name: null,
+    created_at: "2026-04-12T10:00:00Z",
+    updated_at: "2026-04-12T10:00:00Z",
+    timeline: [
+      { date: "2026-04-12T10:00:00Z", label: "Pengajuan refund diterima", type: "info" },
+    ]
   },
   {
-    id: 7,
-    jamaah_name: "Gunawan Hadi",
-    jamaah_phone: "6281234567896",
-    invoice_number: "INV-20260225-M3N4O5",
-    invoice_status: "cancelled",
-    package_name: "Umroh Keluarga Maret 2026",
-    total_paid: 14000000,
-    refund_amount: 0,
+    id: "7",
     status: "cancelled",
     decision: "undecided",
     reason: "Jamaah membatalkan pengajuan refund",
-    created_at: "2026-03-01",
-    timeline: [
-      { date: "2026-03-01", label: "Pengajuan refund diterima", type: "info" },
-      { date: "2026-03-02", label: "Admin menghubungi jamaah", type: "contact" },
-      { date: "2026-03-04", label: "Jamaah membatalkan — tetap berangkat", type: "done" },
-    ],
     admin_notes: "Jamaah memutuskan tetap berangkat sesuai jadwal.",
+    refund_amount: 0,
+    jamaah_id: "j-7",
+    jamaah_name: "Gunawan Hadi",
+    jamaah_phone: "6281234567896",
+    invoice_id: "inv-7",
+    invoice_number: "INV-20260225-M3N4O5",
+    invoice_total_paid: 14000000,
+    invoice_status: "cancelled",
+    package_id: "p-5",
+    package_name: "Umroh Keluarga Maret 2026",
+    new_package_id: null,
+    new_package_name: null,
+    created_at: "2026-03-01T10:00:00Z",
+    updated_at: "2026-03-01T10:00:00Z",
+    timeline: [
+      { date: "2026-03-01T10:00:00Z", label: "Pengajuan refund diterima", type: "info" },
+      { date: "2026-03-02T10:00:00Z", label: "Admin menghubungi jamaah", type: "contact" },
+      { date: "2026-03-04T10:00:00Z", label: "Jamaah membatalkan — tetap berangkat", type: "done" },
+    ]
   },
 ];
 
@@ -258,19 +310,12 @@ const STATUS_CONFIG: Record<
     border: "border-amber-200",
     dot: "bg-amber-500",
   },
-  refund_process: {
-    label: "Refund Process",
+  pending_process: {
+    label: "Pending Process",
     color: "text-blue-700",
     bg: "bg-blue-50",
     border: "border-blue-200",
     dot: "bg-blue-500",
-  },
-  rescheduled: {
-    label: "Rescheduled",
-    color: "text-violet-700",
-    bg: "bg-violet-50",
-    border: "border-violet-200",
-    dot: "bg-violet-500",
   },
   completed: {
     label: "Completed",
@@ -486,8 +531,8 @@ function ReminderPanel({ reminders }: { reminders: ReminderItem[] }) {
             >
               <div className={`shrink-0 w-7 h-7 rounded-lg border flex items-center justify-center mt-0.5 ${cfg.cls}`}>
                 {rem.type === "urgent" ? <AlertCircle className="w-3.5 h-3.5" /> :
-                 rem.type === "warning" ? <Clock className="w-3.5 h-3.5" /> :
-                 <CircleDot className="w-3.5 h-3.5" />}
+                  rem.type === "warning" ? <Clock className="w-3.5 h-3.5" /> :
+                    <CircleDot className="w-3.5 h-3.5" />}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="text-sm text-gray-800 leading-snug">
@@ -564,198 +609,322 @@ function Timeline({ items }: { items: RefundTimelineItem[] }) {
 
 // ─── Refund Detail Drawer ─────────────────────────────────────────────────────
 
-function RefundDetailDrawer({
+function RefundDetailDialog({
   refundCase,
   open,
   onOpenChange,
+  onSuccess,
 }: {
   refundCase: RefundCase | null;
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  onSuccess: () => void;
 }) {
   const [localDecision, setLocalDecision] = useState<JamaahDecision>("undecided");
   const [selectedPackage, setSelectedPackage] = useState("");
   const [adminNote, setAdminNote] = useState("");
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (refundCase) {
       setLocalDecision(refundCase.decision);
-      setSelectedPackage(refundCase.new_package ?? "");
-      setAdminNote(refundCase.admin_notes);
+      setSelectedPackage(refundCase.new_package_id ?? "");
+      setAdminNote(refundCase.admin_notes || "");
     }
   }, [refundCase]);
+
+  const handleUpdateStatus = async (status: string) => {
+    if (!refundCase) return;
+    try {
+      setLoading(true);
+      await api.patch(`/api/v1/admin/refunds/${refundCase.id}/status`, { status });
+      onSuccess();
+      onOpenChange(false);
+    } catch (error) {
+      console.error(error);
+      alert("Gagal mengupdate status");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveDetails = async () => {
+    if (!refundCase) return;
+    try {
+      setLoading(true);
+      await api.patch(`/api/v1/admin/refunds/${refundCase.id}/details`, {
+        decision: localDecision,
+        new_package_id: localDecision === "reschedule" ? selectedPackage : null,
+        admin_notes: adminNote
+      });
+      onSuccess();
+      alert("Detail berhasil disimpan");
+    } catch (error) {
+      console.error(error);
+      alert("Gagal menyimpan detail");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (!refundCase) return null;
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-[580px] overflow-y-auto p-0">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[850px] p-0 overflow-hidden rounded-2xl max-h-[90vh] flex flex-col gap-0 shadow-2xl">
         {/* Header */}
-        <SheetHeader className="px-6 pt-6 pb-4 border-b border-slate-100 bg-gradient-to-br from-[#7a1f1f] to-[#5a1717]">
-          <SheetTitle className="text-white text-lg font-bold">Detail Refund</SheetTitle>
-          <SheetDescription className="text-white/60 text-sm">
-            {refundCase.invoice_number} · {refundCase.jamaah_name}
-          </SheetDescription>
-        </SheetHeader>
-
-        <div className="px-6 py-5 space-y-6">
-          {/* Status Header */}
-          <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-100">
+        <DialogHeader className="px-6 py-5 border-b border-[#6a1b1b] bg-[#7a1f1f] relative overflow-hidden shrink-0">
+          <div className="absolute top-0 right-0 -translate-y-1/4 translate-x-1/4 w-48 h-48 bg-white/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div>
-              <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Status</div>
-              <div className="mt-1"><StatusBadge status={refundCase.status} /></div>
+              <DialogTitle className="text-white text-xl font-bold flex items-center gap-2">
+                <RotateCcw className="w-5 h-5 text-red-200" />
+                Detail Pengajuan Refund
+              </DialogTitle>
+              <DialogDescription className="text-red-100/80 text-sm mt-1.5 flex items-center gap-2">
+                <span className="font-mono bg-black/20 px-1.5 py-0.5 rounded text-red-50">{refundCase.invoice_number}</span>
+                <span>•</span>
+                <span>{refundCase.jamaah_name}</span>
+              </DialogDescription>
             </div>
-            <div>
-              <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Keputusan</div>
-              <div className="mt-1"><DecisionBadge decision={refundCase.decision} /></div>
+            <div className="flex flex-col gap-1.5 items-end">
+              <StatusBadge status={refundCase.status} />
+              {refundCase.status === 'completed' && <div className="text-[10px] text-emerald-200 bg-emerald-900/30 px-2 py-0.5 rounded border border-emerald-500/30">Telah Diselesaikan</div>}
             </div>
           </div>
+        </DialogHeader>
 
-          {/* Jamaah Information */}
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <div className="h-4 w-1 rounded-full bg-[#7a1f1f]" />
-              <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Informasi Jamaah</h3>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { label: "Nama", value: refundCase.jamaah_name },
-                { label: "No. HP", value: refundCase.jamaah_phone.replace("62", "+62 ") },
-                { label: "Paket Awal", value: refundCase.package_name },
-                { label: "Total Dibayar", value: formatRupiah(refundCase.total_paid) },
-                { label: "Invoice", value: refundCase.invoice_number, mono: true },
-                { label: "Status Invoice", value: refundCase.invoice_status.toUpperCase() },
-              ].map((item, i) => (
-                <div key={i} className="bg-slate-50 rounded-xl p-3 border border-slate-100">
-                  <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">{item.label}</div>
-                  <div className={`text-sm font-semibold text-gray-800 mt-0.5 ${(item as any).mono ? "font-mono text-xs" : ""}`}>
-                    {item.value}
-                  </div>
-                </div>
-              ))}
-            </div>
-            {/* Reason */}
-            <div className="mt-3 bg-amber-50 border border-amber-100 rounded-xl p-3">
-              <div className="text-[10px] text-amber-600 font-semibold uppercase tracking-wider">Alasan Pembatalan</div>
-              <div className="text-sm text-amber-800 mt-1">{refundCase.reason}</div>
-            </div>
-          </div>
+        <div className="flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden bg-white">
+          {/* Left Column: Main Info */}
+          <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-6">
 
-          {/* Refund Decision Section */}
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <div className="h-4 w-1 rounded-full bg-amber-500" />
-              <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Keputusan Jamaah</h3>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                onClick={() => setLocalDecision("refund")}
-                className={`rounded-xl border-2 p-4 text-left transition-all ${
-                  localDecision === "refund"
-                    ? "border-blue-400 bg-blue-50 shadow-sm"
-                    : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1.5">
-                  <RotateCcw className={`w-4 h-4 ${localDecision === "refund" ? "text-blue-600" : "text-gray-400"}`} />
-                  <span className={`text-sm font-bold ${localDecision === "refund" ? "text-blue-700" : "text-gray-700"}`}>
-                    Refund Uang
-                  </span>
+            {/* Jamaah Information */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <div className="h-4 w-1 rounded-full bg-[#7a1f1f]" />
+                  <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Informasi Jamaah</h3>
                 </div>
-                <p className="text-[10px] text-gray-400">Kembalikan dana ke jamaah sesuai kebijakan</p>
-                {localDecision === "refund" && refundCase.refund_amount > 0 && (
-                  <div className="mt-2 text-xs font-bold text-blue-600">
-                    Est. {formatRupiah(refundCase.refund_amount)}
-                  </div>
-                )}
-              </button>
-              <button
-                onClick={() => setLocalDecision("reschedule")}
-                className={`rounded-xl border-2 p-4 text-left transition-all ${
-                  localDecision === "reschedule"
-                    ? "border-violet-400 bg-violet-50 shadow-sm"
-                    : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1.5">
-                  <ArrowRightLeft className={`w-4 h-4 ${localDecision === "reschedule" ? "text-violet-600" : "text-gray-400"}`} />
-                  <span className={`text-sm font-bold ${localDecision === "reschedule" ? "text-violet-700" : "text-gray-700"}`}>
-                    Reschedule
-                  </span>
-                </div>
-                <p className="text-[10px] text-gray-400">Pindahkan ke paket keberangkatan lain</p>
-              </button>
-            </div>
-
-            {/* Reschedule package selector */}
-            {localDecision === "reschedule" && (
-              <div className="mt-3 bg-violet-50/50 border border-violet-100 rounded-xl p-4 animate-in slide-in-from-top-2 duration-200">
-                <label className="text-xs font-semibold text-violet-700 block mb-2">Pilih Paket Baru</label>
-                <select
-                  value={selectedPackage}
-                  onChange={(e) => setSelectedPackage(e.target.value)}
-                  className="w-full border border-violet-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-violet-400 focus:ring-1 focus:ring-violet-200 transition-colors"
-                >
-                  <option value="">— Pilih paket —</option>
-                  {AVAILABLE_PACKAGES.map((p) => (
-                    <option key={p} value={p}>{p}</option>
-                  ))}
-                </select>
+                <DecisionBadge decision={refundCase.decision} />
               </div>
-            )}
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { label: "Nama", value: refundCase.jamaah_name, icon: <UserCheck className="w-3.5 h-3.5" /> },
+                  { label: "No. HP", value: refundCase.jamaah_phone.replace("62", "+62 "), icon: <Phone className="w-3.5 h-3.5" /> },
+                  { label: "Paket Awal", value: refundCase.package_name, icon: <FileText className="w-3.5 h-3.5" /> },
+                  { label: "Total Dibayar", value: formatRupiah(refundCase.invoice_total_paid), icon: <Banknote className="w-3.5 h-3.5" /> },
+                ].map((item, i) => (
+                  <div key={i} className="bg-slate-50 rounded-xl p-3 border border-slate-100 flex gap-3 items-center">
+                    <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-400 shrink-0 shadow-sm">
+                      {item.icon}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider truncate">{item.label}</div>
+                      <div className="text-sm font-semibold text-gray-800 mt-0.5 truncate" title={item.value}>
+                        {item.value}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Reason */}
+            <div className="bg-amber-50/50 border border-amber-100 rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-2">
+                <AlertCircle className="w-4 h-4 text-amber-500" />
+                <div className="text-xs text-amber-700 font-bold uppercase tracking-wider">Alasan Pembatalan</div>
+              </div>
+              <div className="text-sm text-amber-900/80 leading-relaxed pl-6">{refundCase.reason}</div>
+            </div>
+
+            {/* Refund Decision Section */}
+            <div>
+              <div className="flex items-center gap-2 mb-3">
+                <div className="h-4 w-1 rounded-full bg-blue-500" />
+                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Tindakan Lanjutan</h3>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  onClick={() => setLocalDecision("refund")}
+                  className={`rounded-xl border-2 p-4 text-left transition-all whitespace-normal break-words flex flex-col ${localDecision === "refund"
+                    ? "border-blue-400 bg-blue-50 shadow-sm ring-4 ring-blue-50"
+                    : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+                    }`}
+                >
+                  <div className="flex items-center justify-between mb-2 w-full">
+                    <div className="flex items-center gap-2">
+                      <div className={`p-1.5 rounded-md shrink-0 ${localDecision === "refund" ? "bg-blue-100 text-blue-600" : "bg-slate-100 text-slate-400"}`}>
+                        <RotateCcw className="w-4 h-4" />
+                      </div>
+                      <span className={`text-sm font-bold ${localDecision === "refund" ? "text-blue-700" : "text-gray-700"}`}>
+                        Refund Uang
+                      </span>
+                    </div>
+                    <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${localDecision === "refund" ? "border-blue-500" : "border-slate-300"}`}>
+                      {localDecision === "refund" && <div className="w-2 h-2 bg-blue-500 rounded-full" />}
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-gray-500 leading-snug flex-1">Kembalikan dana ke jamaah sesuai kebijakan yang berlaku</p>
+                  {localDecision === "refund" && refundCase.refund_amount !== null && refundCase.refund_amount > 0 && (
+                    <div className="mt-3 pt-3 border-t border-blue-100 flex items-center justify-between w-full">
+                      <span className="text-xs font-medium text-blue-600/70">Est. Pengembalian</span>
+                      <span className="text-sm font-bold text-blue-700">{formatRupiah(refundCase.refund_amount)}</span>
+                    </div>
+                  )}
+                </button>
+
+                <button
+                  onClick={() => setLocalDecision("reschedule")}
+                  className={`rounded-xl border-2 p-4 text-left transition-all whitespace-normal break-words flex flex-col ${localDecision === "reschedule"
+                    ? "border-violet-400 bg-violet-50 shadow-sm ring-4 ring-violet-50"
+                    : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+                    }`}
+                >
+                  <div className="flex items-center justify-between mb-2 w-full">
+                    <div className="flex items-center gap-2">
+                      <div className={`p-1.5 rounded-md shrink-0 ${localDecision === "reschedule" ? "bg-violet-100 text-violet-600" : "bg-slate-100 text-slate-400"}`}>
+                        <ArrowRightLeft className="w-4 h-4" />
+                      </div>
+                      <span className={`text-sm font-bold ${localDecision === "reschedule" ? "text-violet-700" : "text-gray-700"}`}>
+                        Reschedule
+                      </span>
+                    </div>
+                    <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${localDecision === "reschedule" ? "border-violet-500" : "border-slate-300"}`}>
+                      {localDecision === "reschedule" && <div className="w-2 h-2 bg-violet-500 rounded-full" />}
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-gray-500 leading-snug flex-1">Pindahkan jamaah ke paket keberangkatan lain</p>
+                </button>
+              </div>
+
+              {/* Reschedule package selector */}
+              {localDecision === "reschedule" && (
+                <div className="mt-3 bg-violet-50/50 border border-violet-100 rounded-xl p-4 animate-in slide-in-from-top-2 duration-200">
+                  <label className="text-xs font-semibold text-violet-700 block mb-2">Pilih Paket Baru</label>
+                  <div className="relative">
+                    <select
+                      value={selectedPackage}
+                      onChange={(e) => setSelectedPackage(e.target.value)}
+                      className="w-full appearance-none border border-violet-200 rounded-lg pl-3 pr-9 py-2.5 text-sm font-medium bg-white focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-200/50 transition-all text-violet-900"
+                    >
+                      <option value="">— Pilih paket keberangkatan —</option>
+                      {AVAILABLE_PACKAGES.map((p) => (
+                        <option key={p} value={p}>{p}</option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-violet-400 pointer-events-none" />
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Timeline */}
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <div className="h-4 w-1 rounded-full bg-emerald-500" />
-              <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Riwayat Proses</h3>
-            </div>
-            <div className="bg-white border border-slate-200 rounded-xl p-4">
-              <Timeline items={refundCase.timeline} />
-            </div>
-          </div>
+          {/* Right Column: Timeline & Notes */}
+          <div className="w-full md:w-[320px] bg-slate-50 md:border-l border-t md:border-t-0 border-slate-100 flex flex-col shrink-0 max-h-full">
+            <div className="p-5 flex-1 overflow-y-auto custom-scrollbar space-y-6">
 
-          {/* Admin Notes */}
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <div className="h-4 w-1 rounded-full bg-slate-400" />
-              <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Catatan Internal</h3>
-            </div>
-            <textarea
-              value={adminNote}
-              onChange={(e) => setAdminNote(e.target.value)}
-              placeholder="Tulis catatan internal untuk staf..."
-              rows={3}
-              className="w-full text-sm border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 resize-none transition-colors"
-            />
-          </div>
+              {/* Timeline */}
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Clock className="w-4 h-4 text-slate-400" />
+                  <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Riwayat Proses</h3>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                  <Timeline items={refundCase.timeline} />
+                </div>
+              </div>
 
-          {/* Actions */}
-          <div className="flex gap-2 pt-2 border-t border-slate-100">
-            <Button
-              onClick={() => {
-                window.open(
-                  `https://wa.me/${refundCase.jamaah_phone}?text=${encodeURIComponent(
-                    `Assalamu'alaikum ${refundCase.jamaah_name}, kami dari Exit to Qatar ingin menghubungi Anda terkait pengajuan pembatalan untuk paket ${refundCase.package_name}. Apakah berkenan untuk berdiskusi? Terima kasih.`
-                  )}`,
-                  "_blank"
-                );
-              }}
-              variant="outline"
-              className="gap-1.5 flex-1"
-            >
-              <MessageCircle className="w-4 h-4 text-emerald-600" />
-              WhatsApp
-            </Button>
-            <Button className="gap-1.5 flex-1 bg-[#7a1f1f] hover:bg-[#651818] text-white">
-              <Send className="w-4 h-4" />
-              Simpan Perubahan
-            </Button>
+              {/* Admin Notes */}
+              <div>
+                <div className="flex items-center gap-2 mb-3">
+                  <FileText className="w-4 h-4 text-slate-400" />
+                  <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Catatan Internal</h3>
+                </div>
+                <div className="relative">
+                  <textarea
+                    value={adminNote}
+                    onChange={(e) => setAdminNote(e.target.value)}
+                    placeholder="Tulis catatan untuk staf lain..."
+                    rows={4}
+                    className="w-full text-sm border border-slate-200 rounded-xl p-3 pb-10 focus:outline-none focus:border-[#7a1f1f] focus:ring-2 focus:ring-[#7a1f1f]/20 resize-none transition-all bg-white shadow-sm"
+                  />
+                  <div className="absolute bottom-2 right-3 flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      onClick={handleSaveDetails}
+                      disabled={loading}
+                      className="h-6 text-[10px] px-3 bg-[#7a1f1f] hover:bg-[#651818] text-white rounded-md"
+                    >
+                      {loading ? "Menyimpan..." : "Simpan Detail"}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
           </div>
         </div>
-      </SheetContent>
-    </Sheet>
+
+        {/* Actions Footer */}
+        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 bg-white shrink-0">
+          <Button
+            onClick={() => {
+              window.open(
+                `https://wa.me/${refundCase.jamaah_phone}?text=${encodeURIComponent(
+                  `Assalamu'alaikum ${refundCase.jamaah_name}, kami dari Exit to Qatar ingin menghubungi Anda terkait pengajuan pembatalan untuk paket ${refundCase.package_name}. Apakah berkenan untuk berdiskusi? Terima kasih.`
+                )}`,
+                "_blank"
+              );
+            }}
+            variant="outline"
+            className="gap-2 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors"
+          >
+            <MessageCircle className="w-4 h-4" />
+            <span className="hidden sm:inline">Hubungi</span> WhatsApp
+          </Button>
+
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" onClick={() => onOpenChange(false)} className="text-gray-500 hover:text-gray-700">
+              Tutup
+            </Button>
+
+            {/* Conditional action buttons based on status */}
+            {["pending_contact", "waiting_decision"].includes(refundCase.status) && (
+              <Button
+                disabled={loading}
+                className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white shadow-sm shadow-blue-600/20"
+                onClick={() => handleUpdateStatus("pending_process")}
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span className="hidden sm:inline">Mulai Proses</span>
+                <span className="sm:hidden">Proses</span>
+              </Button>
+            )}
+
+            {refundCase.status === "pending_process" && (
+              <Button
+                disabled={loading}
+                className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/20"
+                onClick={() => handleUpdateStatus("completed")}
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span className="hidden sm:inline">Tandai Selesai</span>
+                <span className="sm:hidden">Selesai</span>
+              </Button>
+            )}
+
+            {/* If completed, just show a disabled state or nothing */}
+            {refundCase.status === "completed" && (
+              <Button disabled className="gap-1.5 bg-slate-100 text-slate-400">
+                <CheckCircle2 className="w-4 h-4" />
+                Selesai
+              </Button>
+            )}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -765,8 +934,7 @@ const STATUS_OPTIONS: FilterOption[] = [
   { value: "", label: "Semua Status" },
   { value: "pending_contact", label: "Pending Contact" },
   { value: "waiting_decision", label: "Waiting Decision" },
-  { value: "refund_process", label: "Refund Process" },
-  { value: "rescheduled", label: "Rescheduled" },
+  { value: "pending_process", label: "Pending Process" },
   { value: "completed", label: "Completed" },
   { value: "cancelled", label: "Cancelled" },
 ];
@@ -785,52 +953,52 @@ export default function AdminRefundPage() {
   const [filterStatus, setFilterStatus] = useState("");
   const [filterDecision, setFilterDecision] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const [renderedData, setRenderedData] = useState<RefundCase[]>(MOCK_REFUNDS);
+  const [renderedData, setRenderedData] = useState<RefundCase[]>([]);
 
   // Drawer
   const [selectedCase, setSelectedCase] = useState<RefundCase | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Filters
-  const applyFilters = useCallback(
-    (status: string, decision: string, search: string) => {
-      let data = [...MOCK_REFUNDS];
-      if (status) data = data.filter((d) => d.status === status);
-      if (decision) data = data.filter((d) => d.decision === decision);
-      if (search) {
-        const q = search.toLowerCase();
-        data = data.filter(
-          (d) =>
-            d.jamaah_name.toLowerCase().includes(q) ||
-            d.invoice_number.toLowerCase().includes(q) ||
-            d.jamaah_phone.includes(q)
-        );
+  const fetchRefunds = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const res = await api.get("/api/v1/admin/refunds", {
+        params: {
+          status: filterStatus || undefined,
+          decision: filterDecision || undefined,
+          search: searchQuery || undefined,
+        }
+      });
+      if (res.data?.status) {
+        setRenderedData(res.data.data || []);
       }
-      setRenderedData(data);
-    },
-    []
-  );
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [filterStatus, filterDecision, searchQuery]);
 
   useEffect(() => {
-    applyFilters(filterStatus, filterDecision, searchQuery);
-  }, [filterStatus, filterDecision, searchQuery, applyFilters]);
+    const timeout = setTimeout(() => {
+      fetchRefunds();
+    }, 500);
+    return () => clearTimeout(timeout);
+  }, [fetchRefunds]);
 
   const handleRefresh = () => {
-    setRefreshing(true);
     setSearchQuery("");
     setFilterStatus("");
     setFilterDecision("");
-    setTimeout(() => {
-      setRenderedData(MOCK_REFUNDS);
-      setRefreshing(false);
-    }, 600);
+    fetchRefunds();
   };
 
   // KPIs
-  const totalCases = MOCK_REFUNDS.length;
-  const waitingContact = MOCK_REFUNDS.filter((r) => r.status === "pending_contact" || r.status === "waiting_decision").length;
-  const refundProcess = MOCK_REFUNDS.filter((r) => r.status === "refund_process").length;
-  const rescheduled = MOCK_REFUNDS.filter((r) => r.status === "rescheduled").length;
+  const totalCases = renderedData.length;
+  const waitingContact = renderedData.filter((r) => r.status === "pending_contact" || r.status === "waiting_decision").length;
+  const refundProcess = renderedData.filter((r) => r.status === "pending_process").length;
+  const rescheduled = renderedData.filter((r) => r.status === "completed" && r.decision === "reschedule").length;
 
   const activeFilterCount = [filterStatus, filterDecision].filter(Boolean).length;
 
@@ -993,7 +1161,7 @@ export default function AdminRefundPage() {
                         <div className="text-sm text-gray-700 truncate">{r.package_name}</div>
 
                         {/* Amount */}
-                        <div className="text-sm font-semibold text-gray-900">{formatRupiah(r.total_paid)}</div>
+                        <div className="text-sm font-semibold text-gray-900">{formatRupiah(r.invoice_total_paid)}</div>
 
                         {/* Status */}
                         <StatusBadge status={r.status} />
@@ -1061,10 +1229,11 @@ export default function AdminRefundPage() {
       </AdminLayout>
 
       {/* Drawer */}
-      <RefundDetailDrawer
+      <RefundDetailDialog
         refundCase={selectedCase}
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
+        onSuccess={fetchRefunds}
       />
     </>
   );

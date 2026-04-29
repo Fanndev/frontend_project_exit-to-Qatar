@@ -1,39 +1,40 @@
-export interface PaymentStore {
-  isLoading: boolean;
-  isError: boolean;
-  payments: Payment[];
-  getAllData: () => Promise<void>;
-  // createData disesuaikan dengan field input pembayaran
-  createData: (data: {
-    invoice: number;
-    amount: string | number;
-    payment_type: "dp" | "pelunasan";
-    note?: string | null;
-  }) => Promise<void>;
-  // updateData disesuaikan dengan field yang bisa diubah
-  updateData: (data: {
-    id: string | number | null;
-    status: string;
-    note?: string | null;
-  }) => Promise<void>;
-  deleteData: (id: string | number) => Promise<void>;
-  bulkUpdateData: (payload: any[]) => Promise<void>;
+export interface PaymentHistory {
+  id: number;
+  invoice: number;
+  amount: number;
+  payment_type: "dp" | "full" | "refund";
+  payment_method: "xendit_qris" | "bank_transfer" | "refund";
+  status: "pending" | "success" | "failed" | "expired" | "refunded";
+  reference?: string;
+  note?: string;
+  xendit_qr_string?: string;
+  transfer_proof?: string;
 }
 
-export interface Payment {
-  id: number;
-  invoice: number; // ID Relasi ke invoice
-  invoice_number: string; // Format: INV-20260315-AB12CD
-  jamaah_name: string;
-  amount: string; // Di JSON berupa string "7000000.00"
-  payment_type: "dp" | "full" | "refund" | string;
-  payment_method: "xendit_qris" | "bank_transfer" | "refund" | string;
-  status: "pending" | "success" | "failed" | "expired" | "refunded" | string;
-  reference: string;
-  note: string | null;
-  xendit_invoice_id: string | null;
-  xendit_qr_string: string | null;
-  transfer_proof: string | null;
-  verified_at: string | null;
-  created_at: string; // ISO Date string
+export interface QRISCreateResponse {
+  status: boolean;
+  message: string;
+  data: {
+    ph_id: number;
+    qr_string: string;
+    amount: number;
+    payment_type: string;
+  };
+}
+
+export interface BankTransferUploadPayload {
+  invoice_id: number;
+  payment_type: "dp" | "full";
+  transfer_proof: File;
+  note?: string;
+}
+
+export interface QRISStatusResponse {
+  status: boolean;
+  message: string;
+  data: {
+    ph_id: number;
+    status: "pending" | "success" | "failed" | "expired";
+    invoice_status: string;
+  };
 }

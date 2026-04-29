@@ -1,7 +1,20 @@
 import { create } from "zustand";
 import api from "../services/axios";
-import type { InvoiceStore } from "../types/invoice";
+import type { Invoice } from "../types/invoice";
 import { useLoadingStore } from "./loadingStore";
+
+interface InvoiceStore {
+  isLoading: boolean;
+  isError: boolean;
+  invoices: Invoice[];
+  getAllData: () => Promise<void>;
+  createData: (data: any) => Promise<void>;
+  updateData: (data: { id: number; [key: string]: any }) => Promise<void>;
+  deleteData: (id: number) => Promise<void>;
+  downloadInvoice: (id: number) => Promise<void>;
+  cancelInvoice: (id: number) => Promise<void>;
+  bulkUpdateData: (payload: any[]) => Promise<void>;
+}
 
 const useInvoiceStore = create<InvoiceStore>((set, get) => ({
   isLoading: false,

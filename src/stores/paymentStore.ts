@@ -1,7 +1,18 @@
 import { create } from "zustand";
 import api from "../services/axios";
-import type { PaymentStore } from "../types/payment";
+import type { PaymentHistory } from "../types/payment";
 import { useLoadingStore } from "./loadingStore";
+
+interface PaymentStore {
+  isLoading: boolean;
+  isError: boolean;
+  payments: PaymentHistory[];
+  getAllData: () => Promise<void>;
+  createData: (data: any) => Promise<void>;
+  updateData: (data: { id: number; [key: string]: any }) => Promise<void>;
+  deleteData: (id: number) => Promise<void>;
+  bulkUpdateData: (payload: any[]) => Promise<void>;
+}
 
 const usePaymentStore = create<PaymentStore>((set, get) => ({
   isLoading: false,

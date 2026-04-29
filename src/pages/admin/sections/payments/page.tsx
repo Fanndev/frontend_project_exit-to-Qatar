@@ -40,8 +40,6 @@ import usePaymentStore from "../../../../stores/paymentStore";
 import api from "../../../../services/axios";
 import debounce from "../../../../utils/debounce";
 
-// ─── Status config ────────────────────────────────────────────────────────────
-
 const STATUS_CONFIG: Record<
   string,
   { label: string; color: string; bg: string; border: string; dot: string }

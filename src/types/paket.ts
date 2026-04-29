@@ -1,0 +1,27 @@
+export interface Paket {
+  id: number;
+  name: string;
+  group: string;
+  description: string;
+  price: number;
+  dp: number;
+  departure_date: string;
+  quota: number;
+  max_bus: number;
+  terms_and_conditions: string;
+  whatsapp_group: string;
+  is_active: boolean;
+  current_count?: number; // Added from computed properties if needed
+}
+
+export interface PaketResponse {
+  status: boolean;
+  message: string;
+  data: Paket[];
+  pagination: {
+    next: string | null;
+    previous: string | null;
+    count: number;
+    num_pages: number;
+  };
+}

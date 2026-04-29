@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { 
   Menu, 
   Search, 
@@ -10,45 +10,45 @@ import {
   Compass, 
   MessageCircle,
   Bus,
-  CalendarCheck
+  CalendarCheck,
+  Loader2,
+  AlertCircle
 } from "lucide-react";
 import { Sheet, SheetContent } from "../../components/ui/sheet";
+import { usePaket } from "../../hooks/usePaket";
+import { useBookingStore } from "../../stores/bookingStore";
+import type { Paket } from "../../types/paket";
 
-interface Passenger {
-  id: number;
-  name: string;
-  seat: string;
-  image: string;
-}
-
-interface ScheduleItem {
-  id: number;
-  location: string;
-  date: string;
-  time: string;
-  slots: string;
-  statusText: string;
-  statusColor: string;
-}
-
-const mockPassengers: Passenger[] = [
-  { id: 1, name: "Budi Santoso", seat: "Kursi 01A", image: "https://images.unsplash.com/photo-1599566150163-29194dcaad36?q=80&w=100&auto=format&fit=crop" },
-  { id: 2, name: "Siti Rahayu", seat: "Kursi 01B", image: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=100&auto=format&fit=crop" },
-  { id: 3, name: "Ahmad Fauzi", seat: "Kursi 02A", image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=100&auto=format&fit=crop" },
-];
-
-interface MonthlySchedule {
-  month: string;
-  items: ScheduleItem[];
-}
+const formatDate = (dateString: string, formatStr: "MMMM" | "full") => {
+  try {
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "Tanggal tidak valid";
+    
+    if (formatStr === "MMMM") {
+      return new Intl.DateTimeFormat("id-ID", { month: "long" }).format(date);
+    }
+    return new Intl.DateTimeFormat("id-ID", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    }).format(date);
+  } catch (e) {
+    return "Tanggal tidak valid";
+  }
+};
 
 const JadwalBus: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedSchedule, setSelectedSchedule] = useState<ScheduleItem | null>(null);
+  const [selectedSchedule, setSelectedSchedule] = useState<Paket | null>(null);
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [isTermsOpen, setIsTermsOpen] = useState(false);
   const [isAgreed, setIsAgreed] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  
+  const { pakets, loading, error } = usePaket();
+  const { setSelectedPaket } = useBookingStore();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -58,68 +58,34 @@ const JadwalBus: React.FC = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const handleCardClick = (item: ScheduleItem) => {
-    setSelectedSchedule(item);
+  const handleCardClick = (paket: Paket) => {
+    setSelectedSchedule(paket);
     setIsPopupOpen(true);
   };
 
-  const schedules: MonthlySchedule[] = [
-    {
-      month: "Agustus",
-      items: [
-        {
-          id: 1,
-          location: "Aziziyyah, Makkah.",
-          date: "Senin, 3 Agustus 2026",
-          time: "Pukul 16.00 (Waktu Lokal Saudi)",
-          slots: "38/50",
-          statusText: "Akan Berangkat Pada 3 Agustus 2026",
-          statusColor: "bg-orange-400",
-        },
-        {
-          id: 2,
-          location: "Aziziyyah, Makkah.",
-          date: "Senin, 8 Agustus 2026",
-          time: "Pukul 16.00 (Waktu Lokal Saudi)",
-          slots: "21/50",
-          statusText: "Akan Berangkat Pada 8 Agustus 2026",
-          statusColor: "bg-emerald-500",
-        },
-        {
-          id: 3,
-          location: "Aziziyyah, Makkah.",
-          date: "Senin, 16 Agustus 2026",
-          time: "Pukul 16.00 (Waktu Lokal Saudi)",
-          slots: "4/50",
-          statusText: "Akan Berangkat Pada 16 Agustus 2026",
-          statusColor: "bg-emerald-500",
-        }
-      ]
-    },
-    {
-      month: "September",
-      items: [
-        {
-          id: 4,
-          location: "Aziziyyah, Makkah.",
-          date: "Senin, 3 September 2026",
-          time: "Pukul 16.00 (Waktu Lokal Saudi)",
-          slots: "49/50",
-          statusText: "Akan Berangkat Pada 3 September 2026",
-          statusColor: "bg-rose-500",
-        },
-        {
-          id: 5,
-          location: "Aziziyyah, Makkah.",
-          date: "Senin, 3 September 2026",
-          time: "Pukul 16.00 (Waktu Lokal Saudi)",
-          slots: "1/50",
-          statusText: "Akan Berangkat Pada 3 September 2026",
-          statusColor: "bg-emerald-500",
-        }
-      ]
+  const handleContinue = () => {
+    if (selectedSchedule) {
+      setSelectedPaket(selectedSchedule);
+      navigate("/register");
     }
-  ];
+  };
+
+  const filteredPakets = pakets.filter(p => 
+    p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    p.group.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  // Grouping by month
+  const groupedPakets: { [key: string]: Paket[] } = {};
+  filteredPakets.forEach(paket => {
+    try {
+      const month = formatDate(paket.departure_date, "MMMM");
+      if (!groupedPakets[month]) groupedPakets[month] = [];
+      groupedPakets[month].push(paket);
+    } catch (e) {
+      console.error("Invalid date", paket.departure_date);
+    }
+  });
 
   return (
     <div className="min-h-[100dvh] bg-[#8B1E3F] text-white font-sans pb-32 lg:pb-10">
@@ -144,7 +110,12 @@ const JadwalBus: React.FC = () => {
           </div>
           
           <div className="w-[30%] flex justify-end">
-            <button className={`px-7 py-2.5 rounded-full font-bold transition-all duration-300 hover:scale-[1.03] shadow-md ${isScrolled
+            <button 
+              onClick={() => {
+                const firstAvailable = filteredPakets.find(p => p.is_active);
+                if (firstAvailable) handleCardClick(firstAvailable);
+              }}
+              className={`px-7 py-2.5 rounded-full font-bold transition-all duration-300 hover:scale-[1.03] shadow-md ${isScrolled
               ? "bg-[#8B1E3F] text-white hover:bg-[#7a1a36]"
               : "bg-white text-[#8B1E3F] hover:bg-gray-100"
               }`}>
@@ -177,7 +148,7 @@ const JadwalBus: React.FC = () => {
           </div>
           <input
             type="text"
-            placeholder="Search"
+            placeholder="Cari Paket Perjalanan..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-white/10 border border-white/10 rounded-xl py-4 pl-12 pr-4 text-white placeholder:text-white/60 focus:outline-none focus:ring-2 focus:ring-white/20 transition-all text-lg"
@@ -187,45 +158,73 @@ const JadwalBus: React.FC = () => {
 
       {/* --- SCHEDULE LIST --- */}
       <div className="px-6 space-y-10 max-w-[1280px] w-full mx-auto lg:px-8">
-        {schedules.map((section) => (
-          <div key={section.month} className="space-y-4">
-            <h2 className="text-3xl font-extrabold tracking-tight mb-6 text-white">{section.month}</h2>
+        {loading && (
+          <div className="flex flex-col items-center justify-center py-20">
+            <Loader2 className="animate-spin text-white mb-4" size={48} />
+            <p className="text-white/80 font-medium">Memuat jadwal bus...</p>
+          </div>
+        )}
+
+        {error && (
+          <div className="bg-red-500/20 border border-red-500/50 rounded-2xl p-6 flex items-center gap-4">
+            <AlertCircle className="text-red-400" size={32} />
+            <div>
+              <h3 className="font-bold text-red-100">Gagal Memuat Jadwal</h3>
+              <p className="text-red-200/80 text-sm">{error}</p>
+            </div>
+          </div>
+        )}
+
+        {!loading && !error && Object.keys(groupedPakets).length === 0 && (
+          <div className="text-center py-20">
+            <p className="text-white/60 text-lg italic">Tidak ada jadwal tersedia untuk pencarian ini.</p>
+          </div>
+        )}
+
+        {!loading && !error && Object.entries(groupedPakets).map(([month, items]) => (
+          <div key={month} className="space-y-4">
+            <h2 className="text-3xl font-extrabold tracking-tight mb-6 text-white">{month}</h2>
 
             <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-8">
-              {section.items.map((item) => (
+              {items.map((item) => (
                 <div 
                   key={item.id} 
                   onClick={() => handleCardClick(item)}
-                  className="bg-[#7a1a36]/60 backdrop-blur-sm rounded-[24px] overflow-hidden border border-white/5 shadow-xl cursor-pointer active:scale-[0.98] transition-all"
+                  className="bg-[#7a1a36]/60 backdrop-blur-sm rounded-[24px] overflow-hidden border border-white/5 shadow-xl cursor-pointer active:scale-[0.98] transition-all group hover:bg-[#7a1a36]/80"
                 >
                   {/* Card Content */}
                   <div className="p-6">
                     <div className="flex justify-between items-start mb-4">
                       <div className="flex items-center gap-2 text-white/80">
                         <MapPin size={16} />
-                        <span className="text-[14px] font-medium">{item.location}</span>
+                        <span className="text-[14px] font-medium">{item.group}</span>
                       </div>
-                      <button className="flex items-center gap-1 text-[11px] text-white/60 hover:text-white transition-colors uppercase tracking-wider font-bold">
-                        Lihat List Penumpang <ChevronRight size={12} />
-                      </button>
+                      <div className="bg-white/10 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">
+                        {item.is_active ? "Tersedia" : "Penuh"}
+                      </div>
                     </div>
 
                     <div className="flex justify-between items-end">
                       <div>
-                        <h3 className="text-[20px] font-bold mb-1 text-white">{item.date}</h3>
-                        <p className="text-white/60 text-[13px]">{item.time}</p>
+                        <h3 className="text-[20px] font-bold mb-1 text-white">
+                          {formatDate(item.departure_date, "full")}
+                        </h3>
+                        <p className="text-white/60 text-[13px]">{item.name}</p>
                       </div>
                       <div className="text-right">
-                        <div className="text-[28px] font-black leading-none mb-1 text-white">{item.slots}</div>
-                        <p className="text-[10px] text-white/40 font-bold uppercase tracking-widest leading-none">Slot Penumpang</p>
+                        <div className="text-[24px] font-black leading-none mb-1 text-white">SR {Number(item.price).toLocaleString()}</div>
+                        <p className="text-[10px] text-white/40 font-bold uppercase tracking-widest leading-none">Harga Paket</p>
                       </div>
                     </div>
                   </div>
 
                   {/* Status Strip */}
-                  <div className={`${item.statusColor} py-2.5 px-6 flex justify-end`}>
+                  <div className={`bg-emerald-500 py-2.5 px-6 flex justify-between items-center`}>
                     <span className="text-white text-[11px] font-bold">
-                      {item.statusText}
+                      Batas Kuota: {item.quota} Orang
+                    </span>
+                    <span className="text-white text-[11px] font-bold flex items-center gap-1">
+                      Pilih Jadwal <ChevronRight size={12} />
                     </span>
                   </div>
                 </div>
@@ -242,7 +241,12 @@ const JadwalBus: React.FC = () => {
           <div className="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-8 mt-2" />
           
           <div className="space-y-8">
-            <h2 className="text-[22px] font-bold text-[#111] font-sans">Detail Keberangkatan</h2>
+            <div className="flex justify-between items-center">
+              <h2 className="text-[22px] font-bold text-[#111] font-sans">Detail Keberangkatan</h2>
+              <span className="bg-[#8B1E3F]/10 text-[#8B1E3F] px-3 py-1 rounded-full text-xs font-bold">
+                {selectedSchedule?.group}
+              </span>
+            </div>
 
             {/* Featured Info Card (Yellow) */}
             <div className="bg-[#EAB308] rounded-[28px] p-6 text-[#111] space-y-4 shadow-lg shadow-yellow-600/10">
@@ -250,48 +254,45 @@ const JadwalBus: React.FC = () => {
                 <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
                   <CalendarCheck size={20} className="text-[#111]" />
                 </div>
-                <span className="text-[16px] font-bold">{selectedSchedule?.date} • {selectedSchedule?.time.split(" ")[1]}</span>
+                <span className="text-[16px] font-bold">
+                  {selectedSchedule && formatDate(selectedSchedule.departure_date, "full")}
+                </span>
               </div>
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
                   <Bus size={20} className="text-[#111]" />
                 </div>
-                <span className="text-[16px] font-bold">Luxury Coach - Seat 2-2</span>
+                <span className="text-[16px] font-bold">Luxury Coach - Maks {selectedSchedule?.quota} Peserta</span>
               </div>
             </div>
 
-            {/* Passenger List Section */}
-            <div className="space-y-5">
-              <div className="flex justify-between items-center px-1">
-                <h3 className="text-[18px] font-bold text-[#111]">Daftar Penumpang</h3>
-                <span className="text-[14px] text-gray-400 font-medium tracking-tight">Terisi {selectedSchedule?.slots}</span>
+            {/* Price Breakdown */}
+            <div className="bg-gray-50 rounded-[28px] p-6 space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500 font-medium">Harga Total</span>
+                <span className="text-xl font-black text-[#111]">SR {Number(selectedSchedule?.price || 0).toLocaleString()}</span>
               </div>
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-gray-500 font-medium">Minimal DP</span>
+                <span className="font-bold text-emerald-600">SR {Number(selectedSchedule?.dp || 0).toLocaleString()}</span>
+              </div>
+              <p className="text-[11px] text-gray-400 mt-2 italic">* Pelunasan dapat dilakukan sebelum keberangkatan.</p>
+            </div>
 
-              <div className="space-y-2">
-                {mockPassengers.map((passenger) => (
-                  <div key={passenger.id} className="flex items-center justify-between p-3 rounded-2xl hover:bg-gray-50 transition-colors">
-                    <div className="flex items-center gap-4">
-                      <img 
-                        src={passenger.image} 
-                        alt={passenger.name} 
-                        className="w-12 h-12 rounded-full object-cover ring-2 ring-gray-100" 
-                      />
-                      <div>
-                        <h4 className="text-[15px] font-bold text-[#333] leading-tight">{passenger.name}</h4>
-                        <p className="text-[12px] font-medium text-gray-400 mt-1 uppercase tracking-wider">{passenger.seat}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+            {/* Terms Teaser */}
+            <div className="px-1">
+              <h3 className="text-[18px] font-bold text-[#111] mb-2">Deskripsi</h3>
+              <p className="text-sm text-gray-600 leading-relaxed">
+                {selectedSchedule?.description || "Nikmati perjalanan nyaman dengan fasilitas terbaik kami."}
+              </p>
             </div>
 
             {/* Footer Button */}
             <button 
               onClick={() => setIsTermsOpen(true)}
-              className="w-full bg-[#8B1E3F] hover:bg-[#7a1a36] active:scale-[0.98] transition-all text-white font-bold py-5 rounded-[24px] text-[16px] shadow-xl shadow-maroon-900/10 mt-4"
+              className="w-full bg-[#8B1E3F] hover:bg-[#7a1a36] active:scale-[0.98] transition-all text-white font-bold py-5 rounded-[24px] text-[16px] shadow-xl shadow-[#8B1E3F]/10 mt-4"
             >
-              Pilih Jadwal Ini
+              Booking Sekarang
             </button>
           </div>
         </SheetContent>
@@ -313,40 +314,18 @@ const JadwalBus: React.FC = () => {
 
           {/* Scrollable Content Box */}
           <div className="flex-1 bg-[#F5F1EB] rounded-[24px] p-6 overflow-y-auto mb-6 relative custom-scrollbar space-y-6">
-            <div>
-              <h3 className="text-[#8B1E3F] font-black text-[16px] mb-2">1. Ketentuan Umum</h3>
-              <p className="text-[#333] text-[14px] leading-relaxed mb-3 font-medium">
-                Dengan mengikuti layanan Exit by Misykat, peserta memahami bahwa perjalanan dilakukan untuk kebutuhan visa extension dan liburan singkat sesuai paket yang dipilih.
-              </p>
-              <p className="text-[#333] text-[14px] leading-relaxed font-medium">
-                Peserta wajib memberikan data yang benar, aktif, dan dapat diverifikasi oleh tim kami. Kesalahan data yang menyebabkatn kendala keberangkatan menjadi tanggung jawab peserta.
-              </p>
+            <div className="prose prose-sm prose-stone">
+              <div dangerouslySetInnerHTML={{ __html: selectedSchedule?.terms_and_conditions || "Syarat dan ketentuan berlaku." }} />
             </div>
-
-            <div>
-              <h3 className="text-[#8B1E3F] font-black text-[16px] mb-2">2. Dokumen Perjalanan</h3>
-              <p className="text-[#333] text-[14px] leading-relaxed font-medium">
-                Paspor harus masih berlaku sesuai ketentuan imigrasi yang berlaku. Peserta wajib membawa dokumen asli selama perjalanan dan memastikan tidak ada masalah hukum terkait dokumen tersebut. Tim Exit by Misykat berhak menolak keberangkatan apabila dokumen yang diberikan tidak lengkap, tidak valid, atau tidak sesuai dengan ketentuan operator perjalanan.
-              </p>
-            </div>
-
-            <div>
-              <h3 className="text-[#8B1E3F] font-black text-[16px] mb-2">3. Jadwal & Operasional</h3>
-              <p className="text-[#333] text-[14px] leading-relaxed font-medium">
-                Waktu keberangkatan, titik kumpul, dan estimasi tiba dapat berubah sesuai kondisi di lapangan, seperti cuaca, lalu lintas, dsb.
-              </p>
-            </div>
-            
-            {/* Gradient Overlay applied via parent for inner scroll fade if needed */}
           </div>
 
           {/* Fixed Bottom Section */}
           <div className="mt-auto space-y-6 shrink-0 relative bg-white pb-2 pt-2">
-            {/* Gradient blend to connect beige box with white bottom */}
             <div className="absolute -top-16 left-0 right-0 h-16 bg-gradient-to-t from-white to-transparent pointer-events-none"></div>
             
             <button 
               disabled={!isAgreed}
+              onClick={handleContinue}
               className={`relative z-10 w-full font-bold py-5 rounded-[24px] text-[16px] transition-all shadow-xl -mt-8 ${
                 isAgreed 
                 ? "bg-[#EAB308] text-[#111] hover:bg-yellow-400 shadow-yellow-600/10 active:scale-[0.98]" 
