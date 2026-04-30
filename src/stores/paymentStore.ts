@@ -9,7 +9,7 @@ interface PaymentStore {
   payments: PaymentHistory[];
   getAllData: () => Promise<void>;
   createData: (data: any) => Promise<void>;
-  updateData: (data: { id: number; [key: string]: any }) => Promise<void>;
+  updateData: (data: { id: number;[key: string]: any }) => Promise<void>;
   deleteData: (id: number) => Promise<void>;
   bulkUpdateData: (payload: any[]) => Promise<void>;
 }
@@ -24,7 +24,7 @@ const usePaymentStore = create<PaymentStore>((set, get) => ({
 
       const response = await api.get("/v1/payment/");
 
-      const payload = response.data?.results || response.data.data;
+      const payload = response.data?.results ?? response.data?.data ?? (Array.isArray(response.data) ? response.data : []);
       set({
         isLoading: false,
         payments: Array.isArray(payload) ? payload : [],

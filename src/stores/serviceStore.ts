@@ -13,7 +13,7 @@ const useServiceStore = create<ServiceStore>((set, get) => ({
 
       const response = await api.get("/v1/paket/");
 
-      const payload = response.data?.results || response.data;
+      const payload = response.data?.results ?? response.data?.data ?? (Array.isArray(response.data) ? response.data : []);
 
       set({
         isLoading: false,
@@ -83,7 +83,7 @@ const useServiceStore = create<ServiceStore>((set, get) => ({
         // Let's check Agent.md if bulk delete is mentioned... it is not.
         // So I'll do Promise.all for now or wait... 
         // Actually I'll use a loop to avoid hitting rate limits if many items.
-        for(const id of ids) {
+        for (const id of ids) {
           await api.delete(`/v1/paket/${id}/`);
         }
       },

@@ -28,19 +28,21 @@ export default function DepartureDetail() {
       try {
         setLoading(true);
         const [pkgRes, busRes, jamaahRes] = await Promise.all([
-          api.get(`/v1/paket/${id}`),
+          api.get(`/v1/paket/${id}/`),
           api.get(`/v1/bus/?package=${id}`),
-          api.get(`/v1/jamaah/by-paket/${id}`)
+          api.get(`/v1/jamaah/by-paket/${id}/`)
         ]);
-        setPackageData(pkgRes.data);
+        // Package detail may be wrapped in {data: {...}} or direct
+        const pkg = pkgRes.data?.data ?? pkgRes.data;
+        setPackageData(pkg);
         
         // Handle bus endpoint which might return paginated or direct array
-        const busData = Array.isArray(busRes.data) ? busRes.data : busRes.data.results || [];
-        setBuses(busData.filter((b: any) => b.package === Number(id)));
+        const busData = busRes.data?.results ?? busRes.data?.data ?? (Array.isArray(busRes.data) ? busRes.data : []);
+        setBuses(Array.isArray(busData) ? busData : []);
 
         // Handle jamaah endpoint which might return paginated or direct array
-        const jData = Array.isArray(jamaahRes.data) ? jamaahRes.data : jamaahRes.data.results || [];
-        setJamaahList(jData);
+        const jData = jamaahRes.data?.results ?? jamaahRes.data?.data ?? (Array.isArray(jamaahRes.data) ? jamaahRes.data : []);
+        setJamaahList(Array.isArray(jData) ? jData : []);
       } catch (err) {
         console.error("Error fetching departure detail:", err);
       } finally {
@@ -77,7 +79,7 @@ export default function DepartureDetail() {
       render: (item) => (
         <div>
           <div className="text-sm font-semibold text-gray-800">
-            Bus {item.bus?.bus_number || "-"}
+            Bus {item.bus_number || (typeof item.bus === 'object' ? item.bus?.bus_number : item.bus) || "-"}
           </div>
           <div className="text-xs text-gray-400">
             Kursi {item.seat_number || "-"}
@@ -190,13 +192,20 @@ export default function DepartureDetail() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {buses.map(bus => {
-                  const busJamaah = jamaahList.filter(j => j.bus?.id === bus.id);
+                  // jamaah.bus can be object {id, bus_number} or plain integer FK
+                  const getBusId = (j: any): number => {
+                    if (typeof j.bus === 'object' && j.bus !== null) return Number(j.bus.id);
+                    return Number(j.bus) || 0;
+                  };
+                  const busJamaah = jamaahList.filter(j => getBusId(j) === bus.id);
                   const busCheckedIn = busJamaah.filter(j => j.is_checked_in).length;
+                  // Backend bus uses `status: "active"` not `is_active: true`
+                  const isActive = bus.status === "active" || bus.is_active === true;
                   return (
                     <div key={bus.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
                       <div className="flex justify-between items-center mb-2">
                         <span className="font-bold text-lg text-gray-900">Bus {bus.bus_number}</span>
-                        {bus.is_active ? (
+                        {isActive ? (
                           <span className="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-medium">Aktif</span>
                         ) : (
                           <span className="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded-full font-medium">Batal</span>
@@ -204,7 +213,7 @@ export default function DepartureDetail() {
                       </div>
                       <div className="text-sm text-gray-600 space-y-1 mb-3">
                         <div className="flex justify-between"><span>Kapasitas:</span> <span>{bus.capacity} kursi</span></div>
-                        <div className="flex justify-between"><span>Terisi:</span> <span>{busJamaah.length} jamaah</span></div>
+                        <div className="flex justify-between"><span>Terisi:</span> <span>{bus.current_count ?? busJamaah.length} jamaah</span></div>
                         <div className="flex justify-between font-medium"><span>Absensi:</span> <span className="text-emerald-600">{busCheckedIn} hadir</span></div>
                       </div>
                       <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">

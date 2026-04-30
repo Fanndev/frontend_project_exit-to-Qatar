@@ -464,8 +464,15 @@ export default function AdminDeparturePage() {
   // Map real data to UI structure
   const scheduleData: DepartureSchedule[] = useMemo(() => {
     return services.map(pkg => {
-      const pkgBuses = buses.filter(b => b.package === pkg.id);
-      const pkgJamaah = customers.filter(c => c.package?.id === pkg.id);
+      const pkgId = Number(pkg.id);
+      const pkgBuses = buses.filter(b => Number(b.package) === pkgId);
+      // Backend returns jamaah.package as plain integer ID (FK), not nested object
+      const pkgJamaah = customers.filter(c => {
+        const custPkgId = typeof c.package === 'object' && c.package !== null
+          ? Number((c.package as any).id)
+          : Number(c.package ?? c.package_id);
+        return custPkgId === pkgId;
+      });
       const checkedInCount = pkgJamaah.filter(c => c.is_checked_in).length;
       
       const now = new Date();
@@ -474,14 +481,21 @@ export default function AdminDeparturePage() {
       if (departureDate.toDateString() === now.toDateString()) status = "boarding";
       else if (departureDate < now) status = "departed";
 
+      // Helper: get bus ID from jamaah (could be object or plain ID)
+      const getBusId = (c: any): number => {
+        if (typeof c.bus === 'object' && c.bus !== null) return Number(c.bus.id);
+        return Number(c.bus) || 0;
+      };
+
       return {
-        id: Number(pkg.id),
+        id: pkgId,
         package_name: pkg.name,
         package_group: pkg.group || "Reguler",
         departure_date: String(pkg.departure_date),
         total_jamaah: pkgJamaah.length,
         total_buses: pkgBuses.length,
-        active_buses: pkgBuses.filter(b => b.is_active).length,
+        // Backend bus uses `status: "active"` not `is_active: true`
+        active_buses: pkgBuses.filter(b => (b as any).status === "active" || b.is_active === true).length,
         checked_in: checkedInCount,
         status: status,
         buses: pkgBuses.map(b => ({
@@ -489,14 +503,16 @@ export default function AdminDeparturePage() {
           bus_number: b.bus_number,
           capacity: b.capacity,
           current_count: b.current_count,
-          checked_in: pkgJamaah.filter(c => c.bus?.id === b.id && c.is_checked_in).length,
-          status: b.is_active ? (status === "boarding" ? "boarding" : status === "departed" ? "departed" : "ready") : "cancelled"
+          checked_in: pkgJamaah.filter(c => getBusId(c) === b.id && c.is_checked_in).length,
+          status: ((b as any).status === "active" || b.is_active === true)
+            ? (status === "boarding" ? "boarding" : status === "departed" ? "departed" : "ready")
+            : "cancelled"
         })),
         unchecked_jamaah: pkgJamaah.filter(c => !c.is_checked_in).map(c => ({
           id: Number(c.id),
           name: c.full_name,
           seat: Number(c.seat_number) || 0,
-          bus_number: Number(c.bus?.id) || 0, // Simplified to use ID as bus number for now or handle accordingly
+          bus_number: Number((c as any).bus_number) || getBusId(c),
           phone: c.phone || ""
         })),
         all_jamaah: pkgJamaah.map(c => ({

@@ -11,8 +11,8 @@ const useCustomerStore = create<CustomerStore>((set, get) => ({
   getAllData: async () => {
     try {
       set({ isLoading: true });
-      const response = await api.get("/v1/jamaah/");
-      const payload = response.data?.results || response.data.data;
+      const response = await api.get("/v1/jamaah/?page_size=100");
+      const payload = response.data?.results ?? response.data?.data ?? (Array.isArray(response.data) ? response.data : []);
       set({
         isLoading: false,
         customers: Array.isArray(payload) ? payload : [],
