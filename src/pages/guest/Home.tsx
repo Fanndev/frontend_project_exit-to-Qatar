@@ -1,97 +1,18 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
 import {
-  Home as HomeIcon,
-  Calendar,
-  Compass,
-  MessageCircle,
   Ticket,
   Bus,
   Building2,
   Palmtree,
   Star,
 } from "lucide-react";
+import Navigation from "../../components/guest/Navigation";
 
 const Home: React.FC = () => {
-  const [isScrolled, setIsScrolled] = useState(false);
-
-  // Handle scroll for desktop sticky navbar
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
   return (
     <div className="min-h-screen bg-[#fdfdfd] font-sans overflow-x-hidden selection:bg-[#8B1E3F] selection:text-white pb-28 lg:pb-0">
-      {/* --- DESKTOP NAVIGATION --- */}
-      <nav
-        className={`hidden lg:flex fixed top-0 w-full z-50 transition-all duration-300 ease-in-out ${
-          isScrolled
-            ? "bg-white/90 backdrop-blur-md shadow-sm py-4"
-            : "bg-transparent py-6"
-        }`}
-      >
-        <div className="max-w-[1280px] w-full mx-auto px-8 flex justify-between items-center">
-          <div className="w-[30%]">
-            <Link
-              to="/"
-              className={`text-2xl font-bold tracking-tight ${isScrolled ? "text-[#8B1E3F]" : "text-white"}`}
-            >
-              ExitByMisykat
-            </Link>
-          </div>
-
-          <div className="flex-1 flex justify-center items-center space-x-10">
-            <Link
-              to="/"
-              className={`text-[15px] font-bold transition-all hover:!no-underline ${isScrolled ? "text-[#8B1E3F]" : "text-white drop-shadow-md"}`}
-            >
-              Beranda
-            </Link>
-            <Link
-              to="/jadwal-bus"
-              className={`text-[15px] font-medium transition-all hover:!no-underline ${isScrolled ? "text-gray-600 hover:text-[#8B1E3F]" : "text-white/90 hover:text-white hover:drop-shadow-md"}`}
-            >
-              Jadwal Bus
-            </Link>
-            <Link
-              to="/destinasi"
-              className={`text-[15px] font-medium transition-all hover:!no-underline ${isScrolled ? "text-gray-600 hover:text-[#8B1E3F]" : "text-white/90 hover:text-white hover:drop-shadow-md"}`}
-            >
-              Destinasi
-            </Link>
-            <a
-              href="#tentang"
-              className={`text-[15px] font-medium transition-all hover:!no-underline ${isScrolled ? "text-gray-600 hover:text-[#8B1E3F]" : "text-white/90 hover:text-white hover:drop-shadow-md"}`}
-            >
-              Tentang
-            </a>
-            <Link
-              to="/kontak"
-              className={`text-[15px] font-medium transition-all hover:!no-underline ${isScrolled ? "text-gray-600 hover:text-[#8B1E3F]" : "text-white/90 hover:text-white hover:drop-shadow-md"}`}
-            >
-              Kontak
-            </Link>
-          </div>
-
-          <div className="w-[30%] flex justify-end">
-            <Link to="/jadwal-bus">
-              <button
-                className={`px-7 py-2.5 rounded-full font-bold transition-all duration-300 hover:scale-[1.03] shadow-md ${
-                  isScrolled
-                    ? "bg-[#8B1E3F] text-white hover:bg-[#7a1a36]"
-                    : "bg-white text-[#8B1E3F] hover:bg-gray-100"
-                }`}
-              >
-                Booking Sekarang
-              </button>
-            </Link>
-          </div>
-        </div>
-      </nav>
+      <Navigation />
 
       {/* --- HERO SECTION --- */}
       <section className="relative w-full rounded-b-[48px] lg:rounded-b-[0px] bg-[#8B1E3F] lg:min-h-screen lg:flex lg:items-center">
@@ -128,7 +49,6 @@ const Home: React.FC = () => {
           </div>
 
           <div className="lg:w-1/2 relative h-full flex justify-end">
-            {/* Using local asset for desktop */}
             <img
               src="/assets/bus1.png"
               alt="Premium Red Bus"
@@ -159,14 +79,12 @@ const Home: React.FC = () => {
             itinerary singkat yang praktis serta nyaman.
           </p>
 
-          {/* Mobile CTA (Hidden on Desktop since hero has it) */}
           <Link to="/jadwal-bus">
             <button className="lg:hidden w-full bg-[#8B1E3F] hover:bg-[#7a1a36] active:scale-[0.98] transition-all duration-200 text-white font-bold py-4 rounded-full text-[15px] shadow-[0_8px_16px_-6px_rgba(139,30,63,0.4)]">
               Lihat Paket Bus Sekarang
             </button>
           </Link>
 
-          {/* --- FEATURE CARDS --- */}
           <div className="grid grid-cols-2 gap-4 mt-12 lg:grid-cols-4 lg:gap-8 lg:mt-20">
             {[
               {
@@ -200,7 +118,6 @@ const Home: React.FC = () => {
             ))}
           </div>
 
-          {/* --- TESTIMONIALS SECTION --- */}
           <div className="mt-20 lg:mt-40 lg:text-left">
             <h3 className="text-[22px] lg:text-4xl font-extrabold text-gray-900 mb-8 lg:mb-12 tracking-tight lg:text-center">
               Apa Kata Mereka
@@ -258,66 +175,6 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* --- MOBILE BOTTOM NAVIGATION --- */}
-      <nav className="lg:hidden fixed bottom-0 w-full bg-white z-50 border-t border-gray-200">
-        <div className="flex justify-around items-center pt-3 pb-8 px-2 max-w-md mx-auto">
-          {/* Beranda */}
-          <Link
-            to="/"
-            className="flex flex-col items-center justify-center w-[72px] gap-1 transition-all duration-200 cursor-pointer"
-          >
-            <HomeIcon size={24} className="text-[#8B1E3F]" strokeWidth={1.5} />
-            <span className="text-[10px] font-medium leading-none text-[#8B1E3F]">
-              Beranda
-            </span>
-          </Link>
-
-          {/* Jadwal Bus */}
-          <Link
-            to="/jadwal-bus"
-            className="flex flex-col items-center justify-center w-[72px] gap-1 transition-all duration-200 cursor-pointer"
-          >
-            <Calendar size={24} className="text-[#9CA3AF]" strokeWidth={1.5} />
-            <span className="text-[10px] font-medium leading-none text-[#9CA3AF]">
-              Jadwal Bus
-            </span>
-          </Link>
-
-          {/* Destinasi */}
-          <Link to={"/destinasi"}>
-            {" "}
-            <div
-              role="button"
-              className="flex flex-col items-center justify-center w-[72px] gap-1 transition-all duration-200 cursor-pointer"
-            >
-              <Compass size={24} className="text-[#9CA3AF]" strokeWidth={1.5} />
-              <span className="text-[10px] font-medium leading-none text-[#9CA3AF]">
-                Destinasi
-              </span>
-            </div>
-          </Link>
-
-          {/* Kontak */}
-          <Link to="/kontak">
-            <div
-              role="button"
-              className="flex flex-col items-center justify-center w-[72px] gap-1 transition-all duration-200 cursor-pointer"
-            >
-              <MessageCircle
-                size={24}
-                className="text-[#9CA3AF]"
-                strokeWidth={1.5}
-              />
-              <span className="text-[10px] font-medium leading-none text-[#9CA3AF]">
-                Kontak
-              </span>
-            </div>
-          </Link>
-        </div>
-
-        {/* iOS style home indicator */}
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[134px] h-[5px] bg-[#111] rounded-full"></div>
-      </nav>
     </div>
   );
 };

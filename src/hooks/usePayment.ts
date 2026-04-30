@@ -1,38 +1,13 @@
-import { useState } from "react";
-import { paymentService } from "../services/payment.service";
+import usePaymentStore from "../stores/paymentStore";
 import type { BankTransferUploadPayload } from "../types/payment";
 
+/**
+ * Hook ringan untuk operasi pembayaran guest.
+ * Semua operasi didelegasikan ke usePaymentStore.
+ */
 export const usePayment = () => {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<any>(null);
+  const { isLoading: loading, isError: error, createQRIS, uploadBankTransfer } =
+    usePaymentStore();
 
-  const createQRIS = async (invoiceId: number, type: "dp" | "full") => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await paymentService.createQRIS(invoiceId, type);
-      return response;
-    } catch (err: any) {
-      setError(err.response?.data || "Failed to create QRIS");
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const uploadProof = async (payload: BankTransferUploadPayload) => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await paymentService.uploadBankTransfer(payload);
-      return response;
-    } catch (err: any) {
-      setError(err.response?.data || "Upload failed");
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return { createQRIS, uploadProof, loading, error };
+  return { createQRIS, uploadProof: uploadBankTransfer, loading, error };
 };

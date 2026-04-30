@@ -1,26 +1,20 @@
-import { useState } from "react";
-import { jamaahService } from "../services/jamaah.service";
+import { useJamaahStore } from "../stores/useJamaahStore";
 import type { JamaahRegistrationPayload } from "../types/jamaah";
 
+/**
+ * Hook untuk registrasi jamaah oleh guest.
+ * Didelegasikan ke useJamaahStore.createData.
+ */
 export const useRegisterJamaah = () => {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<any>(null);
+  const { createData, isLoading: loading, isError } = useJamaahStore();
 
   const register = async (payload: JamaahRegistrationPayload) => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await jamaahService.register(payload);
-      if (response.status) {
-        return response.data;
-      }
-    } catch (err: any) {
-      setError(err.response?.data || "Registration failed");
-      throw err;
-    } finally {
-      setLoading(false);
-    }
+    return await createData(payload);
   };
 
-  return { register, loading, error };
+  return {
+    register,
+    loading,
+    error: isError ? "Pendaftaran gagal. Silakan coba lagi." : null,
+  };
 };

@@ -10,13 +10,14 @@ import {
   Home,
   QrCode
 } from "lucide-react";
-import { paymentService } from "../../services/payment.service";
+import usePaymentStore from "../../stores/paymentStore";
 import { useBookingStore } from "../../stores/bookingStore";
 
 const PaymentStatusPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { currentJamaah, resetBooking } = useBookingStore();
+  const { resetBooking } = useBookingStore();
+  const { getQRISStatus } = usePaymentStore();
   
   const phId = searchParams.get("ph_id");
   const method = searchParams.get("method"); // "transfer"
@@ -40,10 +41,10 @@ const PaymentStatusPage: React.FC = () => {
 
     const checkStatus = async () => {
       try {
-        const response = await paymentService.getQRISStatus(Number(phId));
-        if (response.status) {
-          setStatus(response.data.status);
-          if (response.data.status !== "pending") {
+        const response = await getQRISStatus(Number(phId));
+        if (response) {
+          setStatus(response.status);
+          if (response.status !== "pending") {
             setLoading(false);
             clearInterval(interval);
           }

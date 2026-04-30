@@ -1,46 +1,20 @@
 import AdminLayout from "../../../../layouts/AdminLayout";
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { formatRupiah } from "../../../../utils/formatRupiah";
-import { formatDate } from "../../../../utils/formatDate";
 import api from "../../../../services/axios";
 import { Button } from "../../../../components/ui/button";
 import {
   ArrowLeft,
   Pencil,
-  Bus,
-  Users,
-  CalendarDays,
+  MapPin,
+  ExternalLink,
   BadgeCheck,
   BadgeX,
-  Wallet,
-  CreditCard,
-  MessageSquare,
+  Image as ImageIcon,
   FileText,
-  Layers,
-  ExternalLink,
 } from "lucide-react";
 
 // ─── Sub-components ──────────────────────────────────────────────────────────
-
-function InfoCard({ icon, label, value, sub, accent = false }: {
-  icon: React.ReactNode;
-  label: string;
-  value: React.ReactNode;
-  sub?: React.ReactNode;
-  accent?: boolean;
-}) {
-  return (
-    <div className={`rounded-2xl p-5 border ${accent ? "bg-[#7a1f1f] text-white border-[#7a1f1f]/50" : "bg-white border-slate-200"} shadow-sm`}>
-      <div className={`flex items-center gap-2 mb-2 ${accent ? "text-white/70" : "text-[#7a1f1f]"}`}>
-        <span className="w-4 h-4 shrink-0">{icon}</span>
-        <span className="text-[10px] font-bold uppercase tracking-widest">{label}</span>
-      </div>
-      <div className={`text-lg font-bold ${accent ? "text-white" : "text-slate-900"}`}>{value}</div>
-      {sub && <div className={`text-xs mt-1 ${accent ? "text-white/60" : "text-slate-400"}`}>{sub}</div>}
-    </div>
-  );
-}
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -56,233 +30,152 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 export default function DestinasiDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [service, setService] = useState<any>(null);
+  const [destination, setDestination] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setLoading(true);
-    api.get(`/v1/paket/${id}`)
-      .then((res) => setService(res.data))
-      .catch(() => setService(null))
+    api.get(`/v1/destination/${id}/`)
+      .then((res) => setDestination(res.data))
+      .catch(() => setDestination(null))
       .finally(() => setLoading(false));
   }, [id]);
 
-  const isPastDeparture = service?.departure_date && new Date(service.departure_date) < new Date();
-
   return (
     <AdminLayout>
-      <div className="container mx-auto py-8 max-w-5xl">
+      <div className="container mx-auto py-8 max-w-4xl">
 
         {/* ── Back + Actions header ── */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-8">
           <button
-            onClick={() => navigate("/admin/services")}
-            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors"
+            onClick={() => navigate("/admin/destinasi")}
+            className="flex items-center gap-2 text-sm font-bold text-gray-400 hover:text-[#7a1f1f] transition-all"
           >
             <ArrowLeft className="w-4 h-4" />
-            Kembali ke Daftar Destinasi
+            Kembali
           </button>
 
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              onClick={() => navigate(`/admin/buses?package=${id}&packageName=${encodeURIComponent(service?.name ?? "")}`)}
-            >
-              <Bus className="w-4 h-4 text-indigo-500" />
-              Lihat Bus
-            </Button>
-            <Button
-              size="sm"
-              className="gap-1.5 bg-[#7a1f1f] hover:bg-[#651818] text-white"
-              onClick={() => navigate(`/admin/destinasi/form?id=${id}`)}
-            >
-              <Pencil className="w-4 h-4" />
-              Edit Destinasi
-            </Button>
-          </div>
+          <Button
+            size="sm"
+            className="gap-2 bg-[#7a1f1f] hover:bg-[#651818] text-white px-6 rounded-xl shadow-lg shadow-rose-900/10"
+            onClick={() => navigate(`/admin/destinasi/form?id=${id}`)}
+          >
+            <Pencil className="w-4 h-4" />
+            Edit Destinasi
+          </Button>
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center h-64 text-gray-400 text-sm">Memuat data...</div>
-        ) : !service ? (
-          <div className="flex items-center justify-center h-64 text-gray-400 text-sm">Data tidak ditemukan.</div>
+          <div className="flex flex-col items-center justify-center h-64 text-gray-400">
+             <div className="animate-spin mb-4">🌀</div>
+             <p className="text-sm font-bold uppercase tracking-widest">Memuat data...</p>
+          </div>
+        ) : !destination ? (
+          <div className="flex flex-col items-center justify-center h-64 text-gray-400 bg-white rounded-3xl border border-dashed border-gray-200">
+             <p className="text-sm font-bold uppercase tracking-widest">Data tidak ditemukan</p>
+          </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-8">
 
-            {/* ── Hero Card ── */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="bg-gradient-to-r from-[#7a1f1f] to-[#9b2c2c] px-6 py-6">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                  <div>
-                    <div className="text-white/60 text-xs font-semibold uppercase tracking-widest mb-1">
-                      Destinasi {service.group || "Reguler"}
+            {/* ── Main Display Card ── */}
+            <div className="bg-white rounded-[40px] border border-gray-100 shadow-2xl shadow-gray-200/50 overflow-hidden">
+              {/* Header with Image */}
+              <div className="relative h-80 bg-gray-100">
+                 {destination.image ? (
+                   <img 
+                     src={destination.image} 
+                     alt={destination.name} 
+                     className="w-full h-full object-cover"
+                   />
+                 ) : (
+                   <div className="w-full h-full flex flex-col items-center justify-center text-gray-300">
+                      <ImageIcon size={64} strokeWidth={1} />
+                      <p className="text-xs font-black uppercase tracking-widest mt-2">No Preview Image</p>
+                   </div>
+                 )}
+                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                 
+                 <div className="absolute bottom-8 left-8 right-8">
+                    <div className="flex items-center gap-3 mb-3">
+                       {destination.is_active ? (
+                         <span className="px-3 py-1 bg-emerald-500 text-white text-[10px] font-black uppercase tracking-widest rounded-full shadow-lg">
+                           Aktif
+                         </span>
+                       ) : (
+                         <span className="px-3 py-1 bg-rose-500 text-white text-[10px] font-black uppercase tracking-widest rounded-full shadow-lg">
+                           Tidak Aktif
+                         </span>
+                       )}
                     </div>
-                    <h1 className="text-2xl md:text-3xl font-bold text-white">{service.name}</h1>
-                  </div>
-                  <div className="shrink-0">
-                    {service.is_active ? (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30 text-sm font-semibold">
-                        <BadgeCheck className="w-4 h-4" /> Aktif
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-400/20 text-red-200 border border-red-400/30 text-sm font-semibold">
-                        <BadgeX className="w-4 h-4" /> Tidak Aktif
-                      </span>
-                    )}
-                  </div>
-                </div>
+                    <h1 className="text-4xl font-black text-white leading-tight drop-shadow-md">
+                       {destination.name}
+                    </h1>
+                 </div>
               </div>
 
-              {/* Stats row */}
-              <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-slate-100">
-                {[
-                  { label: "Harga Penuh", value: formatRupiah(service.price) },
-                  { label: "Down Payment", value: service.dp ? formatRupiah(service.dp) : "—" },
-                  { label: "Kuota", value: `${service.quota} orang` },
-                  { label: "Max Bus", value: `${service.max_bus} bus` },
-                ].map((s) => (
-                  <div key={s.label} className="px-5 py-4">
-                    <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">{s.label}</div>
-                    <div className="text-base font-bold text-gray-900">{s.value}</div>
-                  </div>
-                ))}
+              {/* Quick Info Bar */}
+              <div className="px-8 py-6 flex items-center justify-between border-b border-gray-50">
+                 <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-rose-50 flex items-center justify-center text-[#7a1f1f]">
+                       <MapPin size={24} />
+                    </div>
+                    <div>
+                       <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Negara / Wilayah</p>
+                       <p className="text-lg font-black text-gray-900">Qatar</p>
+                    </div>
+                 </div>
+                 
+                 {destination.gmaps_url && (
+                   <a 
+                     href={destination.gmaps_url} 
+                     target="_blank" 
+                     rel="noopener noreferrer"
+                     className="flex items-center gap-2 px-5 py-3 bg-blue-50 text-blue-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-blue-100 transition-all"
+                   >
+                     Google Maps <ExternalLink size={14} />
+                   </a>
+                 )}
+              </div>
+
+              {/* Description Content */}
+              <div className="p-8 lg:p-12">
+                 <SectionTitle>Deskripsi & Sejarah</SectionTitle>
+                 <div className="prose prose-slate max-w-none">
+                    <p className="text-gray-600 leading-relaxed text-base font-medium whitespace-pre-line">
+                       {destination.text}
+                    </p>
+                 </div>
               </div>
             </div>
 
-            {/* ── Info Cards Grid ── */}
-            <div>
-              <SectionTitle>Informasi Keberangkatan</SectionTitle>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <InfoCard
-                  icon={<CalendarDays className="w-4 h-4" />}
-                  label="Tanggal Keberangkatan"
-                  value={formatDate(service.departure_date)}
-                  sub={isPastDeparture ? "⚠️ Sudah lewat" : "Akan datang"}
-                  accent={false}
-                />
-                <InfoCard
-                  icon={<Wallet className="w-4 h-4" />}
-                  label="Harga Destinasi"
-                  value={formatRupiah(service.price)}
-                  sub={service.dp ? `DP: ${formatRupiah(service.dp)}` : undefined}
-                />
-                <InfoCard
-                  icon={<Users className="w-4 h-4" />}
-                  label="Kapasitas"
-                  value={`${service.quota} Jamaah`}
-                  sub={`Maks. ${service.max_bus} bus`}
-                />
-              </div>
+            {/* ── Metadata Info ── */}
+            <div className="bg-gray-50 rounded-[32px] p-8 border border-gray-100 flex flex-wrap gap-8">
+               <div>
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Dibuat Pada</p>
+                  <p className="text-sm font-bold text-gray-700">{new Date(destination.created_at).toLocaleString('id-ID')}</p>
+               </div>
+               <div>
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Terakhir Diperbarui</p>
+                  <p className="text-sm font-bold text-gray-700">{new Date(destination.updated_at).toLocaleString('id-ID')}</p>
+               </div>
             </div>
-
-            {/* ── Financial ── */}
-            <div>
-              <SectionTitle>Informasi Harga</SectionTitle>
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div className="divide-y divide-slate-100">
-                  {[
-                    { icon: <CreditCard className="w-4 h-4" />, label: "Harga Full", value: formatRupiah(service.price) },
-                    { icon: <Wallet className="w-4 h-4" />, label: "Down Payment (DP)", value: service.dp ? formatRupiah(service.dp) : "—" },
-                    { icon: <CreditCard className="w-4 h-4" />, label: "Sisa Setelah DP", value: (service.dp && service.price) ? formatRupiah(service.price - service.dp) : "—" },
-                  ].map((row) => (
-                    <div key={row.label} className="flex items-center justify-between px-5 py-4">
-                      <div className="flex items-center gap-2 text-gray-500 text-sm">
-                        <span className="text-[#7a1f1f]">{row.icon}</span>
-                        {row.label}
-                      </div>
-                      <div className="font-semibold text-gray-900 text-sm">{row.value}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* ── Whatsapp Group ── */}
-            {service.whatsapp_group && (
-              <div>
-                <SectionTitle>Komunikasi</SectionTitle>
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                  <div className="flex items-center justify-between flex-wrap gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-                        <MessageSquare className="w-5 h-5 text-green-600" />
-                      </div>
-                      <div>
-                        <div className="font-semibold text-gray-800 text-sm">Grup WhatsApp Destinasi</div>
-                        <div className="text-xs text-gray-400 mt-0.5 max-w-xs truncate">{service.whatsapp_group}</div>
-                      </div>
-                    </div>
-                    <a
-                      href={service.whatsapp_group}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-green-500 hover:bg-green-600 text-white text-sm font-semibold transition-colors"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      Buka Grup
-                    </a>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* ── Syarat & Ketentuan ── */}
-            {service.terms_and_conditions && (
-              <div>
-                <SectionTitle>Syarat & Ketentuan</SectionTitle>
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                  <div className="flex items-center gap-2 mb-3 text-[#7a1f1f]">
-                    <FileText className="w-4 h-4" />
-                    <span className="text-xs font-bold uppercase tracking-widest">Terms & Conditions</span>
-                  </div>
-                  <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">
-                    {service.terms_and_conditions}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* ── Description ── */}
-            {service.description && (
-              <div>
-                <SectionTitle>Deskripsi Destinasi</SectionTitle>
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                  <div className="flex items-center gap-2 mb-3 text-[#7a1f1f]">
-                    <Layers className="w-4 h-4" />
-                    <span className="text-xs font-bold uppercase tracking-widest">Deskripsi</span>
-                  </div>
-                  <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">
-                    {service.description}
-                  </p>
-                </div>
-              </div>
-            )}
 
             {/* ── Footer action ── */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <div className="flex gap-4 pt-4">
               <Button
                 variant="outline"
-                className="flex-1 gap-2"
+                className="flex-1 rounded-2xl h-14 font-black uppercase tracking-widest text-xs"
                 onClick={() => navigate("/admin/destinasi")}
               >
-                <ArrowLeft className="w-4 h-4" />
-                Kembali ke Daftar
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Daftar Destinasi
               </Button>
               <Button
-                className="flex-1 gap-2 bg-indigo-600 hover:bg-indigo-700 text-white"
-                onClick={() => navigate(`/admin/buses?package=${id}&packageName=${encodeURIComponent(service?.name ?? "")}`)}
-              >
-                <Bus className="w-4 h-4" />
-                Kelola Bus Destinasi Ini
-              </Button>
-              <Button
-                className="flex-1 gap-2 bg-[#7a1f1f] hover:bg-[#651818] text-white"
+                className="flex-1 rounded-2xl h-14 bg-[#7a1f1f] hover:bg-[#651818] text-white font-black uppercase tracking-widest text-xs shadow-xl shadow-rose-900/20"
                 onClick={() => navigate(`/admin/destinasi/form?id=${id}`)}
               >
-                <Pencil className="w-4 h-4" />
-                Edit Destinasi
+                <Pencil className="w-4 h-4 mr-2" />
+                Ubah Data
               </Button>
             </div>
 

@@ -22,17 +22,13 @@ import {
   Search,
   ChevronDown,
   X,
-  Bus,
-  CalendarDays,
-  Users,
-  BadgeCheck,
-  BadgeX,
+  MapPin,
+  Image as ImageIcon,
+  ExternalLink,
 } from "lucide-react";
-import { useNavigate, useLocation } from "react-router-dom";
-import useServiceStore from "../../../../stores/serviceStore";
-import { formatRupiah } from "../../../../utils/formatRupiah";
-import { formatDate } from "../../../../utils/formatDate";
-import type { Service } from "../../../../types/service";
+import { useNavigate } from "react-router-dom";
+import useDestinationStore from "../../../../stores/destinationStore";
+import type { Destination } from "../../../../types/destination";
 
 // ─── Badge helper ────────────────────────────────────────────────────────────
 
@@ -125,121 +121,110 @@ function FilterDropdown({
   );
 }
 
-// ─── Bulk status update ───────────────────────────────────────────────────────
-
-const handleBulkStatusUpdate = async (items: Service[], newStatus: string) => {
-  const payload = items.map((i) => ({ id: i.id, is_active: newStatus === "Active" }));
-  await useServiceStore.getState().bulkUpdateData(payload);
-};
-
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function AdminDestinasiPage() {
   const navigate = useNavigate();
-  const location = useLocation();
 
-  const { services, getAllData, deleteData } = useServiceStore(
+  const { destinations, getAllData, deleteData, updateData } = useDestinationStore(
     useShallow((state) => ({
-      services: state.services,
+      destinations: state.destinations,
       isLoading: state.isLoading,
-      isError:   state.isError,
       getAllData: state.getAllData,
       deleteData: state.deleteData,
+      updateData: state.updateData,
     })),
   );
 
   const [searchQuery,  setSearchQuery]  = useState("");
   const [filterStatus, setFilterStatus] = useState<"all" | "active" | "inactive">("all");
-  const [renderedData, setRenderedData] = useState<any[]>([]);
+  const [renderedData, setRenderedData] = useState<Destination[]>([]);
 
   // Bulk confirm dialog state
   const [bulkConfirm, setBulkConfirm] = useState<{
     open: boolean;
     type: "Active" | "Inactive" | "Delete" | null;
-    items: Service[];
+    items: Destination[];
   }>({ open: false, type: null, items: [] });
 
   // ── Derived filtered data ──
   useEffect(() => {
-    let data = [...services];
+    let data = [...destinations];
     if (searchQuery) {
-      data = data.filter((s) =>
-        s.name?.toLowerCase().includes(searchQuery.toLowerCase())
+      data = data.filter((d) =>
+        d.name?.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
-    if (filterStatus === "active")   data = data.filter((s) => s.is_active);
-    if (filterStatus === "inactive") data = data.filter((s) => !s.is_active);
+    if (filterStatus === "active")   data = data.filter((d) => d.is_active);
+    if (filterStatus === "inactive") data = data.filter((d) => !d.is_active);
     setRenderedData(data);
-  }, [services, searchQuery, filterStatus]);
+  }, [destinations, searchQuery, filterStatus]);
 
   useEffect(() => {
-    if (services.length <= 0) getAllData();
+    getAllData();
   }, []);
 
   const handleExecuteBulk = async () => {
     if (!bulkConfirm.type) return;
     if (bulkConfirm.type === "Delete") {
-      await useServiceStore.getState().bulkDeleteData(bulkConfirm.items.map((i) => i.id));
+      for (const item of bulkConfirm.items) {
+        await deleteData(item.id);
+      }
     } else {
-      await handleBulkStatusUpdate(bulkConfirm.items, bulkConfirm.type);
+      const isActive = bulkConfirm.type === "Active";
+      for (const item of bulkConfirm.items) {
+        await updateData(item.id, { is_active: isActive } as any);
+      }
     }
     setBulkConfirm({ open: false, type: null, items: [] });
   };
 
-  const myBulkActions: BulkAction<Service>[] = [
+  const myBulkActions: BulkAction<Destination>[] = [
     { label: "Set Aktif",      onAction: (items: any) => setBulkConfirm({ open: true, type: "Active",   items }) },
     { label: "Set Non-Aktif",  onAction: (items: any) => setBulkConfirm({ open: true, type: "Inactive", items }) },
     { label: "Hapus Permanen", onAction: (items: any) => setBulkConfirm({ open: true, type: "Delete",   items }) },
   ];
 
   // ── Columns ──
-  const serviceColumn: ColumnConfig<any>[] = [
+  const destinationColumn: ColumnConfig<Destination>[] = [
+    {
+      key: "image", label: "Preview",
+      render: (item) => (
+        <div className="w-16 h-12 rounded-lg bg-gray-100 overflow-hidden border border-gray-100 shrink-0">
+          {item.image ? (
+            <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-gray-300">
+              <ImageIcon size={16} />
+            </div>
+          )}
+        </div>
+      ),
+    },
     {
       key: "name", label: "Nama Destinasi",
       render: (item) => (
         <div>
-          <div className="font-semibold text-gray-900 text-sm">{item.name}</div>
-          <div className="text-xs text-gray-400 mt-0.5">{item.group || "Reguler"}</div>
+          <div className="font-bold text-gray-900 text-sm leading-tight">{item.name}</div>
+          <p className="text-[11px] text-gray-400 mt-0.5 line-clamp-1 max-w-[200px]">{item.text}</p>
         </div>
       ),
     },
     {
-      key: "price", label: "Harga",
+      key: "gmaps_url", label: "Lokasi",
       render: (item) => (
-        <div>
-          <div className="text-sm font-semibold text-gray-800">{formatRupiah(item.price)}</div>
-          {item.dp ? (
-            <div className="text-xs text-gray-400">DP: {formatRupiah(item.dp)}</div>
-          ) : null}
-        </div>
-      ),
-    },
-    {
-      key: "departure_date", label: "Keberangkatan",
-      render: (item) => {
-        const dd = new Date(item.departure_date);
-        const isPast = dd < new Date();
-        return (
-          <div className={`flex items-center gap-1.5 text-sm font-medium ${isPast ? "text-red-500" : "text-gray-700"}`}>
-            <CalendarDays className="w-3.5 h-3.5 shrink-0" />
-            {formatDate(item.departure_date)}
-          </div>
-        );
-      },
-    },
-    {
-      key: "quota", label: "Kuota / Bus",
-      render: (item) => (
-        <div className="flex flex-col gap-0.5">
-          <div className="flex items-center gap-1 text-sm text-gray-700">
-            <Users className="w-3.5 h-3.5 text-gray-400" />
-            {item.quota} orang
-          </div>
-          <div className="flex items-center gap-1 text-xs text-gray-400">
-            <Bus className="w-3 h-3" />
-            Max {item.max_bus} bus
-          </div>
-        </div>
+        item.gmaps_url ? (
+          <a 
+            href={item.gmaps_url} 
+            target="_blank" 
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-blue-600 hover:underline text-xs font-medium"
+          >
+            <MapPin size={12} /> Google Maps
+          </a>
+        ) : (
+          <span className="text-gray-300 text-xs italic">Tidak ada link</span>
+        )
       ),
     },
     {
@@ -250,17 +235,6 @@ export default function AdminDestinasiPage() {
       key: "actions", label: "Aksi",
       render: (item) => (
         <div className="flex gap-1.5 flex-wrap">
-          {/* Lihat Detail */}
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50"
-            title="Lihat Detail Destinasi"
-            onClick={() => navigate(`/admin/destinasi/${item.id}`)}
-          >
-            <Eye className="w-4 h-4 text-emerald-600" />
-          </Button>
-
           {/* Edit */}
           <Button
             size="icon"
@@ -271,67 +245,6 @@ export default function AdminDestinasiPage() {
           >
             <Pencil className="w-4 h-4 text-blue-600" />
           </Button>
-
-          {/* ✅ Tombol Bus — navigasi ke halaman bus dengan filter package otomatis */}
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8 border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-600"
-            title={`Lihat Bus Destinasi "${item.name}"`}
-            onClick={() =>
-              navigate(`/admin/buses?package=${item.id}&packageName=${encodeURIComponent(item.name)}`)
-            }
-          >
-            <Bus className="w-4 h-4" />
-          </Button>
-
-          {/* Toggle Aktif/Nonaktif */}
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50"
-                title={item.is_active ? "Nonaktifkan Destinasi" : "Aktifkan Destinasi"}
-              >
-                {item.is_active
-                  ? <BadgeX className="w-4 h-4 text-orange-500" />
-                  : <BadgeCheck className="w-4 h-4 text-emerald-500" />}
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle className="text-xl font-bold">
-                  {item.is_active ? "Nonaktifkan Destinasi?" : "Aktifkan Destinasi?"}
-                </DialogTitle>
-                <DialogDescription>
-                  Apakah Anda yakin ingin{" "}
-                  {item.is_active ? "menonaktifkan" : "mengaktifkan"} destinasi{" "}
-                  <span className="font-semibold text-gray-700">"{item.name}"</span>?
-                  {item.is_active && (
-                    <span className="block mt-1 text-orange-600 text-xs">
-                      ⚠️ Jamaah tidak bisa mendaftar ke destinasi yang tidak aktif.
-                    </span>
-                  )}
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter className="border-t pt-3">
-                <DialogClose asChild>
-                  <Button variant="outline">Batal</Button>
-                </DialogClose>
-                <DialogClose asChild>
-                  <Button
-                    className={item.is_active ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-emerald-600 hover:bg-emerald-700 text-white"}
-                    onClick={async () => {
-                      await useServiceStore.getState().updateData({ ...item, is_active: !item.is_active });
-                    }}
-                  >
-                    Ya, {item.is_active ? "Nonaktifkan" : "Aktifkan"}
-                  </Button>
-                </DialogClose>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
 
           {/* Hapus */}
           <Dialog>
@@ -378,11 +291,15 @@ export default function AdminDestinasiPage() {
     <>
       <AdminLayout>
         <div className="container mx-auto py-10">
-          <h1>
-            Data{" "}
-            {location.pathname.split("/")[2].charAt(0).toUpperCase() +
-              location.pathname.split("/")[2].slice(1)}
-          </h1>
+          <div className="flex items-center gap-3 mb-6">
+             <div className="w-12 h-12 rounded-2xl bg-[#7a1f1f]/10 flex items-center justify-center text-[#7a1f1f]">
+                <MapPin size={24} />
+             </div>
+             <div>
+                <h1 className="text-2xl font-black text-gray-900 leading-none">Manajemen Destinasi</h1>
+                <p className="text-sm text-gray-400 mt-1">Kelola tempat wisata yang akan ditampilkan ke jamaah.</p>
+             </div>
+          </div>
 
           {/* ─── Toolbar ─── */}
           <div className="flex flex-col md:flex-row justify-between gap-3 py-3">
@@ -396,7 +313,6 @@ export default function AdminDestinasiPage() {
                 placeholder="Cari nama destinasi..."
               />
             </div>
-            {/* Add data button on right — handled internally by MyTable via formURL */}
           </div>
 
           {/* ─── Filter bar ─── */}
@@ -412,20 +328,13 @@ export default function AdminDestinasiPage() {
               </button>
             )}
 
-            {/* Info chip */}
             <span className="ml-auto text-xs text-gray-400">
-              {renderedData.length} destinasi ditampilkan
+              {renderedData.length} destinasi ditemukan
             </span>
           </div>
 
-          {/* ─── hint untuk tombol bus ─── */}
-          <div className="flex items-center gap-2 mb-3 text-xs text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2 w-fit">
-            <Bus className="w-3.5 h-3.5 shrink-0" />
-            Klik tombol <span className="font-semibold mx-1">Bus</span> pada setiap destinasi untuk melihat daftar bus yang terdaftar di destinasi tersebut.
-          </div>
-
           <MyTable
-            columns={serviceColumn}
+            columns={destinationColumn}
             data={renderedData}
             bulkActions={myBulkActions}
             formURL="/admin/destinasi/form"
@@ -467,7 +376,7 @@ export default function AdminDestinasiPage() {
                 <Button variant="outline">Batal</Button>
               </DialogClose>
               <Button
-                className={bulkConfirm.type === "Delete" ? "bg-red-500 hover:bg-red-600 text-white" : ""}
+                className={bulkConfirm.type === "Delete" ? "bg-red-500 hover:bg-red-600 text-white" : "bg-[#7a1f1f] hover:bg-[#631919] text-white"}
                 onClick={handleExecuteBulk}
               >
                 Ya, Lanjutkan

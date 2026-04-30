@@ -5,20 +5,27 @@ import decodeToken from "../utils/decodeToken";
 const apiURL = import.meta.env.VITE_API_URL;
 // const apiURL = "/api";
 
-export const authApi = axios.create({
+export const publicApi = axios.create({
   baseURL: apiURL,
   timeout: 10000,
-  headers: {
-    "Content-Type": "application/json",
-  },
+});
+
+// Set Content-Type automatically:
+// - "application/json" for plain data
+// - Let browser set "multipart/form-data; boundary=..." for FormData
+publicApi.interceptors.request.use((config) => {
+  // Biarkan browser yang mengatur Content-Type untuk FormData (penting untuk upload file)
+  if (config.data instanceof FormData) {
+    delete config.headers["Content-Type"];
+  } else {
+    config.headers["Content-Type"] = "application/json";
+  }
+  return config;
 });
 
 const api = axios.create({
   baseURL: apiURL,
   timeout: 10000,
-  headers: {
-    "Content-Type": "application/json",
-  },
 });
 
 api.interceptors.request.use(
@@ -39,6 +46,13 @@ api.interceptors.request.use(
     }
 
     config.headers.Authorization = `Bearer ${accessToken}`;
+
+    // Auto Content-Type: hapus jika FormData agar browser menyisipkan boundary yang benar
+    if (config.data instanceof FormData) {
+      delete config.headers["Content-Type"];
+    } else {
+      config.headers["Content-Type"] = "application/json";
+    }
 
     return config;
   },

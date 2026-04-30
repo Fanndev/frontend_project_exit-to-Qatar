@@ -1,88 +1,271 @@
 import { create } from "zustand";
-import { jamaahService } from "../services/jamaah.service";
-import type { Jamaah, JamaahFilterParams, JamaahPagination } from "../types/jamaah";
+import api, { publicApi } from "../services/axios";
 import { toast } from "react-toastify";
+import { handleApiError } from "../utils/handleError";
+import type {
+  Jamaah,
+  JamaahFilterParams,
+  JamaahPagination,
+  JamaahRegistrationPayload,
+} from "../types/jamaah";
 
 interface JamaahState {
+  // ── Data ─────────────────────────────────────────────────────────────────────
   jamaahList: Jamaah[];
   pagination: JamaahPagination | null;
+  currentJamaah: Jamaah | null;
   filters: JamaahFilterParams;
-  loading: boolean;
-  error: string | null;
+  isLoading: boolean;
+  isError: boolean;
 
-  // Actions
+  // ── Actions ───────────────────────────────────────────────────────────────────
   setFilters: (filters: Partial<JamaahFilterParams>) => void;
-  fetchJamaah: () => Promise<void>;
-  deleteJamaah: (id: number) => Promise<void>;
   resetFilters: () => void;
+
+  getAllData: () => Promise<void>;
+  getDetailData: (id: number | string) => Promise<void>;
+  createData: (payload: JamaahRegistrationPayload) => Promise<any>;
+  updateData: (id: number | string, data: Partial<Jamaah>) => Promise<any>;
+  deleteData: (id: number | string) => Promise<void>;
+
+  bulkUpdate: (payload: any[]) => Promise<void>;
+  bulkUpdateStatus: (payload: any[]) => Promise<void>;
+  broadcastWhatsApp: (payload: { jamaah_ids: number[]; message: string }) => Promise<void>;
+  pindahPaket: (id: number | string, packageId: number) => Promise<boolean>;
+
+  exportCSV: (params?: JamaahFilterParams) => Promise<void>;
+  exportExcel: (params?: JamaahFilterParams) => Promise<void>;
+
+  preCheck: (payload: { package_id: number; ktp_number: string }) => Promise<any>;
+  setCurrentJamaah: (jamaah: Jamaah | null) => void;
 }
+
+const defaultFilters: JamaahFilterParams = {
+  page: 1,
+  page_size: 25,
+  search: "",
+  status: "",
+  passport_status: "",
+  visa_status: "",
+  package: "",
+};
 
 export const useJamaahStore = create<JamaahState>((set, get) => ({
   jamaahList: [],
   pagination: null,
-  filters: {
-    page: 1,
-    page_size: 25,
-    search: "",
-    status: "",
-    passport_status: "",
-    visa_status: "",
-    package: "",
-  },
-  loading: false,
-  error: null,
+  currentJamaah: null,
+  filters: { ...defaultFilters },
+  isLoading: false,
+  isError: false,
 
   setFilters: (newFilters) => {
     set((state) => ({
-      filters: { ...state.filters, ...newFilters, page: newFilters.page || 1 }
+      filters: { ...state.filters, ...newFilters, page: newFilters.page ?? 1 },
     }));
-    get().fetchJamaah();
+    get().getAllData();
   },
 
   resetFilters: () => {
-    set({
-      filters: {
-        page: 1,
-        page_size: 25,
-        search: "",
-        status: "",
-        passport_status: "",
-        visa_status: "",
-        package: "",
-      }
-    });
-    get().fetchJamaah();
+    set({ filters: { ...defaultFilters } });
+    get().getAllData();
   },
 
-  fetchJamaah: async () => {
-    set({ loading: true, error: null });
+  setCurrentJamaah: (jamaah) => set({ currentJamaah: jamaah }),
+
+  // ── GET ALL ───────────────────────────────────────────────────────────────────
+  getAllData: async () => {
     try {
-      const response = await jamaahService.getJamaahList(get().filters);
-      if (response.status) {
-        set({
-          jamaahList: response.data,
-          pagination: response.pagination,
-          loading: false
-        });
-      } else {
-        set({ error: response.message, loading: false });
-      }
-    } catch (err: any) {
-      set({ error: err.message || "Failed to fetch data", loading: false });
+      set({ isLoading: true, isError: false });
+      const response = await api.get("/v1/jamaah/", { params: get().filters });
+      const res = response.data;
+      set({
+        isLoading: false,
+        jamaahList: res.data ?? [],
+        pagination: res.pagination ?? null,
+      });
+    } catch {
+      set({ isError: true, isLoading: false });
     }
   },
 
-  deleteJamaah: async (id: number) => {
+  // ── GET DETAIL ────────────────────────────────────────────────────────────────
+  getDetailData: async (id) => {
     try {
-      const response = await jamaahService.deleteJamaah(id);
-      if (response.status) {
-        toast.success("Jamaah berhasil dihapus");
-        get().fetchJamaah();
-      } else {
-        toast.error(response.message);
-      }
-    } catch (err: any) {
-      toast.error(err.message || "Gagal menghapus jamaah");
+      set({ isLoading: true, isError: false });
+      const response = await api.get(`/v1/jamaah/${id}/`);
+      set({ isLoading: false, currentJamaah: response.data?.data ?? response.data });
+    } catch {
+      set({ isError: true, isLoading: false });
+    }
+  },
+
+  // ── CREATE (register) ─────────────────────────────────────────────────────────
+  createData: async (payload) => {
+    try {
+      set({ isLoading: true });
+      const formData = new FormData();
+      formData.append("package", payload.package_id.toString());
+      formData.append("full_name", payload.full_name);
+      formData.append("ktp_number", payload.ktp_number);
+      formData.append("phone", payload.phone);
+      formData.append("email", payload.email);
+      formData.append("domicile", payload.domicile);
+      formData.append("profession_saudi", payload.profession_saudi);
+      formData.append("passport_photo", payload.passport_photo);
+      formData.append("payment_type", payload.payment_type);
+      if (payload.ktp_photo) formData.append("ktp_photo", payload.ktp_photo);
+
+      const response = await publicApi.post("/v1/jamaah/", formData);
+      toast.success("Pendaftaran jamaah berhasil.");
+      // get().getAllData(); // Usually not needed for guest registration but safe
+      return response.data;
+    } catch (e) {
+      handleApiError(e, "Gagal melakukan pendaftaran");
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  // ── UPDATE ────────────────────────────────────────────────────────────────────
+  updateData: async (id, data) => {
+    try {
+      set({ isLoading: true });
+      const response = await api.patch(`/v1/jamaah/${id}/`, data);
+      toast.success("Data jamaah berhasil diperbarui.");
+      get().getAllData();
+      return response.data;
+    } catch (e) {
+      handleApiError(e, "Gagal memperbarui data jamaah");
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  // ── DELETE ────────────────────────────────────────────────────────────────────
+  deleteData: async (id) => {
+    try {
+      set({ isLoading: true });
+      await api.delete(`/v1/jamaah/${id}/`);
+      toast.success("Jamaah berhasil dihapus.");
+      get().getAllData();
+    } catch (e) {
+      handleApiError(e, "Gagal menghapus jamaah");
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  // ── BULK OPERATIONS ───────────────────────────────────────────────────────────
+  bulkUpdate: async (payload) => {
+    try {
+      set({ isLoading: true });
+      await api.patch("/v1/jamaah/bulk-update/", payload);
+      toast.success("Data massal berhasil diperbarui.");
+      get().getAllData();
+    } catch (e) {
+      handleApiError(e, "Gagal memperbarui data massal");
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  bulkUpdateStatus: async (payload) => {
+    try {
+      set({ isLoading: true });
+      await api.patch("/v1/jamaah/bulk-update-status/", payload);
+      toast.success("Status massal berhasil diperbarui.");
+      get().getAllData();
+    } catch (e) {
+      handleApiError(e, "Gagal memperbarui status massal");
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  broadcastWhatsApp: async (payload) => {
+    try {
+      set({ isLoading: true });
+      await api.post("/v1/jamaah/broadcast-whatsapp/", payload);
+      toast.success("WhatsApp broadcast berhasil dikirim.");
+    } catch (e) {
+      handleApiError(e, "Gagal mengirim WhatsApp broadcast");
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  pindahPaket: async (id, packageId) => {
+    try {
+      set({ isLoading: true });
+      await api.patch(`/v1/jamaah/${id}/pindah-keberangkatan/`, {
+        package: packageId,
+      });
+      toast.success("Berhasil pindah paket.");
+      get().getAllData();
+      return true;
+    } catch (e) {
+      handleApiError(e, "Gagal memindahkan paket");
+      return false;
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  // ── EXPORT ────────────────────────────────────────────────────────────────────
+  exportCSV: async (params) => {
+    try {
+      set({ isLoading: true });
+      const response = await api.get("/v1/jamaah/export-csv/", {
+        params: params ?? get().filters,
+        responseType: "blob",
+      });
+      const blob = new Blob([response.data], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `data_jamaah_${Date.now()}.csv`;
+      link.click();
+      link.remove();
+    } catch (e) {
+      handleApiError(e, "Gagal mengekspor CSV");
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  exportExcel: async (params) => {
+    try {
+      set({ isLoading: true });
+      const response = await api.get("/v1/jamaah/export-excel/", {
+        params: params ?? get().filters,
+        responseType: "blob",
+      });
+      const blob = new Blob([response.data], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `data_jamaah_${Date.now()}.xlsx`;
+      link.click();
+      link.remove();
+    } catch (e) {
+      handleApiError(e, "Gagal mengekspor Excel");
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  preCheck: async (payload) => {
+    try {
+      set({ isLoading: true });
+      const response = await publicApi.post("/v1/jamaah/pre-check/", payload);
+      return response.data;
+    } catch (e) {
+      handleApiError(e, "Gagal melakukan pengecekan KTP");
+      return null;
+    } finally {
+      set({ isLoading: false });
     }
   },
 }));
