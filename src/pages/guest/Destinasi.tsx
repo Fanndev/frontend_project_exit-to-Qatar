@@ -1,54 +1,54 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import {
-  Menu,
-  Search,
-  MapPin,
-  Home as HomeIcon,
-  Calendar,
-  Compass,
+import { Link, useNavigate } from "react-router-dom";
+import { 
+  Menu, 
+  Search, 
+  MapPin, 
+  ChevronRight, 
+  Home as HomeIcon, 
+  Calendar, 
+  Compass, 
   MessageCircle,
-  Pencil,
-  ChevronDown,
-  Star
+  Bus,
+  CalendarCheck,
+  Loader2,
+  AlertCircle
 } from "lucide-react";
 import { Sheet, SheetContent } from "../../components/ui/sheet";
+import { usePaket } from "../../hooks/usePaket";
+import { useBookingStore } from "../../stores/bookingStore";
+import type { Paket } from "../../types/paket";
 
-interface Destination {
-  id: number;
-  name: string;
-  rating: number;
-  distance: string;
-  image: string;
-  description: string;
-  mapUrl: string;
-}
-
-const mockDestinations: Destination[] = [
-  {
-    id: 1,
-    name: "Kaltaram Cultural Village",
-    rating: 5.0,
-    distance: "1.2 miles",
-    image: "https://images.unsplash.com/photo-1599839619722-39751411ea63?q=80&w=800&auto=format&fit=crop",
-    description: "Nikmati pengalaman budaya yang kaya di Kaltaram Cultural Village. Tempat ini menawarkan arsitektur menakjubkan, pameran seni, dan pertunjukan tradisional yang memukau. Kunjungi amfiteater bergaya klasik, galeri seni, serta restoran kelas dunia yang menghidangkan masakan lokal dan internasional.",
-    mapUrl: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d14426.697072465223!2d51.5282548!3d25.3582421!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3e45c43d3b73379b%3A0xe5a3c9b78e34db17!2sKatara%20Cultural%20Village!5e0!3m2!1sen!2sid!4v1700000000000!5m2!1sen!2sid"
-  },
-  {
-    id: 2,
-    name: "Doha Corniche",
-    rating: 4.8,
-    distance: "2.5 miles",
-    image: "https://images.unsplash.com/photo-1554522811-0968a313b1cd?q=80&w=800&auto=format&fit=crop",
-    description: "Kawasan pejalan kaki tepi laut yang ikonik di Doha, menawarkan pemandangan teluk yang spektakuler dan cakrawala kota yang modern. Sangat cocok untuk berjalan santai di sore hari bersantai bersama keluarga, dengan berbagai monumen serta kapal Dhow tradisional yang meramaikan tepi teluk.",
-    mapUrl: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d28859.98048259068!2d51.512683!3d25.304033!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3e45c53443a57e3f%3A0x6bbaaa3b0221379c!2sDoha%20Corniche!5e0!3m2!1sen!2sid!4v1700000000000!5m2!1sen!2sid"
+const formatDate = (dateString: string, formatStr: "MMMM" | "full") => {
+  try {
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "Tanggal tidak valid";
+    
+    if (formatStr === "MMMM") {
+      return new Intl.DateTimeFormat("id-ID", { month: "long" }).format(date);
+    }
+    return new Intl.DateTimeFormat("id-ID", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    }).format(date);
+  } catch (e) {
+    return "Tanggal tidak valid";
   }
-];
+};
 
 const Destinasi: React.FC = () => {
-  const [selectedDest, setSelectedDest] = useState<Destination | null>(null);
-  const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedSchedule, setSelectedSchedule] = useState<Paket | null>(null);
+  const [isPopupOpen, setIsPopupOpen] = useState(false);
+  const [isTermsOpen, setIsTermsOpen] = useState(false);
+  const [isAgreed, setIsAgreed] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  
+  const { pakets, loading, error } = usePaket();
+  const { setSelectedPaket } = useBookingStore();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -58,13 +58,33 @@ const Destinasi: React.FC = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const handleSelect = (dest: Destination) => {
-    setSelectedDest(dest);
-    setIsDetailOpen(true);
+  const handleCardClick = (paket: Paket) => {
+    setSelectedSchedule(paket);
+    setIsPopupOpen(true);
   };
 
+  const handleContinue = () => {
+    if (selectedSchedule) {
+      setSelectedPaket(selectedSchedule);
+      navigate("/register");
+    }
+  };
+
+  const filteredPakets = pakets.filter(p => 
+    p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    p.group.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  // Grouping by group (Destination) instead of month
+  const groupedPakets: { [key: string]: Paket[] } = {};
+  filteredPakets.forEach(paket => {
+    const groupName = paket.group || "Destinasi Lainnya";
+    if (!groupedPakets[groupName]) groupedPakets[groupName] = [];
+    groupedPakets[groupName].push(paket);
+  });
+
   return (
-    <div className="min-h-[100dvh] bg-[#8B1E3F] text-white font-sans flex flex-col">
+    <div className="min-h-[100dvh] bg-[#8B1E3F] text-white font-sans pb-32 lg:pb-10">
       {/* --- DESKTOP NAVIGATION --- */}
       <nav
         className={`hidden lg:flex fixed top-0 w-full z-50 transition-all duration-300 ease-in-out ${isScrolled ? "bg-white/90 backdrop-blur-md shadow-sm py-4" : "bg-transparent py-6"
@@ -86,7 +106,12 @@ const Destinasi: React.FC = () => {
           </div>
           
           <div className="w-[30%] flex justify-end">
-            <button className={`px-7 py-2.5 rounded-full font-bold transition-all duration-300 hover:scale-[1.03] shadow-md ${isScrolled
+            <button 
+              onClick={() => {
+                const firstAvailable = filteredPakets.find(p => p.is_active);
+                if (firstAvailable) handleCardClick(firstAvailable);
+              }}
+              className={`px-7 py-2.5 rounded-full font-bold transition-all duration-300 hover:scale-[1.03] shadow-md ${isScrolled
               ? "bg-[#8B1E3F] text-white hover:bg-[#7a1a36]"
               : "bg-white text-[#8B1E3F] hover:bg-gray-100"
               }`}>
@@ -96,8 +121,8 @@ const Destinasi: React.FC = () => {
         </div>
       </nav>
 
-      {/* --- MOBILE HEADER --- */}
-      <header className="flex lg:hidden items-center justify-between px-6 py-6 pt-12 shrink-0">
+      {/* --- HEADER --- */}
+      <header className="flex lg:hidden items-center justify-between px-6 py-6 pt-12">
         <button className="p-2 -ml-2">
           <Menu size={28} />
         </button>
@@ -111,152 +136,244 @@ const Destinasi: React.FC = () => {
         </div>
       </header>
 
-      {/* --- TOP SECTION --- */}
-      <div className="px-6 mb-8 shrink-0 max-w-[1280px] mx-auto w-full lg:px-8 lg:pt-32">
-        <h2 className="text-3xl font-normal leading-tight mb-6 text-white text-center lg:text-left">
-          Destinasi Wisata <span className="font-extrabold text-white">Qatar</span>
-        </h2>
-
-        {/* Search Input Card */}
-        <div className="bg-white rounded-[20px] p-4 flex items-center gap-4 mb-4 shadow-sm w-full lg:max-w-xl">
-          <Search size={24} className="text-[#111] ml-2" />
-          <div className="flex-1">
-            <h3 className="text-[#111] font-bold text-[18px] leading-tight">Qatar</h3>
-            <p className="text-gray-500 text-[13px]">Sep 12 - 15 • 1 room • 2 guests</p>
+      {/* --- SEARCH BAR --- */}
+      <div className="px-6 mb-8 max-w-[1280px] w-full mx-auto lg:px-8 lg:pt-32">
+        <div className="relative group w-full lg:max-w-xl">
+          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+            <Search size={22} className="text-white/60 group-focus-within:text-white transition-colors" />
           </div>
-          <Pencil size={20} className="text-[#111] mr-2 hover:bg-gray-100 cursor-pointer p-1 rounded-md transition-colors" />
-        </div>
-
-        {/* Filters */}
-        <div className="flex items-center justify-between lg:max-w-xl">
-          <div className="flex gap-2">
-            <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/20 text-[13px] font-medium hover:bg-white/10 transition-colors">
-              Filter <ChevronDown size={14} />
-            </button>
-            <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/20 text-[13px] font-medium hover:bg-white/10 transition-colors">
-              Sort <ChevronDown size={14} />
-            </button>
-          </div>
-          <span className="text-[12px] text-white/80">99 results</span>
+          <input
+            type="text"
+            placeholder="Cari Destinasi atau Paket..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full bg-white/10 border border-white/10 rounded-xl py-4 pl-12 pr-4 text-white placeholder:text-white/60 focus:outline-none focus:ring-2 focus:ring-white/20 transition-all text-lg"
+          />
         </div>
       </div>
 
-      {/* --- LIST SECTION (Rounded Background) --- */}
-      <div className="flex-1 bg-[#A5274D] lg:bg-transparent rounded-t-[32px] pt-8 px-6 pb-36 lg:pb-24">
-        <div className="max-w-[1280px] mx-auto w-full lg:px-2">
-          <div className="space-y-10 lg:space-y-0 lg:grid lg:grid-cols-3 lg:gap-10">
-            {mockDestinations.map((dest) => (
-            <div key={dest.id} className="relative group cursor-pointer" onClick={() => handleSelect(dest)}>
-              {/* Image Container */}
-              <div className="w-full aspect-[16/9] md:aspect-[21/9] rounded-[24px] overflow-hidden mb-4 relative shadow-lg">
-                <img
-                  src={dest.image}
-                  alt={dest.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                {/* Image Pagination Dots Overlay */}
-                <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-1.5">
-                  <div className="w-1.5 h-1.5 rounded-full bg-white"></div>
-                  <div className="w-1.5 h-1.5 rounded-full bg-white/40"></div>
-                  <div className="w-1.5 h-1.5 rounded-full bg-white/40"></div>
-                  <div className="w-1.5 h-1.5 rounded-full bg-white/40"></div>
-                </div>
-              </div>
+      {/* --- DESTINATION LIST --- */}
+      <div className="px-6 space-y-10 max-w-[1280px] w-full mx-auto lg:px-8">
+        {loading && (
+          <div className="flex flex-col items-center justify-center py-20">
+            <Loader2 className="animate-spin text-white mb-4" size={48} />
+            <p className="text-white/80 font-medium">Memuat destinasi...</p>
+          </div>
+        )}
 
-              {/* Meta info */}
-              <div className="flex items-start justify-between">
-                <div>
-                  <h3 className="text-[18px] font-semibold text-white mb-1.5 tracking-tight">{dest.name}</h3>
-                  <div className="flex items-center gap-4 text-white/90 text-[14px]">
-                    <div className="flex items-center gap-1">
-                      <Star size={14} className="fill-white" />
-                      <span className="font-medium">{dest.rating.toFixed(1)}</span>
+        {error && (
+          <div className="bg-red-500/20 border border-red-500/50 rounded-2xl p-6 flex items-center gap-4">
+            <AlertCircle className="text-red-400" size={32} />
+            <div>
+              <h3 className="font-bold text-red-100">Gagal Memuat Destinasi</h3>
+              <p className="text-red-200/80 text-sm">{error}</p>
+            </div>
+          </div>
+        )}
+
+        {!loading && !error && Object.keys(groupedPakets).length === 0 && (
+          <div className="text-center py-20">
+            <p className="text-white/60 text-lg italic">Tidak ada destinasi tersedia untuk pencarian ini.</p>
+          </div>
+        )}
+
+        {!loading && !error && Object.entries(groupedPakets).map(([groupName, items]) => (
+          <div key={groupName} className="space-y-4">
+            <h2 className="text-3xl font-extrabold tracking-tight mb-6 text-white">{groupName}</h2>
+
+            <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-8">
+              {items.map((item) => (
+                <div 
+                  key={item.id} 
+                  onClick={() => handleCardClick(item)}
+                  className="bg-[#7a1a36]/60 backdrop-blur-sm rounded-[24px] overflow-hidden border border-white/5 shadow-xl cursor-pointer active:scale-[0.98] transition-all group hover:bg-[#7a1a36]/80"
+                >
+                  {/* Card Content */}
+                  <div className="p-6">
+                    <div className="flex justify-between items-start mb-4">
+                      <div className="flex items-center gap-2 text-white/80">
+                        <MapPin size={16} />
+                        <span className="text-[14px] font-medium">{item.group}</span>
+                      </div>
+                      <div className="bg-white/10 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">
+                        {item.is_active ? "Tersedia" : "Penuh"}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1">
-                      <MapPin size={14} />
-                      <span className="font-medium">{dest.distance}</span>
+
+                    <div className="flex justify-between items-end">
+                      <div>
+                        <h3 className="text-[20px] font-bold mb-1 text-white">
+                          {formatDate(item.departure_date, "full")}
+                        </h3>
+                        <p className="text-white/60 text-[13px]">{item.name}</p>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-[24px] font-black leading-none mb-1 text-white">SR {Number(item.price).toLocaleString()}</div>
+                        <p className="text-[10px] text-white/40 font-bold uppercase tracking-widest leading-none">Harga Paket</p>
+                      </div>
                     </div>
                   </div>
+
+                  {/* Status Strip */}
+                  <div className={`bg-emerald-500 py-2.5 px-6 flex justify-between items-center`}>
+                    <span className="text-white text-[11px] font-bold">
+                      Batas Kuota: {item.quota} Orang
+                    </span>
+                    <span className="text-white text-[11px] font-bold flex items-center gap-1">
+                      Pilih Destinasi <ChevronRight size={12} />
+                    </span>
+                  </div>
                 </div>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleSelect(dest);
-                  }}
-                  className="bg-white text-[#8B1E3F] hover:bg-gray-100 font-bold px-6 py-2.5 rounded-[12px] shadow-sm transform active:scale-95 transition-all"
-                >
-                  Pilih
-                </button>
-              </div>
+              ))}
             </div>
-          ))}
           </div>
-        </div>
+        ))}
       </div>
 
       {/* --- DETAIL POPUP (BOTTOM SHEET) --- */}
-      <Sheet open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <SheetContent side="bottom" className="rounded-t-[40px] px-6 pt-2 pb-8 sm:max-w-md mx-auto border-none bg-white h-auto max-h-[92dvh] overflow-y-auto outline-none no-scrollbar shadow-2xl" showCloseButton={false}>
+      <Sheet open={isPopupOpen} onOpenChange={setIsPopupOpen}>
+        <SheetContent side="bottom" className="rounded-t-[40px] px-8 pt-2 pb-10 sm:max-w-md mx-auto border-none bg-white h-auto max-h-[92dvh] overflow-y-auto outline-none no-scrollbar" showCloseButton={false}>
           {/* Drag Handle */}
-          <div className="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6 mt-2" />
-
-          <div className="space-y-6">
-            <div className="flex justify-between items-start">
-              <h2 className="text-[22px] font-bold text-[#111] leading-tight max-w-[80%]">{selectedDest?.name}</h2>
-              <button
-                onClick={() => setIsDetailOpen(false)}
-                className="bg-gray-100 text-[#555] font-bold text-[13px] px-4 py-2 rounded-full hover:bg-gray-200 transition-colors"
-              >
-                Tutup
-              </button>
+          <div className="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-8 mt-2" />
+          
+          <div className="space-y-8">
+            <div className="flex justify-between items-center">
+              <h2 className="text-[22px] font-bold text-[#111] font-sans">Detail Keberangkatan</h2>
+              <span className="bg-[#8B1E3F]/10 text-[#8B1E3F] px-3 py-1 rounded-full text-xs font-bold">
+                {selectedSchedule?.group}
+              </span>
             </div>
 
-            {/* Google Map Representation */}
-            <div className="w-full aspect-video rounded-[24px] overflow-hidden bg-gray-100 shadow-inner">
-              {selectedDest && (
-                <iframe
-                  src={selectedDest.mapUrl}
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  allowFullScreen={false}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  title={`Map of ${selectedDest.name}`}
-                ></iframe>
-              )}
+            {/* Featured Info Card (Yellow) */}
+            <div className="bg-[#EAB308] rounded-[28px] p-6 text-[#111] space-y-4 shadow-lg shadow-yellow-600/10">
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
+                  <CalendarCheck size={20} className="text-[#111]" />
+                </div>
+                <span className="text-[16px] font-bold">
+                  {selectedSchedule && formatDate(selectedSchedule.departure_date, "full")}
+                </span>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
+                  <Bus size={20} className="text-[#111]" />
+                </div>
+                <span className="text-[16px] font-bold">Luxury Coach - Maks {selectedSchedule?.quota} Peserta</span>
+              </div>
             </div>
 
-            {/* Explanation Section */}
-            <div className="space-y-3">
-              <h3 className="text-[#8B1E3F] font-bold text-[18px]">Tentang Tempat Ini</h3>
-              <p className="text-[#333] text-[15px] leading-relaxed">
-                {selectedDest?.description}
+            {/* Price Breakdown */}
+            <div className="bg-gray-50 rounded-[28px] p-6 space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500 font-medium">Harga Total</span>
+                <span className="text-xl font-black text-[#111]">SR {Number(selectedSchedule?.price || 0).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-gray-500 font-medium">Minimal DP</span>
+                <span className="font-bold text-emerald-600">SR {Number(selectedSchedule?.dp || 0).toLocaleString()}</span>
+              </div>
+              <p className="text-[11px] text-gray-400 mt-2 italic">* Pelunasan dapat dilakukan sebelum keberangkatan.</p>
+            </div>
+
+            {/* Terms Teaser */}
+            <div className="px-1">
+              <h3 className="text-[18px] font-bold text-[#111] mb-2">Deskripsi</h3>
+              <p className="text-sm text-gray-600 leading-relaxed">
+                {selectedSchedule?.description || "Nikmati perjalanan nyaman dengan fasilitas terbaik kami."}
               </p>
             </div>
 
-            {/* Footer Button (Just for show, optional) */}
-            <button className="w-full bg-[#EAB308] hover:bg-yellow-400 active:scale-[0.98] transition-all text-[#111] font-bold py-5 rounded-[24px] text-[16px] shadow-xl shadow-yellow-600/10 mt-6">
-              Kembali
+            {/* Footer Button */}
+            <button 
+              onClick={() => setIsTermsOpen(true)}
+              className="w-full bg-[#8B1E3F] hover:bg-[#7a1a36] active:scale-[0.98] transition-all text-white font-bold py-5 rounded-[24px] text-[16px] shadow-xl shadow-[#8B1E3F]/10 mt-4"
+            >
+              Booking Sekarang
             </button>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* --- TERMS & CONDITIONS POPUP (BOTTOM SHEET) --- */}
+      <Sheet open={isTermsOpen} onOpenChange={setIsTermsOpen}>
+        <SheetContent side="bottom" className="rounded-t-[40px] px-6 pt-8 pb-8 sm:max-w-md mx-auto border-none bg-white h-[90dvh] flex flex-col outline-none no-scrollbar shadow-2xl" showCloseButton={false}>
+          {/* Header */}
+          <div className="flex justify-between items-start mb-6">
+            <h2 className="text-[22px] font-bold text-[#111] font-sans leading-tight max-w-[200px]">Syarat & Ketentuan Layanan</h2>
+            <button 
+              onClick={() => setIsTermsOpen(false)}
+              className="bg-gray-100 text-[#555] font-bold text-[14px] px-5 py-2.5 rounded-full hover:bg-gray-200 transition-colors"
+            >
+              Tutup
+            </button>
+          </div>
+
+          {/* Scrollable Content Box */}
+          <div className="flex-1 bg-[#F5F1EB] rounded-[24px] p-6 overflow-y-auto mb-6 relative custom-scrollbar space-y-6">
+            <div className="prose prose-sm prose-stone">
+              <div dangerouslySetInnerHTML={{ __html: selectedSchedule?.terms_and_conditions || "Syarat dan ketentuan berlaku." }} />
+            </div>
+          </div>
+
+          {/* Fixed Bottom Section */}
+          <div className="mt-auto space-y-6 shrink-0 relative bg-white pb-2 pt-2">
+            <div className="absolute -top-16 left-0 right-0 h-16 bg-gradient-to-t from-white to-transparent pointer-events-none"></div>
+            
+            <button 
+              disabled={!isAgreed}
+              onClick={handleContinue}
+              className={`relative z-10 w-full font-bold py-5 rounded-[24px] text-[16px] transition-all shadow-xl -mt-8 ${
+                isAgreed 
+                ? "bg-[#EAB308] text-[#111] hover:bg-yellow-400 shadow-yellow-600/10 active:scale-[0.98]" 
+                : "bg-[#E9E4DB] text-[#A8A096] shadow-transparent"
+              }`}
+            >
+              Setuju & Lanjut
+            </button>
+             
+            <label className="flex items-start gap-4 cursor-pointer px-2 z-10 relative">
+              <div className="relative flex items-center justify-center mt-0.5 shrink-0">
+                <input 
+                  type="checkbox" 
+                  checked={isAgreed}
+                  onChange={(e) => setIsAgreed(e.target.checked)}
+                  className="peer appearance-none w-6 h-6 bg-[#E0Dcd3] border-none rounded-[6px] checked:bg-[#EAB308] transition-colors cursor-pointer"
+                />
+                <div className="absolute text-white opacity-0 peer-checked:opacity-100 pointer-events-none transition-opacity">
+                  <svg width="12" height="10" viewBox="0 0 14 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M1 5L4.5 8.5L13 1" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </div>
+              </div>
+              <span className="text-[14px] font-bold text-[#111] leading-snug pt-0.5">
+                Saya telah membaca, memahami, dan setuju dengan semua syarat & ketentuan
+              </span>
+            </label>
           </div>
         </SheetContent>
       </Sheet>
 
       {/* --- MOBILE BOTTOM NAVIGATION --- */}
       <nav className="fixed lg:hidden bottom-0 w-full bg-white text-[#9CA3AF] z-50 border-t border-gray-100 flex justify-around items-center pt-3 pb-8 px-2 max-w-md mx-auto left-0 right-0 rounded-t-[24px] shadow-[0_-8px_20px_rgba(0,0,0,0.05)]">
+        {/* Beranda */}
         <Link to="/" className="flex flex-col items-center justify-center w-[72px] gap-1">
           <HomeIcon size={24} className="text-[#9CA3AF]" strokeWidth={1.5} />
           <span className="text-[10px] font-medium leading-none text-[#9CA3AF]">Beranda</span>
         </Link>
+
+        {/* Jadwal Bus */}
         <Link to="/jadwal-bus" className="flex flex-col items-center justify-center w-[72px] gap-1">
           <Calendar size={24} className="text-[#9CA3AF]" strokeWidth={1.5} />
           <span className="text-[10px] font-medium leading-none text-[#9CA3AF]">Jadwal Bus</span>
         </Link>
+
+        {/* Destinasi */}
         <Link to="/destinasi" className="flex flex-col items-center justify-center w-[72px] gap-1 text-[#8B1E3F]">
           <Compass size={24} strokeWidth={1.5} />
-          <span className="text-[10px] font-medium leading-none">Destinasi</span>
+          <span className="text-[10px] font-medium leading-none text-[#8B1E3F]">Destinasi</span>
         </Link>
+
+        {/* Kontak */}
         <Link to="/kontak" className="flex flex-col items-center justify-center w-[72px] gap-1 text-[#9CA3AF]">
           <MessageCircle size={24} strokeWidth={1.5} />
           <span className="text-[10px] font-medium leading-none">Kontak</span>

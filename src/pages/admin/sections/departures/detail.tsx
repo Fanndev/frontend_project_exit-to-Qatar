@@ -1,0 +1,251 @@
+import AdminLayout from "../../../../layouts/AdminLayout";
+import { useParams, useNavigate } from "react-router-dom";
+import { useEffect, useState, useMemo } from "react";
+import api from "../../../../services/axios";
+import { Button } from "../../../../components/ui/button";
+import {
+  ArrowLeft,
+  Bus,
+  Users,
+  CalendarDays,
+  Search
+} from "lucide-react";
+import { MyTable } from "../../../../components/MyTable";
+import type { ColumnConfig } from "../../../../types/table";
+import { formatDate } from "../../../../utils/formatDate";
+
+export default function DepartureDetail() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [packageData, setPackageData] = useState<any>(null);
+  const [buses, setBuses] = useState<any[]>([]);
+  const [jamaahList, setJamaahList] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        const [pkgRes, busRes, jamaahRes] = await Promise.all([
+          api.get(`/v1/paket/${id}`),
+          api.get(`/v1/bus/?package=${id}`),
+          api.get(`/v1/jamaah/by-paket/${id}`)
+        ]);
+        setPackageData(pkgRes.data);
+        
+        // Handle bus endpoint which might return paginated or direct array
+        const busData = Array.isArray(busRes.data) ? busRes.data : busRes.data.results || [];
+        setBuses(busData.filter((b: any) => b.package === Number(id)));
+
+        // Handle jamaah endpoint which might return paginated or direct array
+        const jData = Array.isArray(jamaahRes.data) ? jamaahRes.data : jamaahRes.data.results || [];
+        setJamaahList(jData);
+      } catch (err) {
+        console.error("Error fetching departure detail:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (id) fetchData();
+  }, [id]);
+
+  const filteredJamaah = useMemo(() => {
+    let data = [...jamaahList];
+    if (searchQuery) {
+      data = data.filter(j => j.full_name?.toLowerCase().includes(searchQuery.toLowerCase()));
+    }
+    // Sort A-Z by default
+    data.sort((a, b) => (a.full_name || "").localeCompare(b.full_name || ""));
+    return data;
+  }, [jamaahList, searchQuery]);
+
+  const jamaahColumns: ColumnConfig<any>[] = [
+    {
+      key: "full_name",
+      label: "Nama Jamaah",
+      render: (item) => (
+        <div>
+          <div className="font-semibold text-gray-900 text-sm">{item.full_name}</div>
+          <div className="text-xs text-gray-400 mt-0.5">{item.phone}</div>
+        </div>
+      ),
+    },
+    {
+      key: "bus",
+      label: "Bus & Kursi",
+      render: (item) => (
+        <div>
+          <div className="text-sm font-semibold text-gray-800">
+            Bus {item.bus?.bus_number || "-"}
+          </div>
+          <div className="text-xs text-gray-400">
+            Kursi {item.seat_number || "-"}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "is_checked_in",
+      label: "Status Absensi",
+      render: (item) => (
+        item.is_checked_in ? (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            Checked-in
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+            Belum
+          </span>
+        )
+      ),
+    },
+    {
+      key: "check_in_time",
+      label: "Waktu Absensi",
+      render: (item) => (
+        <div className="text-sm text-gray-600">
+          {item.check_in_time ? new Date(item.check_in_time).toLocaleString("id-ID") : "-"}
+        </div>
+      ),
+    }
+  ];
+
+  if (loading) {
+    return (
+      <AdminLayout>
+        <div className="container mx-auto py-10 flex items-center justify-center">
+          <div className="text-gray-500 animate-pulse">Memuat data detail keberangkatan...</div>
+        </div>
+      </AdminLayout>
+    );
+  }
+
+  if (!packageData) {
+    return (
+      <AdminLayout>
+        <div className="container mx-auto py-10 flex flex-col items-center justify-center">
+          <div className="text-red-500 mb-4">Data tidak ditemukan.</div>
+          <Button onClick={() => navigate("/admin/departures")}>Kembali</Button>
+        </div>
+      </AdminLayout>
+    );
+  }
+
+  const isPastDeparture = new Date(packageData.departure_date) < new Date();
+  const checkedInCount = jamaahList.filter(j => j.is_checked_in).length;
+
+  return (
+    <AdminLayout>
+      <div className="container mx-auto py-8 max-w-5xl">
+        <div className="flex items-center justify-between mb-6">
+          <button
+            onClick={() => navigate("/admin/departures")}
+            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Kembali ke Jadwal Keberangkatan
+          </button>
+        </div>
+
+        <div className="space-y-6">
+          {/* Header Card */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="bg-gradient-to-r from-[#7a1f1f] to-[#9b2c2c] px-6 py-6 text-white flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <div className="text-white/60 text-xs font-semibold uppercase tracking-widest mb-1">
+                  Paket Keberangkatan
+                </div>
+                <h1 className="text-2xl font-bold">{packageData.name}</h1>
+                <div className="flex items-center gap-2 mt-2 opacity-90 text-sm">
+                  <CalendarDays className="w-4 h-4" />
+                  {formatDate(packageData.departure_date)}
+                  {isPastDeparture && <span className="ml-2 bg-red-500/20 px-2 py-0.5 rounded text-xs">Sudah Berlalu</span>}
+                </div>
+              </div>
+              <div className="flex gap-4 items-center bg-black/20 p-4 rounded-xl">
+                <div className="text-center px-4 border-r border-white/20">
+                  <div className="text-3xl font-bold">{jamaahList.length}</div>
+                  <div className="text-xs uppercase tracking-wider opacity-80 mt-1">Total Jamaah</div>
+                </div>
+                <div className="text-center px-4">
+                  <div className="text-3xl font-bold">{checkedInCount}</div>
+                  <div className="text-xs uppercase tracking-wider opacity-80 mt-1">Checked-in</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* List of Buses Cards */}
+          <div>
+            <h3 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+              <Bus className="w-5 h-5 text-[#7a1f1f]" /> Armada Bus ({buses.length})
+            </h3>
+            {buses.length === 0 ? (
+              <div className="bg-slate-50 border border-dashed border-slate-200 rounded-xl p-6 text-center text-gray-500">
+                Belum ada bus yang ditugaskan untuk paket ini.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {buses.map(bus => {
+                  const busJamaah = jamaahList.filter(j => j.bus?.id === bus.id);
+                  const busCheckedIn = busJamaah.filter(j => j.is_checked_in).length;
+                  return (
+                    <div key={bus.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="font-bold text-lg text-gray-900">Bus {bus.bus_number}</span>
+                        {bus.is_active ? (
+                          <span className="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-medium">Aktif</span>
+                        ) : (
+                          <span className="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded-full font-medium">Batal</span>
+                        )}
+                      </div>
+                      <div className="text-sm text-gray-600 space-y-1 mb-3">
+                        <div className="flex justify-between"><span>Kapasitas:</span> <span>{bus.capacity} kursi</span></div>
+                        <div className="flex justify-between"><span>Terisi:</span> <span>{busJamaah.length} jamaah</span></div>
+                        <div className="flex justify-between font-medium"><span>Absensi:</span> <span className="text-emerald-600">{busCheckedIn} hadir</span></div>
+                      </div>
+                      <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                        <div 
+                          className="bg-emerald-500 h-full rounded-full transition-all" 
+                          style={{ width: `${busJamaah.length > 0 ? (busCheckedIn / busJamaah.length) * 100 : 0}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Jamaah Table */}
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden p-5">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
+              <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                <Users className="w-5 h-5 text-[#7a1f1f]" /> Data Jamaah ({filteredJamaah.length})
+              </h3>
+              <div className="relative w-full sm:w-64">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <input
+                  className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-[#7a1f1f]"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari nama jamaah..."
+                />
+              </div>
+            </div>
+
+            <MyTable
+              columns={jamaahColumns}
+              data={filteredJamaah}
+              bulkActions={[]}
+              detailURL=""
+            />
+          </div>
+        </div>
+      </div>
+    </AdminLayout>
+  );
+}

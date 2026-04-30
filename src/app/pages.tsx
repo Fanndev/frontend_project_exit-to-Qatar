@@ -45,6 +45,17 @@ export const AdminServiceDetail = lazy(
   () => import("../pages/admin/sections/services/detail"),
 );
 
+// Admin/Destinasi
+export const AdminDestinasi = lazy(
+  () => import("../pages/admin/sections/destinasi/page"),
+);
+export const AdminDestinasiForm = lazy(
+  () => import("../pages/admin/sections/destinasi/form"),
+);
+export const AdminDestinasiDetail = lazy(
+  () => import("../pages/admin/sections/destinasi/detail"),
+);
+
 // Admin/Invoices
 export const AdminInvoice = lazy(
   () => import("../pages/admin/sections/invoices/page"),
@@ -75,6 +86,9 @@ export const AdminPayment = lazy(
 // Admin/Departures
 export const AdminDeparture = lazy(
   () => import("../pages/admin/sections/departures/page"),
+);
+export const AdminDepartureDetail = lazy(
+  () => import("../pages/admin/sections/departures/detail"),
 );
 
 // Admin/Refunds

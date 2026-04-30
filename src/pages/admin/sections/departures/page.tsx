@@ -1,12 +1,5 @@
 import AdminLayout from "../../../../layouts/AdminLayout";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "../../../../components/ui/sheet";
-import {
   Dialog,
   DialogContent,
   DialogHeader,
@@ -27,8 +20,6 @@ import {
   QrCode,
   FileDown,
   Eye,
-  Phone,
-  MessageCircle,
   Clock,
   Plane,
   CheckCircle2,
@@ -38,6 +29,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Html5QrcodeScanner } from "html5-qrcode";
+import { useNavigate } from "react-router-dom";
 import useServiceStore from "../../../../stores/serviceStore";
 import useBusStore from "../../../../stores/busStore";
 import useCustomerStore from "../../../../stores/customerStore";
@@ -62,6 +54,12 @@ interface JamaahUnchecked {
   phone: string;
 }
 
+interface JamaahListInfo {
+  id: number;
+  name: string;
+  is_checked_in: boolean;
+}
+
 interface DepartureSchedule {
   id: number;
   package_name: string;
@@ -73,7 +71,8 @@ interface DepartureSchedule {
   checked_in: number;
   status: "upcoming" | "boarding" | "departed" | "returned" | "cancelled";
   buses: BusInfo[];
-  unchecked_jamaah: JamaahUnchecked[];
+  unchecked_jamaah: JamaahUnchecked[];
+  all_jamaah: JamaahListInfo[];
 }
 
 interface ActivityItem {
@@ -131,12 +130,7 @@ const DEPARTURE_STATUS: Record<
   },
 };
 
-const BUS_STATUS: Record<string, { label: string; cls: string }> = {
-  ready: { label: "Siap", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  boarding: { label: "Boarding", cls: "bg-amber-50 text-amber-700 border-amber-200" },
-  departed: { label: "Berangkat", cls: "bg-blue-50 text-blue-700 border-blue-200" },
-  cancelled: { label: "Batal", cls: "bg-red-50 text-red-600 border-red-200" },
-};
+
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -154,15 +148,6 @@ function StatusBadge({ status }: { status: string }) {
       className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap border ${cfg.bg} ${cfg.color} ${cfg.border}`}
     >
       <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
-      {cfg.label}
-    </span>
-  );
-}
-
-function BusBadge({ status }: { status: string }) {
-  const cfg = BUS_STATUS[status] ?? { label: status, cls: "bg-gray-50 text-gray-600 border-gray-200" };
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${cfg.cls}`}>
       {cfg.label}
     </span>
   );
@@ -344,146 +329,7 @@ function ActivityPanel({ activities }: { activities: ActivityItem[] }) {
   );
 }
 
-// ─── Detail Drawer ────────────────────────────────────────────────────────────
-
-function DepartureDetailDrawer({
-  schedule,
-  open,
-  onOpenChange,
-}: {
-  schedule: DepartureSchedule | null;
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-}) {
-  if (!schedule) return null;
-
-  const belumCheckin = schedule.total_jamaah - schedule.checked_in;
-
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-[560px] overflow-y-auto p-0">
-        {/* Header */}
-        <SheetHeader className="px-6 pt-6 pb-4 border-b border-slate-100 bg-gradient-to-br from-[#7a1f1f] to-[#5a1717]">
-          <SheetTitle className="text-white text-lg font-bold">{schedule.package_name}</SheetTitle>
-          <SheetDescription className="text-white/60 text-sm">
-            {new Date(schedule.departure_date).toLocaleDateString("id-ID", {
-              weekday: "long",
-              day: "2-digit",
-              month: "long",
-              year: "numeric",
-            })}
-          </SheetDescription>
-        </SheetHeader>
-
-        {/* Summary Cards */}
-        <div className="px-6 py-5">
-          <div className="grid grid-cols-3 gap-3 mb-6">
-            {[
-              { label: "Total Jamaah", value: schedule.total_jamaah, cls: "bg-slate-50 border-slate-200" },
-              { label: "Checked-in", value: schedule.checked_in, cls: "bg-emerald-50 border-emerald-200" },
-              { label: "Belum Check-in", value: belumCheckin, cls: "bg-amber-50 border-amber-200" },
-            ].map((s) => (
-              <div key={s.label} className={`rounded-xl border p-3 text-center ${s.cls}`}>
-                <div className="text-lg font-bold text-gray-900">{s.value}</div>
-                <div className="text-[10px] text-gray-500 font-semibold uppercase tracking-wider mt-0.5">{s.label}</div>
-              </div>
-            ))}
-          </div>
-
-          {/* Check-in Progress */}
-          <div className="mb-6">
-            <div className="flex justify-between text-xs text-gray-500 mb-1.5">
-              <span>Progress Check-in</span>
-              <span className="font-semibold text-gray-700">
-                {schedule.total_jamaah > 0 ? Math.round((schedule.checked_in / schedule.total_jamaah) * 100) : 0}%
-              </span>
-            </div>
-            <ProgressBar current={schedule.checked_in} total={schedule.total_jamaah} />
-          </div>
-
-          {/* Bus Cards */}
-          <div className="mb-6">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="h-4 w-1 rounded-full bg-[#7a1f1f]" />
-              <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Daftar Bus</h3>
-            </div>
-            <div className="space-y-2.5">
-              {schedule.buses.map((bus) => (
-                <div key={bus.id} className="bg-white border border-slate-200 rounded-xl p-4 hover:shadow-sm transition-shadow">
-                  <div className="flex items-center justify-between mb-2.5">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#7a1f1f]/80 to-[#7a1f1f] flex items-center justify-center text-white text-xs font-bold">
-                        {bus.bus_number}
-                      </div>
-                      <div>
-                        <div className="text-sm font-semibold text-gray-900">Bus {bus.bus_number}</div>
-                        <div className="text-[10px] text-gray-400">{bus.current_count}/{bus.capacity} penumpang</div>
-                      </div>
-                    </div>
-                    <BusBadge status={bus.status} />
-                  </div>
-                  <ProgressBar current={bus.checked_in} total={bus.current_count} />
-                  <div className="flex justify-between text-[10px] text-gray-400 mt-1">
-                    <span>{bus.checked_in} checked-in</span>
-                    <span>{bus.current_count - bus.checked_in} belum</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Unchecked Jamaah */}
-          {schedule.unchecked_jamaah.length > 0 && (
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <div className="h-4 w-1 rounded-full bg-amber-500" />
-                  <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Jamaah Belum Check-in</h3>
-                </div>
-                <span className="text-xs text-amber-600 font-semibold bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                  {schedule.unchecked_jamaah.length} orang
-                </span>
-              </div>
-              <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
-                {schedule.unchecked_jamaah.map((j) => (
-                  <div key={j.id} className="flex items-center justify-between px-4 py-3 hover:bg-slate-50/60 transition-colors">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-white text-xs font-bold uppercase shrink-0">
-                        {j.name.charAt(0)}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-gray-900 truncate">{j.name}</div>
-                        <div className="text-[10px] text-gray-400">
-                          Bus {j.bus_number} · Kursi {j.seat}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0 ml-2">
-                      <button
-                        onClick={() => window.open(`https://wa.me/${j.phone}?text=${encodeURIComponent(`Assalamu'alaikum ${j.name}, boarding sedang berlangsung. Mohon segera check-in untuk keberangkatan ${schedule.package_name}. Terima kasih.`)}`, "_blank")}
-                        className="w-7 h-7 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 flex items-center justify-center transition-colors"
-                        title="WhatsApp"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-                      </button>
-                      <button
-                        onClick={() => window.open(`tel:${j.phone}`, "_self")}
-                        className="w-7 h-7 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 flex items-center justify-center transition-colors"
-                        title="Telepon"
-                      >
-                        <Phone className="w-3.5 h-3.5 text-blue-600" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </SheetContent>
-    </Sheet>
-  );
-}
+// ─── Detail Drawer (Removed) ──────────────────────────────────────────────────
 
 // ─── QR Scanner Modal ────────────────────────────────────────────────────────
 
@@ -491,10 +337,12 @@ function QRScannerModal({
   isOpen,
   onClose,
   onScanSuccess,
+  schedule,
 }: {
   isOpen: boolean;
   onClose: () => void;
   onScanSuccess: (decodedText: string) => void;
+  schedule?: DepartureSchedule | null;
 }) {
   const scannerRef = useRef<Html5QrcodeScanner | null>(null);
 
@@ -544,6 +392,32 @@ function QRScannerModal({
           </DialogDescription>
         </DialogHeader>
         <div id="qr-reader" className="w-full rounded-xl overflow-hidden border border-slate-200 mt-2"></div>
+        
+        {schedule && (
+          <div className="mt-4 border-t border-slate-100 pt-4">
+            <h3 className="text-sm font-bold text-gray-800 mb-2">Data Absensi Jamaah ({schedule.package_name})</h3>
+            <div className="max-h-[200px] overflow-y-auto border border-slate-200 rounded-lg divide-y divide-slate-100 bg-slate-50/50">
+              {schedule.all_jamaah.slice().sort((a,b) => a.name.localeCompare(b.name)).map(j => (
+                <div key={j.id} className="flex justify-between items-center p-2.5 hover:bg-white transition-colors">
+                  <span className="text-sm font-medium text-gray-700">{j.name}</span>
+                  {j.is_checked_in ? (
+                    <span className="inline-flex items-center gap-1 text-xs text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                      <CheckCircle2 className="w-3 h-3" /> Hadir
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-xs text-amber-600 font-semibold bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                      <Clock className="w-3 h-3" /> Belum
+                    </span>
+                  )}
+                </div>
+              ))}
+              {schedule.all_jamaah.length === 0 && (
+                <div className="p-4 text-center text-xs text-gray-500">Tidak ada jamaah terdaftar di paket ini.</div>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="flex justify-end mt-4">
           <Button variant="outline" onClick={onClose}>Tutup Kamera</Button>
         </div>
@@ -568,6 +442,7 @@ const STATUS_OPTIONS: FilterOption[] = [
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function AdminDeparturePage() {
+  const navigate = useNavigate();
   // Real stores
   const { services, getAllData: getPackages } = useServiceStore();
   const { buses, getAllData: getBuses } = useBusStore();
@@ -623,6 +498,11 @@ export default function AdminDeparturePage() {
           seat: Number(c.seat_number) || 0,
           bus_number: Number(c.bus?.id) || 0, // Simplified to use ID as bus number for now or handle accordingly
           phone: c.phone || ""
+        })),
+        all_jamaah: pkgJamaah.map(c => ({
+          id: Number(c.id),
+          name: c.full_name,
+          is_checked_in: c.is_checked_in || false
         }))
       };
     });
@@ -630,9 +510,8 @@ export default function AdminDeparturePage() {
 
   const [renderedData, setRenderedData] = useState<DepartureSchedule[]>([]);
 
-  // Drawer
+  // Drawer state mapped to Selected Schedule for Scanner
   const [selectedSchedule, setSelectedSchedule] = useState<DepartureSchedule | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Apply filters
   const applyFilters = useCallback(() => {
@@ -717,7 +596,7 @@ export default function AdminDeparturePage() {
               <Button
                 id="departure-scan-qr"
                 size="sm"
-                onClick={() => setIsScannerOpen(true)}
+                onClick={() => { setSelectedSchedule(null); setIsScannerOpen(true); }}
                 className="gap-1.5 bg-[#7a1f1f] hover:bg-[#651818] text-white"
               >
                 <QrCode className="w-4 h-4" />
@@ -910,10 +789,7 @@ export default function AdminDeparturePage() {
                             variant="ghost"
                             className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300"
                             title="Lihat Detail"
-                            onClick={() => {
-                              setSelectedSchedule(dep);
-                              setDrawerOpen(true);
-                            }}
+                            onClick={() => navigate(`/admin/departures/${dep.id}`)}
                           >
                             <Eye className="w-4 h-4 text-emerald-600" />
                           </Button>
@@ -922,7 +798,10 @@ export default function AdminDeparturePage() {
                             size="icon"
                             variant="ghost"
                             className="h-8 w-8 border border-[#7a1f1f]/20 bg-[#7a1f1f]/5 hover:bg-[#7a1f1f]/10 hover:border-[#7a1f1f]/30"
-                            title="Scan QR"
+                            onClick={() => {
+                              setSelectedSchedule(dep);
+                              setIsScannerOpen(true);
+                            }}
                           >
                             <QrCode className="w-4 h-4 text-[#7a1f1f]" />
                           </Button>
@@ -947,16 +826,11 @@ export default function AdminDeparturePage() {
         </div>
       </AdminLayout>
 
-      <DepartureDetailDrawer
-        schedule={selectedSchedule}
-        open={drawerOpen}
-        onOpenChange={setDrawerOpen}
-      />
-
       <QRScannerModal
         isOpen={isScannerOpen}
         onClose={() => setIsScannerOpen(false)}
         onScanSuccess={handleScanSuccess}
+        schedule={selectedSchedule}
       />
     </>
   );

@@ -1023,20 +1023,11 @@ export default function AdminRefundPage() {
                 <Plus className="w-4 h-4" />
                 Create Manual Refund
               </Button>
-              <Button
-                id="refund-export-btn"
-                size="sm"
-                variant="outline"
-                className="gap-1.5"
-              >
-                <FileDown className="w-4 h-4" />
-                Export
-              </Button>
               <button
                 id="refund-refresh-btn"
                 onClick={handleRefresh}
                 disabled={refreshing}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors disabled:opacity-50 border border-slate-200 rounded-lg"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] text-white transition-colors disabled:opacity-50 border border-slate-200 rounded-lg"
                 title="Refresh data"
               >
                 <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
