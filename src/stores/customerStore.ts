@@ -1,7 +1,8 @@
 import { create } from "zustand";
 import api from "../services/axios";
 import type { CustomerStore } from "../types/customer";
-import { useLoadingStore } from "./loadingStore";
+import { toast } from "react-toastify";
+import { handleApiError } from "../utils/handleError";
 
 const useCustomerStore = create<CustomerStore>((set, get) => ({
   isLoading: false,
@@ -23,87 +24,100 @@ const useCustomerStore = create<CustomerStore>((set, get) => ({
   },
 
   createData: async (data) => {
-    await useLoadingStore.getState().execute(
-      async () => {
-        const formData = new FormData();
+    try {
+      set({ isLoading: true });
+      const formData = new FormData();
 
-        Object.entries(data).forEach(([key, value]) => {
-          if (value === null || value === undefined || value === "") return;
+      Object.entries(data).forEach(([key, value]) => {
+        if (value === null || value === undefined || value === "") return;
 
-          if (value instanceof File || value instanceof Blob) {
-            formData.append(key, value);
-          } else if (value instanceof Date) {
-            formData.append(key, value.toISOString());
-          } else {
-            formData.append(key, String(value));
-          }
-        });
+        if (value instanceof File || value instanceof Blob) {
+          formData.append(key, value);
+        } else if (value instanceof Date) {
+          formData.append(key, value.toISOString());
+        } else {
+          formData.append(key, String(value));
+        }
+      });
 
-        return await api.post("/v1/jamaah/", formData);
-      },
-      {
-        successMessage: "Jamaah berhasil didaftarkan",
-        onSuccess: () => get().getAllData(),
-      },
-    );
+      await api.post("/v1/jamaah/", formData);
+      toast.success("Jamaah berhasil didaftarkan");
+      get().getAllData();
+    } catch (e) {
+      handleApiError(e, "Gagal mendaftarkan jamaah");
+    } finally {
+      set({ isLoading: false });
+    }
   },
 
   updateData: async (data) => {
-    await useLoadingStore.getState().execute(
-      async () => {
-        const formData = new FormData();
-        const id = data.id;
+    try {
+      set({ isLoading: true });
+      const formData = new FormData();
+      const id = data.id;
 
-        Object.entries(data).forEach(([key, value]) => {
-          if (key === "id") return;
-          if (typeof value === "string" && value.startsWith("http")) return;
-          if (value === null || value === undefined || value === "") return;
+      Object.entries(data).forEach(([key, value]) => {
+        if (key === "id") return;
+        if (typeof value === "string" && value.startsWith("http")) return;
+        if (value === null || value === undefined || value === "") return;
 
-          if (value instanceof File || value instanceof Blob) {
-            formData.append(key, value);
-          } else if (value instanceof Date) {
-            formData.append(key, value.toISOString());
-          } else {
-            formData.append(key, String(value));
-          }
-        });
+        if (value instanceof File || value instanceof Blob) {
+          formData.append(key, value);
+        } else if (value instanceof Date) {
+          formData.append(key, value.toISOString());
+        } else {
+          formData.append(key, String(value));
+        }
+      });
 
-        return await api.patch(`/v1/jamaah/${id}/`, formData);
-      },
-      {
-        successMessage: "Data jamaah berhasil diperbarui",
-        onSuccess: () => get().getAllData(),
-      },
-    );
+      await api.patch(`/v1/jamaah/${id}/`, formData);
+      toast.success("Data jamaah berhasil diperbarui");
+      get().getAllData();
+    } catch (e) {
+      handleApiError(e, "Gagal memperbarui data jamaah");
+    } finally {
+      set({ isLoading: false });
+    }
   },
 
   deleteData: async (id) => {
-    await useLoadingStore.getState().execute(
-      async () => await api.delete(`/v1/jamaah/${id}/`),
-      {
-        successMessage: "Data jamaah berhasil dihapus",
-        onSuccess: () => get().getAllData(),
-      },
-    );
+    try {
+      set({ isLoading: true });
+      await api.delete(`/v1/jamaah/${id}/`);
+      toast.success("Data jamaah berhasil dihapus");
+      get().getAllData();
+    } catch (e) {
+      handleApiError(e, "Gagal menghapus jamaah");
+    } finally {
+      set({ isLoading: false });
+    }
   },
 
   bulkUpdateData: async (payload) => {
-    await useLoadingStore.getState().execute(
-      async () => await api.patch("/v1/jamaah/bulk-update/", payload),
-      {
-        successMessage: "Berhasil memperbarui data massal",
-        onSuccess: () => get().getAllData(),
-      },
-    );
+    try {
+      set({ isLoading: true });
+      await api.patch("/v1/jamaah/bulk-update/", payload);
+      toast.success("Berhasil memperbarui data massal");
+      get().getAllData();
+    } catch (e) {
+      handleApiError(e, "Gagal memperbarui data massal");
+    } finally {
+      set({ isLoading: false });
+    }
   },
+
   checkInByQR: async (qrToken) => {
-    return await useLoadingStore.getState().execute(
-      async () => await api.post("/v1/jamaah/check-in/", { qr_token: qrToken }),
-      {
-        successMessage: "Check-in berhasil! Jamaah terverifikasi.",
-        onSuccess: () => get().getAllData(),
-      },
-    );
+    try {
+      set({ isLoading: true });
+      const response = await api.post("/v1/jamaah/check-in/", { qr_token: qrToken });
+      toast.success("Check-in berhasil! Jamaah terverifikasi.");
+      get().getAllData();
+      return response.data;
+    } catch (e) {
+      handleApiError(e, "Gagal melakukan check-in");
+    } finally {
+      set({ isLoading: false });
+    }
   },
 }));
 

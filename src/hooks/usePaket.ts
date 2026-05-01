@@ -1,27 +1,22 @@
 import { useState, useEffect } from "react";
-import { paketService } from "../services/paket.service";
+import usePaketStore from "../stores/usePaketStore";
 import type { Paket } from "../types/paket";
 
+/**
+ * Hook ringan untuk komponen guest yang hanya butuh daftar paket.
+ * Menggunakan usePaketStore sebagai single source of truth.
+ */
 export const usePaket = () => {
-  const [pakets, setPakets] = useState<Paket[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchPakets = async () => {
-    try {
-      setLoading(true);
-      const response = await paketService.getPaket();
-      setPakets(response.results || []);
-    } catch (err: any) {
-      setError(err.message || "Failed to fetch packages");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { pakets, isLoading, isError, getAllData } = usePaketStore();
 
   useEffect(() => {
-    fetchPakets();
+    getAllData();
   }, []);
 
-  return { pakets, loading, error, refetch: fetchPakets };
+  return {
+    pakets,
+    loading: isLoading,
+    error: isError ? "Gagal memuat data paket." : null,
+    refetch: getAllData,
+  };
 };

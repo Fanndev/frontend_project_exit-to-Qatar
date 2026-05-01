@@ -1,75 +1,61 @@
 import { create } from "zustand";
 import type { AuthStore } from "../types/auth";
-import { authApi } from "../services/axios";
+import { publicApi } from "../services/axios";
 import decodeToken from "../utils/decodeToken";
 import { toast } from "react-toastify";
-import { useLoadingStore } from "./loadingStore";
+import { handleApiError } from "../utils/handleError";
 
 export const useAuthStore = create<AuthStore>((set) => ({
   isLoading: false,
   isError: true,
   userId: 0,
   accessToken: "",
+
   login: async (payload: { username: string; password: string }) => {
-    const result = await useLoadingStore.getState().execute(
-      async () => {
-        const response = await authApi.post("/v1/accounts/login/", payload);
+    try {
+      set({ isLoading: true });
+      const response = await publicApi.post("/v1/accounts/login/", payload);
 
-        const refreshToken = response.data.refresh;
-        localStorage.setItem("refreshToken", refreshToken);
+      const refreshToken = response.data.refresh;
+      localStorage.setItem("refreshToken", refreshToken);
 
-        const accessToken = response.data.access;
-        const decoded = decodeToken(accessToken);
-        const username = decoded.username || decoded.name || "Admin";
-        const role = decoded.is_superuser ? "Super Admin" : (decoded.is_staff ? "Staf Admin" : "User");
+      const accessToken = response.data.access;
+      const decoded = decodeToken(accessToken);
+      const username = decoded.username || decoded.name || "Admin";
+      const role = decoded.is_superuser ? "Super Admin" : (decoded.is_staff ? "Staf Admin" : "User");
 
-        set({ isError: false, accessToken: accessToken });
-        return { username, role };
-      },
-      {
-        onSuccess: (data: any) => {
-          toast.success(`Selamat datang, ${data.username}! Anda masuk sebagai ${data.role}.`);
-        },
-        errorMessage: "Gagal masuk. Periksa username dan password Anda.",
-        showSuccessToast: false, // We use custom toast in onSuccess
-      },
-    );
-    return !!result;
+      set({ isError: false, accessToken: accessToken, isLoading: false });
+      toast.success(`Selamat datang, ${username}! Anda masuk sebagai ${role}.`);
+      return true;
+    } catch (e) {
+      set({ isError: true, isLoading: false });
+      handleApiError(e, "Gagal masuk. Periksa username dan password Anda.");
+      return false;
+    }
   },
+
   logout: async () => {
-    await useLoadingStore.getState().execute(
-      async () => {
-        localStorage.removeItem("refreshToken");
-        set({ isError: true, accessToken: "", userId: 0 });
-        return true;
-      },
-      {
-        onSuccess: () => {
-          toast.info("Anda telah keluar dari sistem.");
-        },
-        showSuccessToast: false, // Use custom info toast instead of success toast
-      },
-    );
+    localStorage.removeItem("refreshToken");
+    set({ isError: true, accessToken: "", userId: 0 });
+    toast.info("Anda telah keluar dari sistem.");
   },
+
   refreshToken: async () => {
     try {
       set({ isLoading: true });
-
-      const response = await authApi.post("/v1/accounts/refresh/", {
+      const response = await publicApi.post("/v1/accounts/refresh/", {
         refresh: localStorage.getItem("refreshToken"),
       });
-
       const accessToken = response.data.access;
-
       set({ isLoading: false, isError: false, accessToken: accessToken });
     } catch (e) {
-      set({ isError: true });
+      set({ isLoading: false, isError: true });
     }
   },
+
   checkCredential: async () => {
     try {
       set({ isLoading: true });
-
       const refreshToken = localStorage.getItem("refreshToken");
 
       if (!refreshToken) {
@@ -88,7 +74,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
 
       set({ isLoading: false, isError: false });
     } catch (e) {
-      set({ isError: true });
+      set({ isLoading: false, isError: true });
     }
   },
 }));

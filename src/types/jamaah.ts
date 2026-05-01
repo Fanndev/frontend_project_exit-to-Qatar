@@ -33,7 +33,7 @@ export interface Jamaah {
 }
 
 export interface JamaahRegistrationPayload {
-  package: number;
+  package_id: number;
   full_name: string;
   ktp_number: string;
   phone: string;
@@ -42,6 +42,7 @@ export interface JamaahRegistrationPayload {
   profession_saudi: string;
   passport_photo: File;
   ktp_photo?: File;
+  payment_type: "dp" | "full";
 }
 
 export interface JamaahFilterParams {

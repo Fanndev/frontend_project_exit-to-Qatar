@@ -1,27 +1,41 @@
 import { create } from "zustand";
-import api from "../services/axios";
-import type { PaymentHistory } from "../types/payment";
-import { useLoadingStore } from "./loadingStore";
+import api, { publicApi } from "../services/axios";
+import { toast } from "react-toastify";
+import { handleApiError } from "../utils/handleError";
+import type {
+  PaymentHistory,
+  QRISCreateResponse,
+  QRISStatusResponse,
+  BankTransferUploadPayload,
+} from "../types/payment";
 
 interface PaymentStore {
   isLoading: boolean;
   isError: boolean;
   payments: PaymentHistory[];
+
+  // Admin CRUD
   getAllData: () => Promise<void>;
   createData: (data: any) => Promise<void>;
   updateData: (data: { id: number;[key: string]: any }) => Promise<void>;
   deleteData: (id: number) => Promise<void>;
   bulkUpdateData: (payload: any[]) => Promise<void>;
+
+  // Guest — QRIS & Bank Transfer
+  createQRIS: (invoiceId: number, type: "dp" | "full") => Promise<QRISCreateResponse["data"] | null>;
+  getQRISStatus: (phId: number) => Promise<QRISStatusResponse["data"] | null>;
+  uploadBankTransfer: (payload: BankTransferUploadPayload) => Promise<any>;
 }
 
 const usePaymentStore = create<PaymentStore>((set, get) => ({
   isLoading: false,
   isError: false,
   payments: [],
+
+  // ── Admin CRUD ────────────────────────────────────────────────────────────────
   getAllData: async () => {
     try {
-      set({ isLoading: true });
-
+      set({ isLoading: true, isError: false });
       const response = await api.get("/v1/payment/");
 
       const payload = response.data?.results ?? response.data?.data ?? (Array.isArray(response.data) ? response.data : []);
@@ -29,46 +43,112 @@ const usePaymentStore = create<PaymentStore>((set, get) => ({
         isLoading: false,
         payments: Array.isArray(payload) ? payload : [],
       });
-    } catch (e) {
-      set({ isError: true });
+    } catch {
+      set({ isError: true, isLoading: false });
     }
   },
+
   createData: async (data) => {
-    await useLoadingStore.getState().execute(
-      async () => await api.post("/v1/payment/", data),
-      {
-        successMessage: "Pembayaran berhasil dicatat.",
-        onSuccess: () => get().getAllData(),
-      },
-    );
+    try {
+      set({ isLoading: true });
+      await api.post("/v1/payment/", data);
+      toast.success("Pembayaran berhasil dicatat.");
+      get().getAllData();
+    } catch (e) {
+      handleApiError(e, "Gagal mencatat pembayaran");
+    } finally {
+      set({ isLoading: false });
+    }
   },
+
   updateData: async (data) => {
-    await useLoadingStore.getState().execute(
-      async () => await api.patch(`/v1/payment/${data.id}/`, data),
-      {
-        successMessage: "Data pembayaran berhasil diperbarui.",
-        onSuccess: () => get().getAllData(),
-      },
-    );
+    try {
+      set({ isLoading: true });
+      await api.patch(`/v1/payment/${data.id}/`, data);
+      toast.success("Data pembayaran berhasil diperbarui.");
+      get().getAllData();
+    } catch (e) {
+      handleApiError(e, "Gagal memperbarui pembayaran");
+    } finally {
+      set({ isLoading: false });
+    }
   },
+
   deleteData: async (id) => {
-    await useLoadingStore.getState().execute(
-      async () => await api.delete(`/v1/payment/${id}/`),
-      {
-        successMessage: "Catatan pembayaran berhasil dihapus.",
-        onSuccess: () => get().getAllData(),
-      },
-    );
+    try {
+      set({ isLoading: true });
+      await api.delete(`/v1/payment/${id}/`);
+      toast.success("Catatan pembayaran berhasil dihapus.");
+      get().getAllData();
+    } catch (e) {
+      handleApiError(e, "Gagal menghapus pembayaran");
+    } finally {
+      set({ isLoading: false });
+    }
   },
 
   bulkUpdateData: async (payload) => {
-    await useLoadingStore.getState().execute(
-      async () => await api.patch("/v1/payment/bulk-update/", payload),
-      {
-        successMessage: "Berhasil memperbarui data massal.",
-        onSuccess: () => get().getAllData(),
-      },
-    );
+    try {
+      set({ isLoading: true });
+      await api.patch("/v1/payment/bulk-update/", payload);
+      toast.success("Berhasil memperbarui data massal.");
+      get().getAllData();
+    } catch (e) {
+      handleApiError(e, "Gagal memperbarui data massal");
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  // ── Guest — QRIS ──────────────────────────────────────────────────────────────
+  createQRIS: async (invoiceId, type) => {
+    try {
+      set({ isLoading: true, isError: false });
+      const response = await publicApi.post<QRISCreateResponse>("/v1/payment/qris/create/", {
+        invoice_id: invoiceId,
+        payment_type: type,
+      });
+      return response.data.data;
+    } catch (e) {
+      handleApiError(e, "Gagal membuat QRIS");
+      set({ isError: true });
+      return null;
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  getQRISStatus: async (phId) => {
+    try {
+      const response = await publicApi.get<QRISStatusResponse>(
+        `/v1/payment/qris/status/${phId}/`,
+      );
+      return response.data.data;
+    } catch {
+      return null;
+    }
+  },
+
+  // ── Guest — Bank Transfer ─────────────────────────────────────────────────────
+  uploadBankTransfer: async (payload) => {
+    try {
+      set({ isLoading: true, isError: false });
+      const formData = new FormData();
+      formData.append("invoice_id", payload.invoice_id.toString());
+      formData.append("payment_type", payload.payment_type);
+      formData.append("transfer_proof", payload.transfer_proof);
+      if (payload.note) formData.append("note", payload.note);
+
+      const response = await publicApi.post("/v1/payment/bank-transfer/upload/", formData);
+      toast.success("Bukti transfer berhasil diunggah.");
+      return response.data;
+    } catch (e) {
+      handleApiError(e, "Gagal mengunggah bukti transfer");
+      set({ isError: true });
+      return null;
+    } finally {
+      set({ isLoading: false });
+    }
   },
 }));
 

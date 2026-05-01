@@ -1,347 +1,405 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { 
   ChevronLeft, 
-  User, 
-  CreditCard, 
-  Phone, 
-  Mail, 
-  MapPin, 
-  Briefcase, 
+  ChevronRight, 
   Camera, 
-  Upload,
+  CheckCircle2, 
+  Loader2, 
   AlertCircle,
-  Loader2,
-  CheckCircle2
+  CreditCard,
+  User,
+  Phone,
+  Mail,
+  MapPin,
+  Briefcase,
+  Upload,
+  ShieldCheck,
+  X
 } from "lucide-react";
 import { useBookingStore } from "../../stores/bookingStore";
-import { useRegisterJamaah } from "../../hooks/useRegisterJamaah";
+import { useJamaahStore } from "../../stores/useJamaahStore";
 
 const RegisterPage: React.FC = () => {
-  const { selectedPaket, setCurrentJamaah, setCurrentInvoice } = useBookingStore();
-  const { register, loading, error: apiError } = useRegisterJamaah();
   const navigate = useNavigate();
+  const { selectedPaket } = useBookingStore();
+  const { preCheck, createData, isLoading } = useJamaahStore();
 
+  // ── STEPS ──
+  const [currentStep, setCurrentStep] = useState(1);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [registeredData, setRegisteredData] = useState<any>(null);
+
+  // ── STEP 1 DATA ──
+  const [nik, setNik] = useState("");
+  const [ktpPhoto, setKtpPhoto] = useState<File | null>(null);
+
+  // ── STEP 2 DATA ──
   const [formData, setFormData] = useState({
     full_name: "",
-    ktp_number: "",
     phone: "",
     email: "",
     domicile: "",
     profession_saudi: "",
   });
+  const [passportPhoto, setPassportPhoto] = useState<File | null>(null);
 
-  const [files, setFiles] = useState<{
-    passport_photo: File | null;
-    ktp_photo: File | null;
-  }>({
-    passport_photo: null,
-    ktp_photo: null,
-  });
-
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
 
   if (!selectedPaket) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
-        <div className="bg-white p-8 rounded-3xl shadow-xl max-w-md w-full text-center">
-          <AlertCircle size={48} className="text-red-500 mx-auto mb-4" />
-          <h2 className="text-xl font-bold mb-2">Sesi Habis</h2>
-          <p className="text-gray-500 mb-6">Silakan pilih jadwal keberangkatan terlebih dahulu.</p>
-          <Link 
-            to="/jadwal-bus" 
-            className="block w-full bg-[#8B1E3F] text-white py-4 rounded-2xl font-bold"
-          >
-            Pilih Jadwal
-          </Link>
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center p-8 text-center">
+        <div className="w-20 h-20 bg-rose-50 rounded-full flex items-center justify-center mb-6">
+          <AlertCircle size={40} className="text-rose-500" />
         </div>
+        <h2 className="text-2xl font-black text-gray-900 mb-2">Sesi Habis</h2>
+        <p className="text-gray-500 mb-8 leading-relaxed">Silakan pilih kembali jadwal bus Anda.</p>
+        <button onClick={() => navigate("/jadwal-bus")} className="w-full max-w-xs bg-[#8B1E3F] text-white py-4 rounded-2xl font-bold">
+          Pilih Jadwal
+        </button>
       </div>
     );
   }
 
-  const validate = () => {
-    const newErrors: Record<string, string> = {};
-    if (!formData.full_name) newErrors.full_name = "Nama lengkap wajib diisi";
-    if (!formData.ktp_number) newErrors.ktp_number = "Nomor KTP wajib diisi";
-    else if (formData.ktp_number.length !== 16) newErrors.ktp_number = "Nomor KTP harus 16 digit";
-    if (!formData.phone) newErrors.phone = "Nomor HP wajib diisi";
-    if (!formData.email) newErrors.email = "Email wajib diisi";
-    else if (!/\S+@\S+\.\S+/.test(formData.email)) newErrors.email = "Format email tidak valid";
-    if (!formData.domicile) newErrors.domicile = "Kota tinggal wajib diisi";
-    if (!formData.profession_saudi) newErrors.profession_saudi = "Pekerjaan wajib diisi";
-    if (!files.passport_photo) newErrors.passport_photo = "Foto paspor wajib diupload";
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+  // Helper untuk validasi tipe gambar
+  const validateImage = (file: File) => {
+    const validTypes = ["image/jpeg", "image/png", "image/webp", "image/jpg"];
+    if (!validTypes.includes(file.type)) {
+      setError("File harus berupa gambar (JPG, PNG, atau WEBP).");
+      return false;
+    }
+    setError(null);
+    return true;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validate()) return;
+  const validateStep1 = () => {
+    if (!ktpPhoto) return "Foto KTP wajib diunggah.";
+    if (!nik || nik.length !== 16) return "Nomor KTP (NIK) harus 16 digit.";
+    return null;
+  };
 
-    try {
-      const response = await register({
-        package: selectedPaket.id,
-        ...formData,
-        passport_photo: files.passport_photo!,
-        ktp_photo: files.ktp_photo || undefined,
+  const validateStep2 = () => {
+    if (!formData.full_name) return "Nama lengkap wajib diisi.";
+    if (!formData.phone) return "Nomor WhatsApp wajib diisi.";
+    if (!formData.email) return "Email wajib diisi.";
+    if (!formData.domicile) return "Kota domisili wajib diisi.";
+    if (!formData.profession_saudi) return "Pekerjaan wajib diisi.";
+    if (!passportPhoto) return "Foto Paspor wajib diunggah.";
+    return null;
+  };
+
+  const handleNextStep = async () => {
+    setError(null);
+
+    if (currentStep === 1) {
+      const err = validateStep1();
+      if (err) { setError(err); return; }
+
+      const result = await preCheck({
+        package_id: selectedPaket.id,
+        ktp_number: nik
       });
 
-      if (response) {
-        setCurrentJamaah(response);
-        if (response.invoice) {
-            setCurrentInvoice(response.invoice);
-        }
-        navigate("/invoice-detail");
+      if (result) {
+        setCurrentStep(2);
+        window.scrollTo(0, 0);
       }
-    } catch (err) {
-      console.error("Registration error", err);
-    }
-  };
+    } 
+    else if (currentStep === 2) {
+      const err = validateStep2();
+      if (err) { setError(err); return; }
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, field: "passport_photo" | "ktp_photo") => {
-    if (e.target.files && e.target.files[0]) {
-      setFiles({ ...files, [field]: e.target.files[0] });
-      if (errors[field]) {
-        const newErrors = { ...errors };
-        delete newErrors[field];
-        setErrors(newErrors);
+      const result = await createData({
+        package_id: selectedPaket.id,
+        ktp_number: nik,
+        ktp_photo: ktpPhoto!,
+        passport_photo: passportPhoto!,
+        payment_type: "dp",
+        ...formData
+      });
+
+      if (result && result.status) {
+        setRegisteredData(result.data);
+        setShowSuccessModal(true);
       }
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] pb-20">
-      {/* Header */}
-      <div className="bg-white px-6 pt-12 pb-6 flex items-center gap-4 sticky top-0 z-10 border-b border-gray-100 shadow-sm">
-        <button onClick={() => navigate(-1)} className="p-2 -ml-2 text-gray-500">
-          <ChevronLeft size={24} />
+    <div className="min-h-screen bg-[#FDFDFD] pb-32">
+      {/* HEADER */}
+      <div className="bg-white px-6 pt-12 pb-6 flex items-center justify-between sticky top-0 z-30 border-b border-gray-50">
+        <button onClick={() => currentStep > 1 ? setCurrentStep(currentStep - 1) : navigate(-1)} className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-900 transition-all active:scale-90">
+          <ChevronLeft size={20} />
         </button>
-        <div>
-          <h1 className="text-xl font-bold text-[#111]">Pendaftaran Jamaah</h1>
-          <p className="text-xs text-gray-400 font-medium">{selectedPaket.name}</p>
+        <div className="text-center">
+          <h1 className="text-lg font-black text-gray-900 uppercase tracking-tight">Pendaftaran</h1>
+          <p className="text-[10px] text-rose-500 font-bold uppercase tracking-widest">{selectedPaket.name}</p>
         </div>
+        <div className="w-10" />
       </div>
 
-      <form onSubmit={handleSubmit} className="p-6 space-y-8 max-w-2xl mx-auto">
-        {/* Step Info */}
-        <div className="bg-[#8B1E3F]/5 rounded-3xl p-6 border border-[#8B1E3F]/10 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#8B1E3F] text-white flex items-center justify-center font-bold text-lg">1</div>
-          <div>
-            <h3 className="font-bold text-[#8B1E3F]">Data Diri & Dokumen</h3>
-            <p className="text-xs text-gray-500 font-medium">Lengkapi data untuk proses verifikasi</p>
-          </div>
+      <div className="max-w-xl mx-auto px-6 mt-8">
+        
+        {/* STEPPER PROGRESS */}
+        <div className="flex gap-2 mb-10">
+          <div className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${currentStep >= 1 ? "bg-[#8B1E3F]" : "bg-gray-100"}`} />
+          <div className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${currentStep >= 2 ? "bg-[#8B1E3F]" : "bg-gray-100"}`} />
         </div>
 
-        {/* Form Fields */}
-        <div className="space-y-5">
-          {/* Full Name */}
-          <div className="space-y-1.5">
-            <label className="text-sm font-bold text-gray-700 ml-1">Nama Lengkap (Sesuai Paspor)</label>
-            <div className="relative group">
-              <User size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#8B1E3F] transition-colors" />
-              <input 
-                type="text" 
-                placeholder="Masukkan nama lengkap"
-                className={`w-full bg-white border-2 rounded-2xl py-4 pl-12 pr-4 outline-none transition-all ${errors.full_name ? "border-red-300 focus:border-red-500" : "border-gray-100 focus:border-[#8B1E3F]"}`}
-                value={formData.full_name}
-                onChange={(e) => setFormData({...formData, full_name: e.target.value})}
-              />
-            </div>
-            {errors.full_name && <p className="text-xs text-red-500 font-bold ml-1">{errors.full_name}</p>}
-          </div>
-
-          {/* KTP Number */}
-          <div className="space-y-1.5">
-            <label className="text-sm font-bold text-gray-700 ml-1">Nomor KTP (16 Digit)</label>
-            <div className="relative group">
-              <CreditCard size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#8B1E3F] transition-colors" />
-              <input 
-                type="text" 
-                inputMode="numeric"
-                placeholder="320xxxxxxxxxxxxx"
-                className={`w-full bg-white border-2 rounded-2xl py-4 pl-12 pr-4 outline-none transition-all ${errors.ktp_number ? "border-red-300 focus:border-red-500" : "border-gray-100 focus:border-[#8B1E3F]"}`}
-                value={formData.ktp_number}
-                onChange={(e) => {
-                  const val = e.target.value.replace(/\D/g, "");
-                  if (val.length <= 16) setFormData({...formData, ktp_number: val});
-                }}
-              />
-            </div>
-            {errors.ktp_number && <p className="text-xs text-red-500 font-bold ml-1">{errors.ktp_number}</p>}
-          </div>
-
-          {/* Phone */}
-          <div className="space-y-1.5">
-            <label className="text-sm font-bold text-gray-700 ml-1">Nomor WhatsApp Aktif</label>
-            <div className="relative group">
-              <Phone size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#8B1E3F] transition-colors" />
-              <input 
-                type="tel" 
-                placeholder="628xxxxxxxx"
-                className={`w-full bg-white border-2 rounded-2xl py-4 pl-12 pr-4 outline-none transition-all ${errors.phone ? "border-red-300 focus:border-red-500" : "border-gray-100 focus:border-[#8B1E3F]"}`}
-                value={formData.phone}
-                onChange={(e) => setFormData({...formData, phone: e.target.value})}
-              />
-            </div>
-            {errors.phone && <p className="text-xs text-red-500 font-bold ml-1">{errors.phone}</p>}
-          </div>
-
-          {/* Email */}
-          <div className="space-y-1.5">
-            <label className="text-sm font-bold text-gray-700 ml-1">Alamat Email</label>
-            <div className="relative group">
-              <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#8B1E3F] transition-colors" />
-              <input 
-                type="email" 
-                placeholder="contoh@email.com"
-                className={`w-full bg-white border-2 rounded-2xl py-4 pl-12 pr-4 outline-none transition-all ${errors.email ? "border-red-300 focus:border-red-500" : "border-gray-100 focus:border-[#8B1E3F]"}`}
-                value={formData.email}
-                onChange={(e) => setFormData({...formData, email: e.target.value})}
-              />
-            </div>
-            {errors.email && <p className="text-xs text-red-500 font-bold ml-1">{errors.email}</p>}
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            {/* Domicile */}
-            <div className="space-y-1.5">
-              <label className="text-sm font-bold text-gray-700 ml-1">Kota Tinggal</label>
-              <div className="relative group">
-                <MapPin size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#8B1E3F] transition-colors" />
-                <input 
-                  type="text" 
-                  placeholder="Makkah"
-                  className={`w-full bg-white border-2 rounded-2xl py-4 pl-12 pr-4 outline-none transition-all ${errors.domicile ? "border-red-300 focus:border-red-500" : "border-gray-100 focus:border-[#8B1E3F]"}`}
-                  value={formData.domicile}
-                  onChange={(e) => setFormData({...formData, domicile: e.target.value})}
-                />
-              </div>
+        {/* STEP 1: KTP UPLOAD & NIK CHECK */}
+        {currentStep === 1 && (
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="space-y-3">
+              <h2 className="text-2xl font-black text-gray-900 leading-tight">Verifikasi Identitas</h2>
+              <p className="text-sm text-gray-400 font-medium">Unggah foto KTP dan masukkan NIK Anda untuk memulai pendaftaran.</p>
             </div>
 
-            {/* Profession */}
-            <div className="space-y-1.5">
-              <label className="text-sm font-bold text-gray-700 ml-1">Pekerjaan</label>
-              <div className="relative group">
-                <Briefcase size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#8B1E3F] transition-colors" />
-                <input 
-                  type="text" 
-                  placeholder="Pekerja"
-                  className={`w-full bg-white border-2 rounded-2xl py-4 pl-12 pr-4 outline-none transition-all ${errors.profession_saudi ? "border-red-300 focus:border-red-500" : "border-gray-100 focus:border-[#8B1E3F]"}`}
-                  value={formData.profession_saudi}
-                  onChange={(e) => setFormData({...formData, profession_saudi: e.target.value})}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Document Upload */}
-        <div className="space-y-6">
-          <h3 className="text-lg font-bold text-[#111] px-1">Dokumen Pendukung</h3>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Passport Photo */}
-            <div className="space-y-2">
-              <label className="text-sm font-bold text-gray-700 ml-1 flex items-center gap-2">
-                Foto Paspor <span className="text-red-500">*</span>
-              </label>
+            <div className="space-y-3">
+              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Unggah Foto KTP</label>
               <div 
-                className={`relative h-44 rounded-3xl border-2 border-dashed flex flex-col items-center justify-center transition-all ${files.passport_photo ? "border-emerald-200 bg-emerald-50" : errors.passport_photo ? "border-red-300 bg-red-50" : "border-gray-200 bg-white hover:border-[#8B1E3F]/30"}`}
-                onClick={() => document.getElementById("passport_photo")?.click()}
-              >
-                {files.passport_photo ? (
-                  <>
-                    <CheckCircle2 size={32} className="text-emerald-500 mb-2" />
-                    <span className="text-xs font-bold text-emerald-700 px-4 text-center truncate w-full">{files.passport_photo.name}</span>
-                    <button 
-                      type="button" 
-                      className="mt-2 text-[10px] font-black uppercase text-gray-400 hover:text-red-500"
-                      onClick={(e) => { e.stopPropagation(); setFiles({...files, passport_photo: null}); }}
-                    >Ganti File</button>
-                  </>
-                ) : (
-                  <>
-                    <div className="w-12 h-12 rounded-2xl bg-gray-50 flex items-center justify-center text-gray-400 mb-2">
-                      <Camera size={24} />
-                    </div>
-                    <span className="text-xs font-bold text-gray-400">Klik untuk upload Paspor</span>
-                  </>
-                )}
-                <input 
-                  id="passport_photo" 
-                  type="file" 
-                  accept="image/*" 
-                  className="hidden" 
-                  onChange={(e) => handleFileChange(e, "passport_photo")} 
-                />
-              </div>
-              {errors.passport_photo && <p className="text-xs text-red-500 font-bold ml-1">{errors.passport_photo}</p>}
-            </div>
-
-            {/* KTP Photo */}
-            <div className="space-y-2">
-              <label className="text-sm font-bold text-gray-700 ml-1">Foto KTP (Opsional)</label>
-              <div 
-                className={`relative h-44 rounded-3xl border-2 border-dashed flex flex-col items-center justify-center transition-all ${files.ktp_photo ? "border-emerald-200 bg-emerald-50" : "border-gray-200 bg-white hover:border-[#8B1E3F]/30"}`}
+                className={`relative h-56 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden ${ktpPhoto ? "border-emerald-500/30 bg-emerald-50/30" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"}`}
                 onClick={() => document.getElementById("ktp_photo")?.click()}
               >
-                {files.ktp_photo ? (
-                  <>
-                    <CheckCircle2 size={32} className="text-emerald-500 mb-2" />
-                    <span className="text-xs font-bold text-emerald-700 px-4 text-center truncate w-full">{files.ktp_photo.name}</span>
-                    <button 
-                      type="button" 
-                      className="mt-2 text-[10px] font-black uppercase text-gray-400 hover:text-red-500"
-                      onClick={(e) => { e.stopPropagation(); setFiles({...files, ktp_photo: null}); }}
-                    >Ganti File</button>
-                  </>
-                ) : (
-                  <>
-                    <div className="w-12 h-12 rounded-2xl bg-gray-50 flex items-center justify-center text-gray-400 mb-2">
-                      <Upload size={24} />
+                {ktpPhoto ? (
+                  <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
+                    <div className="w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center mb-4 shadow-lg shadow-emerald-500/20">
+                      <CheckCircle2 size={32} />
                     </div>
-                    <span className="text-xs font-bold text-gray-400">Klik untuk upload KTP</span>
-                  </>
+                    <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{ktpPhoto.name}</span>
+                    <button className="mt-2 text-[10px] font-black text-emerald-600/50 uppercase hover:text-rose-500 transition-colors" onClick={(e) => { e.stopPropagation(); setKtpPhoto(null); }}>Ganti Foto</button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center text-center px-6">
+                    <div className="w-16 h-16 rounded-3xl bg-white shadow-sm flex items-center justify-center text-[#8B1E3F] mb-4">
+                      <Camera size={28} />
+                    </div>
+                    <span className="text-[14px] font-black text-gray-900">Ketuk untuk Ambil Foto KTP</span>
+                    <p className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-tighter">Pastikan data terlihat jelas</p>
+                  </div>
                 )}
+                <input id="ktp_photo" type="file" accept="image/jpeg,image/png,image/webp,image/jpg" className="hidden" onChange={(e) => { 
+                  const file = e.target.files?.[0];
+                  if(file && validateImage(file)) setKtpPhoto(file);
+                }} />
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor KTP (NIK)</label>
+              <div className="relative">
+                <CreditCard size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input 
-                  id="ktp_photo" 
-                  type="file" 
-                  accept="image/*" 
-                  className="hidden" 
-                  onChange={(e) => handleFileChange(e, "ktp_photo")} 
+                  type="text" 
+                  inputMode="numeric"
+                  placeholder="320xxxxxxxxxxxxx"
+                  className="w-full bg-gray-50 border-none rounded-[24px] py-5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                  value={nik}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/\D/g, "");
+                    if (val.length <= 16) setNik(val);
+                  }}
                 />
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* API Error Message */}
-        {apiError && (
-          <div className="bg-red-50 border border-red-100 rounded-2xl p-4 flex gap-3 items-start">
-            <AlertCircle size={20} className="text-red-500 shrink-0 mt-0.5" />
-            <div className="text-xs text-red-700 font-medium">
-              {typeof apiError === "string" ? apiError : Object.entries(apiError).map(([k, v]) => `${k}: ${v}`).join(", ")}
+            <div className="bg-[#F8FAFC] rounded-[28px] p-5 flex gap-4 border border-slate-100">
+              <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-sm">
+                <ShieldCheck size={20} className="text-blue-500" />
+              </div>
+              <p className="text-[11px] text-slate-500 font-bold leading-relaxed">
+                Pengecekan NIK diperlukan untuk memastikan Anda belum terdaftar pada paket <span className="text-gray-900">"{selectedPaket.name}"</span>.
+              </p>
             </div>
+
+            {error && <div className="bg-rose-50 text-rose-600 text-[11px] font-bold p-4 rounded-2xl flex items-center gap-2 border border-rose-100">
+              <AlertCircle size={14} /> {error}
+            </div>}
+
+            <button 
+              disabled={isLoading}
+              onClick={handleNextStep} 
+              className="w-full bg-gray-900 text-white py-5 rounded-[24px] font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 active:scale-[0.98] transition-all shadow-xl shadow-gray-200 disabled:bg-gray-200"
+            >
+              {isLoading ? <Loader2 className="animate-spin" /> : <>Validasi Identitas <ChevronRight size={18} /></>}
+            </button>
           </div>
         )}
 
-        {/* Submit Button */}
-        <button 
-          type="submit"
-          disabled={loading}
-          className="w-full bg-[#8B1E3F] hover:bg-[#7a1a36] disabled:bg-gray-300 text-white font-bold py-5 rounded-[24px] text-[16px] shadow-xl shadow-maroon-900/10 transition-all flex items-center justify-center gap-3"
-        >
-          {loading ? (
-            <>
-              <Loader2 size={20} className="animate-spin" />
-              Memproses Pendaftaran...
-            </>
-          ) : (
-            "Daftar Sekarang"
-          )}
-        </button>
-      </form>
+        {/* STEP 2: COMPLETE DATA & PASSPORT */}
+        {currentStep === 2 && (
+          <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
+            <div className="space-y-3">
+              <h2 className="text-2xl font-black text-gray-900 leading-tight">Lengkapi Data</h2>
+              <p className="text-sm text-gray-400 font-medium">Lengkapi informasi diri dan unggah paspor untuk keperluan manifes.</p>
+            </div>
+
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nama Lengkap</label>
+                <div className="relative">
+                  <User size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <input 
+                    type="text" 
+                    placeholder="Sesuai KTP / Paspor"
+                    className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                    value={formData.full_name}
+                    onChange={(e) => setFormData({...formData, full_name: e.target.value})}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor WhatsApp</label>
+                  <div className="relative">
+                    <Phone size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input 
+                      type="tel" 
+                      placeholder="628xxxxxxxx"
+                      className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Email</label>
+                  <div className="relative">
+                    <Mail size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input 
+                      type="email" 
+                      placeholder="email@example.com"
+                      className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                      value={formData.email}
+                      onChange={(e) => setFormData({...formData, email: e.target.value})}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Kota Domisili</label>
+                  <div className="relative">
+                    <MapPin size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input 
+                      type="text" 
+                      placeholder="Makkah"
+                      className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-4 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                      value={formData.domicile}
+                      onChange={(e) => setFormData({...formData, domicile: e.target.value})}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Pekerjaan</label>
+                  <div className="relative">
+                    <Briefcase size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input 
+                      type="text" 
+                      placeholder="Driver"
+                      className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-4 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                      value={formData.profession_saudi}
+                      onChange={(e) => setFormData({...formData, profession_saudi: e.target.value})}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-2">
+                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Unggah Foto Paspor</label>
+                <div 
+                  className={`relative h-44 rounded-[32px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden ${passportPhoto ? "border-emerald-500/30 bg-emerald-50/30" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"}`}
+                  onClick={() => document.getElementById("passport_photo")?.click()}
+                >
+                  {passportPhoto ? (
+                    <div className="flex flex-col items-center animate-in zoom-in-95 duration-300 text-center px-6">
+                      <div className="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center mb-3">
+                        <CheckCircle2 size={24} />
+                      </div>
+                      <span className="text-[11px] font-black text-emerald-800 line-clamp-1">{passportPhoto.name}</span>
+                      <button className="mt-1 text-[9px] font-black text-emerald-600/50 uppercase" onClick={(e) => { e.stopPropagation(); setPassportPhoto(null); }}>Ganti Foto</button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center text-center px-6">
+                      <div className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center text-gray-400 mb-3">
+                        <Upload size={20} />
+                      </div>
+                      <span className="text-[13px] font-black text-gray-900">Upload Foto Paspor</span>
+                    </div>
+                  )}
+                  <input id="passport_photo" type="file" accept="image/jpeg,image/png,image/webp,image/jpg" className="hidden" onChange={(e) => { 
+                    const file = e.target.files?.[0];
+                    if(file && validateImage(file)) setPassportPhoto(file);
+                  }} />
+                </div>
+              </div>
+            </div>
+
+            {error && <div className="bg-rose-50 text-rose-600 text-[11px] font-bold p-4 rounded-2xl flex items-center gap-2 border border-rose-100">
+              <AlertCircle size={14} /> {error}
+            </div>}
+
+            <button 
+              disabled={isLoading}
+              onClick={handleNextStep} 
+              className="w-full bg-[#8B1E3F] text-white py-5 rounded-[24px] font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 active:scale-[0.98] transition-all shadow-xl shadow-rose-900/20 disabled:bg-gray-200 disabled:shadow-none"
+            >
+              {isLoading ? <Loader2 className="animate-spin" /> : <>Selesaikan Pendaftaran <ChevronRight size={18} /></>}
+            </button>
+          </div>
+        )}
+
+      </div>
+
+      {/* SUCCESS MODAL */}
+      {showSuccessModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-gray-900/60 backdrop-blur-sm animate-in fade-in duration-300">
+           <div className="bg-white w-full max-w-sm rounded-[40px] p-8 shadow-2xl animate-in zoom-in-95 duration-300 relative overflow-hidden">
+             <button onClick={() => { setShowSuccessModal(false); navigate("/"); }} className="absolute top-6 right-6 text-gray-400 hover:text-gray-900 transition-colors">
+                <X size={24} />
+             </button>
+
+             <div className="flex flex-col items-center text-center space-y-6">
+                <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center text-emerald-500 shadow-inner">
+                   <CheckCircle2 size={44} />
+                </div>
+                <div className="space-y-2">
+                   <h3 className="text-2xl font-black text-gray-900">Pendaftaran Berhasil!</h3>
+                   <p className="text-sm text-gray-400 font-medium">Data Anda telah kami terima. Berikut adalah rangkuman data Anda:</p>
+                </div>
+
+                <div className="w-full bg-gray-50 rounded-3xl p-6 space-y-4 text-left border border-gray-100">
+                   <div className="flex justify-between items-center">
+                      <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Nama</span>
+                      <span className="text-sm font-bold text-gray-900">{formData.full_name}</span>
+                   </div>
+                   <div className="flex justify-between items-center">
+                      <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">NIK</span>
+                      <span className="text-sm font-bold text-gray-900">{nik}</span>
+                   </div>
+                   <div className="flex justify-between items-center">
+                      <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">WhatsApp</span>
+                      <span className="text-sm font-bold text-gray-900">{formData.phone}</span>
+                   </div>
+                   <div className="flex justify-between items-center">
+                      <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Paket</span>
+                      <span className="text-sm font-bold text-[#8B1E3F]">{selectedPaket.name}</span>
+                   </div>
+                </div>
+
+                <button 
+                  onClick={() => { setShowSuccessModal(false); navigate("/"); }}
+                  className="w-full bg-gray-900 text-white py-4 rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-gray-200 active:scale-[0.98] transition-all"
+                >
+                  Kembali ke Beranda
+                </button>
+             </div>
+           </div>
+        </div>
+      )}
+
     </div>
   );
 };
