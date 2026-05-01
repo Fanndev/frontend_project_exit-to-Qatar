@@ -80,13 +80,15 @@ const Home: React.FC = () => {
             itinerary singkat yang praktis serta nyaman. Kami adalah solusi terpercaya untuk perjalanan lintas negara Anda.
           </p>
           
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <Link to="/tentang-kami" className="text-[#8B1E3F] font-bold text-[15px] hover:underline flex items-center gap-1 mb-8 lg:mb-0">
-              Pelajari Lebih Lanjut <ChevronRight size={18} />
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-12">
+            <Link to="/tentang-kami" className="w-full sm:w-auto">
+              <button className="w-full bg-[#8B1E3F] hover:bg-[#7a1a36] active:scale-[0.98] transition-all duration-200 text-white font-bold py-4 px-10 rounded-full text-[16px] shadow-[0_8px_16px_-6px_rgba(139,30,63,0.4)] flex items-center justify-center gap-2">
+                Pelajari Tentang Kami <ChevronRight size={20} />
+              </button>
             </Link>
             <Link to="/jadwal-bus" className="w-full sm:w-auto">
-              <button className="lg:hidden w-full bg-[#8B1E3F] hover:bg-[#7a1a36] active:scale-[0.98] transition-all duration-200 text-white font-bold py-4 px-8 rounded-full text-[15px] shadow-[0_8px_16px_-6px_rgba(139,30,63,0.4)]">
-                Lihat Paket Bus Sekarang
+              <button className="w-full bg-white border-2 border-[#8B1E3F] text-[#8B1E3F] hover:bg-[#F9EBEE] active:scale-[0.98] transition-all duration-200 font-bold py-4 px-10 rounded-full text-[16px] flex items-center justify-center">
+                Lihat Paket Bus
               </button>
             </Link>
           </div>
