@@ -34,9 +34,9 @@ const TentangKami: React.FC = () => {
       <section className="relative w-full">
         {/* The bottom image about_2.png as background */}
         <div className="absolute inset-0 z-0">
-          <img 
-            src="/images/about/about_2.png" 
-            alt="Doha Skyline" 
+          <img
+            src="/images/about/about_2.png"
+            alt="Doha Skyline"
             className="w-full h-full object-cover object-top"
           />
         </div>
