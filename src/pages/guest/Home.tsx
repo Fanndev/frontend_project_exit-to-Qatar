@@ -6,6 +6,7 @@ import {
   Building2,
   Palmtree,
   Star,
+  ChevronRight,
 } from "lucide-react";
 import Navigation from "../../components/guest/Navigation";
 
@@ -73,17 +74,22 @@ const Home: React.FC = () => {
           <h3 className="text-[22px] lg:text-4xl font-extrabold text-gray-900 mb-6 lg:mb-8 tracking-tight">
             Tentang kami
           </h3>
-          <p className="text-[#6B7280] font-medium text-[16px] leading-[1.7] mb-10 lg:mb-16 lg:text-xl lg:leading-[1.8] max-w-3xl mx-auto">
+          <p className="text-[#6B7280] font-medium text-[16px] leading-[1.7] mb-6 lg:mb-8 lg:text-xl lg:leading-[1.8] max-w-3xl mx-auto">
             Exit by Misykat membantu WNI yang sedang menunggu visa Indonesia
             dengan perjalanan bus premium ke Qatar, hotel strategis, dan
-            itinerary singkat yang praktis serta nyaman.
+            itinerary singkat yang praktis serta nyaman. Kami adalah solusi terpercaya untuk perjalanan lintas negara Anda.
           </p>
-
-          <Link to="/jadwal-bus">
-            <button className="lg:hidden w-full bg-[#8B1E3F] hover:bg-[#7a1a36] active:scale-[0.98] transition-all duration-200 text-white font-bold py-4 rounded-full text-[15px] shadow-[0_8px_16px_-6px_rgba(139,30,63,0.4)]">
-              Lihat Paket Bus Sekarang
-            </button>
-          </Link>
+          
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <Link to="/tentang-kami" className="text-[#8B1E3F] font-bold text-[15px] hover:underline flex items-center gap-1 mb-8 lg:mb-0">
+              Pelajari Lebih Lanjut <ChevronRight size={18} />
+            </Link>
+            <Link to="/jadwal-bus" className="w-full sm:w-auto">
+              <button className="lg:hidden w-full bg-[#8B1E3F] hover:bg-[#7a1a36] active:scale-[0.98] transition-all duration-200 text-white font-bold py-4 px-8 rounded-full text-[15px] shadow-[0_8px_16px_-6px_rgba(139,30,63,0.4)]">
+                Lihat Paket Bus Sekarang
+              </button>
+            </Link>
+          </div>
 
           <div className="grid grid-cols-2 gap-4 mt-12 lg:grid-cols-4 lg:gap-8 lg:mt-20">
             {[

@@ -71,14 +71,14 @@ const Navigation: React.FC = () => {
                 </Link>
               );
             })}
-            <a 
-              href="/#tentang"
+            <Link 
+              to="/tentang-kami"
               className={`text-[15px] whitespace-nowrap font-medium transition-all hover:!no-underline ${
                 isScrolled ? "text-gray-600 hover:text-[#8B1E3F]" : "text-white/90 hover:text-white hover:drop-shadow-md"
               }`}
             >
               Tentang
-            </a>
+            </Link>
           </div>
 
           <div className="w-[30%] flex justify-end">

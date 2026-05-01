@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Search, MapPin, ChevronRight,
-  Calendar, Loader2, AlertCircle, Users, Bus, CalendarCheck, Menu
+  Calendar, Loader2, AlertCircle, Bus, CalendarCheck, Menu
 } from "lucide-react";
 import { Sheet, SheetContent } from "../../components/ui/sheet";
 import { usePaket } from "../../hooks/usePaket";
@@ -32,19 +32,10 @@ const isUpcoming = (dateString: string) => {
   return d >= today;
 };
 
-const getDaysLeft = (dateString: string) => {
-  const d = new Date(dateString);
-  const today = new Date(); today.setHours(0, 0, 0, 0); d.setHours(0, 0, 0, 0);
-  return Math.ceil((d.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-};
 
-const PALETTES = [
-  { from: "from-[#8B1E3F]", to: "to-[#C0395C]", text: "text-rose-600", light: "bg-rose-50", dot: "bg-[#8B1E3F]", shadow: "shadow-rose-900/25" },
-  { from: "from-[#1A5276]", to: "to-[#2E86C1]", text: "text-blue-600", light: "bg-blue-50", dot: "bg-[#1A5276]", shadow: "shadow-blue-900/25" },
-  { from: "from-[#145A32]", to: "to-[#1E8449]", text: "text-emerald-600", light: "bg-emerald-50", dot: "bg-[#145A32]", shadow: "shadow-emerald-900/25" },
-  { from: "from-[#6C3483]", to: "to-[#9B59B6]", text: "text-purple-600", light: "bg-purple-50", dot: "bg-[#6C3483]", shadow: "shadow-purple-900/25" },
-  { from: "from-[#784212]", to: "to-[#CA6F1E]", text: "text-orange-600", light: "bg-orange-50", dot: "bg-[#784212]", shadow: "shadow-orange-900/25" },
-];
+
+
+const PROFILE_IMAGE = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=100&h=100";
 
 const JadwalBus: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -89,30 +80,27 @@ const JadwalBus: React.FC = () => {
       <Navigation />
 
       {/* ── MOBILE HEADER ── */}
-      <header className="flex lg:hidden items-center justify-between px-6 py-6 pt-12">
-        <button className="p-2 -ml-2"><Menu size={28} /></button>
-        <h1 className="text-xl font-bold tracking-tight">ExitByMisykat</h1>
-        <div className="w-10 h-10 rounded-full border-2 border-white/20 bg-white/10" />
+      <header className="flex lg:hidden items-center justify-between px-6 py-8 pt-14">
+        <button className="p-2 -ml-2 text-white/90"><Menu size={32} /></button>
+        <h1 className="text-2xl font-bold tracking-tight text-white">ExitByMisykat</h1>
+        <div className="w-10 h-10 rounded-full border-2 border-white/20 overflow-hidden bg-white/10 shadow-lg">
+          <img src={PROFILE_IMAGE} alt="Profile" className="w-full h-full object-cover" />
+        </div>
       </header>
 
-      {/* ── PAGE TITLE ── */}
-      <div className="px-6 max-w-[1280px] w-full mx-auto lg:px-8 lg:pt-32 mb-4">
-        <h1 className="text-4xl font-extrabold tracking-tight text-white mb-1">Jadwal Bus</h1>
-        <p className="text-white/60 text-sm">Pilih jadwal keberangkatan yang sesuai</p>
-      </div>
 
       {/* ── SEARCH BAR ── */}
-      <div className="px-6 mb-8 max-w-[1280px] w-full mx-auto lg:px-8">
-        <div className="relative group w-full lg:max-w-xl">
-          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-            <Search size={20} className="text-white/60 group-focus-within:text-white transition-colors" />
+      <div className="px-6 mb-8 max-w-[1280px] w-full mx-auto lg:px-8 lg:pt-32">
+        <div className="relative group w-full lg:max-w-3xl mx-auto">
+          <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
+            <Search size={24} className="text-white/60 group-focus-within:text-white transition-colors" />
           </div>
           <input
             type="text"
-            placeholder="Cari paket perjalanan..."
+            placeholder="Search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white/10 border border-white/10 rounded-xl py-4 pl-12 pr-4 text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-white/20 transition-all text-base"
+            className="w-full bg-[#A32E52]/40 backdrop-blur-sm border border-white/10 rounded-[18px] py-4.5 pl-14 pr-4 text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-white/10 transition-all text-lg"
           />
         </div>
       </div>
@@ -147,89 +135,61 @@ const JadwalBus: React.FC = () => {
 
         {!loading && !error && Object.entries(groupedPakets).map(([month, entries]) => (
           <div key={month} className="space-y-4">
-            <div className="flex items-center gap-3 mb-6">
-              <h2 className="text-2xl font-extrabold tracking-tight text-white">{month}</h2>
-              <span className="bg-white/15 text-white/80 text-xs font-bold px-3 py-1 rounded-full">
-                {entries.length} jadwal
-              </span>
+            <div className="flex items-center gap-3 mb-4 mt-2">
+              <h2 className="text-3xl font-bold tracking-tight text-white">{month}</h2>
             </div>
 
-            <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-6">
-              {entries.map(({ paket: item, globalIdx }) => {
-                const daysLeft = getDaysLeft(item.departure_date);
-                const p = PALETTES[globalIdx % PALETTES.length];
+            <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-3 lg:gap-8">
+              {entries.map(({ paket: item }) => {
+                const currentSlots = item.current_count || 0;
+                const totalSlots = item.quota || 50;
+                const percentage = (currentSlots / totalSlots) * 100;
+
+                let statusColor = "bg-[#10B981]"; // Green
+                if (percentage >= 90) statusColor = "bg-[#EF4444]"; // Red
+                else if (percentage >= 60) statusColor = "bg-[#F59E0B]"; // Orange
 
                 return (
                   <div key={item.id} onClick={() => handleCardClick(item)} className="group cursor-pointer select-none">
-                    <div className={`bg-white rounded-[22px] overflow-hidden transition-all duration-300 hover:-translate-y-1.5 active:scale-[0.98] shadow-xl ${p.shadow}`}>
-                      <div className={`bg-gradient-to-r ${p.from} ${p.to} px-5 pt-4 pb-5 relative overflow-hidden`}>
-                        <div className="absolute -top-8 -right-8 w-28 h-28 rounded-full bg-white/10 pointer-events-none" />
-                        <div className="absolute -bottom-6 -right-16 w-36 h-36 rounded-full bg-white/8 pointer-events-none" />
-                        <div className="relative z-10 flex items-start justify-between mb-4">
-                          <div>
-                            <p className="text-white/60 text-[10px] font-bold uppercase tracking-widest mb-0.5">Paket Perjalanan</p>
-                            <h3 className="text-white text-[16px] font-black leading-tight max-w-[200px]">{item.name}</h3>
+                    <div className="bg-gradient-to-br from-black/30 via-black/20 to-black/10 backdrop-blur-md rounded-[28px] overflow-hidden transition-all duration-300 hover:from-black/40 hover:to-black/20 active:scale-[0.98] shadow-2xl border border-white/5">
+                      <div className="px-6 pt-6 pb-4">
+                        {/* Location and Link */}
+                        <div className="flex items-center justify-between mb-4">
+                          <div className="flex items-center gap-2 text-white/60">
+                            <MapPin size={18} />
+                            <span className="text-sm font-medium">{item.group}, Makkah.</span>
                           </div>
-                          <span className={`text-[10px] font-bold px-3 py-1.5 rounded-full uppercase tracking-wider shrink-0 ml-2 ${item.is_active ? "bg-white/25 text-white" : "bg-red-600/80 text-white"}`}>
-                            {item.is_active ? "✓ Tersedia" : "✗ Penuh"}
-                          </span>
+                          <button className="flex items-center gap-1 text-[11px] font-bold text-white/60 hover:text-white transition-colors">
+                            Lihat List Penumpang <ChevronRight size={14} />
+                          </button>
                         </div>
-                        <div className="relative z-10 flex items-center gap-2">
-                          <div className="text-center">
-                            <p className="text-white/55 text-[9px] uppercase tracking-widest">Dari</p>
-                            <p className="text-white text-[22px] font-black leading-none">IDN</p>
-                          </div>
-                          <div className="flex-1 flex items-center gap-1.5 px-2">
-                            <div className="h-[1.5px] flex-1 bg-white/30 rounded-full" />
-                            <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center">
-                              <Bus size={13} className="text-white" />
-                            </div>
-                            <div className="h-[1.5px] flex-1 bg-white/30 rounded-full" />
-                          </div>
-                          <div className="text-center">
-                            <p className="text-white/55 text-[9px] uppercase tracking-widest">Tujuan</p>
-                            <p className="text-white text-[22px] font-black leading-none">KSA</p>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="relative flex items-center bg-white">
-                        <div className={`absolute -left-2.5 w-5 h-5 rounded-full ${p.dot}`} />
-                        <div className="flex-1 border-t-2 border-dashed border-gray-200 mx-4" />
-                        <div className={`absolute -right-2.5 w-5 h-5 rounded-full ${p.dot}`} />
-                      </div>
-                      <div className="px-5 pt-4 pb-4">
-                        <div className="flex items-start justify-between mb-3">
-                          <div>
-                            <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest mb-0.5">Keberangkatan</p>
-                            <p className="text-[13px] font-black text-gray-800 leading-snug">{formatDate(item.departure_date, "full")}</p>
+
+                        {/* Date, Time and Slots */}
+                        <div className="flex items-end justify-between">
+                          <div className="space-y-1">
+                            <h3 className="text-[20px] font-bold text-white leading-tight">
+                              {formatDate(item.departure_date, "full")}
+                            </h3>
+                            <p className="text-[13px] text-white/50 font-medium">
+                              Pukul 16.00 (Waktu Lokal Saudi)
+                            </p>
                           </div>
                           <div className="text-right">
-                            <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest mb-0.5">Mulai dari</p>
-                            <p className={`text-[19px] font-black leading-none ${p.text}`}>{formatRupiah(item.price)}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="flex items-center gap-1.5">
-                              <Users size={11} className="text-gray-400" />
-                              <span className="text-[11px] text-gray-500 font-medium">{item.quota} kursi</span>
+                            <div className="text-[28px] font-bold text-white leading-none">
+                              {currentSlots}/{totalSlots}
                             </div>
-                            <div className="flex items-center gap-1.5">
-                              <MapPin size={11} className="text-gray-400" />
-                              <span className="text-[11px] text-gray-500 font-medium">{item.group}</span>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {daysLeft <= 30 && daysLeft > 0 && (
-                              <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${p.light} ${p.text}`}>
-                                {daysLeft}h lagi
-                              </span>
-                            )}
-                            <div className={`w-7 h-7 rounded-full flex items-center justify-center bg-gradient-to-br ${p.from} ${p.to} group-hover:scale-110 transition-transform`}>
-                              <ChevronRight size={14} className="text-white" />
+                            <div className="text-[10px] text-white/40 font-bold uppercase tracking-wider mt-1">
+                              Slot Penumpang
                             </div>
                           </div>
                         </div>
+                      </div>
+
+                      {/* Status Bar */}
+                      <div className={`${statusColor} py-2.5 px-6 mt-2`}>
+                        <p className="text-[11px] font-bold text-white/90 text-right">
+                          Akan Berangkat Pada {formatDate(item.departure_date, "full").replace(/^[^\s,]+,\s*/, "")}
+                        </p>
                       </div>
                     </div>
                   </div>

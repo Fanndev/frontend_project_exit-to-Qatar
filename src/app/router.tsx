@@ -36,6 +36,8 @@ import {
   InvoiceDetailPage,
   PaymentStatusPage,
   CheckInPage,
+  TentangKamiPage,
+  RefundPage,
 } from "./pages";
 import { MyPage } from "../pages/TestComponent";
 import NotFoundPage from "../pages/error/404";
@@ -55,6 +57,8 @@ export default function Router() {
             <Route path="/invoice-detail" element={<InvoiceDetailPage />} />
             <Route path="/payment-status" element={<PaymentStatusPage />} />
             <Route path="/check-in" element={<CheckInPage />} />
+            <Route path="/tentang-kami" element={<TentangKamiPage />} />
+            <Route path="/refund" element={<RefundPage />} />
             <Route path="/testc" element={<MyPage />} />
             <Route path="/admin">
               <Route path="login" element={<AdminLoginPage />} />

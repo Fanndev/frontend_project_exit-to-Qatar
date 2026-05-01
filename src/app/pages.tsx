@@ -13,6 +13,8 @@ export const RegisterPage = lazy(() => import("./../pages/guest/RegisterPage"));
 export const InvoiceDetailPage = lazy(() => import("./../pages/guest/InvoiceDetailPage"));
 export const PaymentStatusPage = lazy(() => import("./../pages/guest/PaymentStatusPage"));
 export const CheckInPage = lazy(() => import("./../pages/guest/CheckInPage"));
+export const TentangKamiPage = lazy(() => import("./../pages/guest/TentangKami"));
+export const RefundPage = lazy(() => import("./../pages/guest/RefundPage"));
 
 // Admin Pages
 export const AdminLoginPage = lazy(
