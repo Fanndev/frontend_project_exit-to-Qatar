@@ -191,7 +191,7 @@ export default function InvoiceDetail() {
         <div className="flex items-center justify-between mb-6">
           <button
             onClick={() => navigate("/admin/invoices")}
-            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors"
+            className="flex items-center gap-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali ke Daftar Tagihan
@@ -219,7 +219,6 @@ export default function InvoiceDetail() {
             <ReceiptText className="w-10 h-10 opacity-30" />
             <p className="text-sm">Data tagihan tidak ditemukan.</p>
             <Button
-              variant="outline"
               size="sm"
               onClick={() => navigate("/admin/invoices")}
             >
@@ -312,7 +311,7 @@ export default function InvoiceDetail() {
                         onClick={() =>
                           navigate(`/admin/customers/${invoice.jamaah}`)
                         }
-                        className="flex items-center gap-1 text-[#7a1f1f] hover:underline text-sm font-semibold"
+                        className="flex items-center gap-1 text-white hover:underline text-sm font-semibold"
                       >
                         {invoice.jamaah_name}
                         <ExternalLink className="w-3 h-3" />
@@ -599,7 +598,6 @@ export default function InvoiceDetail() {
             {/* ── Footer Actions ── */}
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <Button
-                variant="outline"
                 className="flex-1 gap-2"
                 onClick={() => navigate("/admin/invoices")}
               >

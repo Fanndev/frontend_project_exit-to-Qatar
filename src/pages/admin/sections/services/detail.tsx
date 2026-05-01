@@ -77,7 +77,7 @@ export default function ServiceDetail() {
         <div className="flex items-center justify-between mb-6">
           <button
             onClick={() => navigate("/admin/services")}
-            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors"
+            className="flex items-center gap-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali ke Daftar Paket
@@ -85,9 +85,7 @@ export default function ServiceDetail() {
 
           <div className="flex gap-2">
             <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
+              className="flex items-center gap-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors"
               onClick={() => navigate(`/admin/buses?package=${id}&packageName=${encodeURIComponent(service?.name ?? "")}`)}
             >
               <Bus className="w-4 h-4 text-indigo-500" />
@@ -263,7 +261,6 @@ export default function ServiceDetail() {
             {/* ── Footer action ── */}
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <Button
-                variant="outline"
                 className="flex-1 gap-2"
                 onClick={() => navigate("/admin/services")}
               >

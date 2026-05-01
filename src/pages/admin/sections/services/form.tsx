@@ -23,12 +23,6 @@ const ServiceFormField: FormFieldConfig[] = [
     },
   },
   {
-    name: "group",
-    label: "Group Perjalanan",
-    type: "text",
-    placeholder: "Masukkan link group...",
-  },
-  {
     name: "description",
     label: "Deskripsi",
     type: "text",

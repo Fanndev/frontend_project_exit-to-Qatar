@@ -361,7 +361,7 @@ export default function AdminStaffPage() {
               id="staff-refresh-btn"
               onClick={handleRefresh}
               disabled={refreshing}
-              className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors disabled:opacity-50 mt-1"
+              className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors disabled:opacity-50 mt-1 text-white"
               title="Refresh data"
             >
               <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />

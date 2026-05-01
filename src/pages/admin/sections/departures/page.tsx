@@ -621,8 +621,7 @@ export default function AdminDeparturePage() {
               <Button
                 id="departure-export"
                 size="sm"
-                variant="outline"
-                className="gap-1.5"
+                className="gap-1.5 "
               >
                 <FileDown className="w-4 h-4" />
                 Export
@@ -631,7 +630,7 @@ export default function AdminDeparturePage() {
                 id="departure-refresh-btn"
                 onClick={handleRefresh}
                 disabled={refreshing}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors disabled:opacity-50 border border-slate-200 rounded-lg"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors disabled:opacity-50 border border-slate-200 rounded-lg"
                 title="Refresh data"
               >
                 <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
