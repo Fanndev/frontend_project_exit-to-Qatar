@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "../../../../components/ui/dropdown-menu";
 import { useShallow } from "zustand/shallow";
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import type { BulkAction, ColumnConfig } from "../../../../types/table";
 import { toast } from "react-toastify";
 import { MyTable } from "../../../../components/MyTable";
@@ -197,8 +197,7 @@ function PaketFilterDropdown({
   const fetchPaket = useCallback(async (q: string) => {
     setLoading(true);
     try {
-      const res = await api.get(`/v1/paket/?search=${q}`);
-      // Backend returns paginated: { results: [...] } or { data: [...] }
+      const res = await api.get(`/api/v1/paket/?search=${q}`);
       const data = res.data?.results ?? res.data?.data ?? [];
       setList(Array.isArray(data) ? data : []);
     } catch {
@@ -207,6 +206,11 @@ function PaketFilterDropdown({
       setLoading(false);
     }
   }, []);
+
+  const debouncedFetchPaket = useMemo(
+    () => debounce((q: string) => fetchPaket(q), 500),
+    [fetchPaket]
+  );
 
   const handleOpen = () => {
     setOpen((v) => !v);
@@ -249,7 +253,11 @@ function PaketFilterDropdown({
               <input
                 autoFocus
                 value={query}
-                onChange={(e) => { setQuery(e.target.value); fetchPaket(e.target.value); }}
+                onChange={(e) => { 
+                  const v = e.target.value;
+                  setQuery(v); 
+                  debouncedFetchPaket(v);
+                }}
                 placeholder="Cari nama paket..."
                 className="w-full pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f]"
               />
@@ -321,7 +329,7 @@ function UpdateStatusModal({
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      await api.patch("/v1/jamaah/bulk-update-status/", [
+      await api.patch("/api/v1/jamaah/bulk-update-status/", [
         { id: item.id, status: newStatus, passport_status: passportStatus, visa_status: visaStatus },
       ]);
       toast.success(`Status jamaah ${item.full_name} berhasil diperbarui!`);
@@ -444,8 +452,8 @@ function PindahPaketModal({
   const fetchPackages = useCallback(async (q: string) => {
     setFetching(true);
     try {
-      const res = await api.get(`/v1/paket/?search=${q}`);
-      const data = res.data?.results ?? res.data?.data ?? [];
+      const res = await api.get(`/api/v1/paket/?search=${q}`);
+      const data = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
       setPackages(Array.isArray(data) ? data : []);
     } catch {
       setPackages([]);
@@ -462,7 +470,7 @@ function PindahPaketModal({
     if (!selectedId) { toast.warn("Pilih paket tujuan terlebih dahulu."); return; }
     setLoading(true);
     try {
-      await api.patch(`/v1/jamaah/${item.id}/pindah-keberangkatan/`, { package: selectedId });
+      await api.patch(`/api/v1/jamaah/${item.id}/pindah-keberangkatan/`, { package: selectedId });
       toast.success(`${item.full_name} berhasil dipindahkan ke paket baru!`);
       onDone();
       onOpenChange(false);
@@ -750,16 +758,22 @@ export default function AdminCustomerPage() {
 
       try {
         let url = paketId
-          ? `/v1/jamaah/by-paket/${paketId}/`
-          : `/v1/jamaah/`;
+          ? `/api/v1/jamaah/by-paket/${paketId}/`
+          : `/api/v1/jamaah/`;
         if (params.toString()) url += `?${params.toString()}`;
         const res = await api.get(url);
-        setRenderedData(res.data.data ?? []);
+        const payload = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
+        setRenderedData(Array.isArray(payload) ? payload : []);
       } catch {
         toast.error("Gagal mengambil data filter");
       }
     },
     [customers]
+  );
+
+  const debouncedApplyFilters = useMemo(
+    () => debounce(applyFilters, 500),
+    [applyFilters]
   );
 
   const handleResetAll = () => {
@@ -860,9 +874,12 @@ export default function AdminCustomerPage() {
   ];
 
   useEffect(() => {
-    if (customers.length <= 0) getAllData();
-    setRenderedData(customers);
-  }, [customers]);
+    if (customers.length <= 0) {
+      getAllData();
+    } else if (!activeFilterCount && !searchQuery) {
+      setRenderedData(customers);
+    }
+  }, [customers, activeFilterCount, searchQuery, getAllData]);
 
   return (
     <>
@@ -885,7 +902,7 @@ export default function AdminCustomerPage() {
                 onChange={(e) => {
                   const v = e.target.value;
                   setSearchQuery(v);
-                  debounce(() => applyFilters(filterStatus, filterPassport, filterVisa, filterPaketId, v), 500)();
+                  debouncedApplyFilters(filterStatus, filterPassport, filterVisa, filterPaketId, v);
                 }}
                 placeholder="Cari nama, no. telp, invoice..."
               />
