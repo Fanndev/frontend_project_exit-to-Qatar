@@ -145,7 +145,7 @@ export default function DepartureDetail() {
         <div className="flex items-center justify-between mb-6">
           <button
             onClick={() => navigate("/admin/departures")}
-            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors"
+            className="flex items-center gap-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali ke Jadwal Keberangkatan
@@ -160,7 +160,7 @@ export default function DepartureDetail() {
                 <div className="text-white/60 text-xs font-semibold uppercase tracking-widest mb-1">
                   Paket Keberangkatan
                 </div>
-                <h1 className="text-2xl font-bold">{packageData.name}</h1>
+                <h1 className="text-2xl font-bold text-white">{packageData.name}</h1>
                 <div className="flex items-center gap-2 mt-2 opacity-90 text-sm">
                   <CalendarDays className="w-4 h-4" />
                   {formatDate(packageData.departure_date)}

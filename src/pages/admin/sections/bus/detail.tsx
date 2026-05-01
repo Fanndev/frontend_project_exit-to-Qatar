@@ -117,7 +117,7 @@ export default function BusDetail() {
         <div className="flex items-center justify-between mb-6">
           <button
             onClick={() => navigate("/admin/buses")}
-            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors"
+            className="flex items-center gap-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali ke Daftar Bus
@@ -234,7 +234,6 @@ export default function BusDetail() {
                       </div>
                     </div>
                     <Button
-                      variant="outline"
                       size="sm"
                       className="gap-1.5 shrink-0"
                       onClick={() => navigate(`/admin/buses?package=${bus.package}&packageName=${encodeURIComponent(bus.package_name ?? "")}`)}
@@ -304,7 +303,7 @@ export default function BusDetail() {
                           </div>
                           <button
                             onClick={() => navigate(`/admin/customers/${j.id}`)}
-                            className="text-xs text-[#7a1f1f] hover:underline shrink-0"
+                            className="text-xs text-white hover:underline shrink-0"
                           >
                             Detail
                           </button>
@@ -320,7 +319,6 @@ export default function BusDetail() {
             {/* ── Footer actions ── */}
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <Button
-                variant="outline"
                 className="flex-1 gap-2"
                 onClick={() => navigate("/admin/buses")}
               >

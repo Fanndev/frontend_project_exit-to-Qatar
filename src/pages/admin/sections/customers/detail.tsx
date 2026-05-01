@@ -146,7 +146,7 @@ export default function CustomerDetail() {
         <div className="flex items-center justify-between mb-6">
           <button
             onClick={() => navigate("/admin/customers")}
-            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors"
+            className="flex items-center gap-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali ke Daftar Jamaah
@@ -422,7 +422,6 @@ export default function CustomerDetail() {
             {/* ── Footer ── */}
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <Button
-                variant="outline"
                 className="flex-1 gap-2"
                 onClick={() => navigate("/admin/customers")}
               >
