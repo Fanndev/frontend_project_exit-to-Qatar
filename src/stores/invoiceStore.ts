@@ -10,7 +10,7 @@ interface InvoiceStore {
   invoices: Invoice[];
   getAllData: () => Promise<void>;
   createData: (data: any) => Promise<void>;
-  updateData: (data: { id: number; [key: string]: any }) => Promise<void>;
+  updateData: (data: { id: number;[key: string]: any }) => Promise<void>;
   deleteData: (id: number) => Promise<void>;
   downloadInvoice: (id: number) => Promise<void>;
   cancelInvoice: (id: number) => Promise<void>;
@@ -25,7 +25,8 @@ const useInvoiceStore = create<InvoiceStore>((set, get) => ({
     try {
       set({ isLoading: true });
       const response = await api.get("/v1/invoice/");
-      const payload = response.data?.results || response.data.data;
+
+      const payload = response.data?.results ?? response.data?.data ?? (Array.isArray(response.data) ? response.data : []);
       set({
         isLoading: false,
         invoices: Array.isArray(payload) ? payload : [],
