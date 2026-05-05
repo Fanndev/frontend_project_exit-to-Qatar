@@ -8,10 +8,7 @@ import {
   Pencil,
   MapPin,
   ExternalLink,
-  BadgeCheck,
-  BadgeX,
-  Image as ImageIcon,
-  FileText,
+  ImageIcon,
 } from "lucide-react";
 
 // ─── Sub-components ──────────────────────────────────────────────────────────

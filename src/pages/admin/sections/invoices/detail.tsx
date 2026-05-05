@@ -632,7 +632,7 @@ export default function InvoiceDetail() {
                       <Button
                         variant="destructive"
                         onClick={async () => {
-                          await cancelInvoice(id!);
+                          await cancelInvoice(Number(id!));
                           fetchAll();
                         }}
                       >

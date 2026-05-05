@@ -206,42 +206,63 @@ const JadwalBus: React.FC = () => {
           <div className="space-y-6">
             <div className="flex justify-between items-start">
               <div>
-                <h2 className="text-[22px] font-bold text-[#111]">Detail Keberangkatan</h2>
-                <p className="text-sm text-gray-400 mt-0.5">{selectedSchedule?.name}</p>
+                <h2 className="text-[20px] font-bold text-[#111]">Detail Keberangkatan</h2>
               </div>
-              <span className="bg-[#8B1E3F]/10 text-[#8B1E3F] px-3 py-1 rounded-full text-xs font-bold">{selectedSchedule?.group}</span>
             </div>
-            <div className="bg-[#EAB308] rounded-[24px] p-5 text-[#111] space-y-3 shadow-lg shadow-yellow-600/10">
+
+            {/* Yellow Info Box */}
+            <div className="bg-[#EAB308] rounded-[24px] p-6 text-[#111] space-y-4 shadow-lg shadow-yellow-600/10">
               <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-                  <CalendarCheck size={20} className="text-[#111]" />
-                </div>
-                <span className="text-[15px] font-bold">{selectedSchedule && formatDate(selectedSchedule.departure_date, "full")}</span>
+                <CalendarCheck size={24} className="text-[#111]" />
+                <span className="text-[16px] font-bold">
+                  {selectedSchedule && formatDate(selectedSchedule.departure_date, "full")} • 16:00
+                </span>
               </div>
               <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-                  <Bus size={20} className="text-[#111]" />
+                <Bus size={24} className="text-[#111]" />
+                <span className="text-[16px] font-bold">Luxury Coach - Seat 2-2</span>
+              </div>
+            </div>
+
+            {/* Daftar Penumpang Section */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between px-1">
+                <h3 className="text-[18px] font-bold text-[#111]">Daftar Penumpang</h3>
+                <span className="text-sm font-medium text-gray-400">
+                  Terisi {selectedSchedule?.current_count}/{selectedSchedule?.quota}
+                </span>
+              </div>
+
+              {/* Scrollable List Container */}
+              <div className="max-h-[30vh] overflow-y-auto pr-1 custom-scrollbar-thin">
+                <div className="space-y-0">
+                  {(() => {
+                    const allJamaah = selectedSchedule?.buses?.flatMap(b => b.jamaah) || [];
+                    if (allJamaah.length === 0) {
+                      return <p className="text-sm text-gray-400 italic text-center py-10">Belum ada penumpang terdaftar.</p>;
+                    }
+                    return allJamaah.map((person, idx) => (
+                      <div key={idx} className="flex items-center gap-4 py-4 border-b border-gray-100 last:border-0">
+                        <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-200 shrink-0">
+                          <img 
+                            src={`https://i.pravatar.cc/150?u=${person.full_name}`} 
+                            alt={person.full_name} 
+                            className="w-full h-full object-cover" 
+                          />
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-bold text-[#111] text-[15px]">{person.full_name}</p>
+                          <p className="text-[12px] text-gray-400 font-medium">Kursi {person.seat_number ? String(person.seat_number).padStart(2, '0') : '--'}</p>
+                        </div>
+                      </div>
+                    ));
+                  })()}
                 </div>
-                <span className="text-[15px] font-bold">Luxury Coach — Maks {selectedSchedule?.quota} Peserta</span>
               </div>
             </div>
-            <div className="bg-gray-50 rounded-[24px] p-5 space-y-3">
-              <div className="flex justify-between items-center">
-                <span className="text-gray-500 font-medium">Harga Total</span>
-                <span className="text-xl font-black text-[#111]">{formatRupiah(selectedSchedule?.price || 0)}</span>
-              </div>
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-gray-500 font-medium">Minimal DP</span>
-                <span className="font-bold text-emerald-600">{formatRupiah(selectedSchedule?.dp || 0)}</span>
-              </div>
-              <p className="text-[11px] text-gray-400 italic">* Pelunasan dapat dilakukan sebelum keberangkatan.</p>
-            </div>
-            <div className="px-1">
-              <h3 className="text-[17px] font-bold text-[#111] mb-2">Deskripsi</h3>
-              <p className="text-sm text-gray-600 leading-relaxed">{selectedSchedule?.description || "Nikmati perjalanan nyaman dengan fasilitas terbaik kami."}</p>
-            </div>
+
             <button onClick={() => setIsTermsOpen(true)} className="w-full bg-[#8B1E3F] hover:bg-[#7a1a36] active:scale-[0.98] transition-all text-white font-bold py-5 rounded-[24px] text-[16px] shadow-xl shadow-[#8B1E3F]/10">
-              Booking Sekarang
+              Pilih Jadwal Ini
             </button>
           </div>
         </SheetContent>
