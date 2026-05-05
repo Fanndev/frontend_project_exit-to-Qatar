@@ -24,7 +24,13 @@ export interface BusInfo {
   current_count: number;
   sisa_capacity: number;
   is_full: boolean;
-  jamaah: { full_name: string; seat_number: number | null }[];
+  jamaah: { 
+    full_name: string; 
+    seat_number: number | null;
+    gender?: string;
+    domicile?: string;
+    payment_status?: string;
+  }[];
 }
 
 export interface PaketResponse {

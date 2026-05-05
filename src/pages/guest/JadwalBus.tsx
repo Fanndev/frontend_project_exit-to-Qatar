@@ -234,31 +234,67 @@ const JadwalBus: React.FC = () => {
               </div>
 
               {/* Scrollable List Container */}
-              <div className="max-h-[30vh] overflow-y-auto pr-1 custom-scrollbar-thin">
-                <div className="space-y-0">
+              <div className="max-h-[35vh] overflow-y-auto pr-1 custom-scrollbar-thin">
+                <div className="space-y-6">
                   {(() => {
-                    const allJamaah = selectedSchedule?.buses?.flatMap(b => b.jamaah) || [];
-                    if (allJamaah.length === 0) {
+                    const buses = selectedSchedule?.buses || [];
+                    if (buses.length === 0 || buses.every(b => b.jamaah.length === 0)) {
                       return <p className="text-sm text-gray-400 italic text-center py-10">Belum ada penumpang terdaftar.</p>;
                     }
-                    return allJamaah.map((person, idx) => (
-                      <div key={idx} className="flex items-center gap-4 py-4 border-b border-gray-100 last:border-0">
-                        <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-200 shrink-0">
-                          <img 
-                            src={`https://i.pravatar.cc/150?u=${person.full_name}`} 
-                            alt={person.full_name} 
-                            className="w-full h-full object-cover" 
-                          />
+
+                    return buses.map((bus) => (
+                      <div key={bus.id} className="space-y-1">
+                        <div className="flex items-center gap-2 mb-2 px-1 py-2 sticky top-0 bg-white z-10">
+                          <div className="w-8 h-8 rounded-lg bg-[#8B1E3F]/10 text-[#8B1E3F] flex items-center justify-center">
+                            <Bus size={16} />
+                          </div>
+                          <h4 className="text-[16px] font-black text-[#8B1E3F]">Bus {bus.bus_number}</h4>
+                          <span className="text-[12px] font-bold text-gray-400 ml-auto">{bus.current_count}/{bus.capacity}</span>
                         </div>
-                        <div className="flex-1">
-                          <p className="font-bold text-[#111] text-[15px]">{person.full_name}</p>
-                          <p className="text-[12px] text-gray-400 font-medium">Kursi {person.seat_number ? String(person.seat_number).padStart(2, '0') : '--'}</p>
+
+                        <div className="space-y-0 px-1">
+                          {bus.jamaah.length === 0 ? (
+                            <p className="text-xs text-gray-400 italic py-2 pl-10">Belum ada penumpang di bus ini.</p>
+                          ) : (
+                            bus.jamaah.map((person, idx) => {
+                              const gender = person.gender ? (person.gender.toLowerCase().startsWith('f') || person.gender === 'P' ? 'P' : 'L') : '—';
+                              const status = person.payment_status === 'fully_paid' ? 'Full Payment' : person.payment_status === 'dp_paid' ? 'DP' : '—';
+                              
+                              return (
+                                <div key={idx} className="flex items-start gap-4 py-4 border-b border-gray-50 last:border-0">
+                                  <div className="text-[12px] font-bold text-gray-300 w-5 pt-0.5">{String(idx + 1).padStart(2, '0')}</div>
+                                  <div className="flex-1 space-y-1">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <p className="font-bold text-[#111] text-[15px] leading-tight">{person.full_name}</p>
+                                      <span className={`text-[10px] font-black px-1.5 py-0.5 rounded uppercase ${gender === 'P' ? 'bg-pink-50 text-pink-500' : 'bg-blue-50 text-blue-500'}`}>
+                                        {gender}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-2 text-[12px] font-medium text-gray-400">
+                                      <span>{person.domicile || '—'}</span>
+                                      <span className="text-gray-200">•</span>
+                                      <span className={`font-bold ${status === 'Full Payment' ? 'text-emerald-500' : 'text-[#8B1E3F]'}`}>
+                                        {status}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <div className="text-right shrink-0">
+                                    <div className="bg-gray-50 text-gray-400 text-[11px] font-bold px-2.5 py-1.5 rounded-xl border border-gray-100">
+                                      Kursi {person.seat_number ? String(person.seat_number).padStart(2, '0') : '--'}
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })
+
+                          )}
                         </div>
                       </div>
                     ));
                   })()}
                 </div>
               </div>
+
             </div>
 
             <button onClick={() => setIsTermsOpen(true)} className="w-full bg-[#8B1E3F] hover:bg-[#7a1a36] active:scale-[0.98] transition-all text-white font-bold py-5 rounded-[24px] text-[16px] shadow-xl shadow-[#8B1E3F]/10">
