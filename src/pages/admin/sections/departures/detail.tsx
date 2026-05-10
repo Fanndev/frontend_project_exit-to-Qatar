@@ -30,7 +30,7 @@ export default function DepartureDetail() {
         const [pkgRes, busRes, jamaahRes] = await Promise.all([
           api.get(`/v1/paket/${id}/`),
           api.get(`/v1/bus/?package=${id}`),
-          api.get(`/v1/jamaah/by-paket/${id}/`)
+          api.get(`/v1/jamaah/by-paket/?package_id=${id}`)
         ]);
         // Package detail may be wrapped in {data: {...}} or direct
         const pkg = pkgRes.data?.data ?? pkgRes.data;

@@ -33,6 +33,7 @@ import {
   CircleDot
 } from "lucide-react";
 import { formatRupiah } from "../../../../utils/formatRupiah";
+import MyPagination from "../../../../components/MyPagination";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -959,19 +960,38 @@ export default function AdminRefundPage() {
   const [selectedCase, setSelectedCase] = useState<RefundCase | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  // Pagination state
+  const [pagination, setPagination] = useState<{
+    nextUrl: string | null;
+    prevUrl: string | null;
+    currentPage: number;
+    totalPages: number;
+    count: number;
+  }>({ nextUrl: null, prevUrl: null, currentPage: 1, totalPages: 1, count: 0 });
+
   // Filters
   const fetchRefunds = useCallback(async () => {
     setRefreshing(true);
     try {
-      const res = await api.get("/api/v1/admin/refunds", {
+      const res = await api.get("/api/v1/admin/refunds/", {
         params: {
           status: filterStatus || undefined,
           decision: filterDecision || undefined,
           search: searchQuery || undefined,
         }
       });
-      if (res.data?.status) {
-        setRenderedData(res.data.data || []);
+      if (res.data?.status !== false) {
+        const data = res.data?.data ?? res.data?.results ?? [];
+        setRenderedData(Array.isArray(data) ? data : []);
+        // Capture pagination info
+        const paginationData = res.data?.pagination ?? res.data;
+        setPagination({
+          nextUrl: paginationData?.next ?? null,
+          prevUrl: paginationData?.previous ?? null,
+          currentPage: paginationData?.current_page ?? 1,
+          totalPages: paginationData?.total_pages ?? paginationData?.num_pages ?? 1,
+          count: paginationData?.count ?? data?.length ?? 0,
+        });
       }
     } catch (error) {
       console.error(error);
@@ -992,6 +1012,29 @@ export default function AdminRefundPage() {
     setFilterStatus("");
     setFilterDecision("");
     fetchRefunds();
+  };
+
+  // Pagination navigation
+  const handlePagination = async (direction: "prev" | "next") => {
+    const url = direction === "next" ? pagination.nextUrl : pagination.prevUrl;
+    if (!url) return;
+    try {
+      const res = await api.get(url);
+      if (res.data?.status !== false) {
+        const data = res.data?.data ?? res.data?.results ?? [];
+        setRenderedData(Array.isArray(data) ? data : []);
+        const paginationData = res.data?.pagination ?? res.data;
+        setPagination({
+          nextUrl: paginationData?.next ?? null,
+          prevUrl: paginationData?.previous ?? null,
+          currentPage: paginationData?.current_page ?? (direction === "next" ? pagination.currentPage + 1 : pagination.currentPage - 1),
+          totalPages: paginationData?.total_pages ?? paginationData?.num_pages ?? 1,
+          count: paginationData?.count ?? data?.length ?? 0,
+        });
+      }
+    } catch (error) {
+      console.error(error);
+    }
   };
 
   // KPIs
@@ -1041,7 +1084,7 @@ export default function AdminRefundPage() {
               icon={<FileText className="w-6 h-6 text-slate-600" />}
               label="Total Pengajuan"
               value={totalCases}
-              sub={`${MOCK_REFUNDS.filter((r) => !["completed", "cancelled"].includes(r.status)).length} masih aktif`}
+              sub={`${renderedData.filter((r) => !["completed", "cancelled"].includes(r.status)).length} masih aktif`}
               color="border-slate-200"
             />
             <StatCard
@@ -1217,6 +1260,13 @@ export default function AdminRefundPage() {
             <ReminderPanel reminders={MOCK_REMINDERS} />
           </div>
         </div>
+        <MyPagination
+          prevUrl={pagination.prevUrl}
+          nextUrl={pagination.nextUrl}
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
+          onNavigate={handlePagination}
+        />
       </AdminLayout>
 
       {/* Drawer */}

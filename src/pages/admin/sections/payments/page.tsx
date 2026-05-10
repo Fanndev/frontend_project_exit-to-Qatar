@@ -655,6 +655,15 @@ export default function AdminPaymentPage() {
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
 
+  // Pagination state
+  const [pagination, setPagination] = useState<{
+    nextUrl: string | null;
+    prevUrl: string | null;
+    currentPage: number;
+    totalPages: number;
+    count: number;
+  }>({ nextUrl: null, prevUrl: null, currentPage: 1, totalPages: 1, count: 0 });
+
   // ── Filtering ──
   const applyLocalFilters = useCallback(
     (data: any[], status: StatusKey, method: MethodKey) => {
@@ -673,9 +682,18 @@ export default function AdminPaymentPage() {
       return;
     }
     try {
-      const response = await api.get(`/v1/payment/?search=${q}`);
+      const response = await api.get(`/v1/payment/?search=${q}&page_size=100`);
       const data = response.data?.data ?? response.data?.results ?? [];
       setRenderedData(applyLocalFilters(Array.isArray(data) ? data : [], filterStatus, filterMethod));
+      // Capture pagination info
+      const paginationData = response.data?.pagination ?? response.data;
+      setPagination({
+        nextUrl: paginationData?.next ?? null,
+        prevUrl: paginationData?.previous ?? null,
+        currentPage: paginationData?.current_page ?? 1,
+        totalPages: paginationData?.total_pages ?? paginationData?.num_pages ?? 1,
+        count: paginationData?.count ?? data?.length ?? 0,
+      });
     } catch {
       toast.error("Gagal mencari data pembayaran");
     }
@@ -706,6 +724,25 @@ export default function AdminPaymentPage() {
   const handleSearch = (val: string) => {
     setSearchQuery(val);
     serverSearch(val);
+  };
+
+  // Pagination navigation
+  const handlePagination = async (direction: "prev" | "next") => {
+    const url = direction === "next" ? pagination.nextUrl : pagination.prevUrl;
+    if (!url) return;
+    try {
+      const response = await api.get(url);
+      const data = response.data?.data ?? response.data?.results ?? [];
+      setRenderedData(applyLocalFilters(Array.isArray(data) ? data : [], filterStatus, filterMethod));
+      const paginationData = response.data?.pagination ?? response.data;
+      setPagination({
+        nextUrl: paginationData?.next ?? null,
+        prevUrl: paginationData?.previous ?? null,
+        currentPage: paginationData?.current_page ?? (direction === "next" ? pagination.currentPage + 1 : pagination.currentPage - 1),
+        totalPages: paginationData?.total_pages ?? paginationData?.num_pages ?? 1,
+        count: paginationData?.count ?? data?.length ?? 0,
+      });
+    } catch { toast.error("Gagal memuat data halaman"); }
   };
 
   // ── Stats ──
@@ -955,7 +992,13 @@ export default function AdminPaymentPage() {
             showAddButton={false}
           />
         </div>
-        <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />
+        <MyPagination
+          prevUrl={pagination.prevUrl}
+          nextUrl={pagination.nextUrl}
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
+          onNavigate={handlePagination}
+        />
       </AdminLayout>
 
       {/* ── Modals (rendered outside layout to avoid z-index issues) ── */}

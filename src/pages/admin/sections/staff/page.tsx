@@ -223,6 +223,15 @@ export default function AdminStaffPage() {
   const [renderedData, setRenderedData] = useState<Staff[]>([]);
   const [refreshing,   setRefreshing]   = useState(false);
 
+  // Pagination state
+  const [pagination, setPagination] = useState<{
+    nextUrl: string | null;
+    prevUrl: string | null;
+    currentPage: number;
+    totalPages: number;
+    count: number;
+  }>({ nextUrl: null, prevUrl: null, currentPage: 1, totalPages: 1, count: 0 });
+
   useEffect(() => {
     let data = [...staffs];
     if (searchQuery) {
@@ -247,6 +256,18 @@ export default function AdminStaffPage() {
     await getAllData();
     setRefreshing(false);
   };
+
+  // Pagination navigation (placeholder - store needs pagination support)
+  const handlePagination = async (direction: "prev" | "next") => {
+    const url = direction === "next" ? pagination.nextUrl : pagination.prevUrl;
+    if (!url) return;
+    toast.info("Pagination memerlukan dukungan server. Data saat ini diambil dari halaman pertama.");
+  };
+
+  // Update pagination count when data changes
+  useEffect(() => {
+    setPagination((prev) => ({ ...prev, count: renderedData.length }));
+  }, [renderedData]);
 
   const activeCount   = staffs.filter((s) => s.is_active).length;
   const inactiveCount = staffs.filter((s) => !s.is_active).length;
@@ -434,7 +455,13 @@ export default function AdminStaffPage() {
             detailURL="/admin/staffs"
           />
         </div>
-        <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />
+        <MyPagination
+          prevUrl={pagination.prevUrl}
+          nextUrl={pagination.nextUrl}
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
+          onNavigate={handlePagination}
+        />
       </AdminLayout>
     </>
   );

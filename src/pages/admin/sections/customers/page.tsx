@@ -39,6 +39,10 @@ import {
   ArrowRightLeft,
   ShieldCheck,
   Luggage,
+  CalendarDays,
+  UserCheck,
+  Stamp,
+  ArrowUpDown,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import useCustomerStore from "../../../../stores/customerStore";
@@ -173,11 +177,12 @@ function FilterDropdown({
 // ─── "Paket" SearchDropdown — fetches live list ─────────────────────────────
 
 function PaketFilterDropdown({
-  value, onChange,
+  value, onChange, onNameChange,
 }: {
   value: string;
   label?: string;
   onChange: (id: string, name: string) => void;
+  onNameChange?: (name: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -197,7 +202,7 @@ function PaketFilterDropdown({
   const fetchPaket = useCallback(async (q: string) => {
     setLoading(true);
     try {
-      const res = await api.get(`/api/v1/paket/?search=${q}`);
+      const res = await api.get(`/v1/paket/?search=${q}`);
       const data = res.data?.results ?? res.data?.data ?? [];
       setList(Array.isArray(data) ? data : []);
     } catch {
@@ -253,10 +258,12 @@ function PaketFilterDropdown({
               <input
                 autoFocus
                 value={query}
-                onChange={(e) => { 
+                onChange={(e) => {
                   const v = e.target.value;
-                  setQuery(v); 
+                  setQuery(v);
                   debouncedFetchPaket(v);
+                  // Also pass typed text for free-text package name search
+                  if (onNameChange) onNameChange(v);
                 }}
                 placeholder="Cari nama paket..."
                 className="w-full pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f]"
@@ -452,7 +459,7 @@ function PindahPaketModal({
   const fetchPackages = useCallback(async (q: string) => {
     setFetching(true);
     try {
-      const res = await api.get(`/api/v1/paket/?search=${q}`);
+      const res = await api.get(`/v1/paket/?search=${q}`);
       const data = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
       setPackages(Array.isArray(data) ? data : []);
     } catch {
@@ -703,6 +710,7 @@ const STATUS_OPTIONS: FilterOption[] = [
   { value: "returned", label: "Returned" },
   { value: "cancelled", label: "Cancelled" },
   { value: "blacklist", label: "Blacklist" },
+  { value: "switched", label: "Switched" },
 ];
 
 const PASSPORT_OPTIONS: FilterOption[] = [
@@ -711,11 +719,69 @@ const PASSPORT_OPTIONS: FilterOption[] = [
   { value: "pending", label: "⏳ Pending" },
 ];
 
-const VISA_OPTIONS: FilterOption[] = [
-  { value: "", label: "Semua Visa" },
-  { value: "approved", label: "✅ Approved" },
+const PAYMENT_OPTIONS: FilterOption[] = [
+  { value: "", label: "Semua Pembayaran" },
   { value: "pending", label: "⏳ Pending" },
+  { value: "dp_paid", label: "💰 DP Terbayar" },
+  { value: "fully_paid", label: "✅ Lunas" },
+  { value: "cancelled", label: "❌ Dibatalkan" },
+  { value: "refunded", label: "🔄 Refunded" },
 ];
+
+const ORDERING_OPTIONS: FilterOption[] = [
+  { value: "", label: "Default" },
+  { value: "-created_at", label: "Terbaru" },
+  { value: "created_at", label: "Terlama" },
+  { value: "full_name", label: "Nama A-Z" },
+  { value: "-full_name", label: "Nama Z-A" },
+];
+
+// ─── Departure Date Filter (fetches unique departure dates from packages) ────
+
+function DepartureFilterDropdown({
+  value, onChange,
+}: {
+  value: string;
+  onChange: (val: string, label: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [list, setList] = useState<{ id: number; name: string; departure_date: string }[]>([]);
+  const [loading, setLoading] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const isActive = value !== "";
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    if (open) document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [open]);
+
+  const fetchDepartures = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.get(`/v1/paket/?page_size=100&ordering=departure_date`);
+      const data = res.data?.results ?? res.data?.data ?? [];
+      setList(Array.isArray(data) ? data : []);
+    } catch {
+      setList([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const handleOpen = () => {
+    setOpen((v) => !v);
+    if (!open) fetchDepartures();
+  };
+
+  return (
+    <div ref={ref} className="relative">
+
+    </div>
+  );
+}
 
 // ─── Main Page ───────────────────────────────────────────────────────────────
 
@@ -738,32 +804,77 @@ export default function AdminCustomerPage() {
   const [filterStatus, setFilterStatus] = useState("");
   const [filterPassport, setFilterPassport] = useState("");
   const [filterVisa, setFilterVisa] = useState("");
+  const [filterPayment, setFilterPayment] = useState("");
   const [filterPaketId, setFilterPaketId] = useState("");
+  const [filterPaketName, setFilterPaketName] = useState("");
+  const [filterCheckIn, setFilterCheckIn] = useState("");
+  const [filterDepartureId, setFilterDepartureId] = useState("");
+  const [filterOrdering, setFilterOrdering] = useState("");
 
-  const activeFilterCount = [filterStatus, filterPassport, filterVisa, filterPaketId].filter(Boolean).length;
+  // Pagination state
+  const [pagination, setPagination] = useState<{
+    nextUrl: string | null;
+    prevUrl: string | null;
+    currentPage: number;
+    totalPages: number;
+    count: number;
+  }>({ nextUrl: null, prevUrl: null, currentPage: 1, totalPages: 1, count: 0 });
 
-  // ── combined filter fetch ──
+  const activeFilterCount = [filterStatus, filterPassport, filterVisa, filterPayment, filterPaketId, filterPaketName, filterCheckIn, filterDepartureId].filter(Boolean).length;
+
   const applyFilters = useCallback(
-    async (status: string, passport: string, visa: string, paketId: string, search: string) => {
+    async (opts: {
+      status?: string; passport?: string; visa?: string; payment?: string;
+      paketId?: string; packageName?: string; checkIn?: string; departureId?: string;
+      ordering?: string; search?: string;
+    }) => {
+      const { status = "", passport = "", visa = "", payment = "", paketId = "", packageName = "", checkIn = "", departureId = "", ordering = "", search = "" } = opts;
       const params = new URLSearchParams();
       if (search) params.append("search", search);
       if (status) params.append("status", status);
       if (passport) params.append("passport_status", passport);
       if (visa) params.append("visa_status", visa);
+      if (payment) params.append("invoice__status", payment);
+      if (checkIn) params.append("is_checked_in", checkIn);
+      if (ordering) params.append("ordering", ordering);
+      params.append("page_size", "100");
 
-      if (!params.toString() && !paketId) {
+      // Use package= or departureId (both point to a package id)
+      const effectivePackage = paketId || departureId;
+
+      const hasAnyFilter = status || passport || visa || payment || paketId || packageName || checkIn || departureId || ordering || search;
+      if (!hasAnyFilter) {
         setRenderedData(customers);
         return;
       }
 
       try {
-        let url = paketId
-          ? `/api/v1/jamaah/by-paket/${paketId}/`
-          : `/api/v1/jamaah/`;
-        if (params.toString()) url += `?${params.toString()}`;
+        // Use query params for package filtering (backend supports package_id or package_name)
+        // If package_name is provided (from PaketFilterDropdown free-text search), use it
+        // Otherwise if specific package ID selected, use package_id
+        const pkgName = opts.packageName;
+        let url;
+        if (pkgName) {
+          params.append("package_name", pkgName);
+          url = `/v1/jamaah/by-paket/?${params.toString()}`;
+        } else if (effectivePackage) {
+          params.append("package_id", effectivePackage);
+          url = `/v1/jamaah/by-paket/?${params.toString()}`;
+        } else {
+          url = `/v1/jamaah/?${params.toString()}`;
+        }
         const res = await api.get(url);
         const payload = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
         setRenderedData(Array.isArray(payload) ? payload : []);
+        // Capture pagination info - support both DRF and custom response formats
+        const paginationData = res.data?.pagination ?? res.data;
+        setPagination({
+          nextUrl: paginationData?.next ?? null,
+          prevUrl: paginationData?.previous ?? null,
+          currentPage: paginationData?.current_page ?? 1,
+          totalPages: paginationData?.total_pages ?? paginationData?.num_pages ?? 1,
+          count: paginationData?.count ?? payload?.length ?? 0,
+        });
       } catch {
         toast.error("Gagal mengambil data filter");
       }
@@ -771,14 +882,43 @@ export default function AdminCustomerPage() {
     [customers]
   );
 
+  // Helper to build current filter state
+  const currentFilters = useCallback(() => ({
+    status: filterStatus, passport: filterPassport, visa: filterVisa,
+    payment: filterPayment, paketId: filterPaketId, packageName: filterPaketName, checkIn: filterCheckIn,
+    departureId: filterDepartureId, ordering: filterOrdering, search: searchQuery,
+  }), [filterStatus, filterPassport, filterVisa, filterPayment, filterPaketId, filterPaketName, filterCheckIn, filterDepartureId, filterOrdering, searchQuery]);
+
   const debouncedApplyFilters = useMemo(
-    () => debounce(applyFilters, 500),
+    () => debounce((opts: Parameters<typeof applyFilters>[0]) => applyFilters(opts), 500),
     [applyFilters]
   );
 
   const handleResetAll = () => {
-    setFilterStatus(""); setFilterPassport(""); setFilterVisa(""); setFilterPaketId(""); setSearchQuery("");
+    setFilterStatus(""); setFilterPassport(""); setFilterVisa(""); setFilterPayment("");
+    setFilterPaketId(""); setFilterPaketName(""); setFilterCheckIn(""); setFilterDepartureId(""); setFilterOrdering("");
+    setSearchQuery("");
     setRenderedData(customers);
+    setPagination({ nextUrl: null, prevUrl: null, currentPage: 1, totalPages: 1, count: 0 });
+  };
+
+  // ── Pagination navigation ──
+  const handlePagination = async (direction: "prev" | "next") => {
+    const url = direction === "next" ? pagination.nextUrl : pagination.prevUrl;
+    if (!url) return;
+    try {
+      const res = await api.get(url);
+      const payload = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
+      setRenderedData(Array.isArray(payload) ? payload : []);
+      const paginationData = res.data?.pagination ?? res.data;
+      setPagination({
+        nextUrl: paginationData?.next ?? null,
+        prevUrl: paginationData?.previous ?? null,
+        currentPage: paginationData?.current_page ?? (direction === "next" ? pagination.currentPage + 1 : pagination.currentPage - 1),
+        totalPages: paginationData?.total_pages ?? paginationData?.num_pages ?? 1,
+        count: paginationData?.count ?? payload?.length ?? 0,
+      });
+    } catch { toast.error("Gagal memuat data halaman"); }
   };
 
   // ── export helpers ──
@@ -902,7 +1042,7 @@ export default function AdminCustomerPage() {
                 onChange={(e) => {
                   const v = e.target.value;
                   setSearchQuery(v);
-                  debouncedApplyFilters(filterStatus, filterPassport, filterVisa, filterPaketId, v);
+                  debouncedApplyFilters({ ...currentFilters(), search: v });
                 }}
                 placeholder="Cari nama, no. telp, invoice..."
               />
@@ -934,26 +1074,43 @@ export default function AdminCustomerPage() {
               label="Status Jamaah"
               value={filterStatus}
               options={STATUS_OPTIONS}
-              onChange={(v) => { setFilterStatus(v); applyFilters(v, filterPassport, filterVisa, filterPaketId, searchQuery); }}
+              onChange={(v) => { setFilterStatus(v); applyFilters({ ...currentFilters(), status: v }); }}
             />
             <FilterDropdown
               label="Passport"
               value={filterPassport}
               options={PASSPORT_OPTIONS}
-              onChange={(v) => { setFilterPassport(v); applyFilters(filterStatus, v, filterVisa, filterPaketId, searchQuery); }}
-            />
-            <FilterDropdown
-              label="Visa"
-              value={filterVisa}
-              options={VISA_OPTIONS}
-              onChange={(v) => { setFilterVisa(v); applyFilters(filterStatus, filterPassport, v, filterPaketId, searchQuery); }}
+              onChange={(v) => { setFilterPassport(v); applyFilters({ ...currentFilters(), passport: v }); }}
             />
             <PaketFilterDropdown
               value={filterPaketId}
               onChange={(id, name) => {
                 setFilterPaketId(id);
-                applyFilters(filterStatus, filterPassport, filterVisa, id, searchQuery);
+                setFilterPaketName(""); // clear free-text name when selecting from dropdown
+                applyFilters({ ...currentFilters(), paketId: id, packageName: "" });
               }}
+              onNameChange={(name) => {
+                setFilterPaketName(name);
+                setFilterPaketId(""); // clear ID when typing free-text
+                applyFilters({ ...currentFilters(), paketId: "", packageName: name });
+              }}
+            />
+            <DepartureFilterDropdown
+              value={filterDepartureId}
+              onChange={(id) => {
+                setFilterDepartureId(id);
+                applyFilters({ ...currentFilters(), departureId: id });
+              }}
+            />
+
+            {/* Divider */}
+            {activeFilterCount > 0 && <div className="w-px h-6 bg-slate-200 mx-1" />}
+
+            <FilterDropdown
+              label="Urutkan"
+              value={filterOrdering}
+              options={ORDERING_OPTIONS}
+              onChange={(v) => { setFilterOrdering(v); applyFilters({ ...currentFilters(), ordering: v }); }}
             />
 
             {/* Reset indicator */}
@@ -980,7 +1137,13 @@ export default function AdminCustomerPage() {
             detailURL="/admin/customers"
           />
         </div>
-        <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />
+        <MyPagination
+          prevUrl={pagination.prevUrl}
+          nextUrl={pagination.nextUrl}
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
+          onNavigate={handlePagination}
+        />
       </AdminLayout>
     </>
   );
