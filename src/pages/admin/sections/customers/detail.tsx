@@ -35,6 +35,7 @@ const STATUS_BADGE: Record<string, { cls: string; label: string }> = {
   returned: { cls: "bg-violet-100 text-violet-800 border border-violet-300", label: "Returned" },
   cancelled: { cls: "bg-red-100 text-red-800 border border-red-300", label: "Cancelled" },
   blacklist: { cls: "bg-gray-900 text-white border border-gray-700", label: "Blacklist" },
+  switched: { cls: "bg-orange-100 text-orange-800 border border-orange-300", label: "Switched" },
 };
 
 const PAYMENT_BADGE: Record<string, { cls: string; label: string }> = {
@@ -227,14 +228,36 @@ export default function CustomerDetail() {
                 <SectionTitle>Data Pribadi</SectionTitle>
                 <InfoRow icon={<User className="w-4 h-4" />} label="Nama Lengkap" value={customer.full_name} />
                 <InfoRow icon={<IdCard className="w-4 h-4" />} label="Nomor KTP" value={customer.ktp_number} />
+                <InfoRow icon={<User className="w-4 h-4" />} label="Jenis Kelamin" value={customer.gender === "male" ? "Laki-laki" : customer.gender === "female" ? "Perempuan" : customer.gender || "—"} />
+                <InfoRow icon={<MapPin className="w-4 h-4" />} label="Tempat Lahir" value={customer.place_of_birth} />
+                <InfoRow icon={<CalendarDays className="w-4 h-4" />} label="Tanggal Lahir" value={customer.date_of_birth ? new Date(customer.date_of_birth).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "—"} />
                 <InfoRow icon={<Phone className="w-4 h-4" />} label="No. HP" value={customer.phone} />
                 <InfoRow icon={<Mail className="w-4 h-4" />} label="Email" value={customer.email} />
                 <InfoRow icon={<MapPin className="w-4 h-4" />} label="Domisili" value={customer.domicile} />
                 <InfoRow icon={<Briefcase className="w-4 h-4" />} label="Profesi di Saudi" value={customer.profession_saudi} />
               </div>
 
-              {/* Right: Document status + Check-in */}
+              {/* Right: Passport, Visa & Document Status */}
               <div className="space-y-4">
+                {/* Passport Info */}
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                  <SectionTitle>Data Paspor</SectionTitle>
+                  <InfoRow icon={<IdCard className="w-4 h-4" />} label="No. Paspor" value={customer.passport_number} />
+                  <InfoRow icon={<CalendarDays className="w-4 h-4" />} label="Tanggal Terbit" value={customer.passport_issue_date ? new Date(customer.passport_issue_date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "—"} />
+                  <InfoRow icon={<CalendarDays className="w-4 h-4" />} label="Tanggal Kedaluwarsa" value={customer.passport_expiry_date ? new Date(customer.passport_expiry_date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "—"} />
+                  <InfoRow icon={<MapPin className="w-4 h-4" />} label="Tempat Penerbitan" value={customer.place_of_issue} />
+                </div>
+
+                {/* Address & Emergency */}
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                  <SectionTitle>Alamat & Kontak Darurat</SectionTitle>
+                  <InfoRow icon={<MapPin className="w-4 h-4" />} label="Alamat Indonesia" value={customer.indonesia_address} />
+                  <InfoRow icon={<MapPin className="w-4 h-4" />} label="Alamat Saudi" value={customer.saudi_address} />
+                  <InfoRow icon={<Phone className="w-4 h-4" />} label="Kontak Darurat (Indonesia)" value={customer.emergency_contact_indonesia} />
+                  <InfoRow icon={<Phone className="w-4 h-4" />} label="Kontak Darurat (Saudi)" value={customer.emergency_contact_saudi} />
+                </div>
+
+                {/* Document Status */}
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                   <SectionTitle>Status Dokumen</SectionTitle>
                   <div className="grid grid-cols-2 gap-3">
@@ -252,6 +275,22 @@ export default function CustomerDetail() {
                     ))}
                   </div>
                 </div>
+
+                {/* Departure & Visa Tracking */}
+                {(customer.departure_date || customer.visa_expiry_date) && (
+                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <SectionTitle>Keberangkatan & Visa</SectionTitle>
+                    <InfoRow icon={<CalendarDays className="w-4 h-4" />} label="Tanggal Keberangkatan" value={customer.departure_date ? new Date(customer.departure_date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "—"} />
+                    <InfoRow icon={<CalendarDays className="w-4 h-4" />} label="Visa Kedaluwarsa" value={customer.visa_expiry_date ? new Date(customer.visa_expiry_date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "—"} />
+                    {customer.visa_days_remaining !== undefined && customer.visa_days_remaining !== null && (
+                      <InfoRow icon={<Clock className="w-4 h-4" />} label="Sisa Masa Visa" value={
+                        <span className={customer.visa_days_remaining <= 14 ? "text-red-600 font-bold" : customer.visa_days_remaining <= 30 ? "text-amber-600 font-bold" : "text-emerald-600 font-bold"}>
+                          {customer.visa_days_remaining} hari
+                        </span>
+                      } />
+                    )}
+                  </div>
+                )}
 
                 {/* Check-in status */}
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">

@@ -15,7 +15,9 @@ import {
   Briefcase,
   Upload,
   ShieldCheck,
-  X
+  X,
+  IdCard,
+  CalendarDays,
 } from "lucide-react";
 import { useBookingStore } from "../../stores/bookingStore";
 import { useJamaahStore } from "../../stores/useJamaahStore";
@@ -41,6 +43,12 @@ const RegisterPage: React.FC = () => {
     email: "",
     domicile: "",
     profession_saudi: "",
+    gender: "",
+    passport_number: "",
+    indonesia_address: "",
+    emergency_contact_indonesia: "",
+    place_of_birth: "",
+    date_of_birth: "",
   });
   const [passportPhoto, setPassportPhoto] = useState<File | null>(null);
 
@@ -80,10 +88,14 @@ const RegisterPage: React.FC = () => {
 
   const validateStep2 = () => {
     if (!formData.full_name) return "Nama lengkap wajib diisi.";
+    if (!formData.gender) return "Jenis kelamin wajib dipilih.";
     if (!formData.phone) return "Nomor WhatsApp wajib diisi.";
     if (!formData.email) return "Email wajib diisi.";
     if (!formData.domicile) return "Kota domisili wajib diisi.";
     if (!formData.profession_saudi) return "Pekerjaan wajib diisi.";
+    if (!formData.passport_number) return "Nomor paspor wajib diisi.";
+    if (!formData.indonesia_address) return "Alamat Indonesia wajib diisi.";
+    if (!formData.emergency_contact_indonesia) return "Kontak darurat Indonesia wajib diisi.";
     if (!passportPhoto) return "Foto Paspor wajib diunggah.";
     return null;
   };
@@ -300,6 +312,101 @@ const RegisterPage: React.FC = () => {
                       onChange={(e) => setFormData({ ...formData, profession_saudi: e.target.value })}
                     />
                   </div>
+                </div>
+              </div>
+
+              {/* Gender */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Jenis Kelamin *</label>
+                <div className="grid grid-cols-2 gap-3">
+                  {[{ value: "male", label: "Laki-laki" }, { value: "female", label: "Perempuan" }].map(opt => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setFormData({ ...formData, gender: opt.value })}
+                      className={`py-4 rounded-[22px] text-sm font-bold transition-all border-2 ${
+                        formData.gender === opt.value
+                          ? "bg-[#8B1E3F] text-white border-[#8B1E3F]"
+                          : "bg-gray-50 text-gray-600 border-gray-100 hover:border-gray-200"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Birth Info */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Tempat Lahir</label>
+                  <div className="relative">
+                    <MapPin size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder="Jakarta"
+                      className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-4 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                      value={formData.place_of_birth}
+                      onChange={(e) => setFormData({ ...formData, place_of_birth: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Tanggal Lahir</label>
+                  <div className="relative">
+                    <CalendarDays size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input
+                      type="date"
+                      className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-4 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                      value={formData.date_of_birth}
+                      onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Passport Number */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor Paspor *</label>
+                <div className="relative">
+                  <IdCard size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="A12345678"
+                    className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                    value={formData.passport_number}
+                    onChange={(e) => setFormData({ ...formData, passport_number: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              {/* Indonesia Address */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Alamat Indonesia *</label>
+                <div className="relative">
+                  <MapPin size={18} className="absolute left-5 top-5 text-gray-400" />
+                  <textarea
+                    placeholder="Alamat lengkap di Indonesia"
+                    rows={2}
+                    className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300 resize-none"
+                    value={formData.indonesia_address}
+                    onChange={(e) => setFormData({ ...formData, indonesia_address: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              {/* Emergency Contact Indonesia */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Kontak Darurat Indonesia *</label>
+                <div className="relative">
+                  <Phone size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <input
+                    type="tel"
+                    placeholder="628xxxxxxxx"
+                    className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                    value={formData.emergency_contact_indonesia}
+                    onChange={(e) => setFormData({ ...formData, emergency_contact_indonesia: e.target.value })}
+                  />
                 </div>
               </div>
 

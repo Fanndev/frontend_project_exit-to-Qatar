@@ -59,6 +59,7 @@ const STATUS_BADGE: Record<string, string> = {
   returned: "bg-violet-100 text-violet-800 border border-violet-300",
   cancelled: "bg-red-100 text-red-800 border border-red-300",
   blacklist: "bg-gray-900 text-white border border-gray-700",
+  switched: "bg-orange-100 text-orange-800 border border-orange-300",
   "pending docs": "bg-amber-100 text-amber-800 border border-amber-300",
 };
 
@@ -324,6 +325,9 @@ function UpdateStatusModal({
   const [newStatus, setNewStatus] = useState<string>(item.status ?? "registered");
   const [passportStatus, setPassportStatus] = useState<string>(item.passport_status ?? "pending");
   const [visaStatus, setVisaStatus] = useState<string>(item.visa_status ?? "pending");
+  const [passportIssueDate, setPassportIssueDate] = useState<string>(item.passport_issue_date ?? "");
+  const [passportExpiryDate, setPassportExpiryDate] = useState<string>(item.passport_expiry_date ?? "");
+  const [placeOfIssue, setPlaceOfIssue] = useState<string>(item.place_of_issue ?? "");
   const [loading, setLoading] = useState(false);
 
   // Sync state when item changes
@@ -331,14 +335,25 @@ function UpdateStatusModal({
     setNewStatus(item.status ?? "registered");
     setPassportStatus(item.passport_status ?? "pending");
     setVisaStatus(item.visa_status ?? "pending");
+    setPassportIssueDate(item.passport_issue_date ?? "");
+    setPassportExpiryDate(item.passport_expiry_date ?? "");
+    setPlaceOfIssue(item.place_of_issue ?? "");
   }, [item.id]);
 
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      await api.patch("/api/v1/jamaah/bulk-update-status/", [
-        { id: item.id, status: newStatus, passport_status: passportStatus, visa_status: visaStatus },
-      ]);
+      const payload: any = {
+        id: item.id,
+        status: newStatus,
+        passport_status: passportStatus,
+        visa_status: visaStatus,
+      };
+      if (passportIssueDate) payload.passport_issue_date = passportIssueDate;
+      if (passportExpiryDate) payload.passport_expiry_date = passportExpiryDate;
+      if (placeOfIssue) payload.place_of_issue = placeOfIssue;
+
+      await api.patch("/api/v1/jamaah/bulk-update-status/", [payload]);
       toast.success(`Status jamaah ${item.full_name} berhasil diperbarui!`);
       onDone();
       onOpenChange(false);
@@ -425,6 +440,41 @@ function UpdateStatusModal({
             </div>
           </div>
         </div>
+
+          {/* Passport Date Fields */}
+          <div className="space-y-3 border-t border-slate-100 pt-4">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Data Paspor</label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="text-[10px] font-medium text-gray-400 block mb-1">Tanggal Terbit</label>
+                <input
+                  type="date"
+                  value={passportIssueDate}
+                  onChange={(e) => setPassportIssueDate(e.target.value)}
+                  className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-medium text-gray-400 block mb-1">Tanggal Kedaluwarsa</label>
+                <input
+                  type="date"
+                  value={passportExpiryDate}
+                  onChange={(e) => setPassportExpiryDate(e.target.value)}
+                  className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-medium text-gray-400 block mb-1">Tempat Penerbitan</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Jakarta"
+                  value={placeOfIssue}
+                  onChange={(e) => setPlaceOfIssue(e.target.value)}
+                  className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20"
+                />
+              </div>
+            </div>
+          </div>
 
         <DialogFooter className="pt-2 border-t border-slate-100">
           <DialogClose asChild>

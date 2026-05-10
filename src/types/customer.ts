@@ -35,19 +35,52 @@ export interface Customer {
   full_name: string;
   phone?: string;
   ktp_number?: string;
-  domcile?: string;
+  domicile?: string;
   profession_saudi?: string;
+  email?: string;
+
+  // — Gender
+  gender?: string;
+
+  // — Birth Info
+  place_of_birth?: string;
+  date_of_birth?: string;
+
+  // — Passport Info
+  passport_number?: string;
+  passport_issue_date?: string;
+  passport_expiry_date?: string;
+  place_of_issue?: string;
+
+  // — Address & Contact
+  indonesia_address?: string;
+  saudi_address?: string;
+  emergency_contact_saudi?: string;
+  emergency_contact_indonesia?: string;
+
   // — Status
   status?: string;
   passport_status?: string;
   visa_status?: string;
+
   // — Seat
   seat_number?: string | number;
   is_checked_in?: boolean;
   check_in_time?: string;
+
+  // — Departure & Visa Tracking
+  departure_date?: string;
+  visa_expiry_date?: string;
+  visa_days_remaining?: number;
+
   // — Invoice (flat fields for backward compat)
   invoice_number?: string;
   invoice_status?: string | Date | undefined;
+
+  // — Photos
+  passport_photo?: string;
+  ktp_photo?: string;
+
   // — Meta
   created_at?: string | Date | undefined;
 }

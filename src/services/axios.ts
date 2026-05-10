@@ -32,20 +32,44 @@ api.interceptors.request.use(
   async (config) => {
     let accessToken = useAuthStore.getState().accessToken;
 
-    if (accessToken == "") {
-      await useAuthStore.getState().refreshToken();
-      accessToken = useAuthStore.getState().accessToken;
+    // If no token in store, try to recover from localStorage
+    if (!accessToken) {
+      const storedToken = localStorage.getItem("accessToken");
+      if (storedToken) {
+        try {
+          const decoded = decodeToken(storedToken);
+          const now = new Date();
+          const expDate = new Date(decoded.exp * 1000);
+          if (now < expDate) {
+            accessToken = storedToken;
+            useAuthStore.setState({ accessToken: storedToken, isError: false });
+          }
+        } catch {
+          // Invalid token, ignore
+        }
+      }
     }
 
-    const now = new Date();
-    const accessExp = new Date(decodeToken(accessToken).exp * 1000);
-
-    if (now > accessExp) {
-      await useAuthStore.getState().refreshToken();
-      accessToken = useAuthStore.getState().accessToken;
+    // Check if token is expired (access token only, no refresh)
+    if (accessToken) {
+      try {
+        const now = new Date();
+        const accessExp = new Date(decodeToken(accessToken).exp * 1000);
+        if (now > accessExp) {
+          // Token expired — clear and redirect to login
+          localStorage.removeItem("accessToken");
+          useAuthStore.setState({ accessToken: "", isError: true });
+          accessToken = "";
+        }
+      } catch {
+        // Invalid token
+        accessToken = "";
+      }
     }
 
-    config.headers.Authorization = `Bearer ${accessToken}`;
+    if (accessToken) {
+      config.headers.Authorization = `Bearer ${accessToken}`;
+    }
 
     // Auto Content-Type: hapus jika FormData agar browser menyisipkan boundary yang benar
     if (config.data instanceof FormData) {

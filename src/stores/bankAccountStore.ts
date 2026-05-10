@@ -28,6 +28,12 @@ const useBankAccountStore = create<BankAccountStore>((set, get) => ({
           ([_, value]) => value !== "" && value !== null && value !== undefined,
         ),
       );
+      // If bank_name is "other", ensure custom_bank_name is sent
+      if (cleanedData.bank_name === "other" && !cleanedData.custom_bank_name) {
+        toast.error("Nama bank custom wajib diisi untuk opsi 'Bank Lainnya'");
+        set({ isLoading: false });
+        return;
+      }
       await api.post("/v1/payment/bank-accounts/", cleanedData);
       toast.success("Rekening Bank berhasil ditambahkan.");
       get().getAllData();
@@ -45,6 +51,16 @@ const useBankAccountStore = create<BankAccountStore>((set, get) => ({
           ([_, value]) => value !== "" && value !== null && value !== undefined,
         ),
       );
+      // If bank_name is "other", ensure custom_bank_name is sent
+      if (cleanedData.bank_name === "other" && !cleanedData.custom_bank_name) {
+        toast.error("Nama bank custom wajib diisi untuk opsi 'Bank Lainnya'");
+        set({ isLoading: false });
+        return;
+      }
+      // Clear custom_bank_name if switching away from "other"
+      if (cleanedData.bank_name !== "other") {
+        cleanedData.custom_bank_name = "";
+      }
       await api.patch(`/v1/payment/bank-accounts/${cleanedData.id}/`, cleanedData);
       toast.success("Data rekening bank berhasil diperbarui.");
       get().getAllData();

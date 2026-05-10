@@ -55,11 +55,33 @@ export default function CustomerForm() {
       label: "No KTP",
       type: "text",
       required: true,
-      validate: (item: any, _) => {
+      validate: (item: any, _: any) => {
         if (!/^\d+$/.test(item)) return "Nomor KTP harus berupa angka";
         if (item?.toString().length !== 16) return "Nomor KTP harus tepat 16 digit";
         return null;
       },
+    },
+    {
+      name: "gender",
+      label: "Jenis Kelamin",
+      type: "select",
+      required: true,
+      options: [
+        { label: "Laki-laki", value: "male" },
+        { label: "Perempuan", value: "female" },
+      ],
+    },
+    {
+      name: "place_of_birth",
+      label: "Tempat Lahir",
+      type: "text",
+      required: false,
+    },
+    {
+      name: "date_of_birth",
+      label: "Tanggal Lahir",
+      type: "date",
+      required: false,
     },
     {
       name: "domicile",
@@ -100,6 +122,54 @@ export default function CustomerForm() {
       label: "Email",
       type: "email",
       required: true,
+    },
+    {
+      name: "passport_number",
+      label: "Nomor Paspor",
+      type: "text",
+      required: true,
+    },
+    {
+      name: "passport_issue_date",
+      label: "Tanggal Terbit Paspor",
+      type: "date",
+      required: false,
+    },
+    {
+      name: "passport_expiry_date",
+      label: "Tanggal Kedaluwarsa Paspor",
+      type: "date",
+      required: false,
+    },
+    {
+      name: "place_of_issue",
+      label: "Tempat Penerbitan Paspor",
+      type: "text",
+      required: false,
+    },
+    {
+      name: "indonesia_address",
+      label: "Alamat Indonesia",
+      type: "text",
+      required: true,
+    },
+    {
+      name: "saudi_address",
+      label: "Alamat Saudi",
+      type: "text",
+      required: false,
+    },
+    {
+      name: "emergency_contact_indonesia",
+      label: "Kontak Darurat Indonesia",
+      type: "text",
+      required: true,
+    },
+    {
+      name: "emergency_contact_saudi",
+      label: "Kontak Darurat Saudi",
+      type: "text",
+      required: false,
     },
   ];
 

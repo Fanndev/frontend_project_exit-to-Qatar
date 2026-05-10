@@ -5,7 +5,6 @@ export interface AuthStore {
   accessToken: string;
   login: (payload: { username: string; password: string }) => Promise<boolean>;
   logout: () => Promise<void>;
-  refreshToken: () => Promise<void>;
   checkCredential: () => Promise<void>;
 }
 

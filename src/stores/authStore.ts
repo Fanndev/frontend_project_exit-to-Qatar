@@ -16,10 +16,10 @@ export const useAuthStore = create<AuthStore>((set) => ({
       set({ isLoading: true });
       const response = await publicApi.post("/v1/accounts/login/", payload);
 
-      const refreshToken = response.data.refresh;
-      localStorage.setItem("refreshToken", refreshToken);
-
+      // Backend now returns only access token (no refresh token)
       const accessToken = response.data.access;
+      localStorage.setItem("accessToken", accessToken);
+
       const decoded = decodeToken(accessToken);
       const username = decoded.username || decoded.name || "Admin";
       const role = decoded.is_superuser ? "Super Admin" : (decoded.is_staff ? "Staf Admin" : "User");
@@ -35,44 +35,32 @@ export const useAuthStore = create<AuthStore>((set) => ({
   },
 
   logout: async () => {
-    localStorage.removeItem("refreshToken");
+    localStorage.removeItem("accessToken");
     set({ isError: true, accessToken: "", userId: 0 });
     toast.info("Anda telah keluar dari sistem.");
-  },
-
-  refreshToken: async () => {
-    try {
-      set({ isLoading: true });
-      const response = await publicApi.post("/v1/accounts/refresh/", {
-        refresh: localStorage.getItem("refreshToken"),
-      });
-      const accessToken = response.data.access;
-      set({ isLoading: false, isError: false, accessToken: accessToken });
-    } catch (e) {
-      set({ isLoading: false, isError: true });
-    }
   },
 
   checkCredential: async () => {
     try {
       set({ isLoading: true });
-      const refreshToken = localStorage.getItem("refreshToken");
+      const accessToken = localStorage.getItem("accessToken");
 
-      if (!refreshToken) {
+      if (!accessToken) {
         set({ isLoading: false, isError: true });
         return;
       }
 
-      const decoded = decodeToken(refreshToken);
+      const decoded = decodeToken(accessToken);
       const expDate = new Date(decoded.exp * 1000);
       const now = new Date();
 
       if (now > expDate) {
+        localStorage.removeItem("accessToken");
         set({ isLoading: false, isError: true });
         return;
       }
 
-      set({ isLoading: false, isError: false });
+      set({ isLoading: false, isError: false, accessToken });
     } catch (e) {
       set({ isLoading: false, isError: true });
     }
