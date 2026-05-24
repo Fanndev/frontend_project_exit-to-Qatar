@@ -62,6 +62,7 @@ const navGroups: NavGroup[] = [
     items: [
       { title: "Tagihan", icon: HandCoins, path: "/admin/invoices" },
       { title: "Pembayaran", icon: BanknoteArrowDown, path: "/admin/payments" },
+      { title: "Rekening Bank", icon: HandCoins, path: "/admin/bank-accounts" },
       { title: "Refund", icon: RotateCcw, path: "/admin/refunds" },
       { title: "Laporan", icon: BarChart3, path: "/admin/reports" },
     ],

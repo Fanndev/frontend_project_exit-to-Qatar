@@ -67,7 +67,7 @@ export default function DashboardAdminPage() {
          featured: false,
       },
       {
-         label: "Pindai\nGate",
+         label: "Kelola\nAbsensi",
          icon: <QrCode size={26} />,
          onClick: () => navigate("/admin"),
          featured: true,

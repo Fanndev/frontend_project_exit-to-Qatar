@@ -10,7 +10,7 @@ import {
   DialogTrigger,
 } from "../../../../components/ui/dialog";
 import { useShallow } from "zustand/shallow";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import type { BulkAction, ColumnConfig } from "../../../../types/table";
 import { MyTable } from "../../../../components/MyTable";
 import MyPagination from "../../../../components/MyPagination";
@@ -33,11 +33,12 @@ import { formatRupiah } from "../../../../utils/formatRupiah";
 import type { Invoice } from "../../../../types/invoice";
 import useInvoiceStore from "../../../../stores/invoiceStore";
 import api from "../../../../services/axios";
+import { toast } from "react-toastify";
 import debounce from "../../../../utils/debounce";
 
 // ─── Status config ────────────────────────────────────────────────────────────
 
-type StatusKey = "all" | "pending" | "dp_paid" | "fully_paid" | "cancelled";
+type StatusKey = "all" | "pending" | "dp_paid" | "fully_paid" | "cancelled" | "refunded";
 
 const STATUS_CONFIG: Record<
   string,
@@ -106,6 +107,7 @@ const FILTER_OPTIONS: { value: StatusKey; label: string }[] = [
   { value: "dp_paid",    label: "DP Terbayar" },
   { value: "fully_paid", label: "Lunas" },
   { value: "cancelled",  label: "Dibatalkan" },
+  { value: "refunded",   label: "Refunded" },
 ];
 
 function StatusFilter({
@@ -247,23 +249,57 @@ export default function AdminInvoicePage() {
   const [renderedData, setRenderedData] = useState<Invoice[]>([]);
   const [refreshing,   setRefreshing]   = useState(false);
 
-  // Debounced server search
-  const serverSearch = debounce(async (q: string) => {
-    if (!q.trim()) {
-      setRenderedData(invoices);
-      return;
-    }
-    const response = await api.get(`/v1/invoice/?search=${q}`);
-    const data = response.data?.data ?? response.data?.results ?? [];
-    setRenderedData(Array.isArray(data) ? data : []);
-  }, 600);
+  // Pagination state
+  const [pagination, setPagination] = useState<{
+    nextUrl: string | null;
+    prevUrl: string | null;
+    currentPage: number;
+    totalPages: number;
+    count: number;
+  }>({ nextUrl: null, prevUrl: null, currentPage: 1, totalPages: 1, count: 0 });
 
-  // Local filter by status
+  // Server-side filtering — send status & search to backend
+  const fetchFiltered = useCallback(
+    async (status: StatusKey, search: string) => {
+      try {
+        const params = new URLSearchParams();
+        if (status !== "all") params.append("status", status);
+        if (search.trim()) params.append("search", search);
+        params.append("page_size", "100");
+
+        const qs = params.toString();
+        const url = `/v1/invoice/${qs ? `?${qs}` : ""}`;
+        const response = await api.get(url);
+        const data = response.data?.data ?? response.data?.results ?? [];
+        setRenderedData(Array.isArray(data) ? data : []);
+        // Capture pagination info
+        const paginationData = response.data?.pagination ?? response.data;
+        setPagination({
+          nextUrl: paginationData?.next ?? null,
+          prevUrl: paginationData?.previous ?? null,
+          currentPage: paginationData?.current_page ?? 1,
+          totalPages: paginationData?.total_pages ?? paginationData?.num_pages ?? 1,
+          count: paginationData?.count ?? data?.length ?? 0,
+        });
+      } catch {
+        // Fallback to store data
+        setRenderedData(invoices);
+      }
+    },
+    [invoices]
+  );
+
+  const debouncedFetch = useMemo(
+    () => debounce((status: StatusKey, search: string) => fetchFiltered(status, search), 500),
+    [fetchFiltered]
+  );
+
+  // Sync store data when no filters active
   useEffect(() => {
-    let data = [...invoices];
-    if (filterStatus !== "all") data = data.filter((i) => i.status === filterStatus);
-    setRenderedData(data);
-  }, [invoices, filterStatus]);
+    if (filterStatus === "all" && !searchQuery.trim()) {
+      setRenderedData(invoices);
+    }
+  }, [invoices]);
 
   useEffect(() => {
     if (invoices.length <= 0) getAllData();
@@ -279,8 +315,31 @@ export default function AdminInvoicePage() {
 
   const handleSearch = (val: string) => {
     setSearchQuery(val);
-    if (filterStatus !== "all") setFilterStatus("all");
-    serverSearch(val);
+    debouncedFetch(filterStatus, val);
+  };
+
+  const handleStatusChange = (v: StatusKey) => {
+    setFilterStatus(v);
+    fetchFiltered(v, searchQuery);
+  };
+
+  // Pagination navigation
+  const handlePagination = async (direction: "prev" | "next") => {
+    const url = direction === "next" ? pagination.nextUrl : pagination.prevUrl;
+    if (!url) return;
+    try {
+      const response = await api.get(url);
+      const data = response.data?.data ?? response.data?.results ?? [];
+      setRenderedData(Array.isArray(data) ? data : []);
+      const paginationData = response.data?.pagination ?? response.data;
+      setPagination({
+        nextUrl: paginationData?.next ?? null,
+        prevUrl: paginationData?.previous ?? null,
+        currentPage: paginationData?.current_page ?? (direction === "next" ? pagination.currentPage + 1 : pagination.currentPage - 1),
+        totalPages: paginationData?.total_pages ?? paginationData?.num_pages ?? 1,
+        count: paginationData?.count ?? data?.length ?? 0,
+      });
+    } catch { toast.error("Gagal memuat data halaman"); }
   };
 
   // Stats
@@ -547,7 +606,7 @@ export default function AdminInvoicePage() {
             {/* Status filter */}
             <StatusFilter
               value={filterStatus}
-              onChange={(v) => { setFilterStatus(v); setSearchQuery(""); }}
+              onChange={handleStatusChange}
             />
 
             {/* Count */}
@@ -566,7 +625,13 @@ export default function AdminInvoicePage() {
             showAddButton={false}
           />
         </div>
-        <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />
+        <MyPagination
+          prevUrl={pagination.prevUrl}
+          nextUrl={pagination.nextUrl}
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
+          onNavigate={handlePagination}
+        />
       </AdminLayout>
     </>
   );

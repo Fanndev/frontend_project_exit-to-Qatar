@@ -39,6 +39,10 @@ import {
   ArrowRightLeft,
   ShieldCheck,
   Luggage,
+  CalendarDays,
+  UserCheck,
+  Stamp,
+  ArrowUpDown,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import useCustomerStore from "../../../../stores/customerStore";
@@ -173,11 +177,12 @@ function FilterDropdown({
 // ─── "Paket" SearchDropdown — fetches live list ─────────────────────────────
 
 function PaketFilterDropdown({
-  value, onChange,
+  value, onChange, onNameChange,
 }: {
   value: string;
   label?: string;
   onChange: (id: string, name: string) => void;
+  onNameChange?: (name: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -197,7 +202,7 @@ function PaketFilterDropdown({
   const fetchPaket = useCallback(async (q: string) => {
     setLoading(true);
     try {
-      const res = await api.get(`/api/v1/paket/?search=${q}`);
+      const res = await api.get(`/v1/paket/?search=${q}`);
       const data = res.data?.results ?? res.data?.data ?? [];
       setList(Array.isArray(data) ? data : []);
     } catch {
@@ -253,10 +258,12 @@ function PaketFilterDropdown({
               <input
                 autoFocus
                 value={query}
-                onChange={(e) => { 
+                onChange={(e) => {
                   const v = e.target.value;
-                  setQuery(v); 
+                  setQuery(v);
                   debouncedFetchPaket(v);
+                  // Also pass typed text for free-text package name search
+                  if (onNameChange) onNameChange(v);
                 }}
                 placeholder="Cari nama paket..."
                 className="w-full pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f]"
@@ -452,7 +459,7 @@ function PindahPaketModal({
   const fetchPackages = useCallback(async (q: string) => {
     setFetching(true);
     try {
-      const res = await api.get(`/api/v1/paket/?search=${q}`);
+      const res = await api.get(`/v1/paket/?search=${q}`);
       const data = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
       setPackages(Array.isArray(data) ? data : []);
     } catch {
@@ -703,6 +710,7 @@ const STATUS_OPTIONS: FilterOption[] = [
   { value: "returned", label: "Returned" },
   { value: "cancelled", label: "Cancelled" },
   { value: "blacklist", label: "Blacklist" },
+  { value: "switched", label: "Switched" },
 ];
 
 const PASSPORT_OPTIONS: FilterOption[] = [
@@ -711,11 +719,69 @@ const PASSPORT_OPTIONS: FilterOption[] = [
   { value: "pending", label: "⏳ Pending" },
 ];
 
-const VISA_OPTIONS: FilterOption[] = [
-  { value: "", label: "Semua Visa" },
-  { value: "approved", label: "✅ Approved" },
+const PAYMENT_OPTIONS: FilterOption[] = [
+  { value: "", label: "Semua Pembayaran" },
   { value: "pending", label: "⏳ Pending" },
+  { value: "dp_paid", label: "💰 DP Terbayar" },
+  { value: "fully_paid", label: "✅ Lunas" },
+  { value: "cancelled", label: "❌ Dibatalkan" },
+  { value: "refunded", label: "🔄 Refunded" },
 ];
+
+const ORDERING_OPTIONS: FilterOption[] = [
+  { value: "", label: "Default" },
+  { value: "-created_at", label: "Terbaru" },
+  { value: "created_at", label: "Terlama" },
+  { value: "full_name", label: "Nama A-Z" },
+  { value: "-full_name", label: "Nama Z-A" },
+];
+
+// ─── Departure Date Filter (fetches unique departure dates from packages) ────
+
+function DepartureFilterDropdown({
+  value, onChange,
+}: {
+  value: string;
+  onChange: (val: string, label: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [list, setList] = useState<{ id: number; name: string; departure_date: string }[]>([]);
+  const [loading, setLoading] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const isActive = value !== "";
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    if (open) document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [open]);
+
+  const fetchDepartures = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.get(`/v1/paket/?page_size=100&ordering=departure_date`);
+      const data = res.data?.results ?? res.data?.data ?? [];
+      setList(Array.isArray(data) ? data : []);
+    } catch {
+      setList([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const handleOpen = () => {
+    setOpen((v) => !v);
+    if (!open) fetchDepartures();
+  };
+
+  return (
+    <div ref={ref} className="relative">
+
+    </div>
+  );
+}
 
 // ─── Main Page ───────────────────────────────────────────────────────────────
 
@@ -737,27 +803,77 @@ export default function AdminCustomerPage() {
   const [filterStatus, setFilterStatus] = useState("");
   const [filterPassport, setFilterPassport] = useState("");
   const [filterVisa, setFilterVisa] = useState("");
+  const [filterPayment, setFilterPayment] = useState("");
   const [filterPaketId, setFilterPaketId] = useState("");
+  const [filterPaketName, setFilterPaketName] = useState("");
+  const [filterCheckIn, setFilterCheckIn] = useState("");
+  const [filterDepartureId, setFilterDepartureId] = useState("");
+  const [filterOrdering, setFilterOrdering] = useState("");
 
-  const activeFilterCount = [filterStatus, filterPassport, filterVisa, filterPaketId].filter(Boolean).length;
+  // Pagination state
+  const [pagination, setPagination] = useState<{
+    nextUrl: string | null;
+    prevUrl: string | null;
+    currentPage: number;
+    totalPages: number;
+    count: number;
+  }>({ nextUrl: null, prevUrl: null, currentPage: 1, totalPages: 1, count: 0 });
 
-  // ── combined filter fetch ──
+  const activeFilterCount = [filterStatus, filterPassport, filterVisa, filterPayment, filterPaketId, filterPaketName, filterCheckIn, filterDepartureId].filter(Boolean).length;
+
   const applyFilters = useCallback(
-    async (status: string, passport: string, visa: string, paketId: string, search: string) => {
+    async (opts: {
+      status?: string; passport?: string; visa?: string; payment?: string;
+      paketId?: string; packageName?: string; checkIn?: string; departureId?: string;
+      ordering?: string; search?: string;
+    }) => {
+      const { status = "", passport = "", visa = "", payment = "", paketId = "", packageName = "", checkIn = "", departureId = "", ordering = "", search = "" } = opts;
       const params = new URLSearchParams();
       if (search) params.append("search", search);
       if (status) params.append("status", status);
       if (passport) params.append("passport_status", passport);
       if (visa) params.append("visa_status", visa);
+      if (payment) params.append("invoice__status", payment);
+      if (checkIn) params.append("is_checked_in", checkIn);
+      if (ordering) params.append("ordering", ordering);
+      params.append("page_size", "100");
+
+      // Use package= or departureId (both point to a package id)
+      const effectivePackage = paketId || departureId;
+
+      const hasAnyFilter = status || passport || visa || payment || paketId || packageName || checkIn || departureId || ordering || search;
+      if (!hasAnyFilter) {
+        setRenderedData(customers);
+        return;
+      }
 
       try {
-        let url = paketId
-          ? `/api/v1/jamaah/by-paket/${paketId}/`
-          : `/api/v1/jamaah/`;
-        if (params.toString()) url += `?${params.toString()}`;
+        // Use query params for package filtering (backend supports package_id or package_name)
+        // If package_name is provided (from PaketFilterDropdown free-text search), use it
+        // Otherwise if specific package ID selected, use package_id
+        const pkgName = opts.packageName;
+        let url;
+        if (pkgName) {
+          params.append("package_name", pkgName);
+          url = `/v1/jamaah/by-paket/?${params.toString()}`;
+        } else if (effectivePackage) {
+          params.append("package_id", effectivePackage);
+          url = `/v1/jamaah/by-paket/?${params.toString()}`;
+        } else {
+          url = `/v1/jamaah/?${params.toString()}`;
+        }
         const res = await api.get(url);
         const payload = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
         setRenderedData(Array.isArray(payload) ? payload : []);
+        // Capture pagination info - support both DRF and custom response formats
+        const paginationData = res.data?.pagination ?? res.data;
+        setPagination({
+          nextUrl: paginationData?.next ?? null,
+          prevUrl: paginationData?.previous ?? null,
+          currentPage: paginationData?.current_page ?? 1,
+          totalPages: paginationData?.total_pages ?? paginationData?.num_pages ?? 1,
+          count: paginationData?.count ?? payload?.length ?? 0,
+        });
       } catch {
         toast.error("Gagal mengambil data filter");
       }
@@ -765,14 +881,43 @@ export default function AdminCustomerPage() {
     [customers]
   );
 
+  // Helper to build current filter state
+  const currentFilters = useCallback(() => ({
+    status: filterStatus, passport: filterPassport, visa: filterVisa,
+    payment: filterPayment, paketId: filterPaketId, packageName: filterPaketName, checkIn: filterCheckIn,
+    departureId: filterDepartureId, ordering: filterOrdering, search: searchQuery,
+  }), [filterStatus, filterPassport, filterVisa, filterPayment, filterPaketId, filterPaketName, filterCheckIn, filterDepartureId, filterOrdering, searchQuery]);
+
   const debouncedApplyFilters = useMemo(
-    () => debounce(applyFilters, 500),
+    () => debounce((opts: Parameters<typeof applyFilters>[0]) => applyFilters(opts), 500),
     [applyFilters]
   );
 
   const handleResetAll = () => {
-    setFilterStatus(""); setFilterPassport(""); setFilterVisa(""); setFilterPaketId(""); setSearchQuery("");
+    setFilterStatus(""); setFilterPassport(""); setFilterVisa(""); setFilterPayment("");
+    setFilterPaketId(""); setFilterPaketName(""); setFilterCheckIn(""); setFilterDepartureId(""); setFilterOrdering("");
+    setSearchQuery("");
     setRenderedData(customers);
+    setPagination({ nextUrl: null, prevUrl: null, currentPage: 1, totalPages: 1, count: 0 });
+  };
+
+  // ── Pagination navigation ──
+  const handlePagination = async (direction: "prev" | "next") => {
+    const url = direction === "next" ? pagination.nextUrl : pagination.prevUrl;
+    if (!url) return;
+    try {
+      const res = await api.get(url);
+      const payload = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
+      setRenderedData(Array.isArray(payload) ? payload : []);
+      const paginationData = res.data?.pagination ?? res.data;
+      setPagination({
+        nextUrl: paginationData?.next ?? null,
+        prevUrl: paginationData?.previous ?? null,
+        currentPage: paginationData?.current_page ?? (direction === "next" ? pagination.currentPage + 1 : pagination.currentPage - 1),
+        totalPages: paginationData?.total_pages ?? paginationData?.num_pages ?? 1,
+        count: paginationData?.count ?? payload?.length ?? 0,
+      });
+    } catch { toast.error("Gagal memuat data halaman"); }
   };
 
   // ── export helpers ──
@@ -876,28 +1021,95 @@ export default function AdminCustomerPage() {
   }, [customers, activeFilterCount, searchQuery, getAllData]);
 
   return (
-    <AdminLayout>
-      <div className="container mx-auto py-10">
-        <h1 className="text-2xl font-bold mb-6">
-          Data{" "}
-          {location.pathname.split("/")[2]?.charAt(0).toUpperCase() +
-            location.pathname.split("/")[2]?.slice(1) || "Customers"}
-        </h1>
+    <>
+      <AdminLayout>
+        <div className="container mx-auto py-10">
+          <h1>
+            Data{" "}
+            {location.pathname.split("/")[2].charAt(0).toUpperCase() +
+              location.pathname.split("/")[2].slice(1)}
+          </h1>
 
-        {/* ─── Toolbar row ─── */}
-        <div className="flex flex-col md:flex-row justify-between gap-3 py-3">
-          {/* Search */}
-          <div className="relative flex-1 max-w-xl">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <input
-              className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 transition-colors"
-              value={searchQuery}
-              onChange={(e) => {
-                const v = e.target.value;
-                setSearchQuery(v);
-                debouncedApplyFilters(filterStatus, filterPassport, filterVisa, filterPaketId, v);
+          {/* ─── Toolbar row ─── */}
+          <div className="flex flex-col md:flex-row justify-between gap-3 py-3">
+            {/* Search */}
+            <div className="relative flex-1 max-w-xl">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <input
+                className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 transition-colors"
+                value={searchQuery}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setSearchQuery(v);
+                  debouncedApplyFilters({ ...currentFilters(), search: v });
+                }}
+                placeholder="Cari nama, no. telp, invoice..."
+              />
+            </div>
+
+            {/* Export + Add */}
+            <div className="flex gap-2 items-center shrink-0">
+              <button
+                onClick={() => downloadFile("/v1/jamaah/export-csv/", "jamaah_export.csv")}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-medium border border-slate-300 bg-white text-gray-700 hover:bg-slate-50 hover:border-slate-400 transition-all"
+              >
+                <FileText className="w-4 h-4 text-gray-500" />
+                Export CSV
+              </button>
+              <button
+                onClick={() => downloadFile("/v1/jamaah/export-excel/", "jamaah_export.xlsx")}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-medium border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-all"
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                Export Excel
+              </button>
+
+            </div>
+          </div>
+
+          {/* ─── Filter bar ─── */}
+          <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-slate-100 mb-3">
+            <FilterDropdown
+              label="Status Jamaah"
+              value={filterStatus}
+              options={STATUS_OPTIONS}
+              onChange={(v) => { setFilterStatus(v); applyFilters({ ...currentFilters(), status: v }); }}
+            />
+            <FilterDropdown
+              label="Passport"
+              value={filterPassport}
+              options={PASSPORT_OPTIONS}
+              onChange={(v) => { setFilterPassport(v); applyFilters({ ...currentFilters(), passport: v }); }}
+            />
+            <PaketFilterDropdown
+              value={filterPaketId}
+              onChange={(id, name) => {
+                setFilterPaketId(id);
+                setFilterPaketName(""); // clear free-text name when selecting from dropdown
+                applyFilters({ ...currentFilters(), paketId: id, packageName: "" });
               }}
-              placeholder="Cari nama, no. telp, invoice..."
+              onNameChange={(name) => {
+                setFilterPaketName(name);
+                setFilterPaketId(""); // clear ID when typing free-text
+                applyFilters({ ...currentFilters(), paketId: "", packageName: name });
+              }}
+            />
+            <DepartureFilterDropdown
+              value={filterDepartureId}
+              onChange={(id) => {
+                setFilterDepartureId(id);
+                applyFilters({ ...currentFilters(), departureId: id });
+              }}
+            />
+
+            {/* Divider */}
+            {activeFilterCount > 0 && <div className="w-px h-6 bg-slate-200 mx-1" />}
+
+            <FilterDropdown
+              label="Urutkan"
+              value={filterOrdering}
+              options={ORDERING_OPTIONS}
+              onChange={(v) => { setFilterOrdering(v); applyFilters({ ...currentFilters(), ordering: v }); }}
             />
           </div>
 
@@ -963,16 +1175,14 @@ export default function AdminCustomerPage() {
             </div>
           )}
         </div>
-
-        <MyTable
-          columns={CustomerColumn}
-          data={renderedData}
-          bulkActions={myBulkActions}
-          formURL="/admin/customers/form"
-          detailURL="/admin/customers"
+        <MyPagination
+          prevUrl={pagination.prevUrl}
+          nextUrl={pagination.nextUrl}
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
+          onNavigate={handlePagination}
         />
-      </div>
-      <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />
-    </AdminLayout>
+      </AdminLayout>
+    </>
   );
 }

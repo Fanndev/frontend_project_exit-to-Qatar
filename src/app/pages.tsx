@@ -112,3 +112,11 @@ export const AdminBusForm = lazy(
 export const AdminBusDetail = lazy(
   () => import("../pages/admin/sections/bus/detail"),
 );
+
+// Admin/BankAccounts
+export const AdminBankAccount = lazy(
+  () => import("../pages/admin/sections/bank-accounts/page"),
+);
+export const AdminBankAccountForm = lazy(
+  () => import("../pages/admin/sections/bank-accounts/form"),
+);

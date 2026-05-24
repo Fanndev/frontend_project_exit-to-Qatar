@@ -6,13 +6,17 @@
 > - Common mistakes: `jama=jamaah_obj` should be `jamaah=jamaah_obj`
 
 > **Changelog:**
+> - 2026-05-21: Add throttle for registration endpoint (5/min) to prevent spam
+> - 2026-05-21: Add CompanyBankAccount, Manual QRIS, Bank Transfer with minimum payment validation, public departed list endpoints, required fields (gender, passport_number, indonesia_address)
+> - 2026-05-21: Add gender, address fields, departure tracking, soft delete, bus selection, visa countdown
+> - 2026-05-01: Change by-paket endpoint to use query params (package_id/package_name)
 > - 2026-04-15: Fix upload paths, schema fields, Celery task descriptions
 > - 2026-04-23: Add Jamaah status fields, bulk update status, Excel export, and WhatsApp broadcast
 > - 2026-04-26: Refactor views.py to services (separation of concerns), fix typos (jamaa → jamaah)
 > - 2026-04-30: Add Refund & Reschedule Management (refund app, SWITCHED status, timeline tracking)
 > - 2026-04-30: Add Reports & Analytics (dashboard, revenue chart, package evaluation)
 > - 2026-04-30: Add seed commands (seed_data, seed_refund_data)
-> - 2026-04-30: Fix serializer bugs (jamaa → jamaah, Decimal + None, ActivityLog datetime)
+> - 2026-04-30: Fix serializer bugs (jamaa → jamaa, Decimal + None, ActivityLog datetime)
 
 ## Overview
 Project Exit to Qatar adalah sistem manajemen perjalanan umroh berbasis Django REST Framework. Sistem ini mengelola paket perjalanan, pendaftaran jamaah, manajemen bus, invoice otomatis, check-in system, dan integrasi pembayaran melalui Xendit dengan QRIS dan bank transfer.
@@ -250,6 +254,16 @@ class Jamaah(models.Model):
     passport_photo: ImageField(upload_to='image/passport/{ktp_number}_{uuid}.{ext}')
     ktp_photo: ImageField(upload_to='image/ktp/{ktp_number}_{uuid}.{ext}', null=True, blank=True)
 
+    # Gender
+    gender: CharField(choices=[("male", "Laki-laki"), ("female", "Perempuan")], blank=True, default="")
+
+    # Address & Contact
+    passport_number: CharField(max_length=20, blank=True, default="")
+    indonesia_address: CharField(max_length=500, blank=True, default="")
+    saudi_address: CharField(max_length=500, blank=True, default="")
+    emergency_contact_saudi: CharField(max_length=20, blank=True, default="")
+    emergency_contact_indonesia: CharField(max_length=20)  # Required
+
     # Operational Status
     class JamaahStatus(models.TextChoices):
         REGISTERED = "registered", "Registered"
@@ -267,6 +281,16 @@ class Jamaah(models.Model):
     qr_token: CharField(unique=True, null=True, blank=True)   # Token untuk QR check-in
     is_checked_in: BooleanField
     check_in_time: DateTimeField(null=True, blank=True)
+
+    # Departure & Visa Tracking
+    departure_date: DateField(null=True, blank=True)
+    visa_expiry_date: DateField(null=True, blank=True)  # Auto: departure + 90 days
+    visa_days_remaining: property  # Computed: days until visa expiry
+
+    # Soft Delete
+    is_deleted: BooleanField(default=False, db_index=True)
+    deleted_at: DateTimeField(null=True, blank=True)
+    deleted_by: ForeignKey(User, null=True, on_delete=SET_NULL)
 ```
 
 **Business Rules:**
@@ -276,25 +300,77 @@ class Jamaah(models.Model):
 - Tidak bisa daftar jika bus di paket sudah penuh
 - Check-in hanya bisa dilakukan jika invoice sudah fully_paid
 - QR token dibuat otomatis saat pembayaran lunas
+- Required fields: `gender`, `passport_number`, `indonesia_address`
 
 **API Endpoints:**
-- `POST /api/v1/jamaah/` - Register jamaah (Public)
-- `GET /api/v1/jamaah/` - List jamaah (Admin/Staff, dengan pagination)
-- `GET /api/v1/jamaah/{id}/` - Detail jamaah (Admin/Staff)
-- `PUT/PATCH /api/v1/jamaah/{id}/` - Update jamaah (Admin/Staff)
-- `DELETE /api/v1/jamaah/{id}/` - Delete jamaah (Admin only)
-- `GET /api/v1/jamaah/by-paket/{package_id}/` - List by paket (Admin/Staff)
+- `POST /api/v1/jamaah/` - Register jamaah (Public, returns `payment_info`)
+- `GET /api/v1/jamaah/` - List jamaa (Admin/Staff, dengan pagination)
+- `GET /api/v1/jamaah/{id}/` - Detail jamaa (Admin/Staff)
+- `PUT/PATCH /api/v1/jamaah/{id}/` - Update jamaa (Admin/Staff)
+- `DELETE /api/v1/jamaah/{id}/` - Delete jamaa (Admin only)
+- `GET /api/v1/jamaah/by-paket/?package_id=1` - List by paket (Admin/Staff, query: package_id or package_name)
 - `PATCH /api/v1/jamaah/{id}/pindah-keberangkatan/` - Pindah paket (Admin/Staff)
 - `POST /api/v1/jamaah/check-in/` - Check-in via QR token (Public)
+- `PATCH /api/v1/jamaah/{id}/depart/` - Mark sebagai departed (Admin/Staff)
 - `PATCH /api/v1/jamaah/bulk-update/` - Bulk update bus/is_checked_in (Admin/Staff)
 - `PATCH /api/v1/jamaah/bulk-update-status/` - Bulk update status/passport/visa (Admin/Staff)
+- `GET /api/v1/jamaah/departed-list/` - List departed jamaa for front page (Public)
+- `GET /api/v1/jamaah/all-with-visa/` - List all jamaa with visa info (Public)
 - `GET /api/v1/jamaah/export-csv/` - Export CSV data Jamaah (Admin/Staff)
 - `GET /api/v1/jamaah/export-excel/` - Export Excel data Jamaah (Admin/Staff)
 - `POST /api/v1/jamaah/broadcast-whatsapp/` - Broadcast custom WA message (Admin/Staff)
 
+**Registration Response (POST /api/v1/jamaah/):**
+```json
+{
+    "message": "Pendaftaran berhasil. Invoice telah dibuat.",
+    "data": {...},
+    "payment_info": {
+        "total_amount": "35000000",
+        "dp_amount": "10000000",
+        "bank_account": {
+            "bank_name": "BRI",
+            "account_number": "106201020596501",
+            "account_holder_name": "PT Exit to Qatar"
+        },
+        "instruction": "Silakan transfer ke rekening di atas, lalu upload bukti transfer."
+    }
+}
+```
+
+**Departed List Response (GET /api/v1/jamaah/departed-list/):**
+```json
+{
+    "status": true,
+    "message": "Get departed Jamaah list successfully",
+    "data": [
+        {
+            "id": 1,
+            "full_name": "Irfan Maruf",
+            "package_name": "Paket Umroh Reguler 2026",
+            "departure_date": "2026-05-21",
+            "visa_expiry_date": "2026-08-19",
+            "visa_days_remaining": 90
+        }
+    ],
+    "count": 1
+}
+```
+
 ---
 
 ### 5. invoice (Invoice & Payment)
+
+**Model: CompanyBankAccount**
+```python
+class CompanyBankAccount(models.Model):
+    bank_name: str                    # BRI, BCA, Mandiri, dll
+    account_number: str              # Nomor rekening
+    account_holder_name: str         # Nama pemilik rekening
+    is_active: bool                 # Status aktif
+    is_default: bool                 # Rekening default
+    notes: str                      # Catatan
+```
 
 **Model: Invoice**
 ```python
@@ -324,7 +400,7 @@ class PaymentHistory(models.Model):
     invoice: ForeignKey(Invoice)
     amount: Decimal
     payment_type: str           # "dp", "full", "refund"
-    payment_method: str          # "xendit_qris", "bank_transfer", "refund"
+    payment_method: str          # "xendit_qris", "manual_qris", "manual_transfer", "bank_transfer", "refund"
     status: str                 # "pending", "success", "failed", "expired", "refunded"
     reference: str              # Xendit reference / admin reference
     note: str
@@ -333,7 +409,7 @@ class PaymentHistory(models.Model):
     xendit_invoice_id: str      # ID dari Xendit
     xendit_qr_string: str       # String QRIS
 
-    # Bank Transfer
+    # Bank Transfer / Manual QRIS
     transfer_proof: ImageField(upload_to='payment/transfer_proof/', null=True, blank=True)
     verified_at: DateTimeField(null=True, blank=True)
 ```
@@ -360,6 +436,17 @@ class PaymentHistory(models.Model):
 - `POST /api/v1/payment/qris/webhook/` - Xendit callback (Public, no auth)
 - `GET /api/v1/payment/qris/status/{ph_id}/` - Cek status QRIS (Admin/Staff)
 
+**Manual QRIS Endpoints (Tanpa Payment Gateway):**
+- `POST /api/v1/payment/qris-manual/` - Generate QRIS manual (Public)
+- `POST /api/v1/payment/qris-manual/upload-proof/` - Upload bukti QRIS manual (Public)
+
+**Company Bank Account Endpoints:**
+- `GET /api/v1/payment/bank-accounts/` - List norek (Public)
+- `POST /api/v1/payment/bank-accounts/` - Tambah norek (Admin)
+- `GET /api/v1/payment/bank-accounts/{id}/` - Detail norek (Public)
+- `PUT/PATCH /api/v1/payment/bank-accounts/{id}/` - Update norek (Admin)
+- `DELETE /api/v1/payment/bank-accounts/{id}/` - Hapus norek (Admin)
+
 **Bank Transfer Endpoints:**
 - `POST /api/v1/payment/bank-transfer/upload/` - Upload bukti transfer (Public)
 - `POST /api/v1/payment/bank-transfer/{ph_id}/verify/` - Admin verify/reject (Admin)
@@ -368,8 +455,14 @@ class PaymentHistory(models.Model):
 - `GET /api/v1/payment/` - List payment history (Admin/Staff, dengan pagination)
 - `GET /api/v1/payment/{id}/` - Detail history (Admin/Staff)
 - `GET /api/v1/payment/by-invoice/{invoice_id}/` - History by invoice (Admin/Staff)
+- `GET /api/v1/payment/by-invoice-number/{invoice_number}/` - History by invoice number (Admin/Staff)
 - `POST /api/v1/payment/{invoice_id}/refund/` - Input refund manual (Admin only)
 - `POST /api/v1/payment/xendit-verify/` - Double verification via Xendit API (Public - for testing)
+
+**Minimum Payment Validation:**
+- Custom amount (tanpa invoice): Minimum Rp 10.000
+- DP payment: Minimum = dp_amount paket
+- Full payment: Minimum = total_amount paket
 
 ---
 
@@ -770,6 +863,12 @@ REST_FRAMEWORK = {
 - `POST /api/v1/jamaah/check-in/` - Check-in via QR
 - `POST /api/v1/payment/qris/webhook/` - Xendit callback
 - `POST /api/v1/payment/bank-transfer/upload/` - Upload bukti transfer
+- `GET /api/v1/payment/bank-accounts/` - List norek company
+- `GET /api/v1/payment/bank-accounts/{id}/` - Detail norek
+- `POST /api/v1/payment/qris-manual/` - Generate QRIS manual
+- `POST /api/v1/payment/qris-manual/upload-proof/` - Upload bukti QRIS manual
+- `GET /api/v1/jamaah/departed-list/` - List departed jamaa with visa countdown
+- `GET /api/v1/jamaah/all-with-visa/` - List all jamaa with visa info
 
 ### Admin Only
 - Delete staff
@@ -834,6 +933,7 @@ REDIS_URL=<redis-url>
 | Endpoint | Rate |
 |----------|------|
 | Login | 5/minute |
+| Registration (Jamaah) | 5/minute |
 | Authenticated User | 200/minute |
 | Anonymous | 30/minute |
 
@@ -855,13 +955,20 @@ Bus (bus)
 ├── whatsapp_group, status
 ├── unique_together: [package, bus_number]
 
+CompanyBankAccount (invoice)
+├── id, bank_name, account_number, account_holder_name
+├── is_active, is_default, notes
+
 Jamaah (form)
 ├── id, package (FK TravelPackage), bus (FK Bus, nullable)
 ├── full_name, ktp_number, phone, email
+├── gender, passport_number, indonesia_address (required fields)
 ├── domicile, profession_saudi, passport_photo (upload_to='image/passport/{ktp_number}_{uuid}.{ext}')
 ├── ktp_photo (upload_to='image/ktp/{ktp_number}_{uuid}.{ext}')
 ├── status, passport_status, visa_status
 ├── seat_number, qr_token, is_checked_in, check_in_time
+├── departure_date, visa_expiry_date
+├── is_deleted, deleted_at, deleted_by (soft delete)
 ├── unique_together: [package, ktp_number]
 
 Invoice (invoice)
@@ -909,8 +1016,10 @@ ActivityLog (reports)
 ### 1. Invoice Auto-Generation
 Invoice dibuat otomatis saat Jamaah register, tidak bisa dibuat manual.
 
-### 2. Bus Auto-Assignment
-Jamaah otomatis di-assign ke bus pertama yang tersedia. Tidak ada endpoint untuk assign bus manual.
+### 2. Bus Selection & Auto-Assignment
+- Saat register: Jamaah bisa pilih bus dengan `bus_number_input` atau auto-assign
+- Saat pindah paket: Jamaah bisa pilih bus dengan `bus_number` atau auto-assign
+- Validasi: bus harus ada di paket, status active, dan tidak penuh
 
 ### 3. Seat Auto-Assignment
 Sistem auto-assign seat_number saat pendaftaran dan saat pindah paket.
@@ -922,7 +1031,22 @@ Ketika Jamaah pindah paket, harga di Invoice di-update dengan smart recalculatio
 QR token untuk check-in dibuat otomatis SAAT invoice status = "fully_paid" (bisa dari QRIS atau bank transfer approval).
 
 ### 6. Soft Delete
-Sistem tidak menggunakan soft delete. Hapus = hapus permanen.
+Sistem menggunakan soft delete untuk Jamaah:
+- DELETE /api/v1/jamaah/{id}/ → set is_deleted=True, deleted_at=now(), deleted_by=user
+- GET /api/v1/jamaah/ → excludes soft-deleted records
+- GET /api/v1/jamaah/trash/ → list soft-deleted records
+- PATCH /api/v1/jamaah/{id}/restore/ → restore soft-deleted record
+
+### 7. Departed List & Visa Tracking
+Untuk front page website yang menampilkan daftar Jamaah yang sudah berangkat:
+- GET /api/v1/jamaah/departed-list/ → List departed Jamaah (Public)
+- GET /api/v1/jamaah/all-with-visa/ → List all Jamaah with visa info (Public)
+
+Saat mark departed (PATCH /api/v1/jamaah/{id}/depart/):
+- status = 'departed'
+- departure_date = today (atau custom date)
+- visa_expiry_date = departure_date + 90 days
+- visa_days_remaining = property yang dihitung otomatis
 
 ### 7. Image Upload
 - Passport photo di-upload ke `media/image/passport/`
@@ -1034,3 +1158,33 @@ python manage.py seed_all
 # Custom options
 python manage.py seed_all --packages 5 --jamaah-per-package 10 --paid
 ```
+
+### 18. Manual Payment System (Tanpa Payment Gateway)
+
+Ketika Xendit belum verified, bisa pakai sistem manual payment:
+
+**Flow Manual Transfer:**
+```
+1. Jamaah register → dapat payment_info dengan norek BRI
+2. Jamaah transfer ke norek tersebut
+3. Jamaah upload bukti transfer: POST /api/v1/payment/bank-transfer/upload/
+4. Admin verify: POST /api/v1/payment/bank-transfer/{ph_id}/verify/
+```
+
+**Flow Manual QRIS:**
+```
+1. Jamaah generate QRIS: POST /api/v1/payment/qris-manual/
+2. Jamaah scan QR dengan mobile banking
+3. Jamaah upload bukti: POST /api/v1/payment/qris-manual/upload-proof/
+4. Admin verify: POST /api/v1/payment/bank-transfer/{ph_id}/verify/
+```
+
+**Minimum Payment Validation:**
+- Custom amount (tanpa invoice): Minimum Rp 10.000
+- DP payment: Minimum = dp_amount paket yang dipilih
+- Full payment: Minimum = total_amount paket yang dipilih
+
+**Company Bank Account Management:**
+- Admin tambah norek di Django Admin → Invoice → Company Bank Accounts
+- Norek ditampilkan saat Jamaah register (payment_info)
+- Bisa multiple norek dengan salah satu sebagai default

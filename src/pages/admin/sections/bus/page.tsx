@@ -195,6 +195,15 @@ export default function AdminBusPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
 
+  // Pagination state
+  const [pagination, setPagination] = useState<{
+    nextUrl: string | null;
+    prevUrl: string | null;
+    currentPage: number;
+    totalPages: number;
+    count: number;
+  }>({ nextUrl: null, prevUrl: null, currentPage: 1, totalPages: 1, count: 0 });
+
   // ── Fetch with filters ──
   const fetchBuses = useCallback(
     async (packageId: string, status: string, search: string) => {
@@ -203,11 +212,21 @@ export default function AdminBusPage() {
         if (packageId) params.append("package", packageId);
         if (status) params.append("status", status);
         if (search) params.append("search", search);
+        params.append("page_size", "100");
 
         if (params.toString()) {
           const res = await api.get(`/v1/bus/?${params.toString()}`);
           const data = res.data?.results ?? res.data?.data ?? [];
           setRenderedData(Array.isArray(data) ? data : []);
+          // Capture pagination info
+          const paginationData = res.data?.pagination ?? res.data;
+          setPagination({
+            nextUrl: paginationData?.next ?? null,
+            prevUrl: paginationData?.previous ?? null,
+            currentPage: paginationData?.current_page ?? 1,
+            totalPages: paginationData?.total_pages ?? paginationData?.num_pages ?? 1,
+            count: paginationData?.count ?? data?.length ?? 0,
+          });
         } else {
           setRenderedData(buses);
         }
@@ -230,6 +249,25 @@ export default function AdminBusPage() {
   const handleClearPackageFilter = () => {
     navigate("/admin/bus", { replace: true });
     setRenderedData(buses);
+  };
+
+  // Pagination navigation
+  const handlePagination = async (direction: "prev" | "next") => {
+    const url = direction === "next" ? pagination.nextUrl : pagination.prevUrl;
+    if (!url) return;
+    try {
+      const res = await api.get(url);
+      const data = res.data?.results ?? res.data?.data ?? [];
+      setRenderedData(Array.isArray(data) ? data : []);
+      const paginationData = res.data?.pagination ?? res.data;
+      setPagination({
+        nextUrl: paginationData?.next ?? null,
+        prevUrl: paginationData?.previous ?? null,
+        currentPage: paginationData?.current_page ?? (direction === "next" ? pagination.currentPage + 1 : pagination.currentPage - 1),
+        totalPages: paginationData?.total_pages ?? paginationData?.num_pages ?? 1,
+        count: paginationData?.count ?? data?.length ?? 0,
+      });
+    } catch { toast.error("Gagal memuat data halaman"); }
   };
 
   const myBulkActions: BulkAction<BusType>[] = [
@@ -442,7 +480,13 @@ export default function AdminBusPage() {
             detailURL="/admin/buses"
           />
         </div>
-        <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />
+        <MyPagination
+          prevUrl={pagination.prevUrl}
+          nextUrl={pagination.nextUrl}
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
+          onNavigate={handlePagination}
+        />
       </AdminLayout>
     </>
   );

@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import useDestinationStore from "../../../../stores/destinationStore";
+import { toast } from "react-toastify";
 import type { Destination } from "../../../../types/destination";
 
 // ─── Badge helper ────────────────────────────────────────────────────────────
@@ -138,6 +139,15 @@ export default function AdminDestinasiPage() {
   const [filterStatus, setFilterStatus] = useState<"all" | "active" | "inactive">("all");
   const [renderedData, setRenderedData] = useState<Destination[]>([]);
 
+  // Pagination state
+  const [pagination, setPagination] = useState<{
+    nextUrl: string | null;
+    prevUrl: string | null;
+    currentPage: number;
+    totalPages: number;
+    count: number;
+  }>({ nextUrl: null, prevUrl: null, currentPage: 1, totalPages: 1, count: 0 });
+
   // Bulk confirm dialog state
   const [bulkConfirm, setBulkConfirm] = useState<{
     open: boolean;
@@ -161,6 +171,18 @@ export default function AdminDestinasiPage() {
   useEffect(() => {
     getAllData();
   }, []);
+
+  // Update pagination count when data changes
+  useEffect(() => {
+    setPagination((prev) => ({ ...prev, count: renderedData.length }));
+  }, [renderedData]);
+
+  // Pagination navigation (placeholder - store needs pagination support)
+  const handlePagination = async (direction: "prev" | "next") => {
+    const url = direction === "next" ? pagination.nextUrl : pagination.prevUrl;
+    if (!url) return;
+    toast.info("Pagination memerlukan dukungan server. Data saat ini diambil dari halaman pertama.");
+  };
 
   const handleExecuteBulk = async () => {
     if (!bulkConfirm.type) return;
@@ -383,7 +405,13 @@ export default function AdminDestinasiPage() {
           </DialogContent>
         </Dialog>
 
-        <MyPagination items={[1, 2, 3]} prevUrl="" nextUrl="" />
+        <MyPagination
+          prevUrl={pagination.prevUrl}
+          nextUrl={pagination.nextUrl}
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
+          onNavigate={handlePagination}
+        />
       </AdminLayout>
     </>
   );

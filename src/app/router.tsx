@@ -38,6 +38,8 @@ import {
   CheckInPage,
   TentangKamiPage,
   RefundPage,
+  AdminBankAccount,
+  AdminBankAccountForm,
 } from "./pages";
 import { MyPage } from "../pages/TestComponent";
 import NotFoundPage from "../pages/error/404";
@@ -96,6 +98,9 @@ export default function Router() {
               <Route path="buses" element={<AdminBus />} />
               <Route path="buses/form" element={<AdminBusForm />} />
               <Route path="buses/:id" element={<AdminBusDetail />} />
+              {/* BANK ACCOUNT ROUTES */}
+              <Route path="bank-accounts" element={<AdminBankAccount />} />
+              <Route path="bank-accounts/form" element={<AdminBankAccountForm />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </>
