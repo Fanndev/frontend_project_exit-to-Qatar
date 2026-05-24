@@ -11,7 +11,26 @@ export interface Paket {
   terms_and_conditions: string;
   whatsapp_group: string;
   is_active: boolean;
-  current_count?: number; // Added from computed properties if needed
+  current_count?: number; 
+  buses?: BusInfo[];
+}
+
+export interface BusInfo {
+  id: number;
+  bus_number: number;
+  capacity: number;
+  whatsapp_group: string | null;
+  status: string;
+  current_count: number;
+  sisa_capacity: number;
+  is_full: boolean;
+  jamaah: { 
+    full_name: string; 
+    seat_number: number | null;
+    gender?: string;
+    domicile?: string;
+    payment_status?: string;
+  }[];
 }
 
 export interface PaketResponse {

@@ -1,6 +1,5 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import usePaketStore from "../stores/usePaketStore";
-import type { Paket } from "../types/paket";
 
 /**
  * Hook ringan untuk komponen guest yang hanya butuh daftar paket.

@@ -1,5 +1,4 @@
 import usePaymentStore from "../stores/paymentStore";
-import type { BankTransferUploadPayload } from "../types/payment";
 
 /**
  * Hook ringan untuk operasi pembayaran guest.

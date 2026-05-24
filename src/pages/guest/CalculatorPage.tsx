@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import Navigation from "../../components/guest/Navigation";
 import { 
   Calculator, 
-  Calendar as CalendarIcon, 
   ArrowRight, 
   Info,
   Clock,
@@ -15,7 +14,7 @@ import {
 type CalcMode = 'diff' | 'add';
 
 const CalculatorPage: React.FC = () => {
-  const [activeMode, setActiveMode] = useState<CalcMode>('diff');
+  const [activeMode, setActiveMode] = useState<CalcMode>('add');
 
   // Helper to get today's date in YYYY-MM-DD
   const getTodayStr = () => new Date().toISOString().split('T')[0];
@@ -92,16 +91,6 @@ const CalculatorPage: React.FC = () => {
         {/* MODE SWITCHER (TABS) */}
         <div className="bg-white/80 backdrop-blur-xl p-2 rounded-[28px] shadow-xl shadow-black/5 border border-white flex gap-3 mb-8">
            <button 
-             onClick={() => setActiveMode('diff')}
-             className={`flex-1 flex items-center justify-center gap-2 py-4 rounded-[22px] text-[11px] font-black uppercase tracking-widest transition-all duration-300 ${
-               activeMode === 'diff' 
-               ? "bg-[#8B1E3F] text-white shadow-lg shadow-rose-900/20" 
-               : "bg-gray-50 text-gray-400 hover:text-gray-600"
-             }`}
-           >
-             <ArrowLeftRight size={14} /> Selisih Hari
-           </button>
-           <button 
              onClick={() => setActiveMode('add')}
              className={`flex-1 flex items-center justify-center gap-2 py-4 rounded-[22px] text-[11px] font-black uppercase tracking-widest transition-all duration-300 ${
                activeMode === 'add' 
@@ -110,6 +99,16 @@ const CalculatorPage: React.FC = () => {
              }`}
            >
              <Clock size={14} /> Kalkulator Waktu
+           </button>
+           <button 
+             onClick={() => setActiveMode('diff')}
+             className={`flex-1 flex items-center justify-center gap-2 py-4 rounded-[22px] text-[11px] font-black uppercase tracking-widest transition-all duration-300 ${
+               activeMode === 'diff' 
+               ? "bg-[#8B1E3F] text-white shadow-lg shadow-rose-900/20" 
+               : "bg-gray-50 text-gray-400 hover:text-gray-600"
+             }`}
+           >
+             <ArrowLeftRight size={14} /> Selisih Hari
            </button>
         </div>
 

@@ -10,10 +10,9 @@ import api from "../../../../services/axios";
 
 export default function CustomerForm() {
   // Must Be Edited
-  const { isLoading, customers, createData, updateData } = useCustomerStore(
+  const { isLoading, createData, updateData } = useCustomerStore(
     useShallow((state) => ({
       isLoading: state.isLoading,
-      customers: state.customers,
       createData: state.createData,
       updateData: state.updateData,
     })),

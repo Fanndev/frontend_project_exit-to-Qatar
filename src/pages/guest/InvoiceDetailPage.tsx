@@ -3,23 +3,21 @@ import { useNavigate } from "react-router-dom";
 import { 
   ChevronLeft, 
   Receipt, 
-  CreditCard, 
-  QrCode, 
-  Building2, 
-  Copy, 
-  CheckCircle2, 
-  AlertCircle,
   Clock,
   ArrowRight,
   Loader2,
-  Camera
+  Camera,
+  QrCode,
+  Building2,
+  CheckCircle2,
+  Copy,
 } from "lucide-react";
 import { useBookingStore } from "../../stores/bookingStore";
 import { usePayment } from "../../hooks/usePayment";
 
 const InvoiceDetailPage: React.FC = () => {
   const { currentInvoice, currentJamaah, selectedPaket } = useBookingStore();
-  const { createQRIS, uploadProof, loading, error: paymentError } = usePayment();
+  const { createQRIS, uploadProof, loading } = usePayment();
   const navigate = useNavigate();
 
   const [paymentMethod, setPaymentMethod] = useState<"qris" | "transfer" | null>(null);
@@ -39,8 +37,8 @@ const InvoiceDetailPage: React.FC = () => {
   const handleCreateQRIS = async () => {
     try {
       const response = await createQRIS(currentInvoice.id, paymentType);
-      if (response.status) {
-        setQrisData(response.data);
+      if (response) {
+        setQrisData(response);
       }
     } catch (err) {
       console.error("QRIS Error", err);

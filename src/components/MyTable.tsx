@@ -175,7 +175,7 @@ export function MyTable<T extends { id: string | number }>({
                     <Checkbox checked={selectedIds.includes(item.id)} />
                   </TableCell>
                   {columns.map((col) => (
-                    <TableCell key={String(col.key)} className="text-sm">
+                    <TableCell key={String(col.key)} className="text-sm font-medium text-slate-700">
                       {col.render
                         ? col.render(item)
                         : (item[col.key as keyof T] as React.ReactNode)}

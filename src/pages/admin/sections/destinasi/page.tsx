@@ -16,15 +16,13 @@ import { MyTable } from "../../../../components/MyTable";
 import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
 import {
-  Eye,
   Pencil,
   Trash,
   Search,
   ChevronDown,
   X,
   MapPin,
-  Image as ImageIcon,
-  ExternalLink,
+  ImageIcon,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import useDestinationStore from "../../../../stores/destinationStore";
