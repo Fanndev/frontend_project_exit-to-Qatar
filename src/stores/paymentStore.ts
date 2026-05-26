@@ -7,6 +7,7 @@ import type {
   QRISCreateResponse,
   QRISStatusResponse,
   BankTransferUploadPayload,
+  GenericPaymentProofPayload,
 } from "../types/payment";
 
 interface PaymentStore {
@@ -25,6 +26,10 @@ interface PaymentStore {
   createQRIS: (invoiceId: number, type: "dp" | "full") => Promise<QRISCreateResponse["data"] | null>;
   getQRISStatus: (phId: number) => Promise<QRISStatusResponse["data"] | null>;
   uploadBankTransfer: (payload: BankTransferUploadPayload) => Promise<any>;
+  uploadGenericProof: (payload: GenericPaymentProofPayload) => Promise<any>;
+
+  // Admin — Verify
+  verifyBankTransfer: (phId: number, action: "approve" | "reject", note?: string) => Promise<any>;
 }
 
 const usePaymentStore = create<PaymentStore>((set, get) => ({
@@ -144,6 +149,51 @@ const usePaymentStore = create<PaymentStore>((set, get) => ({
       return response.data;
     } catch (e) {
       handleApiError(e, "Gagal mengunggah bukti transfer");
+      set({ isError: true });
+      return null;
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  // ── Guest — Generic Payment Proof Upload (QRIS + Bank Transfer) ────────────
+  uploadGenericProof: async (payload) => {
+    try {
+      set({ isLoading: true, isError: false });
+      const formData = new FormData();
+      formData.append("invoice_number", payload.invoice_number);
+      formData.append("payment_type", payload.payment_type);
+      formData.append("payment_method", payload.payment_method);
+      formData.append("photo", payload.photo);
+      if (payload.amount) formData.append("amount", payload.amount.toString());
+      if (payload.nama) formData.append("nama", payload.nama);
+      if (payload.bank_name) formData.append("bank_name", payload.bank_name);
+
+      const response = await publicApi.post("/v1/payment/upload-proof/", formData);
+      toast.success("Bukti pembayaran berhasil diunggah.");
+      return response.data;
+    } catch (e) {
+      handleApiError(e, "Gagal mengunggah bukti pembayaran");
+      set({ isError: true });
+      return null;
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  // ── Admin — Verify Bank Transfer ───────────────────────────────────────────
+  verifyBankTransfer: async (phId, action, note) => {
+    try {
+      set({ isLoading: true, isError: false });
+      const response = await api.post(`/v1/payment/bank-transfer/${phId}/verify/`, {
+        action,
+        note: note || "",
+      });
+      toast.success(action === "approve" ? "Pembayaran berhasil diverifikasi." : "Pembayaran ditolak.");
+      get().getAllData();
+      return response.data;
+    } catch (e) {
+      handleApiError(e, "Gagal memverifikasi pembayaran");
       set({ isError: true });
       return null;
     } finally {

@@ -21,13 +21,42 @@ export interface Jamaah {
   profession_saudi: string;
   passport_photo: string;
   ktp_photo?: string;
+
+  // Gender
+  gender?: string;
+
+  // Birth Info
+  place_of_birth?: string;
+  date_of_birth?: string;
+
+  // Passport & Visa
+  passport_number?: string;
+  passport_issue_date?: string;
+  passport_expiry_date?: string;
+  place_of_issue?: string;
+
+  // Address & Contact
+  indonesia_address?: string;
+  saudi_address?: string;
+  emergency_contact_saudi?: string;
+  emergency_contact_indonesia?: string;
+
+  // Status
   status: JamaahStatus;
   passport_status: DocStatus;
   visa_status: DocStatus;
+
+  // Seat & Check-in
   seat_number?: number;
   qr_token?: string;
   is_checked_in: boolean;
   check_in_time?: string;
+
+  // Departure & Visa Tracking
+  departure_date?: string;
+  visa_expiry_date?: string;
+  visa_days_remaining?: number;
+
   invoice?: Invoice;
   created_at?: string;
 }
@@ -43,6 +72,12 @@ export interface JamaahRegistrationPayload {
   passport_photo: File;
   ktp_photo?: File;
   payment_type: "dp" | "full";
+  gender?: string;
+  passport_number?: string;
+  indonesia_address?: string;
+  emergency_contact_indonesia?: string;
+  place_of_birth?: string;
+  date_of_birth?: string;
 }
 
 export interface JamaahFilterParams {

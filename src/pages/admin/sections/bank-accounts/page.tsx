@@ -1,4 +1,13 @@
 import AdminLayout from "../../../../layouts/AdminLayout";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../../../../components/ui/dialog";
 import { useEffect, useState } from "react";
 import {
   Check,
@@ -93,7 +102,9 @@ function BankCard({
   onDelete: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const cfg = getBankConfig(item.bank_name);
+  // Use display_bank_name if available (backend resolves custom names), fallback to bank_name
+  const displayName = item.display_bank_name || (item.bank_name === "other" ? item.custom_bank_name : item.bank_name) || item.bank_name;
+  const cfg = getBankConfig(displayName);
 
   return (
     <div
@@ -130,7 +141,7 @@ function BankCard({
         <div className="flex items-start justify-between gap-2 mb-3">
           <div>
             <h3 className="font-bold text-gray-900 text-base leading-tight">
-              {item.bank_name}
+              {displayName}
             </h3>
             <p className="text-xs text-gray-400 mt-0.5">{item.account_holder_name}</p>
           </div>
@@ -233,10 +244,20 @@ export default function AdminBankAccountPage() {
     getAllData();
   }, [getAllData]);
 
-  const handleDelete = async (id: string | number) => {
-    if (window.confirm("Apakah Anda yakin? Data yang dihapus tidak dapat dikembalikan!")) {
-      await deleteData(id);
-    }
+  // Delete confirmation state
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string | number; name: string } | null>(null);
+
+  const handleDeleteClick = (id: string | number, name: string) => {
+    setDeleteTarget({ id, name });
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteTarget) return;
+    await deleteData(deleteTarget.id);
+    setDeleteDialogOpen(false);
+    setDeleteTarget(null);
   };
 
   // Sort: default first, then active, then by name
@@ -340,7 +361,7 @@ export default function AdminBankAccountPage() {
                 key={item.id}
                 item={item}
                 onEdit={() => navigate(`/admin/bank-accounts/form?id=${item.id}`)}
-                onDelete={() => handleDelete(item.id)}
+                onDelete={() => handleDeleteClick(item.id, item.display_bank_name || item.custom_bank_name || item.bank_name)}
               />
             ))}
 
@@ -362,6 +383,27 @@ export default function AdminBankAccountPage() {
           </div>
         )}
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className="sm:max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold">Hapus Rekening Bank?</DialogTitle>
+            <DialogDescription>
+              Rekening <span className="font-semibold text-gray-700">"{deleteTarget?.name}"</span>{" "}
+              akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="border-t pt-3">
+            <DialogClose asChild>
+              <Button variant="outline">Batal</Button>
+            </DialogClose>
+            <Button variant="destructive" onClick={handleDeleteConfirm}>
+              Ya, Hapus
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AdminLayout>
   );
 }

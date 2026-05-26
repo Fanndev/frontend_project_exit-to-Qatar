@@ -11,6 +11,8 @@ export interface BankAccountStore {
 export interface BankAccount {
   id: number;
   bank_name: string;
+  custom_bank_name?: string;
+  display_bank_name?: string;
   account_number: string;
   account_holder_name: string;
   is_active: boolean;

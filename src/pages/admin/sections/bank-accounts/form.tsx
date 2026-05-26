@@ -101,6 +101,9 @@ export default function BankAccountForm() {
       );
       if (matchedBank) {
         setBankName(matchedBank.value);
+      } else if (existingAccount.bank_name === "other") {
+        setBankName("other");
+        setCustomBank(existingAccount.custom_bank_name || "");
       } else {
         setBankName("other");
         setCustomBank(existingAccount.bank_name || "");
@@ -118,14 +121,19 @@ export default function BankAccountForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const payload = {
-      bank_name: resolvedBankName,
+    const payload: any = {
+      bank_name: bankName, // Send 'other' as bank_name when custom
       account_number: accountNumber.replace(/\s/g, ""),
       account_holder_name: holderName,
       is_active: isActive,
       is_default: isDefault,
       notes: notes || undefined,
     };
+
+    // If bank_name is "other", include custom_bank_name
+    if (bankName === "other") {
+      payload.custom_bank_name = customBank;
+    }
 
     if (id) {
       await updateData({ ...payload, id });

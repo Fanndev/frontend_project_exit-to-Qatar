@@ -35,6 +35,10 @@ interface JamaahState {
 
   exportCSV: (params?: JamaahFilterParams) => Promise<void>;
   exportExcel: (params?: JamaahFilterParams) => Promise<void>;
+  exportVisaCSV: (params?: JamaahFilterParams) => Promise<void>;
+  exportVisaExcel: (params?: JamaahFilterParams) => Promise<void>;
+
+  departJamaah: (id: number | string, visaDays?: number) => Promise<boolean>;
 
   preCheck: (payload: { package_id: number; ktp_number: string }) => Promise<any>;
   setCurrentJamaah: (jamaah: Jamaah | null) => void;
@@ -251,6 +255,67 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       link.remove();
     } catch (e) {
       handleApiError(e, "Gagal mengekspor Excel");
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  // ── VISA EXPORT ──────────────────────────────────────────────────────────────
+  exportVisaCSV: async (params) => {
+    try {
+      set({ isLoading: true });
+      const response = await api.get("/v1/jamaah/visa-export-csv/", {
+        params: params ?? get().filters,
+        responseType: "blob",
+      });
+      const blob = new Blob([response.data], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `visa_data_${Date.now()}.csv`;
+      link.click();
+      link.remove();
+    } catch (e) {
+      handleApiError(e, "Gagal mengekspor Visa CSV");
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  exportVisaExcel: async (params) => {
+    try {
+      set({ isLoading: true });
+      const response = await api.get("/v1/jamaah/visa-export-excel/", {
+        params: params ?? get().filters,
+        responseType: "blob",
+      });
+      const blob = new Blob([response.data], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `visa_data_${Date.now()}.xlsx`;
+      link.click();
+      link.remove();
+    } catch (e) {
+      handleApiError(e, "Gagal mengekspor Visa Excel");
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  // ── DEPART JAMAAH ────────────────────────────────────────────────────────────
+  departJamaah: async (id, visaDays = 90) => {
+    try {
+      set({ isLoading: true });
+      await api.patch(`/v1/jamaah/${id}/depart/`, { visa_days: visaDays });
+      toast.success("Jamaah berhasil ditandai sebagai departed.");
+      get().getAllData();
+      return true;
+    } catch (e) {
+      handleApiError(e, "Gagal menandai jamaah sebagai departed");
+      return false;
     } finally {
       set({ isLoading: false });
     }
