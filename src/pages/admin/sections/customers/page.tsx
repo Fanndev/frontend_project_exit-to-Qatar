@@ -19,8 +19,8 @@ import { useShallow } from "zustand/shallow";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import type { BulkAction, ColumnConfig } from "../../../../types/table";
 import { toast } from "react-toastify";
-import { MyTable } from "../../../../components/MyTable";
 import MyPagination from "../../../../components/MyPagination";
+import { MyTable } from "../../../../components/MyTable";
 import { Button } from "../../../../components/ui/button";
 import {
   Eye,
@@ -39,10 +39,6 @@ import {
   ArrowRightLeft,
   ShieldCheck,
   Luggage,
-  CalendarDays,
-  UserCheck,
-  Stamp,
-  ArrowUpDown,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import useCustomerStore from "../../../../stores/customerStore";
@@ -441,40 +437,40 @@ function UpdateStatusModal({
           </div>
         </div>
 
-          {/* Passport Date Fields */}
-          <div className="space-y-3 border-t border-slate-100 pt-4">
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Data Paspor</label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="text-[10px] font-medium text-gray-400 block mb-1">Tanggal Terbit</label>
-                <input
-                  type="date"
-                  value={passportIssueDate}
-                  onChange={(e) => setPassportIssueDate(e.target.value)}
-                  className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] font-medium text-gray-400 block mb-1">Tanggal Kedaluwarsa</label>
-                <input
-                  type="date"
-                  value={passportExpiryDate}
-                  onChange={(e) => setPassportExpiryDate(e.target.value)}
-                  className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] font-medium text-gray-400 block mb-1">Tempat Penerbitan</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Jakarta"
-                  value={placeOfIssue}
-                  onChange={(e) => setPlaceOfIssue(e.target.value)}
-                  className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20"
-                />
-              </div>
+        {/* Passport Date Fields */}
+        <div className="space-y-3 border-t border-slate-100 pt-4">
+          <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Data Paspor</label>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="text-[10px] font-medium text-gray-400 block mb-1">Tanggal Terbit</label>
+              <input
+                type="date"
+                value={passportIssueDate}
+                onChange={(e) => setPassportIssueDate(e.target.value)}
+                className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] font-medium text-gray-400 block mb-1">Tanggal Kedaluwarsa</label>
+              <input
+                type="date"
+                value={passportExpiryDate}
+                onChange={(e) => setPassportExpiryDate(e.target.value)}
+                className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] font-medium text-gray-400 block mb-1">Tempat Penerbitan</label>
+              <input
+                type="text"
+                placeholder="e.g. Jakarta"
+                value={placeOfIssue}
+                onChange={(e) => setPlaceOfIssue(e.target.value)}
+                className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20"
+              />
             </div>
           </div>
+        </div>
 
         <DialogFooter className="pt-2 border-t border-slate-100">
           <DialogClose asChild>
@@ -769,14 +765,7 @@ const PASSPORT_OPTIONS: FilterOption[] = [
   { value: "pending", label: "⏳ Pending" },
 ];
 
-const PAYMENT_OPTIONS: FilterOption[] = [
-  { value: "", label: "Semua Pembayaran" },
-  { value: "pending", label: "⏳ Pending" },
-  { value: "dp_paid", label: "💰 DP Terbayar" },
-  { value: "fully_paid", label: "✅ Lunas" },
-  { value: "cancelled", label: "❌ Dibatalkan" },
-  { value: "refunded", label: "🔄 Refunded" },
-];
+
 
 const ORDERING_OPTIONS: FilterOption[] = [
   { value: "", label: "Default" },
@@ -826,9 +815,69 @@ function DepartureFilterDropdown({
     if (!open) fetchDepartures();
   };
 
+  const [displayLabel, setDisplayLabel] = useState("Keberangkatan");
+  useEffect(() => {
+    if (!value) setDisplayLabel("Keberangkatan");
+  }, [value]);
+
   return (
     <div ref={ref} className="relative">
+      <button
+        onClick={handleOpen}
+        className={[
+          "inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-all select-none whitespace-nowrap",
+          isActive
+            ? "bg-[#7a1f1f] text-white border-[#7a1f1f]"
+            : "bg-white text-gray-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50",
+        ].join(" ")}
+      >
+        <span className="max-w-[130px] truncate">{isActive ? displayLabel : "Keberangkatan"}</span>
+        {isActive ? (
+          <X
+            className="w-3.5 h-3.5 shrink-0 opacity-80"
+            onClick={(e) => { e.stopPropagation(); onChange("", "Keberangkatan"); setDisplayLabel("Keberangkatan"); setOpen(false); }}
+          />
+        ) : (
+          <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+        )}
+      </button>
 
+      {open && (
+        <div className="absolute top-[calc(100%+6px)] left-0 z-50 min-w-[220px] max-h-60 overflow-y-auto rounded-xl shadow-xl py-1.5 bg-white border border-slate-200">
+          {loading ? (
+            <div className="px-4 py-2 text-sm text-gray-400">Loading...</div>
+          ) : list.length === 0 ? (
+            <div className="px-4 py-2 text-sm text-gray-400">Tidak ada tanggal</div>
+          ) : (
+            list.map((item) => {
+              const isSelected = String(item.id) === value;
+              const dateStr = item.departure_date ? new Date(item.departure_date).toLocaleDateString("id-ID", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              }) : item.name;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    onChange(String(item.id), dateStr);
+                    setDisplayLabel(dateStr);
+                    setOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 px-3.5 py-2 text-sm text-left transition-colors hover:bg-slate-50"
+                  style={{
+                    background: isSelected ? "#fff1f2" : "transparent",
+                    color: isSelected ? "#7a1f1f" : "#374151",
+                    fontWeight: isSelected ? 600 : 400,
+                  }}
+                >
+                  {dateStr}
+                </button>
+              );
+            })
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -1133,7 +1182,7 @@ export default function AdminCustomerPage() {
             />
             <PaketFilterDropdown
               value={filterPaketId}
-              onChange={(id, name) => {
+              onChange={(id) => {
                 setFilterPaketId(id);
                 setFilterPaketName(""); // clear free-text name when selecting from dropdown
                 applyFilters({ ...currentFilters(), paketId: id, packageName: "" });
@@ -1161,69 +1210,31 @@ export default function AdminCustomerPage() {
               options={ORDERING_OPTIONS}
               onChange={(v) => { setFilterOrdering(v); applyFilters({ ...currentFilters(), ordering: v }); }}
             />
+
+            {/* Reset indicator */}
+            {activeFilterCount > 0 && (
+              <div className="flex items-center gap-2 ml-1">
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#7a1f1f] text-white text-[10px] font-bold shrink-0">
+                  {activeFilterCount}
+                </span>
+                <button
+                  onClick={handleResetAll}
+                  className="flex items-center gap-1 text-sm text-[#7a1f1f] font-medium hover:underline"
+                >
+                  <X className="w-3.5 h-3.5" /> Reset semua
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* Export + Add */}
-          <div className="flex gap-2 items-center shrink-0">
-            <button
-              onClick={() => downloadFile("/v1/jamaah/export-csv/", "jamaah_export.csv")}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-medium border border-slate-300 bg-white text-gray-700 hover:bg-slate-50 hover:border-slate-400 transition-all"
-            >
-              <FileText className="w-4 h-4 text-gray-500" />
-              Export CSV
-            </button>
-            <button
-              onClick={() => downloadFile("/v1/jamaah/export-excel/", "jamaah_export.xlsx")}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-medium border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-all"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              Export Excel
-            </button>
-          </div>
-        </div>
-
-        {/* ─── Filter bar ─── */}
-        <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-slate-100 mb-3">
-          <FilterDropdown
-            label="Status Jamaah"
-            value={filterStatus}
-            options={STATUS_OPTIONS}
-            onChange={(v) => { setFilterStatus(v); applyFilters(v, filterPassport, filterVisa, filterPaketId, searchQuery); }}
+          {/* ── Table ── */}
+          <MyTable
+            columns={CustomerColumn}
+            data={renderedData}
+            bulkActions={myBulkActions}
+            formURL="/admin/customers/form"
+            detailURL="/admin/customers"
           />
-          <FilterDropdown
-            label="Passport"
-            value={filterPassport}
-            options={PASSPORT_OPTIONS}
-            onChange={(v) => { setFilterPassport(v); applyFilters(filterStatus, v, filterVisa, filterPaketId, searchQuery); }}
-          />
-          <FilterDropdown
-            label="Visa"
-            value={filterVisa}
-            options={VISA_OPTIONS}
-            onChange={(v) => { setFilterVisa(v); applyFilters(filterStatus, filterPassport, v, filterPaketId, searchQuery); }}
-          />
-          <PaketFilterDropdown
-            value={filterPaketId}
-            onChange={(id) => {
-              setFilterPaketId(id);
-              applyFilters(filterStatus, filterPassport, filterVisa, id, searchQuery);
-            }}
-          />
-
-          {/* Reset indicator */}
-          {activeFilterCount > 0 && (
-            <div className="flex items-center gap-2 ml-1">
-              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#7a1f1f] text-white text-[10px] font-bold shrink-0">
-                {activeFilterCount}
-              </span>
-              <button
-                onClick={handleResetAll}
-                className="flex items-center gap-1 text-sm text-[#7a1f1f] font-medium hover:underline"
-              >
-                <X className="w-3.5 h-3.5" /> Reset semua
-              </button>
-            </div>
-          )}
         </div>
         <MyPagination
           prevUrl={pagination.prevUrl}

@@ -7,7 +7,7 @@ const apiURL = import.meta.env.VITE_API_URL;
 
 export const publicApi = axios.create({
   baseURL: apiURL,
-  timeout: 10000,
+  timeout: 1000000,
 });
 
 // Set Content-Type automatically:
@@ -16,7 +16,11 @@ export const publicApi = axios.create({
 publicApi.interceptors.request.use((config) => {
   // Biarkan browser yang mengatur Content-Type untuk FormData (penting untuk upload file)
   if (config.data instanceof FormData) {
-    delete config.headers["Content-Type"];
+    if (config.headers && typeof config.headers.delete === "function") {
+      config.headers.delete("Content-Type");
+    } else {
+      delete config.headers["Content-Type"];
+    }
   } else {
     config.headers["Content-Type"] = "application/json";
   }
@@ -73,7 +77,11 @@ api.interceptors.request.use(
 
     // Auto Content-Type: hapus jika FormData agar browser menyisipkan boundary yang benar
     if (config.data instanceof FormData) {
-      delete config.headers["Content-Type"];
+      if (config.headers && typeof config.headers.delete === "function") {
+        config.headers.delete("Content-Type");
+      } else {
+        delete config.headers["Content-Type"];
+      }
     } else {
       config.headers["Content-Type"] = "application/json";
     }

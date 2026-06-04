@@ -121,7 +121,7 @@ const RegisterPage: React.FC = () => {
       const err = validateStep2();
       if (err) { setError(err); return; }
 
-      await createData({
+      const res = await createData({
         package_id: selectedPaket.id,
         ktp_number: nik,
         ktp_photo: ktpPhoto!,
@@ -129,7 +129,10 @@ const RegisterPage: React.FC = () => {
         payment_type: "dp",
         ...formData
       });
-
+      
+      if (res) {
+        setShowSuccessModal(true);
+      }
     }
   };
 
