@@ -121,3 +121,11 @@ export const AdminBankAccount = lazy(
 export const AdminBankAccountForm = lazy(
   () => import("../pages/admin/sections/bank-accounts/form"),
 );
+
+// Admin/Visas
+export const AdminVisa = lazy(
+  () => import("../pages/admin/sections/visa/page"),
+);
+export const AdminVisaDetail = lazy(
+  () => import("../pages/admin/sections/visa/detail"),
+);

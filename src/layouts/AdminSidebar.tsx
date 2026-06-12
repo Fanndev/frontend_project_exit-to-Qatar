@@ -14,6 +14,7 @@ import {
   PlaneTakeoff,
   RotateCcw,
   BarChart3,
+  FileText,
 } from "lucide-react";
 import {
   Sidebar,
@@ -53,6 +54,7 @@ const navGroups: NavGroup[] = [
       { title: "Paket", icon: Luggage, path: "/admin/services" },
       { title: "Destinasi", icon: Compass, path: "/admin/destinasi" },
       { title: "Jamaah", icon: PersonStanding, path: "/admin/customers" },
+      { title: "Visa", icon: FileText, path: "/admin/visas" },
       { title: "Bus", icon: Bus, path: "/admin/buses" },
       { title: "Jadwal Keberangkatan", icon: PlaneTakeoff, path: "/admin/departures" },
     ],

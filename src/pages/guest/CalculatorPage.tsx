@@ -7,7 +7,6 @@ import {
   Clock,
   RotateCcw,
   CalendarDays,
-  Plus,
   ArrowLeftRight,
   Users
 } from "lucide-react";
@@ -29,6 +28,7 @@ const CalculatorPage: React.FC = () => {
   // Mode 2: Date + Days -> Date
   const [startDate2, setStartDate2] = useState<string>(getTodayStr());
   const [addDays, setAddDays] = useState<string>("");
+  // @ts-ignore
   const [resultDate, setResultDate] = useState<string | null>(null);
 
   // Mode 3: Visa Expiry Tracker (Departed list)

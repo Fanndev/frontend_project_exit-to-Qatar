@@ -41,6 +41,8 @@ import {
   AdminBankAccount,
   AdminBankAccountForm,
   VisaRegistrationPage,
+  AdminVisa,
+  AdminVisaDetail,
 } from "./pages";
 import { MyPage } from "../pages/TestComponent";
 import NotFoundPage from "../pages/error/404";
@@ -103,6 +105,9 @@ export default function Router() {
               {/* BANK ACCOUNT ROUTES */}
               <Route path="bank-accounts" element={<AdminBankAccount />} />
               <Route path="bank-accounts/form" element={<AdminBankAccountForm />} />
+              {/* VISA ROUTES */}
+              <Route path="visas" element={<AdminVisa />} />
+              <Route path="visas/:id" element={<AdminVisaDetail />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </>
