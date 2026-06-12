@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Search,
   MapPin,
@@ -35,9 +35,11 @@ const Destinasi: React.FC = () => {
     setImgErrors((prev) => ({ ...prev, [id]: true }));
   };
 
-  const filtered = destinations.filter((d) =>
-    d.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filtered = useMemo(() => {
+    return destinations.filter((d) =>
+      d.name.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [destinations, searchQuery]);
 
   return (
     <div className="min-h-[100dvh] bg-[#FDFDFD] font-sans pb-32 lg:pb-10">

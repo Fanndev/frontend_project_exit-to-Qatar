@@ -13,7 +13,7 @@ interface MyPaginationProps {
   nextUrl: string | null;
   currentPage: number;
   totalPages: number;
-  onNavigate: (direction: "prev" | "next") => void;
+  onNavigate: (direction: "prev" | "next" | number) => void;
 }
 
 export default function MyPagination({
@@ -61,7 +61,10 @@ export default function MyPagination({
                 href="#"
                 size="lg"
                 isActive={item === currentPage}
-                onClick={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (item !== currentPage) onNavigate(item);
+                }}
                 className={item === currentPage ? "pointer-events-none" : ""}
               >
                 {item}

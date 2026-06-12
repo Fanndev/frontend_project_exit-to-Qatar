@@ -177,11 +177,27 @@ export default function AdminDestinasiPage() {
     setPagination((prev) => ({ ...prev, count: renderedData.length }));
   }, [renderedData]);
 
-  // Pagination navigation (placeholder - store needs pagination support)
-  const handlePagination = async (direction: "prev" | "next") => {
-    const url = direction === "next" ? pagination.nextUrl : pagination.prevUrl;
+  // Pagination navigation
+  const handlePagination = async (direction: "prev" | "next" | number) => {
+    let url = "";
+    if (direction === "next") url = pagination.nextUrl || "";
+    else if (direction === "prev") url = pagination.prevUrl || "";
+    else {
+      const base = pagination.nextUrl || pagination.prevUrl;
+      if (!base) return;
+      if (base.match(/[?&]page=\d+/)) {
+        url = base.replace(/([?&])page=\d+/, `$1page=${direction}`);
+      } else {
+        const sep = base.includes("?") ? "&" : "?";
+        url = `${base}${sep}page=${direction}`;
+      }
+    }
     if (!url) return;
-    toast.info("Pagination memerlukan dukungan server. Data saat ini diambil dari halaman pertama.");
+    try {
+      await api.get(url);
+    } catch (e) {
+      toast.error("Gagal mengambil data halaman.");
+    }
   };
 
   const handleExecuteBulk = async () => {

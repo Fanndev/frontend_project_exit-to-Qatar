@@ -34,7 +34,7 @@ import {
   Undo2,
   FileCheck2,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { formatRupiah } from "../../../../utils/formatRupiah";
 import usePaymentStore from "../../../../stores/paymentStore";
 import api from "../../../../services/axios";
@@ -636,6 +636,8 @@ function DetailModal({
 
 export default function AdminPaymentPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const invoiceParam = searchParams.get("invoice");
 
   const { payments, getAllData } = usePaymentStore(
     useShallow((state) => ({
@@ -670,9 +672,12 @@ export default function AdminPaymentPage() {
       let filtered = [...data];
       if (status !== "all") filtered = filtered.filter((p) => p.status === status);
       if (method !== "all") filtered = filtered.filter((p) => p.payment_method === method);
+      if (invoiceParam) {
+        filtered = filtered.filter((p) => String(p.invoice) === invoiceParam || String(p.invoice_number) === invoiceParam);
+      }
       return filtered;
     },
-    []
+    [invoiceParam]
   );
 
   // Debounced server search
@@ -727,8 +732,20 @@ export default function AdminPaymentPage() {
   };
 
   // Pagination navigation
-  const handlePagination = async (direction: "prev" | "next") => {
-    const url = direction === "next" ? pagination.nextUrl : pagination.prevUrl;
+  const handlePagination = async (direction: "prev" | "next" | number) => {
+    let url = "";
+    if (direction === "next") url = pagination.nextUrl || "";
+    else if (direction === "prev") url = pagination.prevUrl || "";
+    else {
+      const base = pagination.nextUrl || pagination.prevUrl;
+      if (!base) return;
+      if (base.match(/[?&]page=\d+/)) {
+        url = base.replace(/([?&])page=\d+/, `$1page=${direction}`);
+      } else {
+        const sep = base.includes("?") ? "&" : "?";
+        url = `${base}${sep}page=${direction}`;
+      }
+    }
     if (!url) return;
     try {
       const response = await api.get(url);
@@ -944,6 +961,20 @@ export default function AdminPaymentPage() {
                 </button>
               )}
             </div>
+
+            {/* Invoice Filter Badge */}
+            {invoiceParam && (
+              <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-blue-50 text-blue-700 border border-blue-200 h-[38px] whitespace-nowrap">
+                <span>Invoice: {invoiceParam}</span>
+                <button
+                  onClick={() => navigate("/admin/payments")}
+                  className="hover:text-blue-900 transition-colors"
+                  title="Hapus filter invoice"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
 
             {/* Filters */}
             <StatusFilter

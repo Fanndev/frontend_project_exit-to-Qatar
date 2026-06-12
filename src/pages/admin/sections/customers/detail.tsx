@@ -4,6 +4,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import api from "../../../../services/axios";
 import { formatRupiah } from "../../../../utils/formatRupiah";
 import { Button } from "../../../../components/ui/button";
+import { toast } from "react-toastify";
 import {
   ArrowLeft,
   Pencil,
@@ -107,9 +108,12 @@ function PhotoCard({ src, label }: { src?: string; label: string }) {
       </div>
     );
   }
+  const fullSrc = src.startsWith("http")
+    ? src
+    : `${(import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api").replace(/\/api\/?$/, "")}${src.startsWith("/") ? "" : "/"}${src}`;
   return (
     <div className="rounded-xl overflow-hidden border border-slate-200 shadow-sm">
-      <img src={src} alt={label} className="w-full h-44 object-cover" />
+      <img src={fullSrc} alt={label} className="w-full h-44 object-cover" />
       <div className="text-xs text-center py-2 text-gray-500 bg-slate-50">{label}</div>
     </div>
   );
@@ -144,22 +148,66 @@ export default function CustomerDetail() {
       <div className="container mx-auto py-8 max-w-5xl">
 
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <button
             onClick={() => navigate("/admin/customers")}
-            className="flex items-center gap-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors"
+            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali ke Daftar Jamaah
           </button>
-          <Button
-            size="sm"
-            className="gap-1.5 bg-[#7a1f1f] hover:bg-[#651818] text-white"
-            onClick={() => navigate(`/admin/customers/form?id=${id}`)}
-          >
-            <Pencil className="w-4 h-4" />
-            Edit Data
-          </Button>
+          
+          <div className="flex flex-wrap items-center gap-2">
+            {customer?.status?.toLowerCase() === "pending_approval" && (
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 hover:text-emerald-800"
+                  onClick={async () => {
+                    try {
+                      await api.patch(`/v1/jamaah/${id}/approve/`);
+                      toast.success(`${customer?.full_name || "Jamaah"} berhasil di-approve! Notifikasi dikirim.`);
+                      setTimeout(() => {
+                        window.location.reload();
+                      }, 1000);
+                    } catch (err: any) {
+                      const msg = err?.response?.data?.detail ?? "Gagal approve jamaah.";
+                      toast.error(msg);
+                    }
+                  }}
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  Approve
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 hover:text-red-800"
+                  onClick={() => {
+                    const reason = window.prompt("Masukkan alasan penolakan:");
+                    if (reason && reason.trim()) {
+                      api.patch(`/v1/jamaah/${id}/reject/`, { reason }).then(() => {
+                        api.get(`/v1/jamaah/${id}`).then(res => setCustomer(res.data));
+                      }).catch(e => {});
+                    }
+                  }}
+                >
+                  <XCircle className="w-4 h-4" />
+                  Reject
+                </Button>
+              </>
+            )}
+            
+            <Button
+              size="sm"
+              className="gap-1.5 bg-[#7a1f1f] hover:bg-[#651818] text-white"
+              onClick={() => navigate(`/admin/customers/form?id=${id}`)}
+            >
+              <Pencil className="w-4 h-4" />
+              Edit Data
+            </Button>
+          </div>
         </div>
 
         {loading ? (
@@ -218,6 +266,27 @@ export default function CustomerDetail() {
                   </div>
                 ))}
               </div>
+              
+              {/* Approval Info Row */}
+              {(customer.approved_at || customer.rejection_reason) && (
+                <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 text-sm">
+                  {customer.status?.toLowerCase() === "rejected" ? (
+                    <div className="flex items-start gap-2 text-red-700">
+                      <XCircle className="w-4 h-4 mt-0.5 shrink-0" />
+                      <div>
+                        <span className="font-semibold">Ditolak:</span> {customer.rejection_reason}
+                      </div>
+                    </div>
+                  ) : customer.approved_at ? (
+                    <div className="flex items-center gap-2 text-emerald-700">
+                      <ShieldCheck className="w-4 h-4 shrink-0" />
+                      <div>
+                        <span className="font-semibold">Di-approve oleh:</span> {customer.approved_by_name || "Admin"} pada {new Date(customer.approved_at).toLocaleString("id-ID")}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              )}
             </div>
 
             {/* ── Two-column grid ── */}

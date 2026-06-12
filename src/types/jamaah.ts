@@ -1,7 +1,7 @@
 import type { Paket } from "./paket";
 import type { Invoice } from "./invoice";
 
-export type JamaahStatus = "registered" | "active" | "departed" | "returned" | "cancelled" | "blacklist" | "switched";
+export type JamaahStatus = "pending_approval" | "registered" | "active" | "departed" | "returned" | "cancelled" | "blacklist" | "switched" | "rejected";
 export type DocStatus = "pending" | "approved";
 
 export interface Jamaah {

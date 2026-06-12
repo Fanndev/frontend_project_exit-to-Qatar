@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Search, MapPin, ChevronRight,
@@ -8,7 +8,6 @@ import { Sheet, SheetContent } from "../../components/ui/sheet";
 import { usePaket } from "../../hooks/usePaket";
 import { useBookingStore } from "../../stores/bookingStore";
 import type { Paket } from "../../types/paket";
-import { formatRupiah } from "../../utils/formatRupiah";
 import Navigation from "../../components/guest/Navigation";
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -60,20 +59,24 @@ const JadwalBus: React.FC = () => {
     }
   };
 
-  const upcomingPakets = pakets
-    .filter((p) => isUpcoming(p.departure_date))
-    .filter((p) =>
-      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.group.toLowerCase().includes(searchQuery.toLowerCase())
-    )
-    .sort((a, b) => new Date(a.departure_date).getTime() - new Date(b.departure_date).getTime());
+  const { groupedPakets } = useMemo(() => {
+    const upcoming = pakets
+      .filter((p) => isUpcoming(p.departure_date))
+      .filter((p) =>
+        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.group.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+      .sort((a, b) => new Date(a.departure_date).getTime() - new Date(b.departure_date).getTime());
 
-  const groupedPakets: Record<string, { paket: Paket; globalIdx: number }[]> = {};
-  upcomingPakets.forEach((paket, globalIdx) => {
-    const key = formatDate(paket.departure_date, "monthYear");
-    if (!groupedPakets[key]) groupedPakets[key] = [];
-    groupedPakets[key].push({ paket, globalIdx });
-  });
+    const grouped: Record<string, { paket: Paket; globalIdx: number }[]> = {};
+    upcoming.forEach((paket, globalIdx) => {
+      const key = formatDate(paket.departure_date, "monthYear");
+      if (!grouped[key]) grouped[key] = [];
+      grouped[key].push({ paket, globalIdx });
+    });
+
+    return { upcomingPakets: upcoming, groupedPakets: grouped };
+  }, [pakets, searchQuery]);
 
   return (
     <div className="min-h-[100dvh] bg-[#8B1E3F] text-white font-sans pb-32 lg:pb-10">
@@ -259,7 +262,7 @@ const JadwalBus: React.FC = () => {
                             bus.jamaah.map((person, idx) => {
                               const gender = person.gender ? (person.gender.toLowerCase().startsWith('f') || person.gender === 'P' ? 'P' : 'L') : '—';
                               const status = person.payment_status === 'fully_paid' ? 'Full Payment' : person.payment_status === 'dp_paid' ? 'DP' : '—';
-                              
+
                               return (
                                 <div key={idx} className="flex items-start gap-4 py-4 border-b border-gray-50 last:border-0">
                                   <div className="text-[12px] font-bold text-gray-300 w-5 pt-0.5">{String(idx + 1).padStart(2, '0')}</div>

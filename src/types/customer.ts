@@ -63,6 +63,12 @@ export interface Customer {
   passport_status?: string;
   visa_status?: string;
 
+  // — Approval tracking
+  approved_at?: string;
+  approved_by?: number;
+  approved_by_name?: string;
+  rejection_reason?: string;
+
   // — Seat
   seat_number?: string | number;
   is_checked_in?: boolean;

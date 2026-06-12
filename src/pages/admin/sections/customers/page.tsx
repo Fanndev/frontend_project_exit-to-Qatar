@@ -39,6 +39,10 @@ import {
   ArrowRightLeft,
   ShieldCheck,
   Luggage,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  AlertTriangle,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import useCustomerStore from "../../../../stores/customerStore";
@@ -49,6 +53,7 @@ import api from "../../../../services/axios";
 // ─── Badge helpers ──────────────────────────────────────────────────────────
 
 const STATUS_BADGE: Record<string, string> = {
+  pending_approval: "bg-amber-100 text-amber-800 border border-amber-300",
   active: "bg-emerald-100 text-emerald-800 border border-emerald-300",
   registered: "bg-sky-100 text-sky-800 border border-sky-300",
   departed: "bg-indigo-100 text-indigo-800 border border-indigo-300",
@@ -56,6 +61,7 @@ const STATUS_BADGE: Record<string, string> = {
   cancelled: "bg-red-100 text-red-800 border border-red-300",
   blacklist: "bg-gray-900 text-white border border-gray-700",
   switched: "bg-orange-100 text-orange-800 border border-orange-300",
+  rejected: "bg-red-200 text-red-900 border border-red-400",
   "pending docs": "bg-amber-100 text-amber-800 border border-amber-300",
 };
 
@@ -76,7 +82,7 @@ function StatusBadge({ value }: { value: string }) {
   const cls = STATUS_BADGE[value?.toLowerCase()] ?? "bg-gray-100 text-gray-700 border border-gray-300";
   return (
     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${cls}`}>
-      {value?.toUpperCase() || "REGISTERED"}
+      {value === "pending_approval" ? "PENDING APPROVAL" : value?.toUpperCase() || "PENDING APPROVAL"}
     </span>
   );
 }
@@ -295,12 +301,14 @@ function PaketFilterDropdown({
 // ─── Update Status Modal ─────────────────────────────────────────────────────
 
 const JAMAAH_STATUSES = [
+  { value: "pending_approval", label: "Pending Approval", color: "bg-amber-100 text-amber-800 border border-amber-300" },
   { value: "registered", label: "Registered", color: "bg-sky-100 text-sky-800 border border-sky-300" },
   { value: "active", label: "Active", color: "bg-emerald-100 text-emerald-800 border border-emerald-300" },
   { value: "departed", label: "Departed", color: "bg-indigo-100 text-indigo-800 border border-indigo-300" },
   { value: "returned", label: "Returned", color: "bg-violet-100 text-violet-800 border border-violet-300" },
   { value: "cancelled", label: "Cancelled", color: "bg-red-100 text-red-800 border border-red-300" },
   { value: "blacklist", label: "Blacklist", color: "bg-gray-900 text-white border border-gray-700" },
+  { value: "rejected", label: "Rejected", color: "bg-red-200 text-red-900 border border-red-400" },
 ];
 
 const DOC_STATUSES = [
@@ -631,10 +639,72 @@ function ActionCell({ item, onRefresh }: { item: Customer; onRefresh: () => void
   const [updateStatusOpen, setUpdateStatusOpen] = useState(false);
   const [pindahPaketOpen, setPindahPaketOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
+  const [approveLoading, setApproveLoading] = useState(false);
+  const [rejectLoading, setRejectLoading] = useState(false);
+
+  const isPending = item.status?.toLowerCase() === "pending_approval";
+
+  const handleApprove = async () => {
+    setApproveLoading(true);
+    try {
+      await api.patch(`/v1/jamaah/${item.id}/approve/`);
+      toast.success(`${item.full_name} berhasil di-approve! Notifikasi dikirim.`);
+      onRefresh();
+    } catch (err: any) {
+      const msg = err?.response?.data?.detail ?? "Gagal approve jamaah.";
+      toast.error(msg);
+    } finally {
+      setApproveLoading(false);
+    }
+  };
+
+  const handleReject = async () => {
+    if (!rejectReason.trim()) { toast.warn("Alasan penolakan wajib diisi."); return; }
+    setRejectLoading(true);
+    try {
+      await api.patch(`/v1/jamaah/${item.id}/reject/`, { reason: rejectReason });
+      toast.success(`${item.full_name} ditolak. Notifikasi dikirim.`);
+      setRejectOpen(false);
+      setRejectReason("");
+      onRefresh();
+    } catch (err: any) {
+      const msg = err?.response?.data?.detail ?? "Gagal reject jamaah.";
+      toast.error(msg);
+    } finally {
+      setRejectLoading(false);
+    }
+  };
 
   return (
     <>
       <div className="flex gap-1.5 items-center">
+        {/* Approve / Reject quick buttons for pending items */}
+        {isPending && (
+          <>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 hover:text-emerald-800"
+              disabled={approveLoading}
+              onClick={handleApprove}
+            >
+              <CheckCircle2 className="w-4 h-4 mr-1.5" />
+              Approve
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 hover:text-red-800"
+              onClick={() => setRejectOpen(true)}
+            >
+              <XCircle className="w-4 h-4 mr-1.5" />
+              Reject
+            </Button>
+          </>
+        )}
+
         <Button
           size="icon"
           variant="ghost"
@@ -742,6 +812,41 @@ function ActionCell({ item, onRefresh }: { item: Customer; onRefresh: () => void
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Reject Modal */}
+      <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
+        <DialogContent className="sm:max-w-[440px]">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold tracking-tight">Tolak Pendaftaran</DialogTitle>
+            <DialogDescription className="text-sm text-gray-500">
+              Tolak pendaftaran <span className="font-semibold text-gray-700">{item.full_name}</span>.
+              Jamaah akan menerima notifikasi penolakan beserta alasan.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-2">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">Alasan Penolakan *</label>
+            <textarea
+              rows={3}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="Contoh: Data paspor tidak lengkap, foto tidak jelas..."
+              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 resize-none"
+            />
+          </div>
+          <DialogFooter className="pt-2 border-t border-slate-100">
+            <DialogClose asChild>
+              <Button variant="outline" disabled={rejectLoading}>Batal</Button>
+            </DialogClose>
+            <Button
+              onClick={handleReject}
+              disabled={rejectLoading || !rejectReason.trim()}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              {rejectLoading ? "Memproses..." : "Tolak & Kirim Notifikasi"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
@@ -750,6 +855,7 @@ function ActionCell({ item, onRefresh }: { item: Customer; onRefresh: () => void
 
 const STATUS_OPTIONS: FilterOption[] = [
   { value: "", label: "Semua Status" },
+  { value: "pending_approval", label: "⏳ Pending Approval" },
   { value: "registered", label: "Registered" },
   { value: "active", label: "Active" },
   { value: "departed", label: "Departed" },
@@ -757,6 +863,7 @@ const STATUS_OPTIONS: FilterOption[] = [
   { value: "cancelled", label: "Cancelled" },
   { value: "blacklist", label: "Blacklist" },
   { value: "switched", label: "Switched" },
+  { value: "rejected", label: "❌ Rejected" },
 ];
 
 const PASSPORT_OPTIONS: FilterOption[] = [
@@ -935,16 +1042,10 @@ export default function AdminCustomerPage() {
       if (payment) params.append("invoice__status", payment);
       if (checkIn) params.append("is_checked_in", checkIn);
       if (ordering) params.append("ordering", ordering);
-      params.append("page_size", "100");
+      params.append("page_size", "25");
 
       // Use package= or departureId (both point to a package id)
       const effectivePackage = paketId || departureId;
-
-      const hasAnyFilter = status || passport || visa || payment || paketId || packageName || checkIn || departureId || ordering || search;
-      if (!hasAnyFilter) {
-        setRenderedData(customers);
-        return;
-      }
 
       try {
         // Use query params for package filtering (backend supports package_id or package_name)
@@ -977,7 +1078,7 @@ export default function AdminCustomerPage() {
         toast.error("Gagal mengambil data filter");
       }
     },
-    [customers]
+    []
   );
 
   // Helper to build current filter state
@@ -1000,9 +1101,25 @@ export default function AdminCustomerPage() {
     setPagination({ nextUrl: null, prevUrl: null, currentPage: 1, totalPages: 1, count: 0 });
   };
 
+  const handleRefresh = async () => {
+    await applyFilters(currentFilters());
+  };
+
   // ── Pagination navigation ──
-  const handlePagination = async (direction: "prev" | "next") => {
-    const url = direction === "next" ? pagination.nextUrl : pagination.prevUrl;
+  const handlePagination = async (direction: "prev" | "next" | number) => {
+    let url = "";
+    if (direction === "next") url = pagination.nextUrl || "";
+    else if (direction === "prev") url = pagination.prevUrl || "";
+    else {
+      const base = pagination.nextUrl || pagination.prevUrl;
+      if (!base) return;
+      if (base.match(/[?&]page=\d+/)) {
+        url = base.replace(/([?&])page=\d+/, `$1page=${direction}`);
+      } else {
+        const sep = base.includes("?") ? "&" : "?";
+        url = `${base}${sep}page=${direction}`;
+      }
+    }
     if (!url) return;
     try {
       const res = await api.get(url);
@@ -1037,6 +1154,18 @@ export default function AdminCustomerPage() {
   };
 
   const myBulkActions: BulkAction<Customer>[] = [
+    {
+      label: "✅ Approve Semua",
+      onAction: async (items: Customer[]) => {
+        const pendingIds = items.filter(i => i.status === "pending_approval").map(i => i.id);
+        if (pendingIds.length === 0) { toast.warn("Tidak ada jamaah dengan status Pending Approval."); return; }
+        try {
+          await api.patch("/v1/jamaah/bulk-approve/", { ids: pendingIds });
+          toast.success(`${pendingIds.length} jamaah berhasil di-approve!`);
+          handleRefresh();
+        } catch { toast.error("Gagal bulk approve."); }
+      }
+    },
     { label: "Assign Bus", onAction: (i: any) => handleBulkAction(i, "Assign Bus") },
     { label: "Ubah Status", onAction: (i: any) => handleBulkAction(i, "Ubah Status") },
     { label: "Kirim WhatsApp Broadcast", onAction: (i: any) => handleBulkAction(i, "Kirim WA Broadcast") },
@@ -1099,25 +1228,18 @@ export default function AdminCustomerPage() {
     {
       key: "status", label: "Status",
       render: (item) => {
-        let s = item.status;
-        if (s === "registered" && (item.passport_status !== "approved" || item.visa_status !== "approved"))
-          s = "pending docs";
-        return <StatusBadge value={s} />;
+        return <StatusBadge value={item.status ?? "pending_approval"} />;
       },
     },
     {
       key: "actions", label: "Aksi",
-      render: (item) => <ActionCell item={item} onRefresh={() => getAllData()} />,
+      render: (item) => <ActionCell item={item} onRefresh={handleRefresh} />,
     },
   ];
 
   useEffect(() => {
-    if (customers.length <= 0) {
-      getAllData();
-    } else if (!activeFilterCount && !searchQuery) {
-      setRenderedData(customers);
-    }
-  }, [customers, activeFilterCount, searchQuery, getAllData]);
+    applyFilters(currentFilters());
+  }, [applyFilters]);
 
   return (
     <>
@@ -1128,6 +1250,37 @@ export default function AdminCustomerPage() {
             {location.pathname.split("/")[2].charAt(0).toUpperCase() +
               location.pathname.split("/")[2].slice(1)}
           </h1>
+
+          {/* ─── Pending Approval Banner ─── */}
+          {(() => {
+            const pendingCount = renderedData.filter(c => c.status === "pending_approval").length;
+            if (pendingCount <= 0) return null;
+            return (
+              <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 mb-2">
+                <div className="flex items-center justify-center h-9 w-9 rounded-lg bg-amber-100 shrink-0">
+                  <Clock className="w-5 h-5 text-amber-600" />
+                </div>
+                <div className="flex-1">
+                  <div className="text-sm font-semibold text-amber-800">
+                    {pendingCount} Jamaah Menunggu Approval
+                  </div>
+                  <div className="text-xs text-amber-600">
+                    Review dan approve data jamaah sebelum notifikasi dikirim.
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    setFilterStatus("pending_approval");
+                    applyFilters({ ...currentFilters(), status: "pending_approval" });
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 transition-colors"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  Lihat Pending
+                </button>
+              </div>
+            );
+          })()}
 
           {/* ─── Toolbar row ─── */}
           <div className="flex flex-col md:flex-row justify-between gap-3 py-3">
@@ -1149,14 +1302,40 @@ export default function AdminCustomerPage() {
             {/* Export + Add */}
             <div className="flex gap-2 items-center shrink-0">
               <button
-                onClick={() => downloadFile("/v1/jamaah/export-csv/", "jamaah_export.csv")}
+                onClick={() => {
+                  const params = new URLSearchParams();
+                  if (searchQuery) params.append("search", searchQuery);
+                  if (filterStatus) params.append("status", filterStatus);
+                  if (filterPassport) params.append("passport_status", filterPassport);
+                  if (filterVisa) params.append("visa_status", filterVisa);
+                  if (filterPayment) params.append("invoice__status", filterPayment);
+                  if (filterCheckIn) params.append("is_checked_in", filterCheckIn);
+                  if (filterOrdering) params.append("ordering", filterOrdering);
+                  const effectivePackage = filterPaketId || filterDepartureId;
+                  if (effectivePackage) params.append("package", effectivePackage);
+                  const qs = params.toString() ? `?${params.toString()}` : "";
+                  downloadFile(`/v1/jamaah/export-csv/${qs}`, "jamaah_export.csv");
+                }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-medium border border-slate-300 bg-white text-gray-700 hover:bg-slate-50 hover:border-slate-400 transition-all"
               >
                 <FileText className="w-4 h-4 text-gray-500" />
                 Export CSV
               </button>
               <button
-                onClick={() => downloadFile("/v1/jamaah/export-excel/", "jamaah_export.xlsx")}
+                onClick={() => {
+                  const params = new URLSearchParams();
+                  if (searchQuery) params.append("search", searchQuery);
+                  if (filterStatus) params.append("status", filterStatus);
+                  if (filterPassport) params.append("passport_status", filterPassport);
+                  if (filterVisa) params.append("visa_status", filterVisa);
+                  if (filterPayment) params.append("invoice__status", filterPayment);
+                  if (filterCheckIn) params.append("is_checked_in", filterCheckIn);
+                  if (filterOrdering) params.append("ordering", filterOrdering);
+                  const effectivePackage = filterPaketId || filterDepartureId;
+                  if (effectivePackage) params.append("package", effectivePackage);
+                  const qs = params.toString() ? `?${params.toString()}` : "";
+                  downloadFile(`/v1/jamaah/export-excel/${qs}`, "jamaah_export.xlsx");
+                }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-medium border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-all"
               >
                 <FileSpreadsheet className="w-4 h-4" />

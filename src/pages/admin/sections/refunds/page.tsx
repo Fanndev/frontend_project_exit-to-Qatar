@@ -1014,8 +1014,20 @@ export default function AdminRefundPage() {
   };
 
   // Pagination navigation
-  const handlePagination = async (direction: "prev" | "next") => {
-    const url = direction === "next" ? pagination.nextUrl : pagination.prevUrl;
+  const handlePagination = async (direction: "prev" | "next" | number) => {
+    let url = "";
+    if (direction === "next") url = pagination.nextUrl || "";
+    else if (direction === "prev") url = pagination.prevUrl || "";
+    else {
+      const base = pagination.nextUrl || pagination.prevUrl;
+      if (!base) return;
+      if (base.match(/[?&]page=\d+/)) {
+        url = base.replace(/([?&])page=\d+/, `$1page=${direction}`);
+      } else {
+        const sep = base.includes("?") ? "&" : "?";
+        url = `${base}${sep}page=${direction}`;
+      }
+    }
     if (!url) return;
     try {
       const res = await api.get(url);

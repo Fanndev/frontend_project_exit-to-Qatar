@@ -15,6 +15,7 @@ export const PaymentStatusPage = lazy(() => import("./../pages/guest/PaymentStat
 export const CheckInPage = lazy(() => import("./../pages/guest/CheckInPage"));
 export const TentangKamiPage = lazy(() => import("./../pages/guest/TentangKami"));
 export const RefundPage = lazy(() => import("./../pages/guest/RefundPage"));
+export const VisaRegistrationPage = lazy(() => import("./../pages/guest/VisaRegistrationPage"));
 
 // Admin Pages
 export const AdminLoginPage = lazy(

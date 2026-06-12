@@ -58,12 +58,15 @@ api.interceptors.request.use(
     if (accessToken) {
       try {
         const now = new Date();
-        const accessExp = new Date(decodeToken(accessToken).exp * 1000);
-        if (now > accessExp) {
-          // Token expired — clear and redirect to login
-          localStorage.removeItem("accessToken");
-          useAuthStore.setState({ accessToken: "", isError: true });
-          accessToken = "";
+        const decoded = decodeToken(accessToken);
+        if (decoded && decoded.exp) {
+          const accessExp = new Date(decoded.exp * 1000);
+          if (now > accessExp) {
+            // Token expired — clear and redirect to login
+            localStorage.removeItem("accessToken");
+            useAuthStore.setState({ accessToken: "", isError: true });
+            accessToken = "";
+          }
         }
       } catch {
         // Invalid token

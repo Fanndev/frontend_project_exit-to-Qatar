@@ -51,13 +51,15 @@ export const useAuthStore = create<AuthStore>((set) => ({
       }
 
       const decoded = decodeToken(accessToken);
-      const expDate = new Date(decoded.exp * 1000);
-      const now = new Date();
+      if (decoded && decoded.exp) {
+        const expDate = new Date(decoded.exp * 1000);
+        const now = new Date();
 
-      if (now > expDate) {
-        localStorage.removeItem("accessToken");
-        set({ isLoading: false, isError: true });
-        return;
+        if (now > expDate) {
+          localStorage.removeItem("accessToken");
+          set({ isLoading: false, isError: true });
+          return;
+        }
       }
 
       set({ isLoading: false, isError: false, accessToken });

@@ -6,11 +6,9 @@ import {
   Building2,
   CreditCard,
   User,
-  Star,
   StickyNote,
   Landmark,
   Check,
-  ChevronDown,
   Loader2,
 } from "lucide-react";
 import { Button } from "../../../../components/ui/button";
@@ -91,7 +89,7 @@ export default function BankAccountForm() {
   const [isActive, setIsActive] = useState(true);
   const [isDefault, setIsDefault] = useState(false);
   const [notes, setNotes] = useState("");
-  const [bankDropdownOpen, setBankDropdownOpen] = useState(false);
+
 
   // Populate on edit
   useEffect(() => {
@@ -208,7 +206,7 @@ export default function BankAccountForm() {
                         key={bank.value}
                         onClick={() => {
                           setBankName(bank.value);
-                          setBankDropdownOpen(false);
+
                         }}
                         className={`relative flex items-center gap-2 px-3 py-2.5 rounded-xl border text-sm font-medium transition-all ${bankName === bank.value
                           ? "border-[#7a1f1f] bg-[#7a1f1f]/5 text-[#7a1f1f] ring-1 ring-[#7a1f1f]/20"

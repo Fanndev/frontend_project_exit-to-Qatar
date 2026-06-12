@@ -40,6 +40,7 @@ import {
   RefundPage,
   AdminBankAccount,
   AdminBankAccountForm,
+  VisaRegistrationPage,
 } from "./pages";
 import { MyPage } from "../pages/TestComponent";
 import NotFoundPage from "../pages/error/404";
@@ -61,6 +62,7 @@ export default function Router() {
             <Route path="/check-in" element={<CheckInPage />} />
             <Route path="/tentang-kami" element={<TentangKamiPage />} />
             <Route path="/refund" element={<RefundPage />} />
+            <Route path="/daftar-visa" element={<VisaRegistrationPage />} />
             <Route path="/testc" element={<MyPage />} />
             <Route path="/admin">
               <Route path="login" element={<AdminLoginPage />} />
