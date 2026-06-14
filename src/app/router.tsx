@@ -41,8 +41,10 @@ import {
   AdminBankAccount,
   AdminBankAccountForm,
   VisaRegistrationPage,
+  VisaPaymentPage,
   AdminVisa,
   AdminVisaDetail,
+  AdminWavesPage,
 } from "./pages";
 import { MyPage } from "../pages/TestComponent";
 import NotFoundPage from "../pages/error/404";
@@ -65,6 +67,7 @@ export default function Router() {
             <Route path="/tentang-kami" element={<TentangKamiPage />} />
             <Route path="/refund" element={<RefundPage />} />
             <Route path="/daftar-visa" element={<VisaRegistrationPage />} />
+            <Route path="/visa-payment/:id" element={<VisaPaymentPage />} />
             <Route path="/testc" element={<MyPage />} />
             <Route path="/admin">
               <Route path="login" element={<AdminLoginPage />} />
@@ -108,6 +111,8 @@ export default function Router() {
               {/* VISA ROUTES */}
               <Route path="visas" element={<AdminVisa />} />
               <Route path="visas/:id" element={<AdminVisaDetail />} />
+              {/* WAVES ROUTES */}
+              <Route path="waves" element={<AdminWavesPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </>

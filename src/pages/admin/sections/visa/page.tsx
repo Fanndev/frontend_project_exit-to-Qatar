@@ -14,7 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "../../../../components/ui/dropdown-menu";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import type { ColumnConfig } from "../../../../types/table";
 import { toast } from "react-toastify";
 import MyPagination from "../../../../components/MyPagination";
@@ -29,6 +29,10 @@ import {
   Ban,
   FileSpreadsheet,
   FileText,
+  Send,
+  CreditCard,
+  PlaneTakeoff,
+  Download
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { VisaPackage } from "../../../../types/visa";
@@ -73,72 +77,7 @@ function PaymentBadge({ value }: { value: string }) {
   );
 }
 
-function UpdateStatusModal({
-  item, open, onOpenChange, onDone,
-}: {
-  item: VisaPackage; open: boolean; onOpenChange: (v: boolean) => void; onDone: () => void;
-}) {
-  const [newStatus, setNewStatus] = useState<string>(item.status ?? "pending");
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    setNewStatus(item.status ?? "pending");
-  }, [item.id, item.status]);
-
-  const handleSubmit = async () => {
-    setLoading(true);
-    try {
-      await api.patch(`/v1/visa/${item.id}/`, { status: newStatus });
-      toast.success(`Status visa ${item.full_name} berhasil diperbarui!`);
-      onDone();
-      onOpenChange(false);
-    } catch {
-      toast.error("Gagal memperbarui status.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[400px]">
-        <DialogHeader>
-          <DialogTitle>Update Status Visa</DialogTitle>
-          <DialogDescription>
-            Perbarui status visa untuk <span className="font-semibold">{item.full_name}</span>
-          </DialogDescription>
-        </DialogHeader>
-        <div className="py-4">
-          <div className="grid grid-cols-2 gap-2">
-            {VISA_STATUS_OPTIONS.filter((o) => o.value !== "").map((s) => (
-              <button
-                key={s.value}
-                onClick={() => setNewStatus(s.value)}
-                className={[
-                  "px-3 py-2 rounded-lg text-sm font-medium border-2 transition-all",
-                  newStatus === s.value
-                    ? "border-[#7a1f1f] bg-[#7a1f1f]/5 text-[#7a1f1f]"
-                    : "border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50",
-                ].join(" ")}
-              >
-                {newStatus === s.value && <Check className="inline w-3.5 h-3.5 mr-1" />}
-                {s.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline" disabled={loading}>Batal</Button>
-          </DialogClose>
-          <Button onClick={handleSubmit} disabled={loading} className="bg-[#7a1f1f] hover:bg-[#651818] text-white">
-            {loading ? "Menyimpan..." : "Simpan Perubahan"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
+// UpdateStatusModal removed as we now use specific action endpoints
 
 function RejectModal({
   item, open, onOpenChange, onDone,
@@ -152,7 +91,7 @@ function RejectModal({
     if (!reason.trim()) { toast.warn("Alasan wajib diisi."); return; }
     setLoading(true);
     try {
-      await api.patch(`/v1/visa/${item.id}/`, { status: "rejected", rejection_reason: reason });
+      await api.post(`/v1/visa/packages/${item.id}/reject/`, { rejection_reason: reason });
       toast.success(`Aplikasi ${item.full_name} ditolak.`);
       onDone();
       onOpenChange(false);
@@ -195,11 +134,241 @@ function RejectModal({
   );
 }
 
+// Modals for Actions
+function ConfirmPaymentModal({ item, open, onOpenChange, onDone }: any) {
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState({ action: "approve", amount: "", note: "" });
+
+  const handleSubmit = async () => {
+    setLoading(true);
+    try {
+      await api.post(`/v1/visa/packages/${item.id}/confirm-payment/`, {
+        ...data,
+        amount: Number(data.amount)
+      });
+      toast.success("Pembayaran dikonfirmasi!");
+      onDone();
+      onOpenChange(false);
+    } catch { toast.error("Gagal konfirmasi pembayaran"); }
+    finally { setLoading(false); }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[400px]">
+        <DialogHeader>
+          <DialogTitle>Confirm Payment</DialogTitle>
+          <DialogDescription>Konfirmasi pembayaran untuk {item.full_name}</DialogDescription>
+        </DialogHeader>
+        <div className="py-2 space-y-3">
+          <div>
+            <label className="text-sm block mb-1">Aksi</label>
+            <select value={data.action} onChange={e => setData({...data, action: e.target.value})} className="w-full px-3 py-2 border rounded-lg">
+              <option value="approve">Approve</option>
+              <option value="reject">Reject</option>
+            </select>
+          </div>
+          <div>
+            <label className="text-sm block mb-1">Jumlah (Amount)</label>
+            <input type="number" value={data.amount} onChange={e => setData({...data, amount: e.target.value})} className="w-full px-3 py-2 border rounded-lg" />
+          </div>
+          <div>
+            <label className="text-sm block mb-1">Catatan</label>
+            <input type="text" value={data.note} onChange={e => setData({...data, note: e.target.value})} className="w-full px-3 py-2 border rounded-lg" />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>Batal</Button>
+          <Button onClick={handleSubmit} disabled={loading} className="bg-amber-600 hover:bg-amber-700 text-white">Konfirmasi</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PayVisaModal({ item, open, onOpenChange, onDone }: any) {
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState({ payment_type: "full", payment_method: "cash" });
+  const [file, setFile] = useState<File | null>(null);
+
+  const handleSubmit = async () => {
+    setLoading(true);
+    try {
+      const fd = new FormData();
+      fd.append("payment_type", data.payment_type);
+      fd.append("payment_method", data.payment_method);
+      if (file) fd.append("payment_proof", file);
+      
+      await api.post(`/v1/visa/packages/${item.id}/pay/`, fd, { headers: { "Content-Type": "multipart/form-data" }});
+      toast.success("Pembayaran berhasil disubmit!");
+      onDone();
+      onOpenChange(false);
+    } catch { toast.error("Gagal submit pembayaran"); }
+    finally { setLoading(false); }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[400px]">
+        <DialogHeader>
+          <DialogTitle>Pay Visa</DialogTitle>
+          <DialogDescription>Submit pembayaran untuk {item.full_name}</DialogDescription>
+        </DialogHeader>
+        <div className="py-2 space-y-3">
+          <div>
+            <label className="text-sm block mb-1">Tipe Pembayaran</label>
+            <select value={data.payment_type} onChange={e => setData({...data, payment_type: e.target.value})} className="w-full px-3 py-2 border rounded-lg">
+              <option value="full">Full</option>
+              <option value="dp">DP</option>
+            </select>
+          </div>
+          <div>
+            <label className="text-sm block mb-1">Metode Pembayaran</label>
+            <select value={data.payment_method} onChange={e => setData({...data, payment_method: e.target.value})} className="w-full px-3 py-2 border rounded-lg">
+              <option value="cash">Cash</option>
+              <option value="qris">QRIS</option>
+              <option value="manual_transfer">Manual Transfer</option>
+            </select>
+          </div>
+          <div>
+            <label className="text-sm block mb-1">Bukti Pembayaran</label>
+            <input type="file" onChange={e => setFile(e.target.files?.[0] || null)} className="w-full px-3 py-2 border rounded-lg text-sm" />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>Batal</Button>
+          <Button onClick={handleSubmit} disabled={loading} className="bg-green-600 hover:bg-green-700 text-white">Bayar</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function CreateVisaModal({ open, onOpenChange, onDone }: any) {
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState({
+    departure_wave_id: "",
+    leader_name: "",
+    leader_phone: "",
+    leader_emergency_phone: "",
+    accommodation_type: "",
+    saudi_address: "",
+    departure_from: "",
+  });
+  const [file, setFile] = useState<File | null>(null);
+
+  const handleSubmit = async () => {
+    if (!data.departure_wave_id || !file) {
+      toast.warn("Wave ID dan Passport Photo wajib diisi!");
+      return;
+    }
+    setLoading(true);
+    try {
+      const fd = new FormData();
+      Object.entries(data).forEach(([k, v]) => fd.append(k, v));
+      fd.append("disclaimer", "true");
+      fd.append("leader_passport_photo", file);
+      
+      await api.post(`/v1/visa/packages/apply/`, fd, { headers: { "Content-Type": "multipart/form-data" }});
+      toast.success("Visa berhasil didaftarkan!");
+      onDone();
+      onOpenChange(false);
+    } catch { toast.error("Gagal mendaftarkan visa"); }
+    finally { setLoading(false); }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Tambah Visa</DialogTitle>
+          <DialogDescription>Daftarkan paket visa baru.</DialogDescription>
+        </DialogHeader>
+        <div className="py-2 space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-sm block mb-1">Wave ID *</label>
+              <input type="number" value={data.departure_wave_id} onChange={e => setData({...data, departure_wave_id: e.target.value})} className="w-full px-3 py-2 border rounded-lg text-sm" />
+            </div>
+            <div>
+              <label className="text-sm block mb-1">Passport Photo *</label>
+              <input type="file" onChange={e => setFile(e.target.files?.[0] || null)} className="w-full px-3 py-1.5 border rounded-lg text-sm" />
+            </div>
+            <div>
+              <label className="text-sm block mb-1">Nama Pendaftar</label>
+              <input type="text" value={data.leader_name} onChange={e => setData({...data, leader_name: e.target.value})} className="w-full px-3 py-2 border rounded-lg text-sm" />
+            </div>
+            <div>
+              <label className="text-sm block mb-1">No. HP</label>
+              <input type="text" value={data.leader_phone} onChange={e => setData({...data, leader_phone: e.target.value})} className="w-full px-3 py-2 border rounded-lg text-sm" />
+            </div>
+            <div>
+              <label className="text-sm block mb-1">Darurat HP</label>
+              <input type="text" value={data.leader_emergency_phone} onChange={e => setData({...data, leader_emergency_phone: e.target.value})} className="w-full px-3 py-2 border rounded-lg text-sm" />
+            </div>
+            <div>
+              <label className="text-sm block mb-1">Akomodasi</label>
+              <input type="text" value={data.accommodation_type} onChange={e => setData({...data, accommodation_type: e.target.value})} className="w-full px-3 py-2 border rounded-lg text-sm" />
+            </div>
+            <div>
+              <label className="text-sm block mb-1">Alamat Saudi</label>
+              <input type="text" value={data.saudi_address} onChange={e => setData({...data, saudi_address: e.target.value})} className="w-full px-3 py-2 border rounded-lg text-sm" />
+            </div>
+            <div>
+              <label className="text-sm block mb-1">Keberangkatan Dari</label>
+              <input type="text" value={data.departure_from} onChange={e => setData({...data, departure_from: e.target.value})} className="w-full px-3 py-2 border rounded-lg text-sm" />
+            </div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>Batal</Button>
+          <Button onClick={handleSubmit} disabled={loading} className="bg-[#7a1f1f] hover:bg-[#651818] text-white">Simpan</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function ActionCell({ item, onRefresh }: { item: VisaPackage; onRefresh: () => void }) {
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [updateStatusOpen, setUpdateStatusOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [confirmPaymentOpen, setConfirmPaymentOpen] = useState(false);
+  const [payVisaOpen, setPayVisaOpen] = useState(false);
+
+  const handleAction = async (actionPath: string, successMsg: string) => {
+    try {
+      await api.post(`/v1/visa/packages/${item.id}/${actionPath}/`);
+      toast.success(successMsg);
+      onRefresh();
+    } catch {
+      toast.error(`Gagal melakukan aksi.`);
+    }
+  };
+
+  const handleExportCsv = async () => {
+    try {
+      const res = await api.get(`/v1/visa/packages/${item.id}/export/csv/`, { responseType: "blob" });
+      const href = window.URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = `Visa_${item.id}.csv`;
+      document.body.appendChild(a); a.click(); a.remove();
+      toast.success("Data CSV Visa berhasil didownload!");
+    } catch { toast.error("Gagal mengekspor data CSV."); }
+  };
+
+  const handleExportExcel = async () => {
+    try {
+      const res = await api.get(`/v1/visa/packages/${item.id}/export/excel/`, { responseType: "blob" });
+      const href = window.URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = `Visa_${item.id}.xlsx`;
+      document.body.appendChild(a); a.click(); a.remove();
+      toast.success("Data Excel Visa berhasil didownload!");
+    } catch { toast.error("Gagal mengekspor data Excel."); }
+  };
 
   return (
     <div className="flex gap-1.5 items-center">
@@ -217,12 +386,27 @@ function ActionCell({ item, onRefresh }: { item: VisaPackage; onRefresh: () => v
             <MoreVertical className="w-4 h-4 text-gray-500" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48 rounded-xl p-1">
-          <DropdownMenuItem
-            className="cursor-pointer rounded-lg"
-            onSelect={() => { setDropdownOpen(false); setTimeout(() => setUpdateStatusOpen(true), 80); }}
-          >
-            <ShieldCheck className="mr-2 h-4 w-4 text-indigo-500" /> Update Status
+        <DropdownMenuContent align="end" className="w-56 rounded-xl p-1">
+          <DropdownMenuItem className="cursor-pointer rounded-lg" onSelect={(e) => { e.preventDefault(); handleAction("submit", "Visa disubmit!"); setDropdownOpen(false); }}>
+            <Send className="mr-2 h-4 w-4 text-blue-500" /> Submit to Imigrasi
+          </DropdownMenuItem>
+          <DropdownMenuItem className="cursor-pointer rounded-lg" onSelect={(e) => { e.preventDefault(); handleAction("approve", "Visa disetujui!"); setDropdownOpen(false); }}>
+            <ShieldCheck className="mr-2 h-4 w-4 text-emerald-500" /> Approve Visa
+          </DropdownMenuItem>
+          <DropdownMenuItem className="cursor-pointer rounded-lg" onSelect={(e) => { e.preventDefault(); setConfirmPaymentOpen(true); setDropdownOpen(false); }}>
+            <CreditCard className="mr-2 h-4 w-4 text-amber-500" /> Confirm Payment
+          </DropdownMenuItem>
+          <DropdownMenuItem className="cursor-pointer rounded-lg" onSelect={(e) => { e.preventDefault(); setPayVisaOpen(true); setDropdownOpen(false); }}>
+            <CreditCard className="mr-2 h-4 w-4 text-green-600" /> Pay Visa
+          </DropdownMenuItem>
+          <DropdownMenuItem className="cursor-pointer rounded-lg" onSelect={(e) => { e.preventDefault(); handleAction("depart", "Ditandai sudah berangkat!"); setDropdownOpen(false); }}>
+            <PlaneTakeoff className="mr-2 h-4 w-4 text-indigo-500" /> Mark Departed
+          </DropdownMenuItem>
+          <DropdownMenuItem className="cursor-pointer rounded-lg" onSelect={(e) => { e.preventDefault(); handleExportCsv(); setDropdownOpen(false); }}>
+            <Download className="mr-2 h-4 w-4 text-slate-500" /> Export CSV
+          </DropdownMenuItem>
+          <DropdownMenuItem className="cursor-pointer rounded-lg" onSelect={(e) => { e.preventDefault(); handleExportExcel(); setDropdownOpen(false); }}>
+            <Download className="mr-2 h-4 w-4 text-slate-500" /> Export Excel
           </DropdownMenuItem>
           <DropdownMenuItem
             className="text-red-600 hover:bg-red-50 cursor-pointer rounded-lg"
@@ -233,8 +417,9 @@ function ActionCell({ item, onRefresh }: { item: VisaPackage; onRefresh: () => v
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <UpdateStatusModal item={item} open={updateStatusOpen} onOpenChange={setUpdateStatusOpen} onDone={onRefresh} />
       <RejectModal item={item} open={rejectOpen} onOpenChange={setRejectOpen} onDone={onRefresh} />
+      <ConfirmPaymentModal item={item} open={confirmPaymentOpen} onOpenChange={setConfirmPaymentOpen} onDone={onRefresh} />
+      <PayVisaModal item={item} open={payVisaOpen} onOpenChange={setPayVisaOpen} onDone={onRefresh} />
     </div>
   );
 }
@@ -244,6 +429,7 @@ export default function AdminVisaPage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
   const [pagination, setPagination] = useState({
     nextUrl: null as string | null,
     prevUrl: null as string | null,
@@ -255,12 +441,12 @@ export default function AdminVisaPage() {
   const fetchData = useCallback(async (url?: string) => {
     setLoading(true);
     try {
-      let fetchUrl = url || `/v1/visa/`;
+      let fetchUrl = url || `/v1/visa/packages/`;
       if (!url) {
         const params = new URLSearchParams();
         if (searchQuery) params.append("search", searchQuery);
         if (filterStatus) params.append("status", filterStatus);
-        fetchUrl = `/v1/visa/?${params.toString()}`;
+        fetchUrl = `/v1/visa/packages/?${params.toString()}`;
       }
       const res = await api.get(fetchUrl);
       const payload = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
@@ -330,29 +516,7 @@ export default function AdminVisaPage() {
     },
   ];
 
-  const handleExportCsv = async () => {
-    try {
-      const res = await api.get("/v1/jamaah/visa-export-csv/", { responseType: "blob" });
-      const href = window.URL.createObjectURL(new Blob([res.data]));
-      const a = document.createElement("a");
-      a.href = href;
-      a.download = "Data_Visa.csv";
-      document.body.appendChild(a); a.click(); a.remove();
-      toast.success("Data CSV Visa berhasil didownload!");
-    } catch { toast.error("Gagal mengekspor data CSV."); }
-  };
-
-  const handleExportExcel = async () => {
-    try {
-      const res = await api.get("/v1/jamaah/visa-export-excel/", { responseType: "blob" });
-      const href = window.URL.createObjectURL(new Blob([res.data]));
-      const a = document.createElement("a");
-      a.href = href;
-      a.download = "Data_Visa.xlsx";
-      document.body.appendChild(a); a.click(); a.remove();
-      toast.success("Data Excel Visa berhasil didownload!");
-    } catch { toast.error("Gagal mengekspor data Excel."); }
-  };
+  // Global Export CSV/Excel handlers removed as they are now row-level
 
   return (
     <AdminLayout>
@@ -381,11 +545,8 @@ export default function AdminVisaPage() {
           </div>
 
           <div className="flex gap-2">
-            <Button variant="outline" onClick={handleExportCsv} className="bg-white hover:bg-slate-50 text-slate-700">
-              <FileText className="w-4 h-4 mr-2" /> Export CSV
-            </Button>
-            <Button variant="outline" onClick={handleExportExcel} className="bg-white hover:bg-slate-50 text-slate-700">
-              <FileSpreadsheet className="w-4 h-4 mr-2" /> Export Excel
+            <Button onClick={() => setCreateOpen(true)} className="bg-[#7a1f1f] hover:bg-[#651818] text-white">
+              + Tambah Visa
             </Button>
           </div>
         </div>
@@ -411,6 +572,8 @@ export default function AdminVisaPage() {
           </div>
         )}
       </div>
+
+      <CreateVisaModal open={createOpen} onOpenChange={setCreateOpen} onDone={() => fetchData()} />
     </AdminLayout>
   );
 }

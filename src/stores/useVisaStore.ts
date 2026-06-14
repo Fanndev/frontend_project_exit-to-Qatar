@@ -8,11 +8,15 @@ interface VisaState {
   isLoading: boolean;
   isError: boolean;
   applyVisa: (data: VisaApplyRequest) => Promise<any>;
+  currentVisa: any | null;
+  getPublicVisaDetail: (id: string | number) => Promise<any>;
+  payVisa: (id: string | number, payload: any) => Promise<any>;
 }
 
 const useVisaStore = create<VisaState>((set) => ({
   isLoading: false,
   isError: false,
+  currentVisa: null,
 
   applyVisa: async (data: VisaApplyRequest) => {
     try {
@@ -41,6 +45,47 @@ const useVisaStore = create<VisaState>((set) => ({
     } catch (e) {
       set({ isError: true });
       handleApiError(e, "Gagal mengajukan visa");
+      throw e;
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  getPublicVisaDetail: async (id: string | number) => {
+    try {
+      set({ isLoading: true, isError: false });
+      const response = await publicApi.get(`/v1/visa/packages/${id}/public_detail/`);
+      const data = response.data?.data;
+      set({ currentVisa: data });
+      return data;
+    } catch (e) {
+      set({ isError: true });
+      handleApiError(e, "Gagal memuat detail tagihan visa");
+      return null;
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  payVisa: async (id: string | number, payload: any) => {
+    try {
+      set({ isLoading: true, isError: false });
+      const formData = new FormData();
+      formData.append("payment_type", payload.payment_type);
+      formData.append("payment_method", payload.payment_method);
+      if (payload.amount) formData.append("amount", payload.amount);
+      if (payload.payment_proof) formData.append("payment_proof", payload.payment_proof);
+      
+      const response = await publicApi.post(`/v1/visa/packages/${id}/pay/`, formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+      toast.success("Bukti transfer pembayaran visa berhasil diunggah.");
+      return response.data;
+    } catch (e) {
+      set({ isError: true });
+      handleApiError(e, "Gagal mengunggah pembayaran visa");
       throw e;
     } finally {
       set({ isLoading: false });

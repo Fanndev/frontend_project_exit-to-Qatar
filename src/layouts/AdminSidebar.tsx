@@ -15,6 +15,7 @@ import {
   RotateCcw,
   BarChart3,
   FileText,
+  CalendarDays,
 } from "lucide-react";
 import {
   Sidebar,
@@ -52,6 +53,7 @@ const navGroups: NavGroup[] = [
     label: "Operasional",
     items: [
       { title: "Paket", icon: Luggage, path: "/admin/services" },
+      { title: "Gelombang", icon: CalendarDays, path: "/admin/waves" },
       { title: "Destinasi", icon: Compass, path: "/admin/destinasi" },
       { title: "Jamaah", icon: PersonStanding, path: "/admin/customers" },
       { title: "Visa", icon: FileText, path: "/admin/visas" },

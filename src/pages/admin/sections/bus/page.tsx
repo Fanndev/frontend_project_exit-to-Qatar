@@ -247,7 +247,7 @@ export default function AdminBusPage() {
   }, [buses, packageFilterId, filterStatus]);
 
   const handleClearPackageFilter = () => {
-    navigate("/admin/bus", { replace: true });
+    navigate("/admin/buses", { replace: true });
     setRenderedData(buses);
   };
 

@@ -23,6 +23,7 @@ const VisaRegistrationPage: React.FC = () => {
 
   const [currentStep, setCurrentStep] = useState(1);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [createdVisaId, setCreatedVisaId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
@@ -53,9 +54,20 @@ const VisaRegistrationPage: React.FC = () => {
   const validateStep1 = () => {
     if (!formData.departure_wave_id) return "Silakan pilih gelombang keberangkatan.";
     if (!formData.full_name) return "Nama lengkap wajib diisi.";
+    if (formData.full_name.length > 200) return "Nama lengkap maksimal 200 karakter.";
     if (!formData.passport_number) return "Nomor paspor wajib diisi.";
-    if (!formData.contact_phone) return "Nomor telepon/WhatsApp wajib diisi.";
-    if (!formData.emergency_phone) return "Nomor darurat wajib diisi.";
+    if (formData.passport_number.length > 20) return "Nomor paspor maksimal 20 karakter.";
+    
+    let contact = formData.contact_phone;
+    if (contact.startsWith("0")) contact = "62" + contact.substring(1);
+    if (!contact || !contact.startsWith("62")) return "Nomor telepon/WhatsApp wajib diisi dan diawali 62 atau 0.";
+    if (contact.length < 10 || contact.length > 20) return "Nomor telepon/WhatsApp harus antara 10 - 20 digit.";
+    
+    let emergency = formData.emergency_phone;
+    if (emergency.startsWith("0")) emergency = "62" + emergency.substring(1);
+    if (!emergency || !emergency.startsWith("62")) return "Nomor darurat wajib diisi dan diawali 62 atau 0.";
+    if (emergency.length < 10 || emergency.length > 20) return "Nomor darurat harus antara 10 - 20 digit.";
+    
     return null;
   };
 
@@ -70,6 +82,15 @@ const VisaRegistrationPage: React.FC = () => {
     if (currentStep === 1) {
       const err = validateStep1();
       if (err) { setError(err); return; }
+      
+      let contact = formData.contact_phone;
+      if (contact.startsWith("0")) contact = "62" + contact.substring(1);
+      
+      let emergency = formData.emergency_phone;
+      if (emergency.startsWith("0")) emergency = "62" + emergency.substring(1);
+      
+      setFormData({ ...formData, contact_phone: contact, emergency_phone: emergency });
+      
       setCurrentStep(2);
       window.scrollTo(0, 0);
     }
@@ -89,11 +110,19 @@ const VisaRegistrationPage: React.FC = () => {
         };
 
         const res = await applyVisa(payload);
-        if (res) {
+        if (res?.data?.id) {
+          setCreatedVisaId(res.data.id);
           setShowSuccessModal(true);
         }
-      } catch (e) {
-        // Error handled in store via toast
+      } catch (e: any) {
+        if (e.response?.data?.errors) {
+          const errors = e.response.data.errors;
+          const firstErrorKey = Object.keys(errors)[0];
+          const firstErrorMessage = errors[firstErrorKey][0] || errors[firstErrorKey];
+          setError(`Input tidak valid (${firstErrorKey}): ${firstErrorMessage}`);
+        } else {
+          setError(e.response?.data?.message || "Terjadi kesalahan saat mengirim pengajuan.");
+        }
       }
     }
   };
@@ -330,10 +359,10 @@ const VisaRegistrationPage: React.FC = () => {
               </div>
 
               <button
-                onClick={() => { setShowSuccessModal(false); navigate("/"); }}
+                onClick={() => { setShowSuccessModal(false); if(createdVisaId) navigate(`/visa-payment/${createdVisaId}`); else navigate("/"); }}
                 className="w-full bg-gray-900 text-white py-4 rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-gray-200 active:scale-[0.98] transition-all"
               >
-                Kembali ke Beranda
+                Lanjutkan ke Pembayaran
               </button>
             </div>
           </div>
