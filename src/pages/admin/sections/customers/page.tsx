@@ -994,7 +994,7 @@ function DepartureFilterDropdown({
 export default function AdminCustomerPage() {
   const location = useLocation();
 
-  const { customers, getAllData } = useCustomerStore(
+  const { customers } = useCustomerStore(
     useShallow((state) => ({
       customers: state.customers,
       isLoading: state.isLoading,
@@ -1033,7 +1033,7 @@ export default function AdminCustomerPage() {
       paketId?: string; packageName?: string; checkIn?: string; departureId?: string;
       ordering?: string; search?: string;
     }) => {
-      const { status = "", passport = "", visa = "", payment = "", paketId = "", packageName = "", checkIn = "", departureId = "", ordering = "", search = "" } = opts;
+      const { status = "", passport = "", visa = "", payment = "", paketId = "", checkIn = "", departureId = "", ordering = "", search = "" } = opts;
       const params = new URLSearchParams();
       if (search) params.append("search", search);
       if (status) params.append("status", status);

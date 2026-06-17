@@ -192,7 +192,7 @@ export default function AdminServicePage() {
   }, [renderedData]);
 
   // Pagination navigation (placeholder - store needs pagination support)
-  const handlePagination = async (direction: "prev" | "next" | number) => {
+  const handlePagination = async (_direction: "prev" | "next" | number) => {
     toast.info("Pagination memerlukan dukungan server. Data saat ini diambil dari halaman pertama.");
   };
 

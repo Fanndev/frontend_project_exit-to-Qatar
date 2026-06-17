@@ -14,7 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "../../../../components/ui/dropdown-menu";
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback } from "react";
 import type { ColumnConfig } from "../../../../types/table";
 import { toast } from "react-toastify";
 import MyPagination from "../../../../components/MyPagination";
@@ -24,11 +24,8 @@ import {
   Eye,
   MoreVertical,
   Search,
-  Check,
   ShieldCheck,
   Ban,
-  FileSpreadsheet,
-  FileText,
   Send,
   CreditCard,
   PlaneTakeoff,
@@ -44,6 +41,13 @@ const VISA_STATUS_OPTIONS = [
   { value: "submitted", label: "Submitted" },
   { value: "approved", label: "Approved" },
   { value: "rejected", label: "Rejected" },
+];
+
+const VISA_PAYMENT_OPTIONS = [
+  { value: "", label: "Semua Pembayaran" },
+  { value: "unpaid", label: "Unpaid" },
+  { value: "partial", label: "Partial" },
+  { value: "paid", label: "Paid" },
 ];
 
 function StatusBadge({ value }: { value: string }) {
@@ -134,10 +138,101 @@ function RejectModal({
   );
 }
 
+function PaymentDetailModal({ item, open, onOpenChange }: any) {
+  const [loading, setLoading] = useState(false);
+  const [detail, setDetail] = useState<any>(null);
+
+  useEffect(() => {
+    if (open && item?.id) {
+      setLoading(true);
+      api.get(`/v1/visa/packages/${item.id}/`)
+        .then(res => setDetail(res.data?.data || res.data))
+        .catch(() => toast.error("Gagal memuat detail pembayaran"))
+        .finally(() => setLoading(false));
+    } else {
+      setDetail(null);
+    }
+  }, [open, item]);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[420px]">
+        <DialogHeader>
+          <DialogTitle>Detail Pembayaran Visa</DialogTitle>
+          <DialogDescription>Informasi pembayaran untuk <span className="font-semibold">{item?.full_name}</span></DialogDescription>
+        </DialogHeader>
+        {loading ? (
+          <div className="py-8 text-center text-sm text-gray-500">Memuat detail...</div>
+        ) : detail ? (
+          <div className="py-2 space-y-3 text-sm">
+            <div className="flex justify-between border-b pb-2">
+              <span className="text-gray-500">Status Pembayaran</span>
+              <PaymentBadge value={detail.payment_status} />
+            </div>
+            <div className="flex justify-between border-b pb-2">
+              <span className="text-gray-500">Metode</span>
+              <span className="font-semibold capitalize">{(detail.payment_method || "-").replace("_", " ")}</span>
+            </div>
+            <div className="flex justify-between border-b pb-2">
+              <span className="text-gray-500">Total Harga</span>
+              <span className="font-semibold">Rp {Number(detail.total_price || 0).toLocaleString('id-ID')}</span>
+            </div>
+            <div className="flex justify-between border-b pb-2">
+              <span className="text-gray-500">Dibayar</span>
+              <span className="font-semibold text-emerald-600">Rp {Number(detail.amount_paid || 0).toLocaleString('id-ID')}</span>
+            </div>
+            <div className="flex justify-between border-b pb-2">
+              <span className="text-gray-500">Sisa Tagihan</span>
+              <span className="font-semibold text-red-600">Rp {Number(detail.remaining_amount || 0).toLocaleString('id-ID')}</span>
+            </div>
+            {detail.payment_proof && (
+              <div className="pt-2">
+                <span className="text-gray-500 block mb-2 font-medium">Bukti Pembayaran Terakhir</span>
+                <a href={detail.payment_proof} target="_blank" rel="noreferrer" className="block relative group overflow-hidden rounded-lg border border-gray-200">
+                  <img src={detail.payment_proof} alt="Bukti Pembayaran" className="w-full object-cover max-h-48 group-hover:scale-105 transition-transform duration-300" />
+                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Eye className="w-6 h-6 text-white" />
+                  </div>
+                </a>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="py-8 text-center text-sm text-gray-500">Detail tidak ditemukan.</div>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Tutup</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // Modals for Actions
 function ConfirmPaymentModal({ item, open, onOpenChange, onDone }: any) {
   const [loading, setLoading] = useState(false);
+  const [fetchingDetail, setFetchingDetail] = useState(false);
+  const [detail, setDetail] = useState<any>(null);
   const [data, setData] = useState({ action: "approve", amount: "", note: "" });
+
+  useEffect(() => {
+    if (open && item?.id) {
+      setFetchingDetail(true);
+      api.get(`/v1/visa/packages/${item.id}/`)
+        .then(res => {
+          const d = res.data?.data || res.data;
+          setDetail(d);
+          if (d.remaining_amount) {
+            setData(prev => ({ ...prev, amount: Number(d.remaining_amount).toString() }));
+          }
+        })
+        .catch(() => toast.error("Gagal memuat detail visa"))
+        .finally(() => setFetchingDetail(false));
+    } else {
+      setDetail(null);
+      setData({ action: "approve", amount: "", note: "" });
+    }
+  }, [open, item]);
 
   const handleSubmit = async () => {
     setLoading(true);
@@ -161,6 +256,21 @@ function ConfirmPaymentModal({ item, open, onOpenChange, onDone }: any) {
           <DialogDescription>Konfirmasi pembayaran untuk {item.full_name}</DialogDescription>
         </DialogHeader>
         <div className="py-2 space-y-3">
+          {fetchingDetail ? (
+            <div className="text-sm text-gray-500 py-2 text-center">Memuat detail pembayaran...</div>
+          ) : detail?.payment_proof ? (
+            <div className="mb-4">
+              <span className="text-sm block mb-1 font-medium">Bukti Pembayaran Terakhir</span>
+              <a href={detail.payment_proof} target="_blank" rel="noreferrer" className="block relative group overflow-hidden rounded-lg border border-gray-200">
+                <img src={detail.payment_proof} alt="Bukti Pembayaran" className="w-full object-cover max-h-40 group-hover:scale-105 transition-transform duration-300" />
+                <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Eye className="w-6 h-6 text-white" />
+                </div>
+              </a>
+            </div>
+          ) : (
+            <div className="text-sm text-orange-500 py-2">Belum ada bukti pembayaran diunggah.</div>
+          )}
           <div>
             <label className="text-sm block mb-1">Aksi</label>
             <select value={data.action} onChange={e => setData({...data, action: e.target.value})} className="w-full px-3 py-2 border rounded-lg">
@@ -335,6 +445,7 @@ function ActionCell({ item, onRefresh }: { item: VisaPackage; onRefresh: () => v
   const [rejectOpen, setRejectOpen] = useState(false);
   const [confirmPaymentOpen, setConfirmPaymentOpen] = useState(false);
   const [payVisaOpen, setPayVisaOpen] = useState(false);
+  const [paymentDetailOpen, setPaymentDetailOpen] = useState(false);
 
   const handleAction = async (actionPath: string, successMsg: string) => {
     try {
@@ -396,8 +507,13 @@ function ActionCell({ item, onRefresh }: { item: VisaPackage; onRefresh: () => v
           <DropdownMenuItem className="cursor-pointer rounded-lg" onSelect={(e) => { e.preventDefault(); setConfirmPaymentOpen(true); setDropdownOpen(false); }}>
             <CreditCard className="mr-2 h-4 w-4 text-amber-500" /> Confirm Payment
           </DropdownMenuItem>
-          <DropdownMenuItem className="cursor-pointer rounded-lg" onSelect={(e) => { e.preventDefault(); setPayVisaOpen(true); setDropdownOpen(false); }}>
-            <CreditCard className="mr-2 h-4 w-4 text-green-600" /> Pay Visa
+          {item.payment_status?.toLowerCase() !== "paid" && (
+            <DropdownMenuItem className="cursor-pointer rounded-lg" onSelect={(e) => { e.preventDefault(); setPayVisaOpen(true); setDropdownOpen(false); }}>
+              <CreditCard className="mr-2 h-4 w-4 text-green-600" /> Pay Visa
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem className="cursor-pointer rounded-lg" onSelect={(e) => { e.preventDefault(); setPaymentDetailOpen(true); setDropdownOpen(false); }}>
+            <Eye className="mr-2 h-4 w-4 text-emerald-600" /> Detail Pembayaran
           </DropdownMenuItem>
           <DropdownMenuItem className="cursor-pointer rounded-lg" onSelect={(e) => { e.preventDefault(); handleAction("depart", "Ditandai sudah berangkat!"); setDropdownOpen(false); }}>
             <PlaneTakeoff className="mr-2 h-4 w-4 text-indigo-500" /> Mark Departed
@@ -420,6 +536,7 @@ function ActionCell({ item, onRefresh }: { item: VisaPackage; onRefresh: () => v
       <RejectModal item={item} open={rejectOpen} onOpenChange={setRejectOpen} onDone={onRefresh} />
       <ConfirmPaymentModal item={item} open={confirmPaymentOpen} onOpenChange={setConfirmPaymentOpen} onDone={onRefresh} />
       <PayVisaModal item={item} open={payVisaOpen} onOpenChange={setPayVisaOpen} onDone={onRefresh} />
+      <PaymentDetailModal item={item} open={paymentDetailOpen} onOpenChange={setPaymentDetailOpen} />
     </div>
   );
 }
@@ -429,6 +546,7 @@ export default function AdminVisaPage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
+  const [filterPayment, setFilterPayment] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [pagination, setPagination] = useState({
     nextUrl: null as string | null,
@@ -446,6 +564,7 @@ export default function AdminVisaPage() {
         const params = new URLSearchParams();
         if (searchQuery) params.append("search", searchQuery);
         if (filterStatus) params.append("status", filterStatus);
+        if (filterPayment) params.append("payment_status", filterPayment);
         fetchUrl = `/v1/visa/packages/?${params.toString()}`;
       }
       const res = await api.get(fetchUrl);
@@ -464,7 +583,7 @@ export default function AdminVisaPage() {
     } finally {
       setLoading(false);
     }
-  }, [searchQuery, filterStatus]);
+  }, [searchQuery, filterStatus, filterPayment]);
 
   useEffect(() => {
     fetchData();
@@ -488,7 +607,7 @@ export default function AdminVisaPage() {
     fetchData(url);
   };
 
-  const columns: ColumnConfig<VisaPackage>[] = [
+  const columns: ColumnConfig<any>[] = [
     {
       key: "full_name", label: "Nama & Kontak",
       render: (item) => (
@@ -542,6 +661,13 @@ export default function AdminVisaPage() {
             >
               {VISA_STATUS_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
             </select>
+            <select
+              value={filterPayment}
+              onChange={(e) => setFilterPayment(e.target.value)}
+              className="px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7a1f1f]/20 focus:border-[#7a1f1f]"
+            >
+              {VISA_PAYMENT_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+            </select>
           </div>
 
           <div className="flex gap-2">
@@ -555,8 +681,8 @@ export default function AdminVisaPage() {
           <MyTable
             columns={columns}
             data={data}
-            loading={loading}
-            emptyMessage="Tidak ada data visa ditemukan."
+            isLoading={loading}
+            detailURL="/admin/visas"
           />
         </div>
 

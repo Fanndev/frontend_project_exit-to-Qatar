@@ -21,7 +21,7 @@ const useVisaStore = create<VisaState>((set) => ({
   applyVisa: async (data: VisaApplyRequest) => {
     try {
       set({ isLoading: true, isError: false });
-      
+
       const formData = new FormData();
       formData.append("departure_wave_id", String(data.departure_wave_id));
       formData.append("full_name", data.full_name);
@@ -29,7 +29,7 @@ const useVisaStore = create<VisaState>((set) => ({
       formData.append("contact_phone", data.contact_phone);
       formData.append("emergency_phone", data.emergency_phone);
       formData.append("disclaimer", String(data.disclaimer));
-      
+
       if (data.passport_photo) {
         formData.append("passport_photo", data.passport_photo);
       }
@@ -75,7 +75,7 @@ const useVisaStore = create<VisaState>((set) => ({
       formData.append("payment_method", payload.payment_method);
       if (payload.amount) formData.append("amount", payload.amount);
       if (payload.payment_proof) formData.append("payment_proof", payload.payment_proof);
-      
+
       const response = await publicApi.post(`/v1/visa/packages/${id}/pay/`, formData, {
         headers: {
           "Content-Type": "multipart/form-data",

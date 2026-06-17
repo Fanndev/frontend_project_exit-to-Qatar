@@ -189,7 +189,7 @@ export default function CustomerDetail() {
                     if (reason && reason.trim()) {
                       api.patch(`/v1/jamaah/${id}/reject/`, { reason }).then(() => {
                         api.get(`/v1/jamaah/${id}`).then(res => setCustomer(res.data));
-                      }).catch(e => {});
+                      }).catch(() => {});
                     }
                   }}
                 >

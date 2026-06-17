@@ -28,6 +28,7 @@ import { useNavigate } from "react-router-dom";
 import useDestinationStore from "../../../../stores/destinationStore";
 import { toast } from "react-toastify";
 import type { Destination } from "../../../../types/destination";
+import api from "../../../../services/axios";
 
 // ─── Badge helper ────────────────────────────────────────────────────────────
 
@@ -125,7 +126,7 @@ function FilterDropdown({
 export default function AdminDestinasiPage() {
   const navigate = useNavigate();
 
-  const { destinations, getAllData, deleteData, updateData } = useDestinationStore(
+  const { deleteData, updateData } = useDestinationStore(
     useShallow((state) => ({
       destinations: state.destinations,
       isLoading: state.isLoading,
@@ -155,27 +156,33 @@ export default function AdminDestinasiPage() {
     items: Destination[];
   }>({ open: false, type: null, items: [] });
 
-  // ── Derived filtered data ──
-  useEffect(() => {
-    let data = [...destinations];
-    if (searchQuery) {
-      data = data.filter((d) =>
-        d.name?.toLowerCase().includes(searchQuery.toLowerCase())
-      );
+  const fetchDestinations = async (page = 1, status = filterStatus, search = searchQuery) => {
+    try {
+      const params = new URLSearchParams();
+      if (status === "active") params.append("is_active", "true");
+      if (status === "inactive") params.append("is_active", "false");
+      if (search) params.append("search", search);
+      params.append("page", String(page));
+      params.append("page_size", "10");
+
+      const res = await api.get(`/v1/destination/?${params.toString()}`);
+      const data = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
+      setRenderedData(Array.isArray(data) ? data : []);
+      setPagination({
+        nextUrl: res.data?.next ?? null,
+        prevUrl: res.data?.previous ?? null,
+        currentPage: page,
+        totalPages: Math.ceil((res.data?.count || 0) / 10) || 1,
+        count: res.data?.count ?? data?.length ?? 0,
+      });
+    } catch (e) {
+      toast.error("Gagal mengambil data destinasi.");
     }
-    if (filterStatus === "active")   data = data.filter((d) => d.is_active);
-    if (filterStatus === "inactive") data = data.filter((d) => !d.is_active);
-    setRenderedData(data);
-  }, [destinations, searchQuery, filterStatus]);
+  };
 
   useEffect(() => {
-    getAllData();
+    fetchDestinations(1, "all", "");
   }, []);
-
-  // Update pagination count when data changes
-  useEffect(() => {
-    setPagination((prev) => ({ ...prev, count: renderedData.length }));
-  }, [renderedData]);
 
   // Pagination navigation
   const handlePagination = async (direction: "prev" | "next" | number) => {
@@ -194,7 +201,17 @@ export default function AdminDestinasiPage() {
     }
     if (!url) return;
     try {
-      await api.get(url);
+      const res = await api.get(url);
+      const data = res.data?.results ?? res.data?.data ?? [];
+      setRenderedData(Array.isArray(data) ? data : []);
+      const paginationData = res.data?.pagination ?? res.data;
+      setPagination({
+        nextUrl: res.data?.next ?? null,
+        prevUrl: res.data?.previous ?? null,
+        currentPage: paginationData?.current_page ?? (direction === "next" ? pagination.currentPage + 1 : pagination.currentPage - 1),
+        totalPages: paginationData?.total_pages ?? paginationData?.num_pages ?? 1,
+        count: paginationData?.count ?? data?.length ?? 0,
+      });
     } catch (e) {
       toast.error("Gagal mengambil data halaman.");
     }
@@ -213,6 +230,7 @@ export default function AdminDestinasiPage() {
       }
     }
     setBulkConfirm({ open: false, type: null, items: [] });
+    fetchDestinations(pagination.currentPage);
   };
 
   const myBulkActions: BulkAction<Destination>[] = [
@@ -281,7 +299,7 @@ export default function AdminDestinasiPage() {
           >
             <Pencil className="w-4 h-4 text-blue-600" />
           </Button>
-
+ 
           {/* Hapus */}
           <Dialog>
             <DialogTrigger asChild>
@@ -309,7 +327,10 @@ export default function AdminDestinasiPage() {
                 </DialogClose>
                 <Button
                   variant="destructive"
-                  onClick={async () => await deleteData(item.id)}
+                  onClick={async () => {
+                    await deleteData(item.id);
+                    fetchDestinations(pagination.currentPage);
+                  }}
                 >
                   Ya, Hapus
                 </Button>
@@ -345,7 +366,10 @@ export default function AdminDestinasiPage() {
               <input
                 className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 transition-colors"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  fetchDestinations(1, filterStatus, e.target.value);
+                }}
                 placeholder="Cari nama destinasi..."
               />
             </div>
@@ -353,11 +377,20 @@ export default function AdminDestinasiPage() {
 
           {/* ─── Filter bar ─── */}
           <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-slate-100 mb-3">
-            <FilterDropdown value={filterStatus} onChange={(v) => setFilterStatus(v as any)} />
+            <FilterDropdown
+              value={filterStatus}
+              onChange={(v) => {
+                setFilterStatus(v as any);
+                fetchDestinations(1, v as any, searchQuery);
+              }}
+            />
 
             {activeFilterCount > 0 && (
               <button
-                onClick={() => setFilterStatus("all")}
+                onClick={() => {
+                  setFilterStatus("all");
+                  fetchDestinations(1, "all", searchQuery);
+                }}
                 className="flex items-center gap-1 text-sm text-[#7a1f1f] font-medium hover:underline"
               >
                 <X className="w-3.5 h-3.5" /> Reset

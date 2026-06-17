@@ -7,7 +7,6 @@ import {
   Clock,
   RotateCcw,
   CalendarDays,
-  ArrowLeftRight,
   Users
 } from "lucide-react";
 import api from "../../services/axios";
@@ -26,8 +25,8 @@ const CalculatorPage: React.FC = () => {
   const [daysDiff, setDaysDiff] = useState<number | null>(null);
 
   // Mode 2: Date + Days -> Date
-  const [startDate2, setStartDate2] = useState<string>(getTodayStr());
-  const [addDays, setAddDays] = useState<string>("");
+  const [startDate2] = useState<string>(getTodayStr());
+  const [addDays] = useState<string>("");
   // @ts-ignore
   const [resultDate, setResultDate] = useState<string | null>(null);
 

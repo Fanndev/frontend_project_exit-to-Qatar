@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../../../components/ui/dialog";
-import { ArrowLeft, User, Phone, CheckCircle2, MapPin, PlaneTakeoff, CreditCard, Building, Send, ShieldCheck, Ban, Clock, Edit, Download } from "lucide-react";
+import { ArrowLeft, User, CheckCircle2, PlaneTakeoff, CreditCard, Send, ShieldCheck, Ban, Clock, Edit, Download } from "lucide-react";
 import { toast } from "react-toastify";
 import api from "../../../../services/axios";
 import type { VisaPackage } from "../../../../types/visa";
@@ -252,6 +252,31 @@ export default function AdminVisaDetail() {
               </div>
             </div>
 
+            {/* Wave & Package Info */}
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+              <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
+                <h2 className="font-semibold flex items-center gap-2 text-slate-800">
+                  <PlaneTakeoff className="w-4 h-4 text-[#7a1f1f]" /> Informasi Gelombang & Paket
+                </h2>
+              </div>
+              <div className="p-6 grid grid-cols-2 gap-6">
+                <div className="col-span-2 md:col-span-1">
+                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Nama Paket</label>
+                  <p className="font-medium text-slate-900">{data.package_name || "-"}</p>
+                </div>
+                <div className="col-span-2 md:col-span-1">
+                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Gelombang</label>
+                  <p className="font-medium text-slate-900">{data.wave_info?.wave_name || "-"}</p>
+                </div>
+                {data.wave_info?.departure_date && (
+                  <div className="col-span-2">
+                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Rencana Keberangkatan</label>
+                    <p className="font-medium text-slate-900">{new Date(data.wave_info.departure_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
             {/* Travel Info */}
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
               <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
@@ -301,11 +326,65 @@ export default function AdminVisaDetail() {
                   </div>
                 )}
                 
+                {data.visa_issue_date && (
+                  <div>
+                    <p className="text-xs text-slate-500 mb-1">Tanggal Terbit</p>
+                    <p className="font-medium">{new Date(data.visa_issue_date).toLocaleDateString('id-ID')}</p>
+                  </div>
+                )}
+                
                 {data.visa_expiry_date && (
                   <div>
                     <p className="text-xs text-slate-500 mb-1">Berlaku Sampai</p>
-                    <p className="font-medium">{data.visa_expiry_date}</p>
+                    <p className="font-medium">{new Date(data.visa_expiry_date).toLocaleDateString('id-ID')}</p>
                   </div>
+                )}
+
+                {/* Status Timestamps */}
+                <div className="pt-3 border-t border-slate-100 space-y-2">
+                  {data.submitted_at && (
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-slate-500">Disubmit:</span>
+                      <span className="font-medium">{new Date(data.submitted_at).toLocaleString('id-ID')}</span>
+                    </div>
+                  )}
+                  {data.approved_at && (
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-slate-500">Disetujui:</span>
+                      <span className="font-medium text-emerald-600">{new Date(data.approved_at).toLocaleString('id-ID')}</span>
+                    </div>
+                  )}
+                  {data.rejected_at && (
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-slate-500">Ditolak:</span>
+                      <span className="font-medium text-red-600">{new Date(data.rejected_at).toLocaleString('id-ID')}</span>
+                    </div>
+                  )}
+                  {data.rejection_reason && (
+                    <div className="mt-2 p-2 bg-red-50 text-red-700 text-xs rounded border border-red-100">
+                      <strong>Alasan Penolakan:</strong> {data.rejection_reason}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Departure Status */}
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+              <div className="px-6 py-4 border-b border-slate-100 bg-slate-50">
+                <h3 className="font-semibold flex items-center gap-2 text-slate-800">
+                  <PlaneTakeoff className="w-4 h-4 text-[#7a1f1f]" /> Status Keberangkatan
+                </h3>
+              </div>
+              <div className="p-6">
+                <div className="flex items-center gap-3">
+                  <div className={`w-3 h-3 rounded-full ${data.is_departed ? "bg-emerald-500" : "bg-amber-500"}`} />
+                  <span className="font-semibold">{data.is_departed ? "Sudah Berangkat" : "Belum Berangkat"}</span>
+                </div>
+                {data.departed_at && (
+                  <p className="text-sm text-slate-500 mt-2">
+                    Waktu Keberangkatan: {new Date(data.departed_at).toLocaleString('id-ID')}
+                  </p>
                 )}
               </div>
             </div>
@@ -331,12 +410,30 @@ export default function AdminVisaDetail() {
                 <div className="pt-3 border-t border-slate-100">
                   <div className="flex justify-between items-center mb-1">
                     <span className="text-sm text-slate-500">Total Biaya Visa</span>
-                    <span className="font-semibold">{formatCurrency(data.visa_price)}</span>
+                    <span className="font-semibold">{formatCurrency(data.visa_price || data.total_price)}</span>
                   </div>
-                  <div className="flex justify-between items-center">
+                  {data.dp_amount && (
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-sm text-slate-500">Minimal DP</span>
+                      <span className="font-semibold text-slate-700">{formatCurrency(data.dp_amount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between items-center mb-1">
                     <span className="text-sm text-slate-500">Sudah Dibayar</span>
                     <span className="font-semibold text-emerald-600">{formatCurrency(data.amount_paid)}</span>
                   </div>
+                  {(data.remaining_amount > 0 || (Number(data.visa_price || data.total_price) - Number(data.amount_paid)) > 0) && (
+                    <div className="flex justify-between items-center pt-1 border-t border-slate-100 border-dashed mt-1">
+                      <span className="text-sm text-slate-500">Sisa Tagihan</span>
+                      <span className="font-bold text-red-600">{formatCurrency(data.remaining_amount || (Number(data.visa_price || data.total_price) - Number(data.amount_paid)))}</span>
+                    </div>
+                  )}
+                  {data.paid_at && (
+                    <div className="flex justify-between items-center pt-2 mt-2">
+                      <span className="text-xs text-slate-400">Terakhir Bayar</span>
+                      <span className="text-xs text-slate-500">{new Date(data.paid_at).toLocaleString('id-ID')}</span>
+                    </div>
+                  )}
                 </div>
 
                 {data.payment_proof && (
@@ -360,6 +457,18 @@ export default function AdminVisaDetail() {
                   <a href={data.passport_photo} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border border-slate-200">
                     <img src={data.passport_photo} alt="Paspor" className="w-full h-auto object-cover" />
                   </a>
+                </div>
+              </div>
+            )}
+            
+            {/* Admin Notes */}
+            {data.admin_notes && (
+              <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mt-6">
+                <div className="px-6 py-4 border-b border-slate-100 bg-amber-50">
+                  <h3 className="font-semibold text-amber-800">Catatan Admin</h3>
+                </div>
+                <div className="p-6">
+                  <p className="text-sm text-slate-700 whitespace-pre-wrap">{data.admin_notes}</p>
                 </div>
               </div>
             )}
