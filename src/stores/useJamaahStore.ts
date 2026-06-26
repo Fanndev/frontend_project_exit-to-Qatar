@@ -42,6 +42,7 @@ interface JamaahState {
 
   preCheck: (payload: { package_id: number; ktp_number: string }) => Promise<any>;
   setCurrentJamaah: (jamaah: Jamaah | null) => void;
+  selectPaymentMethod: (payload: { invoice_number: string, payment_method: string, payment_type: string }) => Promise<any>;
 }
 
 const defaultFilters: JamaahFilterParams = {
@@ -334,6 +335,19 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       return response.data;
     } catch (e) {
       handleApiError(e, "Gagal melakukan pengecekan KTP");
+      return null;
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  selectPaymentMethod: async (payload) => {
+    try {
+      set({ isLoading: true });
+      const response = await publicApi.post("/v1/jamaah/payment/select/", payload);
+      return response.data;
+    } catch (e) {
+      handleApiError(e, "Gagal memilih metode pembayaran");
       return null;
     } finally {
       set({ isLoading: false });
