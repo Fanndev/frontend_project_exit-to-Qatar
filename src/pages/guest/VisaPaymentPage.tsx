@@ -10,9 +10,10 @@ import {
   Copy,
   Landmark,
 } from "lucide-react";
+import { toast } from "react-toastify";
 import useVisaStore from "../../stores/useVisaStore";
 
-type PaymentMethodType = "manual_transfer" | "cash";
+type PaymentMethodType = "manual_transfer" | "cash" | "payment_gateway";
 type PaymentType = "dp" | "full";
 
 const VisaPaymentPage: React.FC = () => {
@@ -71,13 +72,18 @@ const VisaPaymentPage: React.FC = () => {
     }
     
     try {
-      await payVisa(id as string, {
+      const res = await payVisa(id as string, {
         payment_type: paymentType,
         payment_method: paymentMethod,
         // Send amount only if the backend requires it for the selected method
         amount: requiresAmount ? calculatedAmount : undefined,
         payment_proof: requiresProof ? transferProof : undefined,
       });
+      
+      if (paymentMethod === "payment_gateway" && res && res.data && res.data.redirect_url) {
+        window.location.href = res.data.redirect_url;
+        return;
+      }
       
       // Reload data
       getPublicVisaDetail(id as string);
@@ -191,9 +197,6 @@ const VisaPaymentPage: React.FC = () => {
             <div className="space-y-4">
               <div>
                 <h3 className="text-lg font-bold text-[#111] px-1">2. Pilih Metode Pembayaran</h3>
-                <p className="text-[11px] text-orange-600 font-medium px-1 mt-1">
-                  * Catatan: Saat ini sistem hanya memproses pembayaran melalui Transfer Manual dan Tunai (Cash).
-                </p>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <button 
@@ -219,6 +222,19 @@ const VisaPaymentPage: React.FC = () => {
                   <div>
                     <span className={`block text-[10px] font-black uppercase tracking-wider ${paymentMethod === "cash" ? "text-[#8B1E3F]" : "text-gray-400"}`}>Langsung</span>
                     <span className="block text-sm font-bold text-[#111]">Bayar di Kantor</span>
+                  </div>
+                </button>
+
+                <button 
+                  onClick={() => setPaymentMethod("payment_gateway")}
+                  className={`p-5 rounded-[24px] border-2 transition-all flex items-center gap-3 text-left ${paymentMethod === "payment_gateway" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-300"}`}
+                >
+                  <div className={`p-2 rounded-xl ${paymentMethod === "payment_gateway" ? "bg-[#8B1E3F]/10 text-[#8B1E3F]" : "bg-gray-100 text-gray-500"}`}>
+                    <Receipt size={20} />
+                  </div>
+                  <div>
+                    <span className={`block text-[10px] font-black uppercase tracking-wider ${paymentMethod === "payment_gateway" ? "text-[#8B1E3F]" : "text-gray-400"}`}>Otomatis</span>
+                    <span className="block text-sm font-bold text-[#111]">Payment Gateway</span>
                   </div>
                 </button>
               </div>
@@ -282,7 +298,7 @@ const VisaPaymentPage: React.FC = () => {
               )}
 
               {/* Upload Proof Area - Conditionally Rendered */}
-              {paymentMethod !== "cash" && (
+              {(paymentMethod === "manual_transfer") && (
                 <div className="space-y-4 pt-6 border-t border-gray-100">
                   <h4 className="font-bold text-sm text-gray-700">Upload Bukti Pembayaran</h4>
                   <div 
@@ -316,7 +332,7 @@ const VisaPaymentPage: React.FC = () => {
               {/* Submit Button */}
               <button 
                 onClick={handlePayment}
-                disabled={isLoading || (paymentMethod !== "cash" && !transferProof)}
+                disabled={isLoading || (paymentMethod === "manual_transfer" && !transferProof)}
                 className="w-full bg-[#8B1E3F] hover:bg-[#7a1a36] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold py-5 rounded-[24px] text-[16px] shadow-xl shadow-maroon-900/10 transition-all flex items-center justify-center gap-3"
               >
                 {isLoading ? (

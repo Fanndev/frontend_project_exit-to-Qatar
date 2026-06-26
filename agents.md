@@ -6,6 +6,27 @@
 > - Common mistakes: `jama=jamaah_obj` should be `jamaah=jamaah_obj`
 
 > **Changelog:**
+> - 2026-06-24: Update registration to 2-step flow (Register → Select Payment)
+> - 2026-06-24: Add payment_gateway, cash, manual_transfer payment methods
+> - 2026-06-24: Add POST /jamaah/payment/select/ endpoint for payment selection
+> - 2026-06-24: Fix Midtrans webhook URL to /paymentgateway/webhook/
+> - 2026-06-24: Migrate from Xendit to Midtrans (QRIS + Virtual Account)
+> - 2026-06-03: Add get_package property and auto-sync package from departure_wave in Jamaah model
+> - 2026-06-01: passport_photo required di Jamaah registration & Visa
+> - 2026-06-01: Add departure_time, destination, price, dp_amount, visa_price, visa_dp, terms_and_conditions fields to DepartureWave
+> - 2026-06-01: Add DepartureWave model for managing departure groups per package
+> - 2026-06-01: Add VisaPackage, VisaJamaah, VisaTimeline models for visa management
+> - 2026-06-01: Add departure_wave FK to Jamaah model (package derived from wave)
+> - 2026-06-01: Two flows: UMROH (Jamaah) and VISA ONLY (Ekspatriat)
+> - 2026-05-29: Add payment methods listing, cash payment, and payment summary endpoints
+> - 2026-05-24: Add login access token only (1 day expiry), remove refresh token
+> - 2026-05-24: Add visa export CSV/Excel endpoints with passport data (noor, sex, name, age, passport no, issue/expiry date, place of issue, birth info)
+> - 2026-05-24: Add passport issue date, expiry date, place of issue fields to Jamaah
+> - 2026-05-24: Add birth info (place_of_birth, date_of_birth) to Jamaah
+> - 2026-05-24: Add custom_bank_name for CompanyBankAccount "other" option
+> - 2026-05-24: Add generic payment proof upload endpoint (QRIS + bank transfer)
+> - 2026-05-24: Add custom visa_days for depart endpoint (default 90)
+> - 2026-05-24: Add bulk update passport_issue_date, passport_expiry_date, place_of_issue
 > - 2026-05-21: Add throttle for registration endpoint (5/min) to prevent spam
 > - 2026-05-21: Add CompanyBankAccount, Manual QRIS, Bank Transfer with minimum payment validation, public departed list endpoints, required fields (gender, passport_number, indonesia_address)
 > - 2026-05-21: Add gender, address fields, departure tracking, soft delete, bus selection, visa countdown
@@ -19,13 +40,13 @@
 > - 2026-04-30: Fix serializer bugs (jamaa → jamaa, Decimal + None, ActivityLog datetime)
 
 ## Overview
-Project Exit to Qatar adalah sistem manajemen perjalanan umroh berbasis Django REST Framework. Sistem ini mengelola paket perjalanan, pendaftaran jamaah, manajemen bus, invoice otomatis, check-in system, dan integrasi pembayaran melalui Xendit dengan QRIS dan bank transfer.
+Project Exit to Qatar adalah sistem manajemen perjalanan umroh berbasis Django REST Framework. Sistem ini mengelola paket perjalanan, pendaftaran jamaah, manajemen bus, invoice otomatis, check-in system, dan integrasi pembayaran melalui Midtrans dengan QRIS, Virtual Account, dan bank transfer.
 
 ## Technology Stack
 - **Framework**: Django 5.x + Django REST Framework
 - **Database**: PostgreSQL
 - **Authentication**: JWT (Simple JWT)
-- **Payments**: Xendit Payment Gateway (QRIS)
+- **Payments**: Midtrans Payment Gateway (QRIS + Virtual Account)
 - **Notifications**: WhatsApp (Fonnte), Email (Resend)
 - **Background Tasks**: Celery + Redis
 - **Password Hashing**: Bcrypt
@@ -48,6 +69,8 @@ project-exit-to-Qatar/
 │   └── models.py             # TravelPackage model
 ├── bus/                       # Bus management app
 │   └── models.py             # Bus model
+├── departure/                  # Departure wave app (new)
+│   └── models.py             # DepartureWave model
 ├── form/                      # Jamaah registration app
 │   └── models.py             # Jamaah model (dengan check-in & seat)
 ├── invoice/                   # Invoice & payment app
@@ -56,6 +79,8 @@ project-exit-to-Qatar/
 │   └── models.py             # RefundCase & RefundTimelineItem models
 ├── reports/                   # Reports & Analytics app
 │   └── models.py             # ActivityLog model
+├── visa/                       # Visa management app (new)
+│   └── models.py             # VisaPackage, VisaJamaah, VisaTimeline models
 ├── media/                     # Uploaded files (passport, KTP photos, transfer proof)
 │   ├── image/
 │   │   ├── passport/         # Passport photos
@@ -90,13 +115,14 @@ project-exit-to-Qatar/
 │   │   ├── serializers.py
 │   │   ├── urls.py
 │   │   └── views.py
-│   ├── payment/              # Payment (QRIS + Bank Transfer)
+│   ├── payment/              # Payment (QRIS + Virtual Account + Bank Transfer)
 │   │   ├── serializers.py
 │   │   ├── urls.py
 │   │   ├── views.py          # Thin routing layer (~360 lines)
-│   │   ├── xendit.py        # Xendit API helper
+│   │   ├── midtrans.py       # Midtrans API helper
 │   │   ├── payment_service.py     # Base payment service (~60 lines)
-│   │   ├── qris_service.py        # QRIS logic (~150 lines)
+│   │   ├── qris_service.py        # QRIS Midtrans logic (~150 lines)
+│   │   ├── virtual_account_service.py # VA Midtrans logic (~150 lines)
 │   │   ├── bank_transfer_service.py # Bank transfer (~100 lines)
 │   │   └── refund_service.py       # Refund logic (~35 lines)
 │   ├── refund/               # Refund & Reschedule Management
@@ -109,6 +135,14 @@ project-exit-to-Qatar/
 │   │   ├── urls.py
 │   │   ├── views.py
 │   │   └── reports_service.py # Reports business logic
+│   ├── departure/           # Departure Wave management (new)
+│   │   ├── serializers.py
+│   │   ├── urls.py
+│   │   └── views.py
+│   ├── visa/                # Visa management (new)
+│   │   ├── serializers.py
+│   │   ├── urls.py
+│   │   └── views.py
 │   └── core/                # Shared utilities
 │       ├── permissions.py   # Custom permissions
 │       ├── middleware.py     # Request logging
@@ -139,7 +173,8 @@ project-exit-to-Qatar/
 | form | broadcast_service | WhatsApp broadcast |
 | form | helpers | Helper functions (bus assignment, seat, file hash) |
 | paket | package_service | Package search, countdown |
-| payment | qris_service | QRIS creation, webhook, verification |
+| payment | qris_service | QRIS creation, webhook, verification (Midtrans) |
+| payment | virtual_account_service | Virtual Account creation, webhook (Midtrans) |
 | payment | bank_transfer_service | Bank transfer upload, verify |
 | payment | refund_service | Refund processing |
 | payment | payment_service | Base service (invoice update, notifications) |
@@ -243,7 +278,8 @@ class Bus(models.Model):
 **Model: Jamaah**
 ```python
 class Jamaah(models.Model):
-    package: ForeignKey(TravelPackage)
+    package: ForeignKey(TravelPackage, nullable)  # Nullable - use departure_wave instead
+    departure_wave: ForeignKey(DepartureWave, nullable)  # Wave based assignment (new)
     bus: ForeignKey(Bus, nullable)              # Bus assignment
     full_name: str
     ktp_number: str                            # Unique per paket
@@ -257,8 +293,15 @@ class Jamaah(models.Model):
     # Gender
     gender: CharField(choices=[("male", "Laki-laki"), ("female", "Perempuan")], blank=True, default="")
 
+    # Birth Info
+    place_of_birth: CharField(max_length=100, blank=True, default="")
+    date_of_birth: DateField(null=True, blank=True)
+
     # Address & Contact
     passport_number: CharField(max_length=20, blank=True, default="")
+    passport_issue_date: DateField(null=True, blank=True)  # Tanggal penerbitan paspor
+    passport_expiry_date: DateField(null=True, blank=True)  # Tanggal kedaluwarsa paspor
+    place_of_issue: CharField(max_length=100, blank=True, default="")  # Tempat penerbitan paspor
     indonesia_address: CharField(max_length=500, blank=True, default="")
     saudi_address: CharField(max_length=500, blank=True, default="")
     emergency_contact_saudi: CharField(max_length=20, blank=True, default="")
@@ -284,14 +327,20 @@ class Jamaah(models.Model):
 
     # Departure & Visa Tracking
     departure_date: DateField(null=True, blank=True)
-    visa_expiry_date: DateField(null=True, blank=True)  # Auto: departure + 90 days
+    visa_expiry_date: DateField(null=True, blank=True)  # Auto: departure + visa_days (default 90)
     visa_days_remaining: property  # Computed: days until visa expiry
 
     # Soft Delete
     is_deleted: BooleanField(default=False, db_index=True)
     deleted_at: DateTimeField(null=True, blank=True)
     deleted_by: ForeignKey(User, null=True, on_delete=SET_NULL)
-```
+
+**Computed Properties:**
+- `get_package`: Returns package from `departure_wave.package` (priority) or `package` (legacy fallback)
+- `visa_days_remaining`: Days until visa expiry
+
+**Auto-Sync Behavior:**
+- On `save()`: If `departure_wave` is set and has a package, `package` is auto-sync'd from `departure_wave.package`
 
 **Business Rules:**
 - KTP number harus 16 digit dan unique per paket
@@ -303,7 +352,7 @@ class Jamaah(models.Model):
 - Required fields: `gender`, `passport_number`, `indonesia_address`
 
 **API Endpoints:**
-- `POST /api/v1/jamaah/` - Register jamaah (Public, returns `payment_info`)
+- `POST /api/v1/jamaah/` - Register jamaa (Public, returns `payment_info`)
 - `GET /api/v1/jamaah/` - List jamaa (Admin/Staff, dengan pagination)
 - `GET /api/v1/jamaah/{id}/` - Detail jamaa (Admin/Staff)
 - `PUT/PATCH /api/v1/jamaah/{id}/` - Update jamaa (Admin/Staff)
@@ -311,13 +360,16 @@ class Jamaah(models.Model):
 - `GET /api/v1/jamaah/by-paket/?package_id=1` - List by paket (Admin/Staff, query: package_id or package_name)
 - `PATCH /api/v1/jamaah/{id}/pindah-keberangkatan/` - Pindah paket (Admin/Staff)
 - `POST /api/v1/jamaah/check-in/` - Check-in via QR token (Public)
-- `PATCH /api/v1/jamaah/{id}/depart/` - Mark sebagai departed (Admin/Staff)
+- `PATCH /api/v1/jamaah/{id}/depart/` - Mark sebagai departed (Admin/Staff, supports custom visa_days)
 - `PATCH /api/v1/jamaah/bulk-update/` - Bulk update bus/is_checked_in (Admin/Staff)
-- `PATCH /api/v1/jamaah/bulk-update-status/` - Bulk update status/passport/visa (Admin/Staff)
-- `GET /api/v1/jamaah/departed-list/` - List departed jamaa for front page (Public)
-- `GET /api/v1/jamaah/all-with-visa/` - List all jamaa with visa info (Public)
+- `PATCH /api/v1/jamaah/bulk-update-status/` - Bulk update status/passport info (Admin/Staff)
+- `GET /api/v1/jamaah/departed-list/` - List departed jamaa for front page (Public, filter: package_id, invoice_status)
+- `GET /api/v1/jamaah/all-with-visa/` - List all jamaa with visa info (Public, filter: package_id, status, invoice_status)
+- `GET /api/v1/jamaah/payment-summary/` - Payment summary per package (Admin/Staff, filter: package_id)
 - `GET /api/v1/jamaah/export-csv/` - Export CSV data Jamaah (Admin/Staff)
 - `GET /api/v1/jamaah/export-excel/` - Export Excel data Jamaah (Admin/Staff)
+- `GET /api/v1/jamaah/visa-export-csv/` - Export Visa data CSV (Admin/Staff)
+- `GET /api/v1/jamaah/visa-export-excel/` - Export Visa data Excel (Admin/Staff)
 - `POST /api/v1/jamaah/broadcast-whatsapp/` - Broadcast custom WA message (Admin/Staff)
 
 **Registration Response (POST /api/v1/jamaah/):**
@@ -364,7 +416,8 @@ class Jamaah(models.Model):
 **Model: CompanyBankAccount**
 ```python
 class CompanyBankAccount(models.Model):
-    bank_name: str                    # BRI, BCA, Mandiri, dll
+    bank_name: str                    # BRI, BCA, Mandiri, dll, atau 'other'
+    custom_bank_name: str            # Nama bank custom jika bank_name = 'other'
     account_number: str              # Nomor rekening
     account_holder_name: str         # Nama pemilik rekening
     is_active: bool                 # Status aktif
@@ -400,14 +453,14 @@ class PaymentHistory(models.Model):
     invoice: ForeignKey(Invoice)
     amount: Decimal
     payment_type: str           # "dp", "full", "refund"
-    payment_method: str          # "xendit_qris", "manual_qris", "manual_transfer", "bank_transfer", "refund"
+    payment_method: str          # "midtrans_qris", "midtrans_va", "manual_qris", "manual_transfer", "bank_transfer", "refund"
     status: str                 # "pending", "success", "failed", "expired", "refunded"
-    reference: str              # Xendit reference / admin reference
+    reference: str              # Gateway reference / admin reference
     note: str
 
-    # Xendit QRIS
-    xendit_invoice_id: str      # ID dari Xendit
-    xendit_qr_string: str       # String QRIS
+    # Payment Gateway (Midtrans)
+    gateway_transaction_id: str      # Transaction ID dari Midtrans
+    gateway_qr_string: str          # QR string / QR code
 
     # Bank Transfer / Manual QRIS
     transfer_proof: ImageField(upload_to='payment/transfer_proof/', null=True, blank=True)
@@ -429,12 +482,13 @@ class PaymentHistory(models.Model):
 
 ---
 
-### 6. payment (QRIS & Bank Transfer)
+### 6. payment (QRIS & Virtual Account)
 
-**QRIS Xendit Endpoints:**
-- `POST /api/v1/payment/qris/create/` - Buat QRIS Xendit
-- `POST /api/v1/payment/qris/webhook/` - Xendit callback (Public, no auth)
-- `GET /api/v1/payment/qris/status/{ph_id}/` - Cek status QRIS (Admin/Staff)
+**Payment Gateway Midtrans Endpoints:**
+- `POST /api/v1/payment/qris/create/` - Buat QRIS Midtrans
+- `POST /api/v1/payment/va/create/` - Buat Virtual Account Midtrans
+- `POST /api/v1/payment/paymentgateway/webhook/` - Midtrans unified webhook callback (Public, no auth) - handles ALL payment types
+- `GET /api/v1/payment/paymentgateway/status/{ph_id}/` - Cek status QRIS/VA (Admin/Staff)
 
 **Manual QRIS Endpoints (Tanpa Payment Gateway):**
 - `POST /api/v1/payment/qris-manual/` - Generate QRIS manual (Public)
@@ -451,13 +505,35 @@ class PaymentHistory(models.Model):
 - `POST /api/v1/payment/bank-transfer/upload/` - Upload bukti transfer (Public)
 - `POST /api/v1/payment/bank-transfer/{ph_id}/verify/` - Admin verify/reject (Admin)
 
+**Generic Payment Proof Upload Endpoint:**
+- `POST /api/v1/payment/upload-proof/` - Upload bukti pembayaran (QRIS atau bank transfer) (Public)
+
+**Bank Account Response (GET /api/v1/payment/bank-accounts/):**
+```json
+{
+    "id": 1,
+    "bank_name": "other",
+    "custom_bank_name": "Bank Central Asia Indonesia",
+    "display_bank_name": "Bank Central Asia Indonesia",
+    "account_number": "123456789",
+    "account_holder_name": "PT Exit to Qatar",
+    "is_active": true,
+    "is_default": true,
+    "notes": ""
+}
+```
+
 **Payment History Endpoints:**
 - `GET /api/v1/payment/` - List payment history (Admin/Staff, dengan pagination)
 - `GET /api/v1/payment/{id}/` - Detail history (Admin/Staff)
 - `GET /api/v1/payment/by-invoice/{invoice_id}/` - History by invoice (Admin/Staff)
 - `GET /api/v1/payment/by-invoice-number/{invoice_number}/` - History by invoice number (Admin/Staff)
 - `POST /api/v1/payment/{invoice_id}/refund/` - Input refund manual (Admin only)
-- `POST /api/v1/payment/xendit-verify/` - Double verification via Xendit API (Public - for testing)
+
+**Payment Methods Endpoints:**
+- `GET /api/v1/payment/methods/` - List payment methods untuk front end (Public)
+- `POST /api/v1/payment/cash/` - Input cash payment (Admin only)
+- `POST /api/v1/payment/midtrans-verify/` - Double verification via Midtrans API (Admin/Staff)
 
 **Minimum Payment Validation:**
 - Custom amount (tanpa invoice): Minimum Rp 10.000
@@ -593,6 +669,225 @@ class ActivityLog(models.Model):
 
 ---
 
+## 9. departure (Gelombang Keberangkatan)
+
+**Model: DepartureWave**
+```python
+class DepartureWave(models.Model):
+    package: ForeignKey(TravelPackage)
+    wave_number: int              # Auto-increment per package
+    wave_name: str                # e.g., "Gelombang 1 - Maret 2026"
+    departure_date: Date         # Tanggal keberangkatan
+    departure_time: Time         # Waktu keberangkatan (NEW)
+    destination: str             # Makkah, Jeddah, Madinah (NEW)
+    quota: int                    # Kuota maksimal per gelombang
+    is_active: bool               # Status aktif
+    
+    # Pricing for Jamaah (Umroh) - NEW
+    price: Decimal               # Harga penuh paket (fallback: package.price)
+    dp_amount: Decimal           # Nominal DP (fallback: package.dp)
+    
+    # Pricing for Ekspatriat (Visa Only) - NEW
+    visa_price: Decimal          # Harga jasa visa saja
+    visa_dp: Decimal             # DP untuk visa
+    
+    # Terms - NEW
+    terms_and_conditions: Text    # Syarat dan ketentuan per wave
+    
+    created_at, updated_at: DateTime
+```
+
+**Computed Properties:**
+- `current_count`: Jumlah Jamaah aktif di gelombang
+- `is_full`: True jika quota sudah penuh
+- `display_price`: Format harga untuk display
+- `display_dp`: Format DP untuk display
+- `display_visa_price`: Format visa price untuk display
+- `display_visa_dp`: Format visa DP untuk display
+- `display_terms`: Terms atau fallback ke package terms
+
+**Business Rules:**
+- Wave number auto-increment per package
+- Jamaah di-assign ke wave saat registration
+- Package diambil dari wave.departure_wave.package
+- Price bisa override dari package price, atau fallback ke package
+- Dua flow: UMROH (bayar price) dan VISA ONLY (bayar visa_price)
+
+**API Endpoints:**
+- `GET /api/v1/departure/waves/` - List waves (Admin/Staff, pagination)
+- `POST /api/v1/departure/waves/` - Create wave (Admin/Staff)
+- `GET /api/v1/departure/waves/{id}/` - Detail wave (Admin/Staff)
+- `PUT/PATCH /api/v1/departure/waves/{id}/` - Update wave (Admin/Staff)
+- `DELETE /api/v1/departure/waves/{id}/` - Delete wave (Admin only)
+- `GET /api/v1/departure/waves/by-package/?package_id=1` - Waves by package
+- `GET /api/v1/departure/waves/simple/` - Simple list for dropdown
+
+---
+
+## 10. visa (Visa Management)
+
+> **IMPORTANT - New Design: Individual Visa per Person**
+> - Setiap applicant = 1 visa (bukan 1 visa untuk banyak orang)
+> - Tidak ada "leader" concept - semua apply secara individual
+> - Banyak VisaPackage bisa untuk 1 DepartureWave
+
+**Model: VisaPackage**
+```python
+class VisaPackage(models.Model):
+    # Relations
+    departure_wave: ForeignKey(DepartureWave)  # Many-to-one (many visas per wave)
+    Jamaah: ForeignKey(Jamaah, nullable)       # Link to Jamaah if registered
+    
+    # Personal Info
+    full_name: str             # Nama lengkap sesuai paspor
+    passport_number: str        # Nomor paspor
+    passport_photo: ImageField  # Foto paspor
+    
+    # Contact (WAJIB)
+    contact_phone: str          # No. WA aktif (format: 62xxxxxxxxxx)
+    emergency_phone: str        # No. WA darurat (format: 62xxxxxxxxxx)
+    
+    # Accommodation
+    accommodation_type: str      # "brn" atau "apartemen"
+    saudi_address: str          # Domisili di Saudi
+    departure_from: str         # Kota keberangkatan
+    
+    # Visa Info
+    visa_number: str            # Nomor visa (diisi setelah approve)
+    visa_issue_date: DateField  # Tanggal terbit visa
+    visa_expiry_date: DateField # Tanggal expire visa
+    
+    # Pricing (fallback ke departure_wave)
+    visa_price: Decimal         # Harga jasa visa
+    visa_dp: Decimal            # DP untuk visa
+    
+    # Payment
+    amount_paid: Decimal        # Jumlah yang sudah dibayar
+    payment_status: str         # unpaid, partial, paid
+    payment_method: str         # cash, qris_gateway, qris_manual, manual_transfer
+    payment_proof: ImageField   # Bukti transfer (untuk qris_manual/transfer)
+    paid_at: DateTimeField      # Tanggal pembayaran
+    
+    # Status
+    class Status(models.TextChoices):
+        PENDING = "pending", "Menunggu"
+        SUBMITTED = "submitted", "Sudah Submit"
+        APPROVED = "approved", "Disetujui"
+        REJECTED = "rejected", "Ditolak"
+    
+    status: str
+    submitted_at: DateTime
+    approved_at: DateTime
+    rejected_at: DateTime
+    rejection_reason: str
+    
+    # Depart tracking
+    is_departed: bool           # Sudah berangkat ke Saudi
+    departed_at: DateTime       # Tanggal berangkat
+    
+    # Other
+    disclaimer_confirmed: bool  # Sudah setujui syarat & ketentuan
+    admin_notes: str             # Catatan admin
+    
+    created_by, verified_by: FK(User)
+    created_at, updated_at: DateTime
+```
+
+**Model: VisaTimeline**
+```python
+class VisaTimeline(models.Model):
+    class Type(models.TextChoices):
+        INFO = "info", "Info"
+        SUBMITTED = "submitted", "Submitted"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+    
+    visa_package: FK(VisaPackage)
+    type: str                   # info, submitted, approved, rejected
+    label: str                   # Deskripsi event
+    date: DateTime               # Auto-set on creation
+```
+
+**Business Rules:**
+- 1 DepartureWave bisa memiliki banyak VisaPackage (1 visa = 1 orang)
+- contact_phone dan emergency_phone WAJIB diisi (format: 62xxxxxxxxxx)
+- passport_photo optional - bisa pakai Jamaah's photo jika Jamaah_id diberikan
+- Payment flow: Apply → Pay (cash/qris) → Submit → Approve → Depart
+
+**Payment Methods:**
+| Method | proof? | amount? | Auto-Confirm? |
+|--------|--------|---------|---------------|
+| `cash` | ❌ | ❌ | ✅ Ya |
+| `qris_gateway` | ❌ | ❌ | ❌ Via Webhook |
+| `qris_manual` | ✅ WAJIB | ✅ WAJIB | ❌ Admin confirm |
+| `manual_transfer` | ✅ WAJIB | ✅ WAJIB | ❌ Admin confirm |
+
+**API Endpoints:**
+
+*Public (No Auth):*
+- `POST /api/v1/visa/packages/apply/` - Apply visa (individual)
+- `GET /api/v1/visa/packages/public_list/?wave_id=227` - List visas by wave
+- `GET /api/v1/visa/packages/{id}/public_detail/` - Visa detail
+- `POST /api/v1/visa/packages/{id}/pay/` - Pay visa (cash/qris_gateway/qris_manual)
+
+*Admin/Staff (Auth):*
+- `GET /api/v1/visa/packages/` - List all (paginated)
+- `GET /api/v1/visa/packages/{id}/` - Detail
+- `PATCH /api/v1/visa/packages/{id}/` - Update
+- `POST /api/v1/visa/packages/{id}/submit/` - Submit ke Imigrasi
+- `POST /api/v1/visa/packages/{id}/approve/` - Approve (set visa_number, dates)
+- `POST /api/v1/visa/packages/{id}/reject/` - Reject (dengan reason)
+- `POST /api/v1/visa/packages/{id}/depart/` - Mark berangkat
+- `POST /api/v1/visa/packages/{id}/confirm_payment/` - Confirm manual payment
+- `GET /api/v1/visa/packages/{id}/timeline/` - Get timeline
+- `GET /api/v1/visa/packages/{id}/export/csv/` - Export CSV (all in wave)
+- `GET /api/v1/visa/packages/{id}/export/excel/` - Export Excel (all in wave)
+- `GET /api/v1/visa/packages/by-wave/{wave_id}/` - List by wave
+
+**Complete Visa Flow:**
+```
+1. POST /visa/packages/apply/       → Apply visa (status: pending, payment_status: unpaid)
+2. POST /visa/packages/{id}/pay/      → Bayar (cash: langsung, qris_manual: tunggu admin)
+3. POST /visa/packages/{id}/submit/   → Submit ke Imigrasi (status: submitted)
+4. GET  /visa/packages/{id}/export/csv/ → Export untuk Imigrasi
+5. POST /visa/packages/{id}/approve/  → Approve (status: approved, set visa_number)
+6. POST /visa/packages/{id}/depart/   → Berangkat (is_departed: True)
+```
+
+**Apply Visa Request (POST /visa/packages/apply/):**
+```json
+{
+    "departure_wave_id": 227,
+    "full_name": "Ahmad Fauzi",
+    "passport_number": "A1234567",
+    "contact_phone": "6281234567890",
+    "emergency_phone": "6289876543210",
+    "disclaimer": true
+}
+```
+
+**Pay Visa Request (POST /visa/packages/{id}/pay/):**
+```json
+// Cash (auto-approve)
+{"payment_type": "dp", "payment_method": "cash"}
+
+// QRIS Gateway (via webhook)
+{"payment_type": "dp", "payment_method": "qris_gateway"}
+
+// QRIS Manual (need proof + amount)
+{"payment_type": "dp", "payment_method": "qris_manual", "amount": 1400000, "payment_proof": [file]}
+```
+
+**Approve Visa Request (POST /visa/packages/{id}/approve/):**
+```json
+{
+    "visa_number": "QTR20260001",
+    "visa_issue_date": "2026-06-01",
+    "visa_expiry_date": "2026-08-30"
+}
+```
+
+
 ## Core Utilities (v1/core)
 
 ### Permissions
@@ -689,38 +984,48 @@ celery -A config beat --loglevel=info
 
 ## Business Logic Flow
 
-### 1. Jamaah Registration Flow
+### 1. Jamaah Registration Flow (2-Step)
 
+#### Step 1: Register Jamaah
 ```
-1. Jamaah submit form (POST /api/v1/jamaah/)
-   - Required fields: package, full_name, ktp_number, phone, email, domicile, profession_saudi, passport_photo
-   
-2. System validasi:
+POST /api/v1/jamaah/
+Body: package, ktp_number, full_name, gender, phone, email, domicile,
+      profession_saudi, passport_photo, passport_number, indonesia_address,
+      emergency_contact_indonesia, payment_type (dp/full)
+
+Flow:
+1. Validasi:
    - KTP 16 digit
    - KTP unique per paket
    - Kuota paket belum penuh
    - Paket masih aktif
    
-3. System cari bus tersedia di paket:
+2. Cari bus tersedia di paket:
    - Jika ada bus dengan tempat -> assign
-   - Jika semua bus penuh + masih bisa tambah -> error "BUS_PENUH"
-   - Jika semua bus penuh + max_bus reached -> error "KUOTA_HABIS"
+   - Jika semua bus penuh -> error "KUOTA_HABIS"
    
-4. System auto-assign seat number (kursi kosong pertama di bus)
+3. Auto-assign seat number
 
-5. System generate invoice number unik: INV-YYYYMMDD-XXXXXX
-
-6. Create Invoice:
+4. Generate invoice: INV-YYYYMMDD-XXXXXX
    - total_amount = harga paket
    - remaining_amount = harga paket (belum bayar)
    - status = "pending"
-   
-7. Trigger notification: notify_registration(jamaah)
 
-8. Return response dengan data Jamaah + Invoice
+5. Return: Jamaah data + Invoice + payment_options (list 3 metode)
 ```
 
-### 2. QRIS Payment Flow (Xendit)
+#### Step 2: Select Payment Method
+```
+POST /api/v1/jamaah/payment/select/
+Body: invoice_number, payment_method, payment_type
+
+Payment Methods:
+1. payment_gateway → QRIS (≤10jt) atau VA (>10jt) via Midtrans
+2. cash → Instruksi bayar di kantor
+3. manual_transfer → Info rekening + upload bukti
+```
+
+### 2. QRIS Payment Flow (Midtrans)
 
 ```
 1. Jamaah/Frontend call POST /api/v1/payment/qris/create/
@@ -732,25 +1037,25 @@ celery -A config beat --loglevel=info
    
 3. Create PaymentHistory (status = "pending")
 
-4. Call Xendit API: POST https://api.xendit.co/qr_codes
-   - type: DYNAMIC
-   - currency: IDR
-   - amount: dp_amount atau total_amount
+4. Call Midtrans API: Snap/Core API for QRIS
+   - payment_type: qris
+   - transaction_details: order_id, gross_amount
    
-5. Save Xendit response:
-   - xendit_invoice_id
-   - xendit_qr_string (QR string)
-   - reference_id
+5. Save Midtrans response:
+   - gateway_transaction_id
+   - gateway_qr_string (QR string)
+   - reference (order_id)
    
 6. Return QR string ke frontend untuk generate QR image
 
 7. User scan QR dengan mobile banking
 
-8. Xendit call webhook POST /api/v1/payment/qris/webhook/
-   Headers: x-callback-token = settings.XENDIT_WEBHOOK_TOKEN
-
+8. Midtrans webhook POST /api/v1/payment/paymentgateway/webhook/
+   - payment_type in body determines handler (qris/bank_transfer)
+   - No auth token - signature verification via settings
+   
 9. Webhook handler:
-   - Verify token
+   - Check transaction_status: settlement/capture = success
    - Update PaymentHistory status = "success"
    - Update Invoice:
      - Jika dp: status = "dp_paid", remaining = total - dp
@@ -758,7 +1063,39 @@ celery -A config beat --loglevel=info
        + Generate qr_token untuk Jamaah
    - Trigger notification
 
-10. Client poll GET /api/v1/payment/qris/status/{ph_id}/ untuk status
+10. Client poll GET /api/v1/payment/paymentgateway/status/{ph_id}/ untuk status
+```
+
+### 2b. Virtual Account Payment Flow (Midtrans)
+
+```
+1. Admin/Frontend call POST /api/v1/payment/va/create/
+   Body: {"invoice_id": 1, "payment_type": "dp", "bank_code": "bca"}
+
+2. System validasi: (sama seperti QRIS)
+
+3. Create PaymentHistory (status = "pending")
+
+4. Call Midtrans API: Core API for VA
+   - payment_type: bank_transfer
+   - channel_properties: bank (bca/bni/bri/mandiri/permata/cimb)
+   
+5. Save Midtrans response:
+   - gateway_transaction_id
+   - reference (order_id)
+   - va_number in note field
+
+6. Return VA number ke frontend
+
+7. Customer transfer ke VA number
+
+8. Midtrans webhook POST /api/v1/payment/paymentgateway/webhook/ (unified handler)
+   - payment_type = bank_transfer
+   - va_numbers array in body
+
+9. Webhook handler (same as QRIS):
+   - settlement/capture = success
+   - expire/cancel/deny = failed/expired
 ```
 
 ### 3. Bank Transfer Flow
@@ -852,20 +1189,36 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
 }
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(days=1),  # 1 day
+    "AUTH_HEADER_TYPES": ("Bearer",),
+}
 ```
+
+### Login Response (POST /api/v1/accounts/login/)
+```json
+{
+    "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "token_type": "Bearer",
+    "expires_in": 86400
+}
+```
+- Only access token (no refresh token)
+- Access token expires in 1 day
 
 ### Public Endpoints (No Auth)
 - `GET /api/v1/paket/` - List paket
 - `GET /api/v1/paket/{id}/` - Detail paket
 - `POST /api/v1/jamaah/` - Register jamaah
-- `POST /api/v1/accounts/login/` - Login
-- `POST /api/v1/accounts/refresh/` - Refresh token
+- `POST /api/v1/accounts/login/` - Login (returns only access token, 1 day expiry)
 - `POST /api/v1/jamaah/check-in/` - Check-in via QR
-- `POST /api/v1/payment/qris/webhook/` - Xendit callback
+- `POST /api/v1/payment/paymentgateway/webhook/` - Midtrans webhook callback
 - `POST /api/v1/payment/bank-transfer/upload/` - Upload bukti transfer
 - `GET /api/v1/payment/bank-accounts/` - List norek company
 - `GET /api/v1/payment/bank-accounts/{id}/` - Detail norek
 - `POST /api/v1/payment/qris-manual/` - Generate QRIS manual
+- `GET /api/v1/payment/methods/` - List payment methods (payment gateway, manual transfer, cash)
 - `POST /api/v1/payment/qris-manual/upload-proof/` - Upload bukti QRIS manual
 - `GET /api/v1/jamaah/departed-list/` - List departed jamaa with visa countdown
 - `GET /api/v1/jamaah/all-with-visa/` - List all jamaa with visa info
@@ -891,6 +1244,7 @@ REST_FRAMEWORK = {
 - View payment history
 - QRIS status check
 - Refund & Reschedule management (create, update decision/status, export)
+- Cash payment input
 
 ---
 
@@ -905,11 +1259,11 @@ DB_PASSWORD=<database-password>
 DB_HOST=<database-host>
 DB_PORT=<database-port>
 
-# Xendit
-XENDIT_SECRET_KEY=<xendit-secret-key>
-XENDIT_WEBHOOK_TOKEN=<xendit-webhook-token>
-XENDIT_CALLBACK_URL=<callback-url>
-XENDIT_QR_EXPIRY_MINUTES=60
+# Midtrans
+MIDTRANS_SERVER_KEY=<midtrans-server-key>
+MIDTRANS_CLIENT_KEY=<midtrans-client-key>
+MIDTRANS_IS_SANITIZED=true
+MIDTRANS_EXPIRY_DURATION=60
 
 # Fonnte (WhatsApp)
 FONNTE_TOKEN=<fonnte-api-token>
@@ -955,14 +1309,23 @@ Bus (bus)
 ├── whatsapp_group, status
 ├── unique_together: [package, bus_number]
 
+DepartureWave (departure) - NEW
+├── id, package (FK TravelPackage), wave_number
+├── wave_name, departure_date, quota
+├── is_active, created_at, updated_at
+├── unique_together: [package, wave_number]
+
 CompanyBankAccount (invoice)
-├── id, bank_name, account_number, account_holder_name
+├── id, bank_name, custom_bank_name, account_number, account_holder_name
 ├── is_active, is_default, notes
 
 Jamaah (form)
-├── id, package (FK TravelPackage), bus (FK Bus, nullable)
+├── id, package (FK TravelPackage, nullable), departure_wave (FK DepartureWave, nullable) - NEW
+├── bus (FK Bus, nullable)
 ├── full_name, ktp_number, phone, email
 ├── gender, passport_number, indonesia_address (required fields)
+├── place_of_birth, date_of_birth (birth info)
+├── passport_issue_date, passport_expiry_date, place_of_issue (passport info)
 ├── domicile, profession_saudi, passport_photo (upload_to='image/passport/{ktp_number}_{uuid}.{ext}')
 ├── ktp_photo (upload_to='image/ktp/{ktp_number}_{uuid}.{ext}')
 ├── status, passport_status, visa_status
@@ -970,6 +1333,28 @@ Jamaah (form)
 ├── departure_date, visa_expiry_date
 ├── is_deleted, deleted_at, deleted_by (soft delete)
 ├── unique_together: [package, ktp_number]
+
+VisaPackage (visa) - NEW
+├── id, departure_wave (OneToOne DepartureWave)
+├── visa_date, leader_name, leader_phone, leader_emergency_phone
+├── accommodation_type (brn/apartemen)
+├── saudi_address, departure_from, leader_passport_photo
+├── status (pending/submitted/approved/rejected)
+├── submitted_at, approved_at, rejected_at, rejection_reason
+├── disclaimer_confirmed, admin_notes
+├── created_by (FK User), verified_by (FK User)
+├── created_at, updated_at
+
+VisaJamaah (visa) - NEW
+├── id, visa_package (FK VisaPackage)
+├── jamaa (FK Jamaah, nullable) - bisa untuk non-Jamaah
+├── full_name, passport_number, passport_photo
+├── is_included, created_at, updated_at
+
+VisaTimeline (visa) - NEW
+├── id, visa_package (FK VisaPackage)
+├── type (info/submitted/approved/rejected)
+├── label, date
 
 Invoice (invoice)
 ├── id, invoice_number (unique)
@@ -981,7 +1366,7 @@ PaymentHistory (invoice)
 ├── id, invoice (FK Invoice)
 ├── amount, payment_type, payment_method
 ├── status, reference, note
-├── xendit_invoice_id, xendit_qr_string
+├── gateway_transaction_id, gateway_qr_string
 ├── transfer_proof (upload_to='payment/transfer_proof/'), verified_at
 
 RefundCase (refund)
@@ -1039,14 +1424,27 @@ Sistem menggunakan soft delete untuk Jamaah:
 
 ### 7. Departed List & Visa Tracking
 Untuk front page website yang menampilkan daftar Jamaah yang sudah berangkat:
-- GET /api/v1/jamaah/departed-list/ → List departed Jamaah (Public)
-- GET /api/v1/jamaah/all-with-visa/ → List all Jamaah with visa info (Public)
+- GET /api/v1/jamaah/departed-list/ → List departed Jamaah (Public, filter: package_id, invoice_status)
+- GET /api/v1/jamaah/all-with-visa/ → List all Jamaah with visa info (Public, filter: package_id, status, invoice_status)
+
+Query params:
+- `package_id` - Filter by package ID
+- `invoice_status` - Filter by invoice status (pending, dp_paid, fully_paid, cancelled, refunded)
+- `status` - Filter by Jamaah status (for all-with-visa only)
 
 Saat mark departed (PATCH /api/v1/jamaah/{id}/depart/):
 - status = 'departed'
 - departure_date = today (atau custom date)
-- visa_expiry_date = departure_date + 90 days
+- visa_expiry_date = departure_date + visa_days (default 90, bisa custom)
 - visa_days_remaining = property yang dihitung otomatis
+
+Body (optional):
+```json
+{
+    "departure_date": "2026-05-25",
+    "visa_days": 30
+}
+```
 
 ### 7. Image Upload
 - Passport photo di-upload ke `media/image/passport/`
@@ -1060,10 +1458,10 @@ Semua harga menggunakan DecimalField dengan max_digits=15, decimal_places=2.
 ### 9. Timezone
 Semua datetime menggunakan UTC (USE_TZ=True).
 
-### 10. Xendit QRIS
-- QR expiry default: 60 menit (configurable via XENDIT_QR_EXPIRY_MINUTES)
-- Callback URL harus publicly accessible
-- Verify webhook menggunakan x-callback-token header
+### 10. Midtrans Payment
+- QR expiry default: 60 menit (configurable via MIDTRANS_EXPIRY_DURATION)
+- Unified webhook URL handles QRIS, Virtual Account, and bank transfer
+- Webhook signature verification via settings
 
 ### 11. Notifications
 - WhatsApp via Fonnte (phone format: 628123456789)
@@ -1097,10 +1495,27 @@ PATCH /api/v1/jamaah/bulk-update/ menerima array of objects:
 - Hanya field `bus` dan `is_checked_in` yang bisa di-bulk update
 - Setiap update bus akan auto-assign seat baru
 
+PATCH /api/v1/jamaah/bulk-update-status/ untuk bulk update passport info:
+```json
+{
+    "ids": [1, 2, 3],
+    "status": "active",
+    "passport_status": "submitted",
+    "passport_issue_date": "2026-01-15",
+    "passport_expiry_date": "2031-01-15",
+    "place_of_issue": "Jakarta"
+}
+```
+
 ### 14. CSV/Excel Export
 - GET /api/v1/jamaah/export-csv/ return CSV file.
 - GET /api/v1/jamaah/export-excel/ return XLSX file.
 Columns: ID, Nama, No. KTP, No. Telp, Paket, Tgl Keberangkatan, Nomor Bus, Nomor Kursi, Status, Status Passport, Status Visa, Status Pembayaran, Check In
+
+### 15. Visa Export
+- GET /api/v1/jamaah/visa-export-csv/ return Visa data CSV file.
+- GET /api/v1/jamaah/visa-export-excel/ return Visa data XLSX file.
+Columns: No., Sex, Name, Age, Passport No, Issue Date, Expiry Date, Place of Issue, Place of Birth, Date of Birth
 
 ### 15. WhatsApp Broadcast
 POST /api/v1/jamaah/broadcast-whatsapp/
@@ -1159,9 +1574,9 @@ python manage.py seed_all
 python manage.py seed_all --packages 5 --jamaah-per-package 10 --paid
 ```
 
-### 18. Manual Payment System (Tanpa Payment Gateway)
+### 18. Manual Payment System (Backup/Gateway Down)
 
-Ketika Xendit belum verified, bisa pakai sistem manual payment:
+Ketika Midtrans unavailable atau customer prefers manual transfer:
 
 **Flow Manual Transfer:**
 ```
@@ -1179,6 +1594,12 @@ Ketika Xendit belum verified, bisa pakai sistem manual payment:
 4. Admin verify: POST /api/v1/payment/bank-transfer/{ph_id}/verify/
 ```
 
+**Generic Payment Proof Upload (QRIS & Bank Transfer):**
+```
+POST /api/v1/payment/upload-proof/
+Fields: invoice_number, payment_type, payment_method, photo, amount (optional), nama (optional), bank_name (optional)
+```
+
 **Minimum Payment Validation:**
 - Custom amount (tanpa invoice): Minimum Rp 10.000
 - DP payment: Minimum = dp_amount paket yang dipilih
@@ -1188,3 +1609,121 @@ Ketika Xendit belum verified, bisa pakai sistem manual payment:
 - Admin tambah norek di Django Admin → Invoice → Company Bank Accounts
 - Norek ditampilkan saat Jamaah register (payment_info)
 - Bisa multiple norek dengan salah satu sebagai default
+- Jika bank_name = "other", gunakan custom_bank_name untuk nama bank
+
+**Cash Payment (Admin only):**
+```
+POST /api/v1/payment/cash/
+Body: { "invoice_id": 1, "payment_type": "dp" | "full", "amount": 5000000, "note": "Bayar cash di kantor" }
+```
+- Admin input pembayaran cash yang dilakukan customer di kantor
+- Payment langsung di-mark sebagai success dan invoice di-update
+- QR token di-generate jika invoice menjadi fully_paid
+
+**Payment Methods untuk Front End:**
+```
+GET /api/v1/payment/methods/
+```
+Returns list of 3 payment options untuk render menu di front end:
+1. **Payment Gateway** - QRIS / Virtual Account via Midtrans
+2. **Manual Transfer** - Transfer ke rekening, upload bukti
+3. **Cash** - Bayar cash di kantor
+
+**Payment Summary per Package:**
+```
+GET /api/v1/jamaah/payment-summary/
+GET /api/v1/jamaah/payment-summary/?package_id=1
+```
+Returns ringkasan pembayaran per paket (count dan total amount per status invoice).
+
+---
+
+## 19. Two Service Flows (UMROH vs VISA ONLY)
+
+Sistem mendukung dua alur service yang berbeda:
+
+### Flow 1: UMROH (Jamaah) - RECOMMENDED (2-Step)
+```
+Step 1: Register → Invoice
+Step 2: Select Payment → Bayar
+```
+
+**API (2-Step):**
+1. GET /api/v1/paket/ → List paket
+2. POST /api/v1/jamaah/ → Register Jamaah (dapat invoice_number)
+3. POST /api/v1/jamaah/payment/select/ → Pilih payment method:
+   - `payment_gateway` → QRIS/VA via Midtrans
+   - `cash` → Bayar di kantor
+   - `manual_transfer` → Transfer + upload bukti
+
+**Legacy 4-Step (still available):**
+1. POST /api/v1/jamaah/register-step1/ → Upload passport + Generate QRIS
+2. POST /api/v1/payment/paymentgateway/webhook/ → Simulasi bayaran
+3. POST /api/v1/jamaah/register-step2/ → Complete data + Upload bukti
+4. Admin approve → Jamaah registered
+
+### Flow 2: VISA ONLY (Ekspatriat)
+```
+Paket → DepartureWave → Apply Visa → Tunggu Approve Imigrasi
+```
+- Ekspatriat bayar visa_price (lebih murah dari paket umroh)
+- Tidak dapat paket travel, hanya jasa pengurusan visa
+- Approval: Admin + Imigrasi manual
+
+**API:**
+1. GET /api/v1/departure/waves/ → List gelombang + visa_price
+2. POST /api/v1/visa/apply/ → Apply visa (Public)
+3. POST /api/v1/visa/packages/{id}/submit/ → Submit ke Imigrasi (Admin)
+4. POST /api/v1/visa/packages/{id}/approve/ → Approve/Reject (Admin)
+
+### Perbandingan:
+
+| Aspek | UMROH (Jamaah) | VISA ONLY (Ekspatriat) |
+|-------|----------------|------------------------|
+| **Public Form** | `/jamaah/` (2-step) | `/visa/apply/` |
+| **Payment** | payment_gateway / cash / manual_transfer | Tidak (atau DP dulu) |
+| **Approval** | Sistem (auto lunas via webhook) | Admin + Imigrasi |
+| **Output** | QR Token (check-in) | Status Approved |
+| **Price** | `price` (Rp 25jt+) | `visa_price` (Rp 2-5jt) |
+
+### 3 Metode Pembayaran:
+
+| Method | Description | After Payment |
+|--------|-------------|--------------|
+| `payment_gateway` | QRIS (≤10jt) atau VA (>10jt) via Midtrans | Auto-confirm via webhook |
+| `cash` | Bayar cash di kantor | Admin input manually |
+| `manual_transfer` | Transfer ke rekening company | Admin verify bukti |
+
+### Webhook URL (PENTING):
+```
+https://domain.com/api/v1/payment/paymentgateway/webhook/
+```
+BUKAN `/payment/qris/webhook/`
+
+### Relasi Data:
+
+```
+TravelPackage (PAKET)
+├── 1 : MANY → DepartureWave (GELOMBANG)
+│   ├── price, dp_amount → untuk Jamaah
+│   ├── visa_price, visa_dp → untuk Ekspatriat
+│   ├── departure_time, destination → info keberangkatan
+│   └── terms_and_conditions → syarat per wave
+│
+└── 1 : 1 → VisaPackage (VISA)
+    └── 1 : MANY → VisaJamaah (ANGGOTA VISA)
+
+Jamaah
+└── FK → DepartureWave → Package (otomatis dari wave)
+```
+
+### Seed Commands:
+
+```bash
+# Reset visa data
+python manage.py reset_visa_data
+
+# Seed departure waves + visa
+python manage.py seed_visa [--waves-per-package 2] [--jamaah-per-wave 25]
+```
+

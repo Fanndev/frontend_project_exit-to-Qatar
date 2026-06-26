@@ -2,27 +2,26 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { 
   ChevronLeft, 
-  Receipt, 
-  Clock,
+  Receipt,
   ArrowRight,
   Loader2,
   Camera,
-  QrCode,
   Building2,
   CheckCircle2,
   Copy,
 } from "lucide-react";
 import { useBookingStore } from "../../stores/bookingStore";
+import { useJamaahStore } from "../../stores/useJamaahStore";
 import { usePayment } from "../../hooks/usePayment";
 
 const InvoiceDetailPage: React.FC = () => {
   const { currentInvoice, currentJamaah, selectedPaket } = useBookingStore();
-  const { createQRIS, uploadProof, loading } = usePayment();
+  const { selectPaymentMethod } = useJamaahStore();
+  const { uploadProof, loading } = usePayment();
   const navigate = useNavigate();
 
-  const [paymentMethod, setPaymentMethod] = useState<"qris" | "transfer" | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<"payment_gateway" | "transfer" | null>(null);
   const [paymentType, setPaymentType] = useState<"dp" | "full">("full");
-  const [qrisData, setQrisData] = useState<{ ph_id: number; qr_string: string; amount: number } | null>(null);
   const [transferProof, setTransferProof] = useState<File | null>(null);
   const [isCopied, setIsCopied] = useState(false);
 
@@ -34,14 +33,18 @@ const InvoiceDetailPage: React.FC = () => {
 
   if (!currentInvoice || !currentJamaah || !selectedPaket) return null;
 
-  const handleCreateQRIS = async () => {
+  const handleCreatePaymentGateway = async () => {
     try {
-      const response = await createQRIS(currentInvoice.id, paymentType);
-      if (response) {
-        setQrisData(response);
+      const response = await selectPaymentMethod({
+        invoice_number: currentInvoice.invoice_number,
+        payment_method: "payment_gateway",
+        payment_type: paymentType
+      });
+      if (response && response.data && response.data.redirect_url) {
+        window.location.href = response.data.redirect_url;
       }
     } catch (err) {
-      console.error("QRIS Error", err);
+      console.error("Payment Gateway Error", err);
     }
   };
 
@@ -138,26 +141,26 @@ const InvoiceDetailPage: React.FC = () => {
           <h3 className="text-lg font-bold text-[#111] px-1">Pilih Metode Pembayaran</h3>
           
           <div className="space-y-3">
-            {/* QRIS */}
+            {/* Payment Gateway */}
             <div 
-              onClick={() => { setPaymentMethod("qris"); setQrisData(null); }}
-              className={`p-6 rounded-[28px] border-2 cursor-pointer transition-all flex items-center justify-between ${paymentMethod === "qris" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"}`}
+              onClick={() => { setPaymentMethod("payment_gateway"); }}
+              className={`p-6 rounded-[28px] border-2 cursor-pointer transition-all flex items-center justify-between ${paymentMethod === "payment_gateway" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"}`}
             >
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-orange-50 text-orange-500 flex items-center justify-center">
-                  <QrCode size={24} />
+                  <Receipt size={24} />
                 </div>
                 <div>
-                  <h4 className="font-bold text-[#111]">QRIS</h4>
-                  <p className="text-xs text-gray-400 font-medium">Auto-verifikasi cepat</p>
+                  <h4 className="font-bold text-[#111]">Payment Gateway</h4>
+                  <p className="text-xs text-gray-400 font-medium">Pembayaran Otomatis via Midtrans</p>
                 </div>
               </div>
-              <ArrowRight size={20} className={paymentMethod === "qris" ? "text-[#8B1E3F]" : "text-gray-300"} />
+              <ArrowRight size={20} className={paymentMethod === "payment_gateway" ? "text-[#8B1E3F]" : "text-gray-300"} />
             </div>
 
             {/* Bank Transfer */}
             <div 
-              onClick={() => { setPaymentMethod("transfer"); setQrisData(null); }}
+              onClick={() => { setPaymentMethod("transfer"); }}
               className={`p-6 rounded-[28px] border-2 cursor-pointer transition-all flex items-center justify-between ${paymentMethod === "transfer" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"}`}
             >
               <div className="flex items-center gap-4">
@@ -174,45 +177,15 @@ const InvoiceDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* QRIS Display */}
-        {paymentMethod === "qris" && (
+        {/* Payment Gateway Display */}
+        {paymentMethod === "payment_gateway" && (
           <div className="bg-white rounded-[32px] p-8 border-2 border-[#8B1E3F]/10 space-y-6 text-center animate-in slide-in-from-bottom-4 duration-500">
-            {!qrisData ? (
-              <button 
-                onClick={handleCreateQRIS}
-                disabled={loading}
-                className="w-full bg-[#8B1E3F] text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2"
-              >
-                {loading ? <Loader2 className="animate-spin" /> : "Generate QRIS Sekarang"}
-              </button>
-            ) : (
-              <>
-                <div className="flex flex-col items-center gap-2">
-                  <h4 className="font-black text-xl text-[#111]">Scan QRIS</h4>
-                  <p className="text-sm text-gray-500 font-medium">Silakan scan kode QR di bawah ini</p>
-                </div>
-                
-                <div className="bg-white p-4 border-2 border-gray-100 rounded-3xl inline-block shadow-inner mx-auto">
-                   <img 
-                     src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrisData.qr_string)}`}
-                     alt="QRIS"
-                     className="w-48 h-48"
-                   />
-                </div>
-
-                <div className="bg-orange-50 p-4 rounded-2xl flex items-center justify-center gap-3">
-                  <Clock size={18} className="text-orange-500" />
-                  <span className="text-sm font-bold text-orange-700">Berlaku selama 15 menit</span>
-                </div>
-
-                <button 
-                  onClick={() => navigate(`/payment-status?ph_id=${qrisData.ph_id}`)}
-                  className="w-full border-2 border-[#8B1E3F] text-[#8B1E3F] font-bold py-4 rounded-2xl"
-                >
-                  Cek Status Pembayaran
-                </button>
-              </>
-            )}
+            <button 
+              onClick={handleCreatePaymentGateway}
+              className="w-full bg-[#8B1E3F] text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2"
+            >
+              Lanjutkan ke Pembayaran
+            </button>
           </div>
         )}
 
