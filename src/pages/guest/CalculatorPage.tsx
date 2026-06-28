@@ -25,8 +25,8 @@ const CalculatorPage: React.FC = () => {
   const [daysDiff, setDaysDiff] = useState<number | null>(null);
 
   // Mode 2: Date + Days -> Date
-  const [startDate2] = useState<string>(getTodayStr());
-  const [addDays] = useState<string>("");
+  const [startDate2, setStartDate2] = useState<string>(getTodayStr());
+  const [addDays, setAddDays] = useState<string>("");
   // @ts-ignore
   const [resultDate, setResultDate] = useState<string | null>(null);
 
@@ -131,6 +131,15 @@ const CalculatorPage: React.FC = () => {
         {/* MODE SWITCHER (TABS) */}
         <div className="bg-white/80 backdrop-blur-xl p-2 rounded-[28px] shadow-xl shadow-black/5 border border-white flex flex-col sm:flex-row gap-2 sm:gap-3 mb-8">
           <button
+            onClick={() => setActiveMode('diff')}
+            className={`flex-1 flex items-center justify-center gap-2 py-4 rounded-[22px] text-[10px] sm:text-[11px] font-black uppercase tracking-widest transition-all duration-300 ${activeMode === 'diff'
+                ? "bg-[#8B1E3F] text-white shadow-lg shadow-rose-900/20"
+                : "bg-gray-50 text-gray-400 hover:text-gray-600"
+              }`}
+          >
+            <CalendarDays size={14} /> Selisih Hari
+          </button>
+          <button
             onClick={() => setActiveMode('add')}
             className={`flex-1 flex items-center justify-center gap-2 py-4 rounded-[22px] text-[10px] sm:text-[11px] font-black uppercase tracking-widest transition-all duration-300 ${activeMode === 'add'
                 ? "bg-[#8B1E3F] text-white shadow-lg shadow-rose-900/20"
@@ -153,7 +162,7 @@ const CalculatorPage: React.FC = () => {
         {/* CALCULATOR CARD */}
         <div className="bg-white rounded-[48px] p-8 lg:p-12 shadow-2xl shadow-gray-200/50 border border-gray-50 min-h-[500px] flex flex-col">
 
-          {activeMode === 'diff' ? (
+          {activeMode === 'diff' && (
             /* MODE 1: HITUNG SELISIH HARI */
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-8 flex-1 flex flex-col">
               <div className="flex items-center gap-4">
@@ -215,7 +224,73 @@ const CalculatorPage: React.FC = () => {
                 </button>
               </div>
             </div>
-          ) : (
+          )}
+
+          {activeMode === 'add' && (
+            /* MODE 2: TAMBAH HARI KE TANGGAL */
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-8 flex-1 flex flex-col">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-rose-50 flex items-center justify-center text-[#8B1E3F]">
+                  <Clock size={24} />
+                </div>
+                <div>
+                  <h3 className="text-lg font-black text-gray-900 leading-none">Kalkulator Waktu</h3>
+                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">Date + Days</p>
+                </div>
+              </div>
+
+              <div className="space-y-6 flex-1">
+                <div className="space-y-2">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Tanggal Mulai</label>
+                  <input
+                    type="date"
+                    value={startDate2}
+                    onChange={(e) => setStartDate2(e.target.value)}
+                    className="w-full bg-gray-50 border-none rounded-[24px] py-5 px-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900"
+                  />
+                </div>
+
+                <div className="flex justify-center text-gray-200 py-2">
+                  <ArrowRight size={20} className="rotate-90" />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Jumlah Hari (Tambahan)</label>
+                  <input
+                    type="number"
+                    placeholder="Contoh: 45"
+                    value={addDays}
+                    onChange={(e) => setAddDays(e.target.value)}
+                    className="w-full bg-gray-50 border-none rounded-[24px] py-5 px-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-10 pt-10 border-t border-dashed border-gray-100 flex flex-col items-center">
+                {resultDate ? (
+                  <div className="text-center animate-in zoom-in duration-500">
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Tanggal Hasil</p>
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-3xl font-black text-[#8B1E3F] tracking-tighter">{resultDate}</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="py-8 text-center">
+                    <CalendarDays size={32} className="text-gray-200 mx-auto mb-2" />
+                    <p className="text-[11px] font-bold text-gray-300 uppercase tracking-widest italic">Masukkan jumlah hari</p>
+                  </div>
+                )}
+                <button
+                  onClick={() => { setStartDate2(getTodayStr()); setAddDays(""); }}
+                  className="mt-6 flex items-center gap-2 text-[9px] font-black text-gray-300 uppercase tracking-[0.2em] hover:text-rose-500 transition-colors"
+                >
+                  <RotateCcw size={12} /> Reset
+                </button>
+              </div>
+            </div>
+          )}
+
+          {activeMode === 'visa' && (
             /* MODE 2: VISA JAMAAH */
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-6 flex-1 flex flex-col">
               <div className="flex items-center justify-between">

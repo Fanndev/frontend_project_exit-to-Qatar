@@ -36,7 +36,7 @@ const Home: React.FC = () => {
           <div>
             <Link 
               to="/jadwal-bus" 
-              className="inline-block px-6 py-2 border border-white/20 bg-white/5 backdrop-blur-md rounded-full text-xs font-light tracking-wide hover:bg-white/15 active:scale-[0.98] transition-all duration-300 shadow-lg shadow-black/10 text-white"
+              className="inline-flex items-center justify-center text-center px-6 py-2 border border-white/20 bg-white/5 backdrop-blur-md rounded-full text-xs font-light tracking-wide hover:bg-white/15 active:scale-[0.98] transition-all duration-300 shadow-lg shadow-black/10 text-white"
             >
               Lihat Paket Bus Sekarang
             </Link>
@@ -91,13 +91,9 @@ const Home: React.FC = () => {
               </div>
             ))
           ) : (
-            // Fallback skeleton cards if data is empty or loading
-            [1, 2, 3].map((num) => (
-              <div 
-                key={num}
-                className="min-w-[180px] sm:min-w-[220px] flex-shrink-0 snap-center rounded-t-full overflow-hidden relative border border-white/10 h-64 sm:h-72 bg-white/5 animate-pulse"
-              />
-            ))
+            <div className="w-full text-center py-12">
+              <p className="text-white/80 text-sm font-light">Belum ada destinasi</p>
+            </div>
           )}
         </div>
 

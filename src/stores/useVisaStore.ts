@@ -34,11 +34,7 @@ const useVisaStore = create<VisaState>((set) => ({
         formData.append("passport_photo", data.passport_photo);
       }
 
-      const response = await publicApi.post("/v1/visa/packages/apply/", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      });
+      const response = await publicApi.post("/v1/visa/packages/apply/", formData);
 
       toast.success("Pengajuan visa berhasil! Silakan lanjutkan pembayaran.");
       return response.data;
@@ -76,11 +72,7 @@ const useVisaStore = create<VisaState>((set) => ({
       if (payload.amount) formData.append("amount", payload.amount);
       if (payload.payment_proof) formData.append("payment_proof", payload.payment_proof);
 
-      const response = await publicApi.post(`/v1/visa/packages/${id}/pay/`, formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      });
+      const response = await publicApi.post(`/v1/visa/packages/${id}/pay/`, formData);
       toast.success("Bukti transfer pembayaran visa berhasil diunggah.");
       return response.data;
     } catch (e) {

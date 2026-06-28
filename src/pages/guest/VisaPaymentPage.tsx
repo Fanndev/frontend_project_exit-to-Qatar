@@ -64,11 +64,7 @@ const VisaPaymentPage: React.FC = () => {
     let calculatedAmount: string | number = paymentType === "full" ? currentVisa.visa_price : currentVisa.visa_dp;
 
     if (paymentMethod === "manual_transfer") {
-      if (!manualAmount) {
-        toast.error("Nominal transfer wajib diisi.");
-        return;
-      }
-      calculatedAmount = manualAmount;
+      calculatedAmount = manualAmount || activeAmount;
     }
     
     try {
@@ -85,8 +81,8 @@ const VisaPaymentPage: React.FC = () => {
         return;
       }
       
-      // Reload data
-      getPublicVisaDetail(id as string);
+      // Reload data to show success state
+      await getPublicVisaDetail(id as string);
     } catch (err) {
       console.error("Payment Error", err);
     }
@@ -247,6 +243,14 @@ const VisaPaymentPage: React.FC = () => {
               {paymentMethod === "manual_transfer" && (
                 <div className="space-y-6">
                   <h4 className="font-bold text-[#111] text-center">Instruksi Transfer Bank</h4>
+                  
+                  <div className="text-center space-y-2">
+                    <p className="text-sm text-gray-500 font-medium">Silakan transfer dengan nominal berikut:</p>
+                    <div className="bg-gray-50 px-8 py-4 rounded-3xl inline-block font-black text-2xl text-[#8B1E3F]">
+                      Rp {Number(activeAmount).toLocaleString('id-ID')}
+                    </div>
+                  </div>
+
                   <div className="p-6 bg-gray-50 rounded-3xl space-y-4">
                     <div className="flex justify-between items-center">
                       <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Bank</span>
@@ -272,7 +276,7 @@ const VisaPaymentPage: React.FC = () => {
                       type="number" 
                       value={manualAmount}
                       onChange={(e) => setManualAmount(e.target.value)}
-                      placeholder="Contoh: 1500012"
+                      placeholder={`Contoh: ${Number(activeAmount) + 12}`}
                       className="w-full px-5 py-4 rounded-[20px] border-2 border-gray-100 focus:border-[#8B1E3F] focus:ring-4 focus:ring-[#8B1E3F]/10 outline-none font-bold text-gray-900 transition-all"
                     />
                   </div>

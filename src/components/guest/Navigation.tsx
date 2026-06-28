@@ -30,6 +30,13 @@ const Navigation: React.FC = () => {
 
   return (
     <>
+      {/* ── MOBILE LOGO (TOP) ── */}
+      <div className={`lg:hidden fixed top-0 w-full z-50 p-6 flex justify-start transition-all duration-300 ${isScrolled ? "bg-white/90 backdrop-blur-md shadow-sm py-4" : ""}`}>
+        <Link to="/">
+          <img src="/images/logo_exit_by_misykat.png" alt="Exit By Misykat" className={`h-12 w-auto object-contain transition-all duration-300 ${!isScrolled ? "brightness-0 invert opacity-90" : ""}`} />
+        </Link>
+      </div>
+
       {/* ── DESKTOP NAVIGATION (TOP) ── */}
       <nav
         className={`hidden lg:flex fixed top-0 w-full z-50 transition-all duration-300 ease-in-out ${
@@ -40,13 +47,8 @@ const Navigation: React.FC = () => {
       >
         <div className="max-w-[1280px] w-full mx-auto px-8 flex justify-between items-center">
           <div className="w-[30%]">
-            <Link
-              to="/"
-              className={`text-2xl font-bold tracking-tight no-underline ${
-                isScrolled ? "text-[#8B1E3F]" : "text-white"
-              }`}
-            >
-              ExitByMisykat
+            <Link to="/" className="flex items-center">
+              <img src="/images/logo_exit_by_misykat.png" alt="Exit By Misykat" className={`h-14 w-auto object-contain transition-all duration-300 ${!isScrolled ? "brightness-0 invert opacity-90 drop-shadow-md" : ""}`} />
             </Link>
           </div>
 
