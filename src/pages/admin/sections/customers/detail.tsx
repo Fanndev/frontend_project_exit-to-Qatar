@@ -26,6 +26,7 @@ import {
   FileImage,
   Hash,
 } from "lucide-react";
+import VerifyPaymentModal from "./VerifyPaymentModal";
 
 // ─── Badge helpers
 
@@ -125,14 +126,31 @@ export default function CustomerDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [customer, setCustomer] = useState<any>(null);
+  const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [verifyOpen, setVerifyOpen] = useState(false);
+  const [selectedPayment, setSelectedPayment] = useState<any>(null);
 
-  useEffect(() => {
+  const fetchData = () => {
     setLoading(true);
     api.get(`/v1/jamaah/${id}`)
-      .then((res) => setCustomer(res.data))
+      .then((res) => {
+        setCustomer(res.data);
+        if (res.data?.invoice?.id) {
+          api.get(`/v1/payment/by-invoice/${res.data.invoice.id}/`)
+             .then(phRes => {
+                const ph = phRes.data?.data ?? phRes.data?.results ?? phRes.data;
+                setPaymentHistory(Array.isArray(ph) ? ph : []);
+             })
+             .catch(() => {});
+        }
+      })
       .catch(() => setCustomer(null))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    fetchData();
   }, [id]);
 
   // Safely extract nested data
@@ -188,8 +206,12 @@ export default function CustomerDetail() {
                     const reason = window.prompt("Masukkan alasan penolakan:");
                     if (reason && reason.trim()) {
                       api.patch(`/v1/jamaah/${id}/reject/`, { reason }).then(() => {
+                        toast.success("Jamaah berhasil ditolak. Notifikasi dikirim.");
                         api.get(`/v1/jamaah/${id}`).then(res => setCustomer(res.data));
-                      }).catch(() => {});
+                        setTimeout(() => window.location.reload(), 1000);
+                      }).catch((err: any) => {
+                        toast.error(err?.response?.data?.detail || "Gagal menolak jamaah.");
+                      });
                     }
                   }}
                 >
@@ -502,16 +524,35 @@ export default function CustomerDetail() {
                 ))}
               </div>
               {invoice.id && (
-                <div className="px-5 py-4 border-t border-slate-100 bg-slate-50">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1.5"
-                    onClick={() => navigate(`/admin/invoices/${invoice.id}`)}
-                  >
-                    <CreditCard className="w-4 h-4 text-[#7a1f1f]" />
-                    Lihat Detail Invoice
-                  </Button>
+                <div className="px-5 py-4 border-t border-slate-100 bg-slate-50 flex flex-col gap-3">
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5"
+                      onClick={() => navigate(`/admin/invoices/${invoice.id}`)}
+                    >
+                      <CreditCard className="w-4 h-4 text-[#7a1f1f]" />
+                      Lihat Detail Invoice
+                    </Button>
+                    
+                    {paymentHistory
+                      .filter((ph) => ph.status === "pending" && (ph.payment_method === "bank_transfer" || ph.payment_method === "manual_qris" || ph.payment_method === "manual_transfer" || ph.payment_method === "cash"))
+                      .map((ph) => (
+                        <Button
+                          key={ph.id}
+                          size="sm"
+                          className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+                          onClick={() => {
+                            setSelectedPayment(ph);
+                            setVerifyOpen(true);
+                          }}
+                        >
+                          <ShieldCheck className="w-4 h-4" />
+                          Verifikasi {ph.payment_type === "dp" ? "DP" : "Lunas"}
+                        </Button>
+                      ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -547,6 +588,15 @@ export default function CustomerDetail() {
 
           </div>
         )}
+
+        <VerifyPaymentModal
+          payment={selectedPayment}
+          open={verifyOpen}
+          onOpenChange={setVerifyOpen}
+          onDone={() => {
+            fetchData();
+          }}
+        />
       </div>
     </AdminLayout>
   );

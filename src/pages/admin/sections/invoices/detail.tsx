@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import api from "../../../../services/axios";
 import { Button } from "../../../../components/ui/button";
+import AdminPaymentModal from "./AdminPaymentModal";
 import {
   Dialog,
   DialogClose,
@@ -152,6 +153,7 @@ export default function InvoiceDetail() {
   const [invoice, setInvoice] = useState<any>(null);
   const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
 
   const fetchAll = () => {
     setLoading(true);
@@ -198,16 +200,35 @@ export default function InvoiceDetail() {
           </button>
 
           {invoice && invoice.jamaah && (
-            <Button
-              size="sm"
-              className="gap-1.5 bg-[#7a1f1f] hover:bg-[#651818] text-white"
-              onClick={() => navigate(`/admin/customers/${invoice.jamaah}`)}
-            >
-              <User className="w-4 h-4" />
-              Lihat Jamaah
-            </Button>
+            <div className="flex items-center gap-2">
+              {(status === "pending" || status === "dp_paid") && (
+                <Button
+                  size="sm"
+                  className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+                  onClick={() => setIsPaymentModalOpen(true)}
+                >
+                  <Wallet className="w-4 h-4" />
+                  Bayar Tagihan
+                </Button>
+              )}
+              <Button
+                size="sm"
+                className="gap-1.5 bg-[#7a1f1f] hover:bg-[#651818] text-white"
+                onClick={() => navigate(`/admin/customers/${invoice.jamaah}`)}
+              >
+                <User className="w-4 h-4" />
+                Lihat Jamaah
+              </Button>
+            </div>
           )}
         </div>
+
+        <AdminPaymentModal
+          isOpen={isPaymentModalOpen}
+          onClose={() => setIsPaymentModalOpen(false)}
+          invoice={invoice}
+          onSuccess={fetchAll}
+        />
 
         {/* ── States ── */}
         {loading ? (

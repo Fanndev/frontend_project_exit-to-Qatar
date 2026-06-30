@@ -23,7 +23,7 @@ const Kontak: React.FC = () => {
           <button className="p-2 -ml-2 text-white">
             <Menu size={28} />
           </button>
-          <h1 className="text-xl font-black tracking-tight text-white">ExitByMisykat.</h1>
+          <img src="/images/logo_exit_by_misykat.png" alt="ExitByMisykat Logo" className="h-8 w-auto object-contain brightness-0 invert" />
           <div className="w-10 h-10 rounded-full border-2 border-white/20 overflow-hidden bg-gray-500">
             <img
               src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=100&auto=format&fit=crop"

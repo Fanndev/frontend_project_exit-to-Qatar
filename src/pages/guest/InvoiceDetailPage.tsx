@@ -124,13 +124,15 @@ const InvoiceDetailPage: React.FC = () => {
               className={`p-6 rounded-[28px] border-2 transition-all flex flex-col gap-2 ${paymentType === "full" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white"}`}
             >
               <span className={`text-[10px] font-black uppercase tracking-widest ${paymentType === "full" ? "text-[#8B1E3F]" : "text-gray-400"}`}>Bayar Lunas</span>
-              <span className="text-lg font-black text-[#111]">SR {Number(currentInvoice.total_amount).toLocaleString()}</span>
+              <span className="text-lg font-black text-[#111]">SR {Number(currentInvoice.remaining_amount ?? currentInvoice.total_amount).toLocaleString()}</span>
             </button>
             <button 
               onClick={() => setPaymentType("dp")}
               className={`p-6 rounded-[28px] border-2 transition-all flex flex-col gap-2 ${paymentType === "dp" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white"}`}
             >
-              <span className={`text-[10px] font-black uppercase tracking-widest ${paymentType === "dp" ? "text-[#8B1E3F]" : "text-gray-400"}`}>Bayar DP</span>
+              <span className={`text-[10px] font-black uppercase tracking-widest ${paymentType === "dp" ? "text-[#8B1E3F]" : "text-gray-400"}`}>
+                {(currentInvoice.total_amount - (currentInvoice.remaining_amount ?? currentInvoice.total_amount)) >= currentInvoice.dp_amount ? "Bayar Sebagian" : "Bayar DP"}
+              </span>
               <span className="text-lg font-black text-[#111]">SR {Number(currentInvoice.dp_amount).toLocaleString()}</span>
             </button>
           </div>

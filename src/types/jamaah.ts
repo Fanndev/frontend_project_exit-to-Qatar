@@ -78,6 +78,8 @@ export interface JamaahRegistrationPayload {
   emergency_contact_indonesia?: string;
   place_of_birth?: string;
   date_of_birth?: string;
+  service_type?: "full_package" | "visa_only";
+  payment_method?: string;
 }
 
 export interface JamaahFilterParams {

@@ -1,0 +1,146 @@
+import React, { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../../../../components/ui/dialog";
+import { Button } from "../../../../components/ui/button";
+import { ImageIcon } from "lucide-react";
+import api from "../../../../services/axios";
+import { toast } from "react-toastify";
+import { formatRupiah } from "../../../../utils/formatRupiah";
+
+export default function VerifyPaymentModal({
+  payment,
+  open,
+  onOpenChange,
+  onDone,
+}: {
+  payment: any;
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  onDone: () => void;
+}) {
+  const [loading, setLoading] = useState(false);
+  const [note, setNote] = useState("");
+
+  const handleAction = async (action: "approve" | "reject") => {
+    setLoading(true);
+    try {
+      await api.post(`/v1/payment/bank-transfer/${payment.id}/verify/`, {
+        action,
+        note: note || undefined,
+      });
+      toast.success(
+        action === "approve"
+          ? `Pembayaran ${payment.invoice_number} berhasil di-approve!`
+          : `Pembayaran ${payment.invoice_number} ditolak.`
+      );
+      onDone();
+      onOpenChange(false);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message ?? err?.response?.data?.detail ?? "Gagal memproses verifikasi.";
+      toast.error(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Build transfer proof URL
+  const proofUrl = payment?.transfer_proof
+    ? payment.transfer_proof.startsWith("http")
+      ? payment.transfer_proof
+      : `${(api.defaults.baseURL ?? "").replace(/\/api\/?$/, "")}${payment.transfer_proof.startsWith("/") ? "" : "/"}${payment.transfer_proof}`
+    : null;
+
+  if (!payment) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[520px]">
+        <DialogHeader>
+          <DialogTitle className="text-xl font-bold tracking-tight">
+            Verifikasi Transfer Bank
+          </DialogTitle>
+          <DialogDescription className="text-sm text-gray-500">
+            Periksa bukti transfer dan setujui atau tolak pembayaran ini.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 py-2">
+          {/* Payment info */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Nominal</div>
+              <div className="text-sm font-bold text-gray-900 mt-0.5">{formatRupiah(Number(payment?.amount ?? 0))}</div>
+            </div>
+            <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Tipe</div>
+              <div className="mt-0.5 text-sm font-semibold">{payment?.payment_type?.toUpperCase()}</div>
+            </div>
+          </div>
+
+          {/* Transfer proof preview */}
+          {proofUrl ? (
+            <div>
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">
+                Bukti Transfer
+              </label>
+              <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+                <img
+                  src={proofUrl}
+                  alt="Bukti Transfer"
+                  className="w-full max-h-64 object-contain"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = "none";
+                  }}
+                />
+              </div>
+              <a
+                href={proofUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-[#7a1f1f] hover:underline mt-1.5 inline-flex items-center gap-1"
+              >
+                Lihat gambar penuh
+              </a>
+            </div>
+          ) : (
+            <div className="border border-slate-200 border-dashed rounded-xl p-6 bg-slate-50 text-center text-gray-500 text-sm">
+              <ImageIcon className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+              Tidak ada bukti gambar. <br />
+              (Misal: Pembayaran tunai / manual)
+            </div>
+          )}
+
+          <div>
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">
+              Catatan (Opsional)
+            </label>
+            <input
+              type="text"
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
+              placeholder="Tambahkan catatan jika ditolak..."
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <Button
+            variant="outline"
+            className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+            onClick={() => handleAction("reject")}
+            disabled={loading}
+          >
+            Tolak Pembayaran
+          </Button>
+          <Button
+            className="bg-emerald-600 hover:bg-emerald-700 text-white"
+            onClick={() => handleAction("approve")}
+            disabled={loading}
+          >
+            Setujui Pembayaran
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

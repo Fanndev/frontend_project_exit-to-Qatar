@@ -349,7 +349,7 @@ function VerifyModal({
   payment: any;
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  onDone: () => void;
+  onDone: (data?: any) => void;
 }) {
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState("");
@@ -357,7 +357,7 @@ function VerifyModal({
   const handleAction = async (action: "approve" | "reject") => {
     setLoading(true);
     try {
-      await api.post(`/v1/payment/bank-transfer/${payment.id}/verify/`, {
+      const res = await api.post(`/v1/payment/bank-transfer/${payment.id}/verify/`, {
         action,
         note: note || undefined,
       });
@@ -366,7 +366,7 @@ function VerifyModal({
           ? `Pembayaran ${payment.invoice_number} berhasil di-approve!`
           : `Pembayaran ${payment.invoice_number} ditolak.`
       );
-      onDone();
+      onDone(res.data?.data);
       onOpenChange(false);
     } catch (err: any) {
       const msg = err?.response?.data?.message ?? "Gagal memproses verifikasi.";
@@ -863,8 +863,8 @@ export default function AdminPaymentPage() {
             <ReceiptText className="w-4 h-4 text-blue-600" />
           </Button>
 
-          {/* Verify button — only for pending bank_transfer */}
-          {item.status === "pending" && item.payment_method === "bank_transfer" && (
+          {/* Verify button - only for pending manual payments */}
+          {item.status === "pending" && ["bank_transfer", "manual_qris", "manual_transfer", "cash"].includes(item.payment_method) && (
             <Button
               id={`payment-verify-${item.id}`}
               size="icon"
@@ -1039,7 +1039,12 @@ export default function AdminPaymentPage() {
             payment={selectedPayment}
             open={verifyOpen}
             onOpenChange={setVerifyOpen}
-            onDone={() => getAllData()}
+            onDone={(updated) => {
+              if (updated) {
+                setRenderedData((prev) => prev.map((p) => (p.id === updated.id ? { ...p, ...updated } : p)));
+              }
+              getAllData(); // Also refresh the store in the background
+            }}
           />
           <DetailModal
             payment={selectedPayment}

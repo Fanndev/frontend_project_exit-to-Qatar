@@ -32,9 +32,13 @@ const Navbar: React.FC<NavbarProps> = ({ activeKey }) => {
         }`}
       >
         <div className="max-w-[1280px] w-full mx-auto px-8 flex justify-between items-center">
-          <div className="w-[30%]">
-            <Link to="/" className={`text-2xl font-black tracking-tight ${isScrolled ? "text-[#8A1538]" : "text-white"}`}>
-              ExitByMisykat.
+          <div className="w-[30%] flex items-center">
+            <Link to="/">
+              <img 
+                src="/images/logo_exit_by_misykat.png" 
+                alt="ExitByMisykat Logo" 
+                className={`h-10 lg:h-12 w-auto object-contain transition-all duration-300 ${isScrolled ? "" : "brightness-0 invert"}`}
+              />
             </Link>
           </div>
 
