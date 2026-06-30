@@ -1,250 +1,242 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState } from "react";
 import {
+  Menu,
   Search,
   MapPin,
   Compass,
-  Loader2,
-  AlertCircle,
-  ExternalLink,
-  X,
-  ArrowBigRight
+  Pencil,
+  ChevronDown,
+  Star
 } from "lucide-react";
 import { Sheet, SheetContent } from "../../components/ui/sheet";
-import useDestinationStore from "../../stores/destinationStore";
-import type { Destination } from "../../types/destination";
-import Navigation from "../../components/guest/Navigation";
+import Navbar from "../../components/guest/Navbar";
+
+interface Destination {
+  id: number;
+  name: string;
+  rating: number;
+  distance: string;
+  image: string;
+  description: string;
+  mapUrl: string;
+}
+
+const mockDestinations: Destination[] = [
+  {
+    id: 1,
+    name: "Kaltaram Cultural Village",
+    rating: 5.0,
+    distance: "1.2 miles",
+    image: "https://images.unsplash.com/photo-1599839619722-39751411ea63?q=80&w=800&auto=format&fit=crop",
+    description: "Nikmati pengalaman budaya yang kaya di Kaltaram Cultural Village. Tempat ini menawarkan arsitektur menakjubkan, pameran seni, dan pertunjukan tradisional yang memukau. Kunjungi amfiteater bergaya klasik, galeri seni, serta restoran kelas dunia yang menghidangkan masakan lokal dan internasional.",
+    mapUrl: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d14426.697072465223!2d51.5282548!3d25.3582421!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3e45c43d3b73379b%3A0xe5a3c9b78e34db17!2sKatara%20Cultural%20Village!5e0!3m2!1sen!2sid!4v1700000000000!5m2!1sen!2sid"
+  },
+  {
+    id: 2,
+    name: "Doha Corniche",
+    rating: 4.8,
+    distance: "2.5 miles",
+    image: "https://images.unsplash.com/photo-1554522811-0968a313b1cd?q=80&w=800&auto=format&fit=crop",
+    description: "Kawasan pejalan kaki tepi laut yang ikonik di Doha, menawarkan pemandangan teluk yang spektakuler dan cakrawala kota yang modern. Sangat cocok untuk berjalan santai di sore hari bersantai bersama keluarga, dengan berbagai monumen serta kapal Dhow tradisional yang meramaikan tepi teluk.",
+    mapUrl: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d28859.98048259068!2d51.512683!3d25.304033!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3e45c53443a57e3f%3A0x6bbaaa3b0221379c!2sDoha%20Corniche!5e0!3m2!1sen!2sid!4v1700000000000!5m2!1sen!2sid"
+  },
+  {
+    id: 3,
+    name: "Souq Waqif",
+    rating: 4.9,
+    distance: "1.0 miles",
+    image: "https://images.unsplash.com/photo-1626233486392-4f33fd2993cf?q=80&w=800&auto=format&fit=crop",
+    description: "Pasar tradisional tertua di Doha yang menawarkan pengalaman berbelanja rempah-rempah, kerajinan tangan, dan makanan lokal khas Timur Tengah.",
+    mapUrl: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3608.204558!2d51.5332!3d25.2867!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3e45c53443a57e3f%3A0x6bbaaa3b0221379c!2sSouq%20Waqif!5e0!3m2!1sen!2sid!4v1700000000000!5m2!1sen!2sid"
+  }
+];
 
 const Destinasi: React.FC = () => {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedDestination, setSelectedDestination] = useState<Destination | null>(null);
+  const [selectedDest, setSelectedDest] = useState<Destination | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const [imgErrors, setImgErrors] = useState<Record<number, boolean>>({});
 
-  const { destinations, isLoading, isError, getAllData } = useDestinationStore();
-
-  useEffect(() => {
-    getAllData();
-  }, []);
-
-  const handleCardClick = (destination: Destination) => {
-    setSelectedDestination(destination);
+  const handleSelect = (dest: Destination) => {
+    setSelectedDest(dest);
     setIsDetailOpen(true);
   };
 
-  const handleImgError = (id: number) => {
-    setImgErrors((prev) => ({ ...prev, [id]: true }));
-  };
-
-  const filtered = useMemo(() => {
-    return destinations.filter((d) =>
-      d.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-  }, [destinations, searchQuery]);
-
   return (
-    <div className="min-h-[100dvh] bg-[#FDFDFD] font-sans pb-32 lg:pb-10">
-      <Navigation />
+    <div className="min-h-[100dvh] bg-[#FAFAFA] font-sans flex flex-col pb-32 lg:pb-24 selection:bg-[#8A1538] selection:text-white">
+      <Navbar activeKey="destinasi" />
 
-      {/* ── HEADER HERO ── */}
-      <div className="bg-[#8B1E3F] px-6 pt-24 pb-12 lg:pt-40 lg:pb-24 rounded-b-[40px] lg:rounded-b-[0px] relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -mr-20 -mt-20 blur-3xl" />
-        <div className="max-w-[1280px] mx-auto w-full lg:px-8 relative z-10">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center text-white">
-              <Compass size={18} />
-            </div>
-            <span className="text-[10px] font-black text-white/60 uppercase tracking-[0.2em]">Eksplorasi</span>
+      {/* --- HEADER SECTION --- */}
+      <section className="relative w-full pt-12 pb-16 lg:pt-40 lg:pb-32 bg-[#8A1538] rounded-b-[40px] lg:rounded-b-[60px] overflow-hidden shadow-xl shadow-[#8A1538]/10">
+        <div className="absolute inset-0 z-0 opacity-10 bg-[url('https://images.unsplash.com/photo-1626233486392-4f33fd2993cf?q=80&w=2000&auto=format&fit=crop')] bg-cover bg-center"></div>
+        <div className="absolute inset-0 bg-gradient-to-b from-[#8A1538] to-transparent z-0"></div>
+        
+        {/* Mobile Header */}
+        <header className="relative z-10 flex lg:hidden items-center justify-between px-6 mb-8">
+          <button className="p-2 -ml-2 text-white">
+            <Menu size={28} />
+          </button>
+          <h1 className="text-xl font-black tracking-tight text-white">ExitByMisykat.</h1>
+          <div className="w-10 h-10 rounded-full border-2 border-white/20 overflow-hidden bg-gray-500">
+            <img
+              src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=100&auto=format&fit=crop"
+              alt="User"
+              className="w-full h-full object-cover"
+            />
           </div>
-          <h1 className="text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-2">Destinasi</h1>
-          <p className="text-white/60 text-sm max-w-md">Jelajahi tempat-tempat bersejarah dan menarik dalam perjalanan Anda.</p>
-        </div>
-      </div>
+        </header>
 
-      {/* ── SEARCH BAR ── */}
-      <div className="px-6 -mt-8 mb-12 max-w-[1280px] w-full mx-auto lg:px-8 lg:mt-12 relative z-20">
-        <div className="relative group w-full lg:max-w-xl">
-          <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
-            <Search size={20} className="text-gray-400 group-focus-within:text-[#8B1E3F] transition-colors" />
+        <div className="relative z-10 max-w-[1280px] w-full mx-auto px-6 lg:px-8 flex flex-col lg:flex-row justify-between lg:items-end gap-10">
+          <div className="text-center lg:text-left">
+            <h2 className="text-[#D4AF37] font-bold tracking-widest text-[12px] lg:text-[14px] uppercase mb-2 drop-shadow-md">Eksplorasi Timur Tengah</h2>
+            <h1 className="text-[32px] lg:text-[56px] font-black text-white leading-[1.1]">Destinasi Wisata <br className="hidden lg:block"/> <span className="text-[#D4AF37]">Qatar</span></h1>
           </div>
-          <input
-            type="text"
-            placeholder="Cari destinasi menarik..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white border-none shadow-xl shadow-gray-200/50 rounded-2xl py-5 pl-14 pr-6 text-gray-900 placeholder:text-gray-300 focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]/10 transition-all text-base font-bold"
-          />
-        </div>
-      </div>
-
-      {/* ── CONTENT AREA ── */}
-      <div className="px-6 max-w-[1280px] w-full mx-auto lg:px-8">
-        {isLoading && (
-          <div className="flex flex-col items-center justify-center py-24">
-            <Loader2 className="animate-spin text-[#8B1E3F] mb-4" size={44} />
-            <p className="text-gray-400 font-medium">Memuat destinasi...</p>
-          </div>
-        )}
-
-        {isError && !isLoading && (
-          <div className="bg-rose-50 border border-rose-100 rounded-[32px] p-8 flex flex-col items-center text-center gap-4 max-w-md mx-auto">
-            <AlertCircle className="text-rose-500" size={48} />
-            <div>
-              <h3 className="font-black text-gray-900 text-lg">Gagal Memuat Data</h3>
-              <p className="text-gray-500 text-sm mt-1">Terjadi kesalahan saat mengambil data destinasi. Silakan coba lagi nanti.</p>
-            </div>
-          </div>
-        )}
-
-        {!isLoading && !isError && filtered.length === 0 && (
-          <div className="text-center py-24">
-            <Compass size={48} className="mx-auto text-gray-200 mb-4" />
-            <p className="text-gray-400 text-lg font-bold italic">
-              {searchQuery ? "Destinasi tidak ditemukan." : "Belum ada destinasi tersedia."}
-            </p>
-          </div>
-        )}
-
-        {/* ── DESTINATION GRID ── */}
-        {!isLoading && !isError && filtered.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-            {filtered.map((dest) => (
-              <div
-                key={dest.id}
-                onClick={() => handleCardClick(dest)}
-                className="group cursor-pointer bg-white rounded-[32px] overflow-hidden border border-gray-50 shadow-xl shadow-gray-200/40 transition-all duration-500 hover:-translate-y-2 active:scale-[0.98]"
-              >
-                {/* Image */}
-                <div className="relative w-full h-64 overflow-hidden bg-gray-100">
-                  {!imgErrors[dest.id] ? (
-                    <img
-                      src={dest.image}
-                      alt={dest.name}
-                      onError={() => handleImgError(dest.id)}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-gray-300">
-                      <Compass size={40} />
-                      <span className="text-[10px] font-black uppercase tracking-widest mt-2">No Image</span>
+          
+          {/* Action Box Group */}
+          <div className="w-full lg:w-[450px]">
+            <div className="bg-white/10 backdrop-blur-md rounded-[24px] border border-white/20 p-4 flex flex-col gap-4 shadow-[0_15px_30px_rgba(0,0,0,0.15)]">
+              {/* Fake Search Info */}
+              <div className="bg-white rounded-[16px] p-4 flex items-center justify-between cursor-pointer group">
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 bg-[#FAFAFA] rounded-full flex justify-center items-center">
+                      <Search size={20} className="text-[#8A1538]" />
                     </div>
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-
-                  {dest.is_active && (
-                    <div className="absolute top-4 right-4 bg-emerald-500 text-white text-[10px] font-black px-4 py-1.5 rounded-full uppercase tracking-widest shadow-lg">
-                      Populer
-                    </div>
-                  )}
-                </div>
-
-                {/* Card Body */}
-                <div className="p-7">
-                  <h3 className="text-xl font-black text-gray-900 mb-2 leading-tight group-hover:text-[#8B1E3F] transition-colors">
-                    {dest.name}
-                  </h3>
-                  <p className="text-gray-400 text-[13px] font-medium leading-relaxed line-clamp-2">
-                    {dest.text}
-                  </p>
-
-                  <div className="mt-6 flex items-center justify-between border-t border-gray-50 pt-5">
-                    <div className="flex items-center gap-2 text-emerald-600 font-bold text-[11px] uppercase tracking-widest">
-                      <MapPin size={12} />
-                      <span>Qatar</span>
-                    </div>
-                    <div className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-300 group-hover:bg-[#8B1E3F] group-hover:text-white transition-all">
-                      <ArrowBigRight size={14} />
+                    <div>
+                      <h3 className="text-[#111] font-bold text-[16px] leading-tight group-hover:text-[#8A1538] transition-colors">Semua Destinasi</h3>
+                      <p className="text-gray-500 text-[12px] font-medium mt-0.5">Musim Dingin • Qatar</p>
                     </div>
                   </div>
+                  <Pencil size={18} className="text-[#8A1538]" />
+              </div>
+
+              {/* Filters */}
+              <div className="flex items-center justify-between px-2">
+                <div className="flex gap-2">
+                  <button className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/30 bg-white/5 text-white text-[12px] font-bold hover:bg-white/20 transition-colors uppercase tracking-wider">
+                    Filter <ChevronDown size={14} />
+                  </button>
+                  <button className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/30 bg-white/5 text-white text-[12px] font-bold hover:bg-white/20 transition-colors uppercase tracking-wider">
+                    Sort <ChevronDown size={14} />
+                  </button>
+                </div>
+                <span className="text-[12px] text-white/90 font-medium">{mockDestinations.length} results</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- LIST SECTION --- */}
+      <div className="max-w-[1280px] w-full mx-auto lg:px-8 px-6 -mt-6 lg:-mt-10 relative z-20">
+        <div className="space-y-8 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-10">
+          {mockDestinations.map((dest) => (
+          <div key={dest.id} className="relative group cursor-pointer" onClick={() => handleSelect(dest)}>
+            {/* Immersive Image Card */}
+            <div className="w-full aspect-[4/3] md:aspect-[21/9] lg:aspect-[16/10] rounded-[32px] overflow-hidden mb-4 relative shadow-[0_20px_40px_-15px_rgba(0,0,0,0.15)] border border-gray-100 bg-white">
+              <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors z-10"></div>
+              <div className="absolute inset-0 bg-gradient-to-t from-[#111]/90 via-[#111]/20 to-transparent z-10 pointer-events-none"></div>
+              <img
+                src={dest.image}
+                alt={dest.name}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+              />
+              
+              {/* Badges on Top */}
+              <div className="absolute top-6 left-6 z-20 flex gap-2">
+                 <div className="bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full flex items-center gap-1.5">
+                   <Star size={12} className="fill-[#D4AF37] text-[#D4AF37]" />
+                   <span className="text-[#111] font-bold text-[12px]">{dest.rating.toFixed(1)}</span>
+                 </div>
+              </div>
+              
+              {/* Content on Bottom */}
+              <div className="absolute bottom-6 left-6 right-6 z-20">
+                <div className="flex items-center gap-1.5 text-[#D4AF37] mb-2">
+                  <MapPin size={14} />
+                  <span className="text-[11px] font-extrabold uppercase tracking-widest">{dest.distance} dari Hotel</span>
+                </div>
+                <div className="flex justify-between items-end">
+                  <h3 className="text-[24px] lg:text-[28px] font-black text-white leading-tight drop-shadow-lg pr-4">{dest.name}</h3>
+                  <button className="hidden sm:flex bg-[#D4AF37] text-white hover:bg-[#c49f30] font-bold px-6 py-2.5 rounded-full shadow-lg transform active:scale-95 transition-all text-[14px]">
+                    Detail
+                  </button>
                 </div>
               </div>
-            ))}
+            </div>
           </div>
-        )}
+        ))}
+        </div>
       </div>
 
-      {/* ── DETAIL BOTTOM SHEET ── */}
+      {/* --- DETAIL POPUP (BOTTOM SHEET) --- */}
       <Sheet open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <SheetContent
-          side="bottom"
-          className="rounded-t-[40px] px-0 pt-2 pb-10 sm:max-w-lg mx-auto border-none bg-white h-auto max-h-[92dvh] overflow-y-auto outline-none no-scrollbar shadow-2xl"
-          showCloseButton={false}
-        >
+        <SheetContent side="bottom" className="rounded-t-[40px] px-6 lg:px-8 pt-2 pb-10 sm:max-w-xl mx-auto border-none bg-white h-[92dvh] overflow-y-auto outline-none no-scrollbar shadow-[0_-20px_50px_rgba(0,0,0,0.15)]" showCloseButton={false}>
+          {/* Drag Handle */}
           <div className="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6 mt-2" />
 
-          {selectedDestination && (
-            <>
-              {/* Hero Image */}
-              <div className="w-full h-72 bg-gray-100 overflow-hidden relative">
-                {!imgErrors[selectedDestination.id] ? (
-                  <img
-                    src={selectedDestination.image}
-                    alt={selectedDestination.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-gray-400">
-                    <Compass size={48} />
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+          <div className="space-y-8">
+            <div className="flex justify-between items-start">
+              <h2 className="text-[28px] font-black text-[#111] leading-tight max-w-[85%]">{selectedDest?.name}</h2>
+              <button
+                onClick={() => setIsDetailOpen(false)}
+                className="bg-[#FAFAFA] border border-gray-100 text-[#555] font-bold text-[13px] px-5 py-2.5 rounded-full hover:bg-gray-100 transition-colors shrink-0"
+              >
+                Tutup
+              </button>
+            </div>
 
-                <button
-                  onClick={() => setIsDetailOpen(false)}
-                  className="absolute top-6 right-6 w-10 h-10 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white hover:bg-black/60 transition-colors shadow-lg"
-                >
-                  <X size={20} />
-                </button>
-
-                <div className="absolute bottom-8 left-8 right-8">
-                  <h2 className="text-3xl font-black text-white leading-tight drop-shadow-md">
-                    {selectedDestination.name}
-                  </h2>
+            {/* Visual Header in Popup */}
+            {selectedDest && (
+              <div className="w-full h-[200px] rounded-[28px] overflow-hidden relative shadow-md">
+                <img src={selectedDest.image} alt={selectedDest.name} className="w-full h-full object-cover" />
+                <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-[#111]/80 to-transparent">
+                   <div className="flex gap-3">
+                     <span className="bg-[#D4AF37] px-3 py-1 rounded-full text-white text-[12px] font-bold tracking-wide">Wisata Unggulan</span>
+                     <span className="bg-white/20 backdrop-blur-md border border-white/20 px-3 py-1 rounded-full text-white text-[12px] font-bold tracking-wide flex items-center gap-1"><MapPin size={12}/> {selectedDest.distance}</span>
+                   </div>
                 </div>
               </div>
+            )}
 
-              {/* Content */}
-              <div className="px-8 pt-8 space-y-8">
-                {/* Description */}
-                <div className="space-y-3">
-                  <h3 className="text-[11px] font-black text-gray-400 uppercase tracking-[0.2em]">
-                    Tentang Destinasi
-                  </h3>
-                  <p className="text-gray-600 text-sm lg:text-base leading-[1.8] font-medium">
-                    {selectedDestination.text}
-                  </p>
-                </div>
+            {/* Explanation Section */}
+            <div className="space-y-4">
+              <h3 className="text-[#8A1538] font-black text-[18px] uppercase tracking-wider flex items-center gap-2">
+                <Compass size={20} className="text-[#D4AF37]"/> TENTANG TEMPAT INI
+              </h3>
+              <p className="text-gray-600 text-[15px] font-medium leading-relaxed">
+                {selectedDest?.description}
+              </p>
+            </div>
 
-                {/* Google Maps */}
-                {selectedDestination.gmaps_url && (
-                  <a
-                    href={selectedDestination.gmaps_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-4 bg-blue-50 border border-blue-100 rounded-[28px] p-5 group hover:bg-blue-100 transition-all no-underline"
-                  >
-                    <div className="w-12 h-12 rounded-2xl bg-blue-500 flex items-center justify-center shrink-0 shadow-lg shadow-blue-500/20">
-                      <MapPin size={22} className="text-white" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-blue-900 font-black text-sm">Lihat Lokasi Presisi</p>
-                      <p className="text-blue-600/70 text-[11px] font-bold truncate tracking-wide">Buka di Google Maps</p>
-                    </div>
-                    <ExternalLink size={18} className="text-blue-400 shrink-0" />
-                  </a>
+            {/* Google Map Representation */}
+            <div className="space-y-4">
+              <h3 className="text-[#8A1538] font-black text-[18px] uppercase tracking-wider flex items-center gap-2">
+                <MapPin size={20} className="text-[#D4AF37]"/> LOKASI PETA
+              </h3>
+              <div className="w-full aspect-video rounded-[24px] overflow-hidden bg-gray-100 shadow-[0_10px_20px_-10px_rgba(0,0,0,0.1)] border border-gray-100">
+                {selectedDest && (
+                  <iframe
+                    src={selectedDest.mapUrl}
+                    width="100%"
+                    height="100%"
+                    style={{ border: 0 }}
+                    allowFullScreen={false}
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    title={`Map of ${selectedDest.name}`}
+                  ></iframe>
                 )}
-
-                <button
-                  onClick={() => setIsDetailOpen(false)}
-                  className="w-full bg-[#8B1E3F] hover:bg-[#7a1a36] active:scale-[0.98] transition-all text-white font-black py-5 rounded-[24px] text-sm uppercase tracking-widest shadow-xl shadow-rose-900/10"
-                >
-                  Selesai Membaca
-                </button>
               </div>
-            </>
-          )}
+            </div>
+            
+            <div className="pt-4">
+              <button onClick={() => setIsDetailOpen(false)} className="w-full bg-[#EAB308] hover:bg-yellow-400 active:scale-[0.98] transition-all text-[#111] font-bold py-5 rounded-full text-[16px] shadow-xl shadow-yellow-600/10">
+                Pilih Destinasi
+              </button>
+            </div>
+          </div>
         </SheetContent>
       </Sheet>
 
+      {/* --- MOBILE BOTTOM NAVIGATION --- REMOVED (Navbar handles this) */}
     </div>
   );
 };

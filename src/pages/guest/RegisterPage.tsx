@@ -15,7 +15,6 @@ import {
   Briefcase,
   Upload,
   ShieldCheck,
-  X,
   IdCard,
   CalendarDays,
   Copy,

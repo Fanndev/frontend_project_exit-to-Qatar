@@ -10,7 +10,6 @@ import {
   Copy,
   Landmark,
 } from "lucide-react";
-import { toast } from "react-toastify";
 import useVisaStore from "../../stores/useVisaStore";
 
 type PaymentMethodType = "manual_transfer" | "cash" | "payment_gateway";

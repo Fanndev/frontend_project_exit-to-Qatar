@@ -58,7 +58,7 @@ export default function Router() {
             <Route path="/" element={<HomePage />} />
             <Route path="/jadwal-bus" element={<JadwalBusPage />} />
             <Route path="/destinasi" element={<DestinasiPage />} />
-            <Route path="/kalkulator" element={<CalculatorPage />} />
+            <Route path="/calculator" element={<CalculatorPage />} />
             <Route path="/kontak" element={<KontakPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/invoice-detail" element={<InvoiceDetailPage />} />
