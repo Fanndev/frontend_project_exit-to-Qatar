@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { 
   ChevronLeft, 
@@ -9,10 +9,14 @@ import {
   Building2,
   CheckCircle2,
   Copy,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react";
 import { useBookingStore } from "../../stores/bookingStore";
 import { useJamaahStore } from "../../stores/useJamaahStore";
 import { usePayment } from "../../hooks/usePayment";
+import api from "../../services/axios";
+import { toast } from "react-toastify";
 
 const InvoiceDetailPage: React.FC = () => {
   const { currentInvoice, currentJamaah, selectedPaket } = useBookingStore();
@@ -24,6 +28,22 @@ const InvoiceDetailPage: React.FC = () => {
   const [paymentType, setPaymentType] = useState<"dp" | "full">("full");
   const [transferProof, setTransferProof] = useState<File | null>(null);
   const [isCopied, setIsCopied] = useState(false);
+  const [bankAccounts, setBankAccounts] = useState<any[]>([]);
+  const [isLoadingBanks, setIsLoadingBanks] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const fetchBankAccounts = useCallback(async () => {
+    setIsLoadingBanks(true);
+    try {
+      const response = await api.get("/v1/payment/bank-accounts/");
+      const data = response.data?.data ?? response.data?.results ?? (Array.isArray(response.data) ? response.data : []);
+      setBankAccounts(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("Failed to fetch bank accounts", err);
+    } finally {
+      setIsLoadingBanks(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!currentInvoice) {
@@ -48,18 +68,31 @@ const InvoiceDetailPage: React.FC = () => {
     }
   };
 
+  // 5MB Guard — mencegah HTTP 413
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Ukuran file maksimal adalah 5MB untuk mencegah kegagalan unggah.");
+      return;
+    }
+    setUploadError(null);
+    setTransferProof(file);
+  };
+
   const handleUploadProof = async () => {
     if (!transferProof) return;
+    setUploadError(null);
     try {
       await uploadProof({
         invoice_id: currentInvoice.id,
         payment_type: paymentType,
         transfer_proof: transferProof,
       });
-      // Show success state or redirect
       navigate("/payment-status?method=transfer");
-    } catch (err) {
+    } catch (err: any) {
       console.error("Upload Error", err);
+      setUploadError(err?.response?.data?.message || "Gagal upload bukti transfer. Silakan coba lagi.");
     }
   };
 
@@ -90,7 +123,7 @@ const InvoiceDetailPage: React.FC = () => {
           <div className="flex justify-between items-start mb-8 relative z-10">
             <div>
               <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Total Tagihan</p>
-              <h2 className="text-4xl font-black text-[#111]">SR {Number(currentInvoice.total_amount).toLocaleString()}</h2>
+              <h2 className="text-4xl font-black text-[#111]">Rp {Number(currentInvoice.total_amount).toLocaleString("id-ID")}</h2>
             </div>
             <div className="bg-[#8B1E3F]/10 text-[#8B1E3F] p-3 rounded-2xl">
               <Receipt size={24} />
@@ -124,7 +157,7 @@ const InvoiceDetailPage: React.FC = () => {
               className={`p-6 rounded-[28px] border-2 transition-all flex flex-col gap-2 ${paymentType === "full" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white"}`}
             >
               <span className={`text-[10px] font-black uppercase tracking-widest ${paymentType === "full" ? "text-[#8B1E3F]" : "text-gray-400"}`}>Bayar Lunas</span>
-              <span className="text-lg font-black text-[#111]">SR {Number(currentInvoice.remaining_amount ?? currentInvoice.total_amount).toLocaleString()}</span>
+              <span className="text-lg font-black text-[#111]">Rp {Number(currentInvoice.remaining_amount ?? currentInvoice.total_amount).toLocaleString("id-ID")}</span>
             </button>
             <button 
               onClick={() => setPaymentType("dp")}
@@ -133,7 +166,7 @@ const InvoiceDetailPage: React.FC = () => {
               <span className={`text-[10px] font-black uppercase tracking-widest ${paymentType === "dp" ? "text-[#8B1E3F]" : "text-gray-400"}`}>
                 {(currentInvoice.total_amount - (currentInvoice.remaining_amount ?? currentInvoice.total_amount)) >= currentInvoice.dp_amount ? "Bayar Sebagian" : "Bayar DP"}
               </span>
-              <span className="text-lg font-black text-[#111]">SR {Number(currentInvoice.dp_amount).toLocaleString()}</span>
+              <span className="text-lg font-black text-[#111]">Rp {Number(currentInvoice.dp_amount).toLocaleString("id-ID")}</span>
             </button>
           </div>
         </div>
@@ -162,7 +195,7 @@ const InvoiceDetailPage: React.FC = () => {
 
             {/* Bank Transfer */}
             <div 
-              onClick={() => { setPaymentMethod("transfer"); }}
+              onClick={() => { setPaymentMethod("transfer"); fetchBankAccounts(); }}
               className={`p-6 rounded-[28px] border-2 cursor-pointer transition-all flex items-center justify-between ${paymentMethod === "transfer" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"}`}
             >
               <div className="flex items-center gap-4">
@@ -197,25 +230,45 @@ const InvoiceDetailPage: React.FC = () => {
             <div className="space-y-6">
               <h4 className="font-bold text-[#111] text-center">Rekening Pembayaran</h4>
               
-              <div className="p-6 bg-gray-50 rounded-3xl space-y-4">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Bank</span>
-                  <span className="font-black text-[#111]">BANK SYARIAH INDONESIA</span>
+              {isLoadingBanks ? (
+                <div className="flex items-center justify-center gap-2 text-gray-500 py-4">
+                  <Loader2 size={16} className="animate-spin" />
+                  <span className="text-sm">Memuat rekening...</span>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Nomor Rekening</span>
-                  <div className="flex items-center gap-2">
-                    <span className="font-black text-[#111] text-lg">7123456789</span>
-                    <button onClick={() => copyToClipboard("7123456789")} className="text-[#8B1E3F] p-1">
-                      {isCopied ? <CheckCircle2 size={18} className="text-emerald-500" /> : <Copy size={18} />}
-                    </button>
-                  </div>
+              ) : bankAccounts.length > 0 ? (
+                <div className="space-y-3">
+                  {bankAccounts.map((account: any) => (
+                    <div key={account.id} className="p-5 bg-gray-50 rounded-3xl space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Bank</span>
+                        <span className="font-black text-[#111] text-sm">
+                          {account.bank_name === "other" ? account.custom_bank_name : (account.display_bank_name || account.bank_name)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Nomor Rekening</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-black text-[#111] text-base font-mono">{account.account_number}</span>
+                          <button onClick={() => copyToClipboard(account.account_number)} className="text-[#8B1E3F] p-1">
+                            {isCopied ? <CheckCircle2 size={18} className="text-emerald-500" /> : <Copy size={18} />}
+                          </button>
+                        </div>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Atas Nama</span>
+                        <span className="font-black text-[#111] text-sm">{account.account_holder_name}</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Atas Nama</span>
-                  <span className="font-black text-[#111]">MISYKAT TOUR & TRAVEL</span>
+              ) : (
+                <div className="flex flex-col items-center gap-2 py-4">
+                  <p className="text-sm text-gray-400">Tidak ada rekening tersedia.</p>
+                  <button onClick={fetchBankAccounts} className="text-xs text-blue-600 font-bold flex items-center gap-1 hover:underline">
+                    <RefreshCw size={12} /> Muat Ulang
+                  </button>
                 </div>
-              </div>
+              )}
             </div>
 
             <div className="space-y-4">
@@ -242,10 +295,17 @@ const InvoiceDetailPage: React.FC = () => {
                   type="file" 
                   accept="image/*" 
                   className="hidden" 
-                  onChange={(e) => setTransferProof(e.target.files?.[0] || null)} 
+                  onChange={handleFileChange}
                 />
               </div>
             </div>
+
+            {uploadError && (
+              <div className="flex items-center gap-2 bg-rose-50 border border-rose-100 text-rose-600 text-xs font-bold p-3 rounded-2xl">
+                <AlertCircle size={14} />
+                {uploadError}
+              </div>
+            )}
 
             <button 
               onClick={handleUploadProof}

@@ -23,6 +23,28 @@ import { useJamaahStore } from "../../stores/useJamaahStore";
 import usePaymentStore from "../../stores/paymentStore";
 import api from "../../services/axios";
 
+// ─── Error mapping backend → pesan UI ────────────────────────────────────────
+const mapRegistrationError = (err: any): string => {
+  const raw =
+    err?.response?.data?.detail ||
+    err?.response?.data?.message ||
+    err?.response?.data?.ktp_number?.[0] ||
+    err?.response?.data?.non_field_errors?.[0] ||
+    err?.message ||
+    "Terjadi kesalahan. Silakan coba lagi.";
+
+  const lower = typeof raw === "string" ? raw.toLowerCase() : "";
+  if (lower.includes("ktp") && (lower.includes("already") || lower.includes("terdaftar") || lower.includes("duplicate") || lower.includes("exist")))
+    return "NIK ini sudah terdaftar pada paket yang dipilih. Hubungi admin jika Anda merasa ini keliru.";
+  if (lower.includes("kuota") || lower.includes("quota") || lower.includes("penuh") || lower.includes("full"))
+    return "Kuota paket ini sudah penuh. Silakan pilih paket lain.";
+  if (lower.includes("aktif") || lower.includes("active") || lower.includes("not active") || lower.includes("inactive"))
+    return "Paket ini sedang tidak aktif. Silakan pilih paket lain.";
+  if (lower.includes("bus") && lower.includes("full"))
+    return "Bus yang tersedia sudah penuh untuk paket ini.";
+  return typeof raw === "string" ? raw : "Terjadi kesalahan. Silakan coba lagi.";
+};
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 type PaymentMethod = "cash" | "manual_transfer" | "payment_gateway";
 
@@ -59,7 +81,7 @@ interface PaymentSelectResult {
 
 const VisaRegistrationPage: React.FC = () => {
   const navigate = useNavigate();
-  const { createData, selectPaymentMethod, isLoading } = useJamaahStore();
+  const { preCheck, createData, selectPaymentMethod, isLoading } = useJamaahStore();
   const { uploadGenericProof, isLoading: isPaymentLoading } = usePaymentStore();
 
   // ── PACKAGES STATE ──
@@ -112,15 +134,18 @@ const VisaRegistrationPage: React.FC = () => {
   // "success"      → pembayaran/pendaftaran selesai
   const [screen, setScreen] = useState<"form" | "payment_view" | "upload_proof" | "success">("form");
 
-  // Fetch packages on mount
+  // Fetch packages on mount — filter hanya paket dengan has_visa_only=true
   useEffect(() => {
     setIsLoadingPackages(true);
     api.get("/v1/paket/")
       .then((res) => {
         const payload = res.data?.results || res.data;
         if (Array.isArray(payload)) {
-          // Filter packages that have visa price and are active
-          const visaPkgs = payload.filter((p: any) => p.is_active && parseFloat(p.visa_price) > 0);
+          // Gunakan flag resmi has_visa_only dari backend
+          // Fallback ke parseFloat(visa_price) > 0 jika flag belum tersedia
+          const visaPkgs = payload.filter((p: any) =>
+            p.is_active && (p.has_visa_only === true || parseFloat(p.visa_price ?? "0") > 0)
+          );
           setPackages(visaPkgs);
         }
       })
@@ -161,6 +186,11 @@ const VisaRegistrationPage: React.FC = () => {
     const validTypes = ["image/jpeg", "image/png", "image/webp", "image/jpg"];
     if (!validTypes.includes(file.type)) {
       setError("File harus berupa gambar (JPG, PNG, atau WEBP).");
+      return false;
+    }
+    // P1-1: Validasi ukuran file maksimal 5MB (mencegah HTTP 413)
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Ukuran file maksimal adalah 5MB untuk mencegah kegagalan unggah.");
       return false;
     }
     setError(null);
@@ -273,11 +303,11 @@ const VisaRegistrationPage: React.FC = () => {
         place_of_birth: formData.place_of_birth || undefined,
         date_of_birth: formData.date_of_birth || undefined,
         service_type: "visa_only", // Hardcoded untuk halaman ini
-        payment_method: paymentMethod // Send directly
+        payment_method: paymentMethod
       });
 
       if (!regRes) {
-        setError("Gagal melakukan registrasi. Silakan periksa kembali data Anda.");
+        // createData sudah set toast via handleApiError — tidak perlu error lagi
         return;
       }
 
@@ -325,7 +355,8 @@ const VisaRegistrationPage: React.FC = () => {
         setScreen("success");
       }
     } catch (err: any) {
-      setError(err?.message || "Terjadi kesalahan saat pendaftaran.");
+      // P1-3: Map error ke pesan spesifik yang user-friendly
+      setError(mapRegistrationError(err));
     }
   };
 
@@ -637,10 +668,21 @@ const VisaRegistrationPage: React.FC = () => {
 
             {/* Select Package Dropdown */}
             <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Pilih Paket Keberangkatan</label>
+              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Pilih Paket Visa Only</label>
               {isLoadingPackages ? (
                 <div className="h-16 rounded-3xl border border-gray-100 bg-gray-50 flex items-center justify-center text-xs text-gray-400 gap-2">
                   <Loader2 size={16} className="animate-spin text-[#8A1538]" /> Memuat paket...
+                </div>
+              ) : packages.length === 0 ? (
+                // P0-1: Empty-state eksplisit jika tidak ada paket visa-only aktif
+                <div className="rounded-3xl border border-amber-100 bg-amber-50 p-6 text-center space-y-2">
+                  <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto">
+                    <AlertCircle size={22} className="text-amber-500" />
+                  </div>
+                  <p className="text-sm font-bold text-amber-800">Tidak Ada Paket Visa Tersedia</p>
+                  <p className="text-xs text-amber-600 leading-relaxed">
+                    Saat ini belum ada paket layanan visa yang aktif. Silakan hubungi admin atau cek kembali nanti.
+                  </p>
                 </div>
               ) : (
                 <div className="relative">
@@ -652,7 +694,7 @@ const VisaRegistrationPage: React.FC = () => {
                     }}
                     className="w-full bg-white rounded-[24px] py-4 px-6 border border-gray-100 text-sm font-bold text-gray-900 focus:outline-none focus:border-[#8A1538] appearance-none cursor-pointer"
                   >
-                    <option value="">-- Pilih Paket Keberangkatan --</option>
+                    <option value="">-- Pilih Paket Visa Only --</option>
                     {packages.map((pkg) => (
                       <option key={pkg.id} value={pkg.id}>
                         {pkg.name} ({formatIndoDate(pkg.departure_date)})
@@ -1087,30 +1129,35 @@ const VisaRegistrationPage: React.FC = () => {
         )}
 
         {/* Action Buttons */}
-        {error && <div className="bg-rose-50 text-rose-600 text-[11px] font-bold p-4 rounded-2xl flex items-center gap-2 border border-rose-100">
-          <AlertCircle size={14} /> {error}
-        </div>}
+        {error && (
+          <div className="bg-rose-50 text-rose-600 text-[11px] font-bold p-4 rounded-2xl flex items-center gap-2 border border-rose-100">
+            <AlertCircle size={14} /> {error}
+          </div>
+        )}
 
         <button
           onClick={async () => {
+            setError(null);
             if (currentStep === 1) {
+              // P0-1: Validasi lokal dulu
               const err = validateStep1();
-              if (err) {
-                setError(err);
-              } else {
-                setError(null);
-                setCurrentStep(2);
-                window.scrollTo(0, 0);
-              }
+              if (err) { setError(err); return; }
+
+              // P0-2: Pre-check NIK ke backend sebelum lanjut
+              const checkResult = await preCheck({
+                package_id: selectedPaket!.id,
+                ktp_number: nik,
+              });
+              // preCheck mengembalikan null jika gagal (error sudah di-toast oleh handleApiError)
+              if (!checkResult) return;
+
+              setCurrentStep(2);
+              window.scrollTo(0, 0);
             } else if (currentStep === 2) {
               const err = validateStep2();
-              if (err) {
-                setError(err);
-              } else {
-                setError(null);
-                setCurrentStep(3);
-                window.scrollTo(0, 0);
-              }
+              if (err) { setError(err); return; }
+              setCurrentStep(3);
+              window.scrollTo(0, 0);
             } else if (currentStep === 3) {
               await handleRegister();
             }

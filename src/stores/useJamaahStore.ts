@@ -127,6 +127,8 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       if (payload.ktp_photo) formData.append("ktp_photo", payload.ktp_photo);
       if (payload.service_type) formData.append("service_type", payload.service_type);
       if (payload.payment_method) formData.append("payment_method", payload.payment_method);
+      if (payload.bus_number_input) formData.append("bus_number_input", payload.bus_number_input);
+      if (payload.seat_number_input) formData.append("seat_number_input", payload.seat_number_input);
 
       const response = await publicApi.post("/v1/jamaah/", formData);
       toast.success("Pendaftaran jamaah berhasil.");

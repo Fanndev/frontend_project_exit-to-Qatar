@@ -86,6 +86,8 @@ const RegisterPage: React.FC = () => {
     date_of_birth: "",
   });
   const [passportPhoto, setPassportPhoto] = useState<File | null>(null);
+  const [busNumberInput, setBusNumberInput] = useState("");
+  const [seatNumberInput, setSeatNumberInput] = useState("");
 
   // ── STEP 3: PAYMENT SELECTION ──
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
@@ -123,6 +125,10 @@ const RegisterPage: React.FC = () => {
     const validTypes = ["image/jpeg", "image/png", "image/webp", "image/jpg"];
     if (!validTypes.includes(file.type)) {
       setError("File harus berupa gambar (JPG, PNG, atau WEBP).");
+      return false;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Ukuran file maksimal adalah 5MB untuk mencegah kegagalan unggah.");
       return false;
     }
     setError(null);
@@ -249,18 +255,35 @@ const RegisterPage: React.FC = () => {
       return;
     }
 
+    if (paymentMethod === "payment_gateway") {
+      const activeAmount = parseFloat(selectedPaket.dp?.toString() || "0");
+      if (activeAmount < 10000) {
+        setError("Nominal pembayaran DP melalui Payment Gateway minimal harus Rp 10.000.");
+        return;
+      }
+    }
+
     // STEP A: Register Jamaah → dapat invoice_number
-    const res = await createData({
-      package_id: selectedPaket.id,
-      ktp_number: nik,
-      ktp_photo: ktpPhoto!,
-      passport_photo: passportPhoto!,
-      payment_type: "dp",
-      ...formData,
-    });
+    let res;
+    try {
+      res = await createData({
+        package_id: selectedPaket.id,
+        ktp_number: nik,
+        ktp_photo: ktpPhoto!,
+        passport_photo: passportPhoto!,
+        payment_type: "dp",
+        bus_number_input: busNumberInput || undefined,
+        seat_number_input: seatNumberInput || undefined,
+        ...formData,
+      });
+    } catch (err: any) {
+      setError(mapRegistrationError(err));
+      return;
+    }
 
     if (!res) {
-      // Error sudah dihandle oleh createData / handleApiError
+      // Jika createData return undefined tanpa melempar error (karena handleApiError internal)
+      setError("Pendaftaran gagal. Silakan periksa kembali data Anda.");
       return;
     }
 
@@ -316,6 +339,28 @@ const RegisterPage: React.FC = () => {
       // Meskipun selectPayment gagal, registrasi sudah sukses
       setScreen("success");
     }
+  };
+
+  // ─── Error mapping backend → pesan UI ────────────────────────────────────────
+  const mapRegistrationError = (err: any): string => {
+    const raw =
+      err?.response?.data?.detail ||
+      err?.response?.data?.message ||
+      err?.response?.data?.ktp_number?.[0] ||
+      err?.response?.data?.non_field_errors?.[0] ||
+      err?.message ||
+      "Terjadi kesalahan. Silakan coba lagi.";
+
+    const lower = typeof raw === "string" ? raw.toLowerCase() : "";
+    if (lower.includes("ktp") && (lower.includes("already") || lower.includes("terdaftar") || lower.includes("duplicate") || lower.includes("exist")))
+      return "NIK ini sudah terdaftar pada paket yang dipilih. Hubungi admin jika Anda merasa ini keliru.";
+    if (lower.includes("kuota") || lower.includes("quota") || lower.includes("penuh") || lower.includes("full"))
+      return "Kuota paket ini sudah penuh. Silakan pilih paket lain.";
+    if (lower.includes("aktif") || lower.includes("active") || lower.includes("not active") || lower.includes("inactive"))
+      return "Paket ini sedang tidak aktif. Silakan pilih paket lain.";
+    if (lower.includes("bus") && lower.includes("full"))
+      return "Bus yang tersedia sudah penuh untuk paket ini.";
+    return typeof raw === "string" ? raw : "Terjadi kesalahan. Silakan coba lagi.";
   };
 
   // ── UPLOAD BUKTI TRANSFER ─────────────────────────────────────────────────
@@ -503,7 +548,9 @@ const RegisterPage: React.FC = () => {
               <div className="space-y-3">
                 {bankAccounts.map((account: any) => (
                   <div key={account.id} className="bg-white rounded-xl p-3 shadow-sm border border-blue-50">
-                    <p className="text-xs text-gray-500 font-bold">{account.display_bank_name || account.bank_name}</p>
+                    <p className="text-xs text-gray-500 font-bold">
+                      {account.bank_name === "other" ? account.custom_bank_name : (account.display_bank_name || account.bank_name)}
+                    </p>
                     <div className="flex items-center gap-2 mt-1">
                       <p className="text-sm font-black text-gray-900 tracking-wider">{account.account_number}</p>
                       <button onClick={() => copyToClipboard(account.account_number)} className="text-[#8B1E3F]">
@@ -909,6 +956,41 @@ const RegisterPage: React.FC = () => {
                 </div>
               </div>
 
+              {/* Bus & Seat Selection - Hidden if has_visa_only is true */}
+              {!selectedPaket.has_visa_only && (
+                <div className="grid grid-cols-2 gap-4 pt-2">
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor Bus (Opsional)</label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        placeholder="Contoh: 1"
+                        className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 px-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                        value={busNumberInput}
+                        onChange={(e) => setBusNumberInput(e.target.value.replace(/\D/g, ""))}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor Kursi (Opsional)</label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        placeholder="Contoh: 12"
+                        className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 px-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                        value={seatNumberInput}
+                        onChange={(e) => setSeatNumberInput(e.target.value.replace(/\D/g, ""))}
+                      />
+                    </div>
+                  </div>
+                  {seatNumberInput && !busNumberInput && (
+                    <div className="col-span-2 text-xs text-amber-600 font-bold bg-amber-50 rounded-xl p-3 border border-amber-100 mt-1">
+                      Info: Sistem akan melakukan auto-assign bus karena nomor bus kosong saat kursi diisi.
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Passport Photo */}
               <div className="space-y-3 pt-2">
                 <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Unggah Foto Paspor</label>
@@ -1027,7 +1109,9 @@ const RegisterPage: React.FC = () => {
                     <div className="space-y-3">
                       {bankAccounts.map((account: any) => (
                         <div key={account.id} className="bg-white rounded-xl p-3 shadow-sm border border-blue-50">
-                          <p className="text-xs text-gray-500 font-bold">{account.display_bank_name || account.bank_name}</p>
+                          <p className="text-xs text-gray-500 font-bold">
+                            {account.bank_name === "other" ? account.custom_bank_name : (account.display_bank_name || account.bank_name)}
+                          </p>
                           <div className="flex items-center gap-2 mt-1">
                             <p className="text-sm font-black text-gray-900 tracking-wider">{account.account_number}</p>
                             <button onClick={() => copyToClipboard(account.account_number)} className="text-[#8B1E3F]">

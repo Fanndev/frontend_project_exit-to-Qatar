@@ -80,6 +80,8 @@ export interface JamaahRegistrationPayload {
   date_of_birth?: string;
   service_type?: "full_package" | "visa_only";
   payment_method?: string;
+  bus_number_input?: string;
+  seat_number_input?: string;
 }
 
 export interface JamaahFilterParams {

@@ -1,151 +1,118 @@
-import React, { useState } from "react";
-import { 
-  Menu, Search, Upload, CreditCard, 
-  Wallet, Building2 
-} from "lucide-react";
-import Navigation from "../../components/guest/Navigation";
-
-const PROFILE_IMAGE = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=100&h=100";
+import React from "react";
+import { MessageCircle, ShieldCheck, AlertCircle, HelpCircle } from "lucide-react";
+import Navbar from "../../components/guest/Navbar";
 
 const RefundPage: React.FC = () => {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [additionalDetails, setAdditionalDetails] = useState("");
-  const [selectedMethod, setSelectedMethod] = useState<string>("original");
+  const adminWhatsAppNumber = "6282339543018";
+  
+  // Format pesan template WhatsApp agar rapi dan user tinggal isi detail
+  const messageTemplate = encodeURIComponent(
+    "Halo Admin ExitByMisykat,\n\nSaya ingin mengajukan permohonan pembatalan/refund untuk keberangkatan saya. Berikut data pendaftaran saya:\n\n- Nomor Invoice: [Isi Nomor Invoice]\n- Nama Lengkap: [Isi Nama Anda]\n- Alasan Pengajuan: [Isi Alasan Refund]\n\nMohon bantuannya untuk memproses pengajuan ini. Terima kasih."
+  );
 
-  const refundMethods = [
-    {
-      id: "original",
-      title: "Original Payment Method",
-      description: "Refund to original payment method",
-      icon: <CreditCard size={20} />,
-    },
-    {
-      id: "credit",
-      title: "Store Credit",
-      description: "Refund as store credit balance",
-      icon: <Wallet size={20} />,
-    },
-    {
-      id: "bank",
-      title: "Bank Transfer",
-      description: "Refund to your bank account",
-      icon: <Building2 size={20} />,
-    },
-  ];
+  const whatsappUrl = `https://wa.me/${adminWhatsAppNumber}?text=${messageTemplate}`;
 
   return (
-    <div className="min-h-screen bg-[#8B1E3F] font-sans overflow-x-hidden pb-20">
-      <Navigation />
+    <div className="min-h-screen bg-[#FDFDFD] font-sans selection:bg-[#8B1E3F] selection:text-white pb-32">
+      {/* Gunakan Navbar global terpadu */}
+      <Navbar activeKey="beranda" />
 
-      {/* ── MOBILE HEADER ── */}
-      <header className="flex lg:hidden items-center justify-between px-6 py-8 pt-14 text-white">
-        <button className="p-2 -ml-2 text-white/90"><Menu size={32} /></button>
-        <h1 className="text-2xl font-bold tracking-tight">ExitByMisykat</h1>
-        <div className="w-10 h-10 rounded-full border-2 border-white/20 overflow-hidden bg-white/10 shadow-lg">
-          <img src={PROFILE_IMAGE} alt="Profile" className="w-full h-full object-cover" />
-        </div>
-      </header>
-
-      {/* ── TITLE ── */}
-      <div className="px-6 mb-4 max-w-[1280px] w-full mx-auto lg:px-8 lg:pt-32">
-        <h2 className="text-3xl lg:text-5xl font-bold text-white tracking-tight">Pusat refund</h2>
-      </div>
-
-      {/* ── SEARCH BAR ── */}
-      <div className="px-6 mb-8 max-w-[1280px] w-full mx-auto lg:px-8">
-        <div className="relative group w-full lg:max-w-3xl">
-          <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
-            <Search size={24} className="text-white/60 group-focus-within:text-white transition-colors" />
-          </div>
-          <input
-            type="text"
-            placeholder="Search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-[#A32E52]/40 backdrop-blur-sm border border-white/10 rounded-[18px] py-4.5 pl-14 pr-4 text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-white/10 transition-all text-lg"
-          />
+      {/* Hero Header Section */}
+      <div className="bg-[#8B1E3F] text-white pt-28 pb-16 px-6 lg:px-8 text-center relative overflow-hidden">
+        <div className="absolute top-0 left-0 w-64 h-64 bg-white/5 rounded-full -ml-32 -mt-32" />
+        <div className="absolute bottom-0 right-0 w-80 h-80 bg-white/5 rounded-full -mr-40 -mb-40" />
+        
+        <div className="max-w-2xl mx-auto space-y-4 relative z-10">
+          <span className="text-[10px] bg-white/20 text-white font-extrabold uppercase px-3 py-1 rounded-full border border-white/10 tracking-widest">
+            Customer Care
+          </span>
+          <h1 className="text-3xl lg:text-5xl font-black tracking-tight leading-none">
+            Pusat Pembatalan & Refund
+          </h1>
+          <p className="text-white/70 text-sm lg:text-base max-w-lg mx-auto font-medium">
+            Prosedur pembatalan, rescheduling, dan pengembalian dana dilakukan langsung melalui Layanan Pelanggan via WhatsApp demi keamanan data Anda.
+          </p>
         </div>
       </div>
 
-      {/* ── FORM CONTAINER ── */}
-      <div className="px-6 max-w-[1280px] w-full mx-auto lg:px-8">
-        <div className="bg-[#FAF7F2] rounded-[32px] overflow-hidden shadow-2xl">
-          {/* Form Header */}
-          <div className="bg-[#C1395C] px-6 py-4">
-            <h3 className="text-white font-bold text-lg">Isi Form Refund berikut</h3>
+      <div className="max-w-xl mx-auto px-6 mt-12 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        
+        {/* Warning/Important Alert */}
+        <div className="bg-amber-50 border border-amber-100 rounded-[28px] p-6 flex gap-4">
+          <AlertCircle size={24} className="text-amber-600 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <h4 className="text-xs font-black text-amber-900 uppercase tracking-widest">Kebijakan Pembatalan</h4>
+            <p className="text-xs text-amber-700 leading-relaxed font-semibold">
+              Refund hanya dapat diajukan untuk transaksi dengan status pembayaran <span className="underline">DP Paid</span> atau <span className="underline">Fully Paid</span>. Proses verifikasi dan persetujuan memakan waktu maksimal 3x24 jam kerja setelah dokumen lengkap diterima.
+            </p>
           </div>
+        </div>
 
-          <div className="p-6 lg:p-10 space-y-10">
-            {/* Section 3: Additional Details */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <span className="text-[#333] font-bold text-sm">3. Additional Details</span>
+        {/* Steps Checklist Card */}
+        <div className="bg-white rounded-[32px] p-8 border border-gray-100 shadow-sm space-y-6">
+          <h3 className="text-base font-black text-gray-900 border-b border-gray-50 pb-4">
+            Dokumen & Informasi yang Wajib Disiapkan
+          </h3>
+          
+          <div className="space-y-4">
+            <div className="flex gap-4">
+              <div className="w-8 h-8 rounded-full bg-[#8B1E3F]/10 flex items-center justify-center shrink-0 text-[#8B1E3F] font-black text-xs">
+                1
               </div>
-              <div className="relative">
-                <textarea
-                  placeholder="Please provide more details about your issue..."
-                  value={additionalDetails}
-                  onChange={(e) => setAdditionalDetails(e.target.value.slice(0, 500))}
-                  className="w-full h-32 p-4 bg-white border border-gray-200 rounded-[16px] text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#C1395C]/20 transition-all resize-none"
-                />
-                <div className="absolute bottom-4 right-4 text-[10px] font-bold text-gray-400">
-                  {additionalDetails.length}/500
-                </div>
+              <div>
+                <h4 className="text-sm font-bold text-gray-800">Nomor Invoice Resmi</h4>
+                <p className="text-xs text-gray-400 font-medium">Contoh: INV-YYYYMMDD-XXXXXX</p>
               </div>
             </div>
 
-            {/* Section 4: Upload Evidence */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <span className="text-[#333] font-bold text-sm">4. Upload Evidence (Optional)</span>
+            <div className="flex gap-4">
+              <div className="w-8 h-8 rounded-full bg-[#8B1E3F]/10 flex items-center justify-center shrink-0 text-[#8B1E3F] font-black text-xs">
+                2
               </div>
-              <div className="w-full h-32 border-2 border-dashed border-gray-200 rounded-[16px] bg-white flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-gray-50 transition-all">
-                <Upload size={24} className="text-gray-400" />
-                <div className="text-center">
-                  <p className="text-[12px] font-bold text-gray-600">Upload photos or videos</p>
-                  <p className="text-[10px] text-gray-400">JPG, PNG, MP4 up to 10MB each</p>
-                </div>
+              <div>
+                <h4 className="text-sm font-bold text-gray-800">Identitas Diri (KTP / Paspor)</h4>
+                <p className="text-xs text-gray-400 font-medium">Foto identitas jamaah yang ingin dibatalkan</p>
               </div>
             </div>
 
-            {/* Section 5: Refund Method */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <span className="text-[#333] font-bold text-sm">5. Refund Method</span>
+            <div className="flex gap-4">
+              <div className="w-8 h-8 rounded-full bg-[#8B1E3F]/10 flex items-center justify-center shrink-0 text-[#8B1E3F] font-black text-xs">
+                3
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {refundMethods.map((method) => (
-                  <div
-                    key={method.id}
-                    onClick={() => setSelectedMethod(method.id)}
-                    className={`p-4 rounded-[16px] border-2 cursor-pointer transition-all ${
-                      selectedMethod === method.id
-                        ? "bg-[#F3F0FF] border-[#6366F1]"
-                        : "bg-white border-gray-100 hover:border-gray-200"
-                    }`}
-                  >
-                    <div className={`w-10 h-10 rounded-[10px] flex items-center justify-center mb-3 ${
-                      selectedMethod === method.id ? "bg-[#6366F1] text-white" : "bg-gray-100 text-gray-500"
-                    }`}>
-                      {method.icon}
-                    </div>
-                    <h4 className="text-[13px] font-bold text-[#111] mb-1">{method.title}</h4>
-                    <p className="text-[10px] text-gray-400 leading-tight">{method.description}</p>
-                  </div>
-                ))}
+              <div>
+                <h4 className="text-sm font-bold text-gray-800">Alasan & Rekening Refund</h4>
+                <p className="text-xs text-gray-400 font-medium">Alasan detail pembatalan beserta rekening bank tujuan transfer refund</p>
               </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-gray-100">
-              <button className="flex-1 py-4 px-6 bg-gray-100 text-gray-600 font-bold rounded-[16px] hover:bg-gray-200 transition-all active:scale-[0.98]">
-                Cancel
-              </button>
-              <button className="flex-1 py-4 px-6 bg-[#6366F1] text-white font-bold rounded-[16px] hover:bg-[#5558e6] transition-all active:scale-[0.98] shadow-lg shadow-[#6366F1]/20">
-                Submit Refund Request
-              </button>
             </div>
           </div>
+        </div>
+
+        {/* CTA Button */}
+        <div className="space-y-4">
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full bg-[#8B1E3F] hover:bg-[#781835] text-white py-5 rounded-[24px] font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 active:scale-[0.98] transition-all shadow-xl shadow-rose-950/20"
+          >
+            <MessageCircle size={20} />
+            Hubungi Customer Care via WA
+          </a>
+          
+          <div className="flex items-center justify-center gap-2 text-[10px] text-gray-400 font-bold uppercase tracking-wider">
+            <ShieldCheck size={14} className="text-emerald-500" />
+            Layanan Resmi & Aman Terenkripsi
+          </div>
+        </div>
+
+        {/* FAQ Quick Links */}
+        <div className="bg-gray-50 rounded-[28px] p-6 space-y-3 border border-gray-100">
+          <div className="flex items-center gap-2 text-xs font-black text-gray-500 uppercase tracking-widest">
+            <HelpCircle size={16} /> FAQ & Bantuan
+          </div>
+          <p className="text-xs text-gray-400 leading-relaxed font-medium">
+            Butuh bantuan lain terkait pemindahan paket (reschedule) atau status deposit? Silakan tanyakan langsung ke admin kami melalui tombol WhatsApp di atas.
+          </p>
         </div>
       </div>
     </div>

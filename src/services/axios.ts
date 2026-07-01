@@ -1,6 +1,7 @@
 import axios from "axios";
 import { useAuthStore } from "../stores/authStore";
 import decodeToken from "../utils/decodeToken";
+import { toast } from "react-toastify";
 
 const apiURL = import.meta.env.VITE_API_URL;
 // const apiURL = "/api";
@@ -92,6 +93,24 @@ api.interceptors.request.use(
     return config;
   },
   (error) => Promise.reject(error),
+);
+
+// Response Interceptors to handle HTTP 429 Rate Limiting
+const handleResponseError = (error: any) => {
+  if (error.response && error.response.status === 429) {
+    toast.error("Terlalu banyak permintaan. Silakan tunggu beberapa saat (Maksimal 5x per menit).");
+  }
+  return Promise.reject(error);
+};
+
+publicApi.interceptors.response.use(
+  (response) => response,
+  handleResponseError
+);
+
+api.interceptors.response.use(
+  (response) => response,
+  handleResponseError
 );
 
 export default api;

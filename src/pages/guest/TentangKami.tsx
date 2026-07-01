@@ -1,10 +1,10 @@
 import React from "react";
-import Navigation from "../../components/guest/Navigation";
+import Navbar from "../../components/guest/Navbar";
 
 const TentangKami: React.FC = () => {
   return (
     <div className="min-h-screen bg-white font-sans overflow-x-hidden">
-      <Navigation />
+      <Navbar activeKey="beranda" />
 
       {/* --- HERO SECTION --- */}
       <section className="relative w-full bg-[#8B1E3F] pt-24">

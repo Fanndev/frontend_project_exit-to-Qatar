@@ -9,7 +9,9 @@ import {
   Calendar,
   Download,
   Share2,
-  Info
+  Info,
+  AlertCircle,
+  Clock,
 } from "lucide-react";
 import { useBookingStore } from "../../stores/bookingStore";
 
@@ -46,6 +48,11 @@ const CheckInPage: React.FC = () => {
       </div>
     );
   }
+
+  // ✅ QR Token hanya valid jika invoice fully_paid
+  const hasValidQrToken = currentJamaah.qr_token && currentJamaah.qr_token !== "PENDING";
+  // Deteksi has_visa_only dari paket — sembunyikan info bus/kursi jika iya
+  const isVisaOnly = (selectedPaket as any).has_visa_only === true;
 
   return (
     <div className="min-h-screen bg-[#8B1E3F] pb-20">
@@ -85,13 +92,16 @@ const CheckInPage: React.FC = () => {
                    </span>
                 </div>
               </div>
-              <div>
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Nomor Bus</p>
-                <div className="flex items-center gap-2">
-                   <Bus size={14} className="text-[#8B1E3F]" />
-                   <span className="text-sm font-bold text-[#111]">Bus {currentJamaah.bus?.bus_number || "TBA"}</span>
+              {/* Sembunyikan nomor bus jika has_visa_only */}
+              {!isVisaOnly && (
+                <div>
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Nomor Bus</p>
+                  <div className="flex items-center gap-2">
+                     <Bus size={14} className="text-[#8B1E3F]" />
+                     <span className="text-sm font-bold text-[#111]">Bus {currentJamaah.bus?.bus_number || "TBA"}</span>
+                  </div>
                 </div>
-              </div>
+              )}
               <div>
                 <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Grup</p>
                 <div className="flex items-center gap-2">
@@ -99,13 +109,16 @@ const CheckInPage: React.FC = () => {
                    <span className="text-sm font-bold text-[#111] truncate">{selectedPaket.group}</span>
                 </div>
               </div>
-              <div>
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Kursi</p>
-                <div className="flex items-center gap-2">
-                   <User size={14} className="text-[#8B1E3F]" />
-                   <span className="text-sm font-bold text-[#111]">{currentJamaah.seat_number || "TBA"}</span>
+              {/* Sembunyikan nomor kursi jika has_visa_only */}
+              {!isVisaOnly && (
+                <div>
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Kursi</p>
+                  <div className="flex items-center gap-2">
+                     <User size={14} className="text-[#8B1E3F]" />
+                     <span className="text-sm font-bold text-[#111]">{currentJamaah.seat_number || "TBA"}</span>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
 
@@ -118,19 +131,36 @@ const CheckInPage: React.FC = () => {
 
           {/* Ticket Bottom: QR Code */}
           <div className="p-8 pt-4 pb-12 text-center space-y-6">
-            <div className="bg-gray-50 p-6 rounded-[32px] inline-block shadow-inner">
-               {/* In real app, use QR component with currentJamaah.qr_token */}
-               <div className="w-48 h-48 bg-white flex items-center justify-center rounded-2xl border-2 border-gray-100 overflow-hidden">
-                  <img 
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${currentJamaah.qr_token || "PENDING"}`}
-                    alt="Ticket QR"
-                    className="w-full h-full p-2"
-                  />
-               </div>
-               <p className="mt-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">
-                 Token: {currentJamaah.qr_token || "PENDING"}
-               </p>
-            </div>
+            {hasValidQrToken ? (
+              <div className="bg-gray-50 p-6 rounded-[32px] inline-block shadow-inner">
+                 <div className="w-48 h-48 bg-white flex items-center justify-center rounded-2xl border-2 border-gray-100 overflow-hidden">
+                   <img 
+                     src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${currentJamaah.qr_token}`}
+                     alt="Ticket QR"
+                     className="w-full h-full p-2"
+                   />
+                 </div>
+                 <p className="mt-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">
+                   Token: {currentJamaah.qr_token}
+                 </p>
+              </div>
+            ) : (
+              <div className="bg-amber-50 border border-amber-100 rounded-[24px] p-6 flex flex-col items-center gap-3">
+                <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-500 flex items-center justify-center">
+                  <Clock size={28} />
+                </div>
+                <div className="text-center">
+                  <p className="text-sm font-black text-amber-800">QR Ticket Belum Tersedia</p>
+                  <p className="text-[10px] text-amber-600/80 mt-1 leading-relaxed">
+                    Tiket QR akan aktif setelah pembayaran lunas (fully paid) dikonfirmasi oleh admin.
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 bg-amber-200/50 px-3 py-1.5 rounded-full">
+                  <AlertCircle size={12} className="text-amber-600" />
+                  <span className="text-[10px] font-black text-amber-700 uppercase tracking-wider">Menunggu Konfirmasi Pembayaran</span>
+                </div>
+              </div>
+            )}
 
             <div className="space-y-2">
               <h3 className="font-bold text-[#111]">Tunjukkan Saat Check-in</h3>
