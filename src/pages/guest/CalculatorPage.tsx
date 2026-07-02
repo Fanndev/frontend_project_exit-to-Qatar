@@ -1,5 +1,22 @@
 import React, { useState, useEffect } from "react";
-import { Calendar, Timer, AlertCircle, ShieldCheck, HelpCircle } from "lucide-react";
+import { 
+  Calendar, 
+  Timer, 
+  AlertCircle, 
+  ShieldCheck, 
+  HelpCircle, 
+  Search, 
+  FileText, 
+  AlertTriangle, 
+  CheckCircle2, 
+  RefreshCw, 
+  ArrowLeft,
+  User,
+  Compass,
+  Hourglass,
+  Check,
+  CalendarCheck
+} from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 import useServiceStore from "../../stores/serviceStore";
 import api from "../../services/axios";
@@ -13,8 +30,35 @@ interface PackageCountdownData {
   status_text: string;
 }
 
+interface TrackerStep {
+  step_info: string;
+  status: "SELESAI" | "DIPROSES" | "MENUNGGU";
+}
+
+interface TrackerData {
+  invoice_number: string;
+  nama_jamaah: string;
+  package_name: string | null;
+  
+  // Phase ACTIVE specific fields
+  visa_status_visual?: "AMAN" | "PERINGATAN" | "KRITIS";
+  visa_expiry_date?: string | null;
+  visa_days_remaining?: number | null;
+  max_visa_days?: number;
+  
+  // Phase ON_PROCESS specific fields
+  timeline_steps?: TrackerStep[];
+}
+
 const CalculatorPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<"manual" | "package">("manual");
+  const [activeTab, setActiveTab] = useState<"tracker" | "manual" | "package">("tracker");
+
+  // --- Tracker State ---
+  const [invoiceNumber, setInvoiceNumber] = useState<string>("");
+  const [trackerPhase, setTrackerPhase] = useState<"ON_PROCESS" | "ACTIVE" | null>(null);
+  const [trackerData, setTrackerData] = useState<TrackerData | null>(null);
+  const [isLoadingTracker, setIsLoadingTracker] = useState<boolean>(false);
+  const [trackerError, setTrackerError] = useState<string | null>(null);
 
   // --- Manual Calculator State ---
   const [departureDate, setDepartureDate] = useState<string>("");
@@ -194,6 +238,51 @@ const CalculatorPage: React.FC = () => {
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (percentRemaining / 100) * circumference;
 
+  // Handle Fetch Visa Tracker
+  const handleCheckVisa = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!invoiceNumber.trim()) {
+      setTrackerError("Nomor Invoice tidak boleh kosong.");
+      return;
+    }
+
+    setIsLoadingTracker(true);
+    setTrackerError(null);
+    setTrackerData(null);
+    setTrackerPhase(null);
+
+    try {
+      const response = await api.get(`/v1/jamaah/track-visa/`, {
+        params: { invoice_num: invoiceNumber.trim() }
+      });
+
+      if (response.data?.status === "success" && response.data?.data) {
+        setTrackerPhase(response.data.phase);
+        setTrackerData(response.data.data);
+      } else {
+        setTrackerError(response.data?.message || "Gagal memuat data tracker.");
+      }
+    } catch (err: any) {
+      if (err.response?.status === 404) {
+        setTrackerError("Nomor Invoice tidak terdaftar atau salah mengetik kode.");
+      } else {
+        setTrackerError(
+          err.response?.data?.message || 
+          "Terjadi kesalahan koneksi. Silakan coba beberapa saat lagi."
+        );
+      }
+    } finally {
+      setIsLoadingTracker(false);
+    }
+  };
+
+  const resetTracker = () => {
+    setTrackerData(null);
+    setTrackerPhase(null);
+    setTrackerError(null);
+    setInvoiceNumber("");
+  };
+
   // Render Results Helper to avoid nested JSX ternaries
   const renderResults = () => {
     if (activeTab === "manual") {
@@ -345,6 +434,40 @@ const CalculatorPage: React.FC = () => {
     }
   };
 
+  // Helper config for active visa visual status
+  const getTrackerStatusStyle = (status?: "AMAN" | "PERINGATAN" | "KRITIS") => {
+    switch (status) {
+      case "KRITIS":
+        return {
+          bg: "bg-rose-600",
+          text: "text-white border-rose-700",
+          progressColor: "bg-rose-600",
+          label: "KRITIS",
+          desc: "Masa aktif visa sangat kritis! Segera lakukan proses keluar/exit.",
+          icon: <AlertTriangle size={15} className="mr-1.5 text-white" />
+        };
+      case "PERINGATAN":
+        return {
+          bg: "bg-amber-500",
+          text: "text-amber-950 border-amber-600",
+          progressColor: "bg-amber-500",
+          label: "PERINGATAN",
+          desc: "Masa aktif visa mendekati batas terakhir. Mulai persiapkan rencana exit.",
+          icon: <AlertCircle size={15} className="mr-1.5 text-amber-950" />
+        };
+      case "AMAN":
+      default:
+        return {
+          bg: "bg-emerald-500",
+          text: "text-white border-emerald-600",
+          progressColor: "bg-emerald-500",
+          label: "AMAN",
+          desc: "Masa aktif visa Anda masih panjang dan berada dalam zona aman.",
+          icon: <CheckCircle2 size={15} className="mr-1.5 text-white" />
+        };
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-[#8A1538] font-sans selection:bg-[#8A1538] selection:text-white pb-32 lg:pb-24">
       {/* Navigation */}
@@ -356,8 +479,13 @@ const CalculatorPage: React.FC = () => {
         <div className="absolute inset-0 bg-gradient-to-b from-[#8A1538] to-transparent z-0"></div>
         
         <div className="relative z-10 max-w-[1280px] w-full mx-auto px-6 lg:px-8 text-center">
-          <h2 className="text-[#D4AF37] font-bold tracking-widest text-[12px] lg:text-[14px] uppercase mb-2 drop-shadow-md">Misykat Utility</h2>
-          <h1 className="text-[32px] lg:text-[56px] font-black text-white leading-[1.1]">Kalkulator & Countdown <br /> <span className="text-[#D4AF37]">Masa Aktif</span></h1>
+          <h2 className="text-[#D4AF37] font-bold tracking-widest text-[12px] lg:text-[14px] uppercase mb-2 drop-shadow-md">
+            Misykat Utility
+          </h2>
+          <h1 className="text-[32px] lg:text-[56px] font-black text-white leading-[1.1]">
+            {activeTab === "tracker" ? "Tracker Visa Mandiri" : "Kalkulator & Countdown"} <br />
+            <span className="text-[#D4AF37]">Masa Aktif</span>
+          </h1>
         </div>
       </section>
 
@@ -366,10 +494,23 @@ const CalculatorPage: React.FC = () => {
         
         {/* TAB SWITCHER */}
         <div className="flex justify-center mb-8">
-          <div className="bg-white border border-gray-100 rounded-full p-1.5 shadow-md flex gap-2">
+          <div className="bg-white border border-gray-100 rounded-full p-1.5 shadow-md flex flex-wrap justify-center gap-1">
+            <button
+              onClick={() => {
+                setActiveTab("tracker");
+                resetTracker();
+              }}
+              className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all ${
+                activeTab === "tracker"
+                  ? "bg-[#8A1538] text-white shadow-sm"
+                  : "text-gray-500 hover:text-[#8A1538]"
+              }`}
+            >
+              Tracker Visa Mandiri
+            </button>
             <button
               onClick={() => setActiveTab("manual")}
-              className={`px-6 py-2.5 rounded-full text-xs font-bold transition-all ${
+              className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all ${
                 activeTab === "manual"
                   ? "bg-[#8A1538] text-white shadow-sm"
                   : "text-gray-500 hover:text-[#8A1538]"
@@ -379,7 +520,7 @@ const CalculatorPage: React.FC = () => {
             </button>
             <button
               onClick={() => setActiveTab("package")}
-              className={`px-6 py-2.5 rounded-full text-xs font-bold transition-all ${
+              className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all ${
                 activeTab === "package"
                   ? "bg-[#8A1538] text-white shadow-sm"
                   : "text-gray-500 hover:text-[#8A1538]"
@@ -390,104 +531,415 @@ const CalculatorPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-          
-          {/* LEFT COLUMN: Input Form */}
-          <div className="md:col-span-5 bg-white border border-gray-100 rounded-3xl p-6 lg:p-8 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] space-y-6">
+        {/* TAB 1: TRACKER VISA MANDIRI */}
+        {activeTab === "tracker" && (
+          <div className="max-w-2xl mx-auto bg-white border border-gray-100 rounded-3xl p-6 lg:p-10 shadow-[0_20px_50px_-15px_rgba(138,21,56,0.08)]">
             
-            {activeTab === "manual" ? (
-              <>
-                <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2.5">
-                  <Timer size={20} strokeWidth={1.8} className="text-[#8A1538]" /> Parameter Hitung
-                </h2>
+            {/* INITIAL STATE & SEARCH FORM */}
+            {!trackerData && !isLoadingTracker && (
+              <form onSubmit={handleCheckVisa} className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
+                <div className="text-center space-y-2">
+                  <div className="w-14 h-14 bg-[#8A1538]/5 rounded-2xl flex items-center justify-center mx-auto text-[#8A1538]">
+                    <Search size={26} strokeWidth={2} />
+                  </div>
+                  <h2 className="text-xl font-bold text-gray-900">Masukkan Nomor Invoice Anda</h2>
+                  <p className="text-xs text-gray-500 max-w-sm mx-auto font-light leading-relaxed">
+                    Sistem akan melacak sisa masa aktif visa Anda berdasarkan riwayat keberangkatan terdaftar.
+                  </p>
+                </div>
 
                 <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
-                      Tanggal Keberangkatan
-                    </label>
-                    <div className="relative">
-                      <Calendar size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <div className="relative">
+                    <FileText size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder="Contoh: INV-20260630-X1Y2Z3"
+                      className="w-full bg-gray-50 border border-gray-200/60 rounded-2xl py-4 pl-12 pr-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 focus:border-[#8A1538] text-sm font-semibold tracking-wide text-gray-900 transition-all placeholder:text-gray-400 uppercase"
+                      value={invoiceNumber}
+                      onChange={(e) => {
+                        setInvoiceNumber(e.target.value);
+                        if (trackerError) setTrackerError(null);
+                      }}
+                    />
+                  </div>
+
+                  {trackerError && (
+                    <div className="bg-rose-50 border border-rose-100 rounded-xl p-3.5 flex gap-3 text-rose-600 animate-in fade-in duration-200">
+                      <AlertCircle size={18} className="shrink-0 mt-0.5" />
+                      <p className="text-xs font-semibold leading-relaxed">{trackerError}</p>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="w-full bg-[#8A1538] hover:bg-[#720e2a] text-white font-bold py-4 px-6 rounded-2xl shadow-lg shadow-[#8A1538]/10 hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 flex items-center justify-center gap-2"
+                  >
+                    <span>Cek Status Visa</span>
+                  </button>
+
+                  <p className="text-[11px] text-gray-400 text-center font-light leading-relaxed max-w-xs mx-auto">
+                    Nomor invoice dapat Anda lihat pada bukti pembayaran atau pesan konfirmasi registrasi Anda.
+                  </p>
+                </div>
+              </form>
+            )}
+
+            {/* SKELETON LOADING STATE */}
+            {isLoadingTracker && (
+              <div className="space-y-8 animate-pulse">
+                {/* Profile Skeleton */}
+                <div className="border-b border-gray-100 pb-5 space-y-2">
+                  <div className="h-4 bg-gray-200 rounded-md w-1/3"></div>
+                  <div className="h-7 bg-gray-200 rounded-md w-2/3"></div>
+                  <div className="h-4 bg-gray-200 rounded-md w-1/2"></div>
+                </div>
+
+                {/* Progress / Timeline Skeleton */}
+                <div className="flex flex-col items-center space-y-4 py-4">
+                  <div className="h-6 bg-gray-200 rounded-full w-24"></div>
+                  <div className="h-10 bg-gray-200 rounded-md w-4/5"></div>
+                  <div className="w-full h-3 bg-gray-200 rounded-full"></div>
+                  <div className="h-4 bg-gray-200 rounded-md w-1/3"></div>
+                </div>
+
+                {/* Disclaimer Skeleton */}
+                <div className="border border-dashed border-gray-200 rounded-2xl p-6 h-28 bg-gray-50/50"></div>
+              </div>
+            )}
+
+            {/* SUCCESS STATE - SEARCH RESULTS (PHASE 1: ON_PROCESS) */}
+            {trackerData && !isLoadingTracker && trackerPhase === "ON_PROCESS" && (
+              <div className="space-y-8 animate-in fade-in zoom-in-95 duration-300">
+                {/* Profile Header */}
+                <div className="relative border-b border-gray-100 pb-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                      Detail Jamaah
+                    </span>
+                    <h3 className="text-2xl font-extrabold text-gray-900 tracking-tight flex items-center gap-2">
+                      <User size={20} className="text-[#8A1538]/60" />
+                      {trackerData.nama_jamaah}
+                    </h3>
+                    <p className="text-sm font-medium text-gray-500 flex items-center gap-1.5">
+                      <Compass size={16} className="text-gray-400" />
+                      {trackerData.package_name || "Paket Tidak Terdaftar"}
+                    </p>
+                  </div>
+                  
+                  <button 
+                    onClick={resetTracker}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 hover:border-[#8A1538] text-xs text-gray-500 hover:text-[#8A1538] transition-all font-semibold"
+                  >
+                    <ArrowLeft size={14} /> Cari Lagi
+                  </button>
+                </div>
+
+                {/* Vertical Timeline Steps */}
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Tahapan Pengajuan Visa</span>
+                    <span className="text-xs bg-[#8A1538]/5 text-[#8A1538] px-2.5 py-1 rounded-full font-bold uppercase tracking-wide">
+                      Dalam Proses
+                    </span>
+                  </div>
+
+                  <div className="relative pl-6 space-y-8 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-[2px] before:bg-gray-100">
+                    {trackerData.timeline_steps?.map((step, idx) => {
+                      let badge = null;
+                      let circleBg = "bg-gray-200 text-gray-500";
+                      let textColor = "text-gray-400";
+                      let fontStyle = "font-medium";
+
+                      if (step.status === "SELESAI") {
+                        circleBg = "bg-emerald-500 text-white";
+                        textColor = "text-gray-800";
+                        fontStyle = "font-semibold";
+                        badge = (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">
+                            SELESAI
+                          </span>
+                        );
+                      } else if (step.status === "DIPROSES") {
+                        circleBg = "bg-amber-400 text-amber-950 animate-pulse";
+                        textColor = "text-gray-900";
+                        fontStyle = "font-bold";
+                        badge = (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/50 animate-pulse">
+                            DIPROSES
+                          </span>
+                        );
+                      } else {
+                        badge = (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-gray-50 text-gray-400 border border-gray-100">
+                            MENUNGGU
+                          </span>
+                        );
+                      }
+
+                      return (
+                        <div key={idx} className="relative flex items-center justify-between gap-4 group">
+                          {/* Dot Indicator */}
+                          <div className={`absolute -left-[21px] w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold transition-all shadow-sm ${circleBg} z-10`}>
+                            {step.status === "SELESAI" ? (
+                              <Check size={12} strokeWidth={3} />
+                            ) : step.status === "DIPROSES" ? (
+                              <RefreshCw size={12} className="animate-spin" />
+                            ) : (
+                              <span>{idx + 1}</span>
+                            )}
+                          </div>
+
+                          {/* Step Content */}
+                          <div className="flex-1 pl-4">
+                            <h4 className={`text-sm ${fontStyle} ${textColor}`}>
+                              {step.step_info}
+                            </h4>
+                          </div>
+
+                          {/* Action Status Badge */}
+                          <div className="shrink-0">
+                            {badge}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Document Validity Card - Menunggu Keberangkatan Resmi */}
+                <div className="w-full bg-gray-50 rounded-2xl p-5 border border-gray-100 flex items-center gap-4">
+                  <div className="w-10 h-10 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center shrink-0">
+                    <Hourglass size={20} className="animate-pulse" />
+                  </div>
+                  <div className="text-left">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-0.5">
+                      MASA BERLAKU DOKUMEN
+                    </span>
+                    <span className="text-sm font-bold text-gray-800">
+                      Menunggu Keberangkatan Resmi
+                    </span>
+                  </div>
+                </div>
+
+                {/* ZONA 3: DISCLAIMER HUKUM/SOP */}
+                <div className="border border-dashed border-rose-600 rounded-2xl p-5 lg:p-6 bg-rose-50/40 relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-rose-500/5 rounded-full translate-x-8 -translate-y-8 pointer-events-none"></div>
+                  <p className="text-xs text-rose-800 font-medium leading-relaxed">
+                    <span className="font-bold text-rose-900 block mb-1.5 flex items-center gap-1.5">
+                      ⚠️ PERINGATAN SOP / DISCLAIMER HUKUM:
+                    </span>
+                    Pembaruan dan masa berlaku dokumen visa sepenuhnya merupakan tanggung jawab pemegang invoice/jamaah setelah melewati batas yang ditentukan. Kelalaian yang mengakibatkan visa overdue berada di luar tanggung jawab pihak agensi.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* SUCCESS STATE - SEARCH RESULTS (PHASE 2: ACTIVE) */}
+            {trackerData && !isLoadingTracker && trackerPhase === "ACTIVE" && (
+              <div className="space-y-8 animate-in fade-in zoom-in-95 duration-300">
+                
+                {/* ZONA 1: INFO PROFIL RINGKAS */}
+                <div className="relative border-b border-gray-100 pb-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                      Detail Jamaah
+                    </span>
+                    <h3 className="text-2xl font-extrabold text-gray-900 tracking-tight flex items-center gap-2">
+                      <User size={20} className="text-[#8A1538]/60" />
+                      {trackerData.nama_jamaah}
+                    </h3>
+                    <p className="text-sm font-medium text-gray-500 flex items-center gap-1.5">
+                      <Compass size={16} className="text-gray-400" />
+                      {trackerData.package_name || "Paket Tidak Terdaftar"}
+                    </p>
+                  </div>
+                  
+                  <button 
+                    onClick={resetTracker}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 hover:border-[#8A1538] text-xs text-gray-500 hover:text-[#8A1538] transition-all font-semibold"
+                  >
+                    <ArrowLeft size={14} /> Cari Lagi
+                  </button>
+                </div>
+
+                {/* ZONA 2: VISUAL COUNTDOWN & PROGRESS BAR */}
+                {(() => {
+                  const style = getTrackerStatusStyle(trackerData.visa_status_visual);
+                  const remaining = trackerData.visa_days_remaining || 0;
+                  const maxDays = trackerData.max_visa_days || 90;
+                  
+                  const rawPercentage = (remaining / maxDays) * 100;
+                  const progressPercentage = Math.min(100, Math.max(0, rawPercentage));
+
+                  return (
+                    <div className="flex flex-col items-center text-center space-y-6 py-2">
+                      {/* Badge status */}
+                      <span className={`inline-flex items-center px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase border shadow-sm ${style.bg} ${style.text}`}>
+                        {style.icon}
+                        {style.label}
+                      </span>
+
+                      {/* Large text countdown */}
+                      <div className="space-y-1">
+                        <h4 className="text-3xl lg:text-4xl font-black text-gray-900 tracking-tight">
+                          Sisa Waktu Visa Anda: <br className="hidden sm:inline" />
+                          <span className="text-[#8A1538]">{remaining} Hari Lagi</span>
+                        </h4>
+                        <p className="text-xs text-gray-400 font-medium">
+                          {style.desc}
+                        </p>
+                      </div>
+
+                      {/* Progress bar */}
+                      <div className="w-full space-y-2">
+                        <div className="w-full bg-gray-100 rounded-full h-3.5 overflow-hidden p-0.5 border border-gray-100">
+                          <div 
+                            className={`h-full rounded-full transition-all duration-1000 ease-out ${style.progressColor}`}
+                            style={{ width: `${progressPercentage}%` }}
+                          />
+                        </div>
+                        <div className="flex justify-between text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                          <span>0 Hari</span>
+                          <span>Batas Max ({maxDays} Hari)</span>
+                        </div>
+                      </div>
+
+                      {/* Expiry Date Card */}
+                      <div className="w-full bg-gray-50 rounded-2xl p-5 border border-gray-100 flex items-center gap-4">
+                        <div className="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center shrink-0">
+                          <CalendarCheck size={20} />
+                        </div>
+                        <div className="text-left">
+                          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-0.5">
+                            MASA BERLAKU DOKUMEN
+                          </span>
+                          <span className="text-sm font-bold text-gray-800">
+                            {trackerData.visa_expiry_date || "Tanggal Tidak Terdaftar"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* ZONA 3: DISCLAIMER HUKUM/SOP */}
+                <div className="border border-dashed border-rose-600 rounded-2xl p-5 lg:p-6 bg-rose-50/40 relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-rose-500/5 rounded-full translate-x-8 -translate-y-8 pointer-events-none"></div>
+                  <p className="text-xs text-rose-800 font-medium leading-relaxed">
+                    <span className="font-bold text-rose-900 block mb-1.5 flex items-center gap-1.5">
+                      ⚠️ PERINGATAN SOP / DISCLAIMER HUKUM:
+                    </span>
+                    Pembaruan dan masa berlaku dokumen visa sepenuhnya merupakan tanggung jawab pemegang invoice/jamaah setelah melewati batas yang ditentukan. Kelalaian yang mengakibatkan visa overdue berada di luar tanggung jawab pihak agensi.
+                  </p>
+                </div>
+
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 2 & TAB 3 LAYOUT */}
+        {activeTab !== "tracker" && (
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+            
+            {/* LEFT COLUMN: Input Form */}
+            <div className="md:col-span-5 bg-white border border-gray-100 rounded-3xl p-6 lg:p-8 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] space-y-6">
+              
+              {activeTab === "manual" ? (
+                <>
+                  <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2.5">
+                    <Timer size={20} strokeWidth={1.8} className="text-[#8A1538]" /> Parameter Hitung
+                  </h2>
+
+                  <div className="space-y-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
+                        Tanggal Keberangkatan
+                      </label>
+                      <div className="relative">
+                        <Calendar size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                        <input
+                          type="date"
+                          className="w-full bg-gray-50 border-none rounded-2xl py-3.5 pl-12 pr-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 text-sm font-medium text-gray-900 transition-all"
+                          value={departureDate}
+                          onChange={(e) => setDepartureDate(e.target.value)}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
+                        Durasi Masa Aktif (Hari)
+                      </label>
                       <input
-                        type="date"
-                        className="w-full bg-gray-50 border-none rounded-2xl py-3.5 pl-12 pr-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 text-sm font-medium text-gray-900 transition-all"
-                        value={departureDate}
-                        onChange={(e) => setDepartureDate(e.target.value)}
+                        type="number"
+                        placeholder="90"
+                        min="1"
+                        max="365"
+                        className="w-full bg-gray-50 border-none rounded-2xl py-3.5 px-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 text-sm font-medium text-gray-900 transition-all"
+                        value={durationDays}
+                        onChange={(e) => setDurationDays(Number(e.target.value))}
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
-                      Durasi Masa Aktif (Hari)
-                    </label>
-                    <input
-                      type="number"
-                      placeholder="90"
-                      min="1"
-                      max="365"
-                      className="w-full bg-gray-50 border-none rounded-2xl py-3.5 px-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 text-sm font-medium text-gray-900 transition-all"
-                      value={durationDays}
-                      onChange={(e) => setDurationDays(Number(e.target.value))}
-                    />
+                  <div className="bg-gray-50 rounded-2xl p-4 flex gap-3 border border-gray-100">
+                    <ShieldCheck size={20} className="text-[#8A1538] shrink-0 mt-0.5" />
+                    <p className="text-[11px] text-gray-500 font-light leading-relaxed">
+                      Hasil kalkulasi bersifat informatif. Selalu cross-check dengan tanggal cetak visa resmi Anda.
+                    </p>
                   </div>
-                </div>
+                </>
+              ) : (
+                <>
+                  <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2.5">
+                    <Calendar size={20} strokeWidth={1.8} className="text-[#8A1538]" /> Pilih Paket Aktif
+                  </h2>
 
-                <div className="bg-gray-50 rounded-2xl p-4 flex gap-3 border border-gray-100">
-                  <ShieldCheck size={20} className="text-[#8A1538] shrink-0 mt-0.5" />
-                  <p className="text-[11px] text-gray-500 font-light leading-relaxed">
-                    Hasil kalkulasi bersifat informatif. Selalu cross-check dengan tanggal cetak visa resmi Anda.
-                  </p>
-                </div>
-              </>
-            ) : (
-              <>
-                <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2.5">
-                  <Calendar size={20} strokeWidth={1.8} className="text-[#8A1538]" /> Pilih Paket Aktif
-                </h2>
-
-                <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
-                      Nama Paket Keberangkatan
-                    </label>
-                    {isLoadingServices ? (
-                      <div className="w-full bg-gray-50 py-3 px-4 rounded-2xl text-xs text-gray-400">
-                        Memuat daftar paket...
-                      </div>
-                    ) : (
-                      <select
-                        className="w-full bg-gray-50 border-none rounded-2xl py-3.5 px-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 text-sm font-medium text-gray-900 transition-all cursor-pointer"
-                        value={selectedPackageId}
-                        onChange={(e) => setSelectedPackageId(e.target.value)}
-                      >
-                        <option value="">Pilih Paket</option>
-                        {services.filter(s => s.is_active).map((service) => (
-                          <option key={service.id} value={service.id}>
-                            {service.name}
-                          </option>
-                        ))}
-                      </select>
-                    )}
+                  <div className="space-y-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">
+                        Nama Paket Keberangkatan
+                      </label>
+                      {isLoadingServices ? (
+                        <div className="w-full bg-gray-50 py-3 px-4 rounded-2xl text-xs text-gray-400">
+                          Memuat daftar paket...
+                        </div>
+                      ) : (
+                        <select
+                          className="w-full bg-gray-50 border-none rounded-2xl py-3.5 px-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 text-sm font-medium text-gray-900 transition-all cursor-pointer"
+                          value={selectedPackageId}
+                          onChange={(e) => setSelectedPackageId(e.target.value)}
+                        >
+                          <option value="">Pilih Paket</option>
+                          {services.filter(s => s.is_active).map((service) => (
+                            <option key={service.id} value={service.id}>
+                              {service.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                <div className="bg-gray-50 rounded-2xl p-4 flex gap-3 border border-gray-100">
-                  <ShieldCheck size={20} className="text-[#8A1538] shrink-0 mt-0.5" />
-                  <p className="text-[11px] text-gray-500 font-light leading-relaxed">
-                    Hitung mundur resmi dari jadwal keberangkatan bus yang telah ditentukan oleh Misykat.
-                  </p>
-                </div>
-              </>
-            )}
+                  <div className="bg-gray-50 rounded-2xl p-4 flex gap-3 border border-gray-100">
+                    <ShieldCheck size={20} className="text-[#8A1538] shrink-0 mt-0.5" />
+                    <p className="text-[11px] text-gray-500 font-light leading-relaxed">
+                      Hitung mundur resmi dari jadwal keberangkatan bus yang telah ditentukan oleh Misykat.
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* RIGHT COLUMN: Results Display */}
+            <div className="md:col-span-7 bg-white border border-gray-100 rounded-3xl p-6 lg:p-8 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] flex flex-col items-center justify-center min-h-[380px] relative overflow-hidden">
+              {renderResults()}
+            </div>
+
           </div>
+        )}
 
-          {/* RIGHT COLUMN: Results Display */}
-          <div className="md:col-span-7 bg-white border border-gray-100 rounded-3xl p-6 lg:p-8 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] flex flex-col items-center justify-center min-h-[380px] relative overflow-hidden">
-            {renderResults()}
-          </div>
-
-        </div>
       </div>
     </div>
   );
