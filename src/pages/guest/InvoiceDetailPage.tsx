@@ -11,6 +11,8 @@ import {
   Copy,
   AlertCircle,
   RefreshCw,
+  Banknote,
+  MapPin,
 } from "lucide-react";
 import { useBookingStore } from "../../stores/bookingStore";
 import { useJamaahStore } from "../../stores/useJamaahStore";
@@ -24,13 +26,14 @@ const InvoiceDetailPage: React.FC = () => {
   const { uploadProof, loading } = usePayment();
   const navigate = useNavigate();
 
-  const [paymentMethod, setPaymentMethod] = useState<"payment_gateway" | "transfer" | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<"payment_gateway" | "transfer" | "cash" | null>(null);
   const [paymentType, setPaymentType] = useState<"dp" | "full">("full");
   const [transferProof, setTransferProof] = useState<File | null>(null);
   const [isCopied, setIsCopied] = useState(false);
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
   const [isLoadingBanks, setIsLoadingBanks] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [penjemputanAddress, setPenjemputanAddress] = useState("");
 
   const fetchBankAccounts = useCallback(async () => {
     setIsLoadingBanks(true);
@@ -209,6 +212,25 @@ const InvoiceDetailPage: React.FC = () => {
               </div>
               <ArrowRight size={20} className={paymentMethod === "transfer" ? "text-[#8B1E3F]" : "text-gray-300"} />
             </div>
+
+            {/* Cash — only visible for full payment (Logic A: hidden when DP) */}
+            {paymentType === "full" && (
+              <div 
+                onClick={() => setPaymentMethod("cash")}
+                className={`p-6 rounded-[28px] border-2 cursor-pointer transition-all flex items-center justify-between ${paymentMethod === "cash" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"}`}
+              >
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center">
+                    <Banknote size={24} />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-[#111]">Cash / Tunai</h4>
+                    <p className="text-xs text-gray-400 font-medium">Bayar tunai di kantor Exit to Qatar</p>
+                  </div>
+                </div>
+                <ArrowRight size={20} className={paymentMethod === "cash" ? "text-[#8B1E3F]" : "text-gray-300"} />
+              </div>
+            )}
           </div>
         </div>
 
@@ -313,6 +335,54 @@ const InvoiceDetailPage: React.FC = () => {
               className="w-full bg-[#8B1E3F] hover:bg-[#7a1a36] disabled:bg-gray-300 text-white font-bold py-5 rounded-[24px] text-[16px] shadow-xl shadow-maroon-900/10 transition-all flex items-center justify-center gap-3"
             >
               {loading ? <Loader2 className="animate-spin" /> : "Konfirmasi Pembayaran"}
+            </button>
+          </div>
+        )}
+        {/* Cash: Penjemputan Accordion (Logic C) */}
+        {paymentMethod === "cash" && (
+          <div className="bg-white rounded-[32px] p-8 border-2 border-[#8B1E3F]/10 space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+            <div className="flex items-center gap-3 mb-2">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-500 flex items-center justify-center">
+                <Banknote size={20} />
+              </div>
+              <div>
+                <h4 className="font-bold text-[#111]">Pembayaran Tunai</h4>
+                <p className="text-xs text-gray-400 font-medium">Tim kami akan menghubungi Anda untuk konfirmasi.</p>
+              </div>
+            </div>
+
+            {/* Penjemputan Address - mandatory */}
+            <div className="space-y-2">
+              <label className="flex items-center gap-2 text-[11px] font-black text-gray-500 uppercase tracking-widest">
+                <MapPin size={14} className="text-[#8B1E3F]" />
+                Alamat Penjemputan *
+              </label>
+              <textarea
+                rows={3}
+                placeholder="Masukkan alamat lengkap untuk penjemputan pembayaran..."
+                value={penjemputanAddress}
+                onChange={(e) => setPenjemputanAddress(e.target.value)}
+                className="w-full bg-gray-50 rounded-[20px] py-4 px-5 text-sm font-medium text-gray-900 placeholder:text-gray-300 border border-gray-100 focus:outline-none focus:border-[#8B1E3F]/40 focus:ring-2 focus:ring-[#8B1E3F]/10 resize-none transition-all"
+              />
+              {!penjemputanAddress.trim() && (
+                <p className="text-[11px] text-rose-500 font-bold flex items-center gap-1 ml-1">
+                  <AlertCircle size={12} /> Alamat penjemputan wajib diisi untuk pembayaran tunai.
+                </p>
+              )}
+            </div>
+
+            <button
+              disabled={!penjemputanAddress.trim()}
+              className="w-full bg-[#8B1E3F] hover:bg-[#7a1a36] disabled:bg-gray-200 disabled:shadow-none text-white font-bold py-5 rounded-[24px] text-[15px] shadow-xl shadow-rose-900/10 transition-all flex items-center justify-center gap-3"
+              onClick={() => {
+                // Cash is confirmed — typically navigate to a confirmation screen or call an API
+                // For now we route to payment-status
+                if (penjemputanAddress.trim()) {
+                  navigate("/payment-status?method=cash");
+                }
+              }}
+            >
+              Konfirmasi Pembayaran Tunai
             </button>
           </div>
         )}

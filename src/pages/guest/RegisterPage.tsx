@@ -27,6 +27,8 @@ import { useBookingStore } from "../../stores/bookingStore";
 import { useJamaahStore } from "../../stores/useJamaahStore";
 import usePaymentStore from "../../stores/paymentStore";
 import api from "../../services/axios";
+import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
+import { OsmAddressAutocomplete } from "../../components/guest/OsmAddressAutocomplete";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type PaymentMethod = "cash" | "manual_transfer" | "payment_gateway";
@@ -84,13 +86,15 @@ const RegisterPage: React.FC = () => {
     emergency_contact_indonesia: "",
     place_of_birth: "",
     date_of_birth: "",
+    lat: null as number | null,
+    lng: null as number | null,
   });
   const [passportPhoto, setPassportPhoto] = useState<File | null>(null);
   const [busNumberInput, setBusNumberInput] = useState("");
   const [seatNumberInput, setSeatNumberInput] = useState("");
 
   // ── STEP 3: PAYMENT SELECTION ──
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("payment_gateway");
   const [transferProof, setTransferProof] = useState<File | null>(null);
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
   const [isLoadingBankAccounts, setIsLoadingBankAccounts] = useState(false);
@@ -147,6 +151,18 @@ const RegisterPage: React.FC = () => {
     return null;
   };
 
+  const calculateAge = (dobString: string) => {
+    if (!dobString) return 0;
+    const birthDate = new Date(dobString);
+    const targetDate = new Date("2026-07-03");
+    let age = targetDate.getFullYear() - birthDate.getFullYear();
+    const monthDiff = targetDate.getMonth() - birthDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && targetDate.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    return age;
+  };
+
   const validateStep2 = () => {
     if (!formData.full_name) return "Nama lengkap wajib diisi.";
     if (!formData.gender) return "Jenis kelamin wajib dipilih.";
@@ -158,6 +174,9 @@ const RegisterPage: React.FC = () => {
     if (!formData.indonesia_address) return "Alamat Indonesia wajib diisi.";
     if (!formData.emergency_contact_indonesia) return "Kontak darurat Indonesia wajib diisi.";
     if (!passportPhoto) return "Foto Paspor wajib diunggah.";
+    if (formData.date_of_birth && calculateAge(formData.date_of_birth) > 50) {
+      return "Pendaftaran gagal: Batas usia maksimal adalah 50 tahun.";
+    }
     return null;
   };
 
@@ -807,16 +826,11 @@ const RegisterPage: React.FC = () => {
               <div className="grid grid-cols-1 gap-4">
                 <div className="space-y-1.5">
                   <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor WhatsApp</label>
-                  <div className="relative">
-                    <Phone size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
-                    <input
-                      type="tel"
-                      placeholder="628xxxxxxxx"
-                      className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    />
-                  </div>
+                  <InternationalPhoneInput
+                    value={formData.phone}
+                    onChange={(val) => setFormData({ ...formData, phone: val })}
+                    icon={<Phone size={18} />}
+                  />
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Email</label>
@@ -908,6 +922,11 @@ const RegisterPage: React.FC = () => {
                       onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
                     />
                   </div>
+                  {formData.date_of_birth && calculateAge(formData.date_of_birth) > 50 && (
+                    <p className="text-xs font-bold text-[#8B1E3F] mt-1">
+                      Pendaftaran gagal: Batas usia maksimal adalah 50 tahun.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -926,34 +945,29 @@ const RegisterPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Indonesia Address */}
+              {/* Indonesia Address & Free OSM Map widget */}
               <div className="space-y-1.5">
                 <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Alamat Indonesia *</label>
-                <div className="relative">
-                  <MapPin size={18} className="absolute left-5 top-5 text-gray-400" />
-                  <textarea
-                    placeholder="Alamat lengkap di Indonesia"
-                    rows={2}
-                    className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300 resize-none"
-                    value={formData.indonesia_address}
-                    onChange={(e) => setFormData({ ...formData, indonesia_address: e.target.value })}
-                  />
-                </div>
+                <OsmAddressAutocomplete
+                  value={formData.indonesia_address}
+                  lat={formData.lat}
+                  lng={formData.lng}
+                  onChange={(address, lat, lng) =>
+                    setFormData({ ...formData, indonesia_address: address, lat, lng })
+                  }
+                  placeholder="Alamat lengkap di Indonesia..."
+                />
               </div>
 
               {/* Emergency Contact */}
               <div className="space-y-1.5">
                 <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Kontak Darurat Indonesia *</label>
-                <div className="relative">
-                  <Phone size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input
-                    type="tel"
-                    placeholder="628xxxxxxxx"
-                    className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
-                    value={formData.emergency_contact_indonesia}
-                    onChange={(e) => setFormData({ ...formData, emergency_contact_indonesia: e.target.value })}
-                  />
-                </div>
+                <InternationalPhoneInput
+                  value={formData.emergency_contact_indonesia}
+                  onChange={(val) => setFormData({ ...formData, emergency_contact_indonesia: val })}
+                  placeholder="812xxxxxx"
+                  icon={<Phone size={18} />}
+                />
               </div>
 
               {/* Bus & Seat Selection - Hidden if has_visa_only is true */}
@@ -1027,7 +1041,7 @@ const RegisterPage: React.FC = () => {
             </div>}
 
             <button
-              disabled={isLoading}
+              disabled={isLoading || (formData.date_of_birth ? calculateAge(formData.date_of_birth) > 50 : false)}
               onClick={handleNextStep}
               className="w-full bg-[#8B1E3F] text-white py-5 rounded-[24px] font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 active:scale-[0.98] transition-all shadow-xl shadow-rose-900/20 disabled:bg-gray-200 disabled:shadow-none mt-6"
             >
@@ -1078,21 +1092,6 @@ const RegisterPage: React.FC = () => {
                 {paymentMethod === "manual_transfer" && <CheckCircle2 size={20} className="text-[#8B1E3F] ml-auto shrink-0" />}
               </button>
 
-              {/* Cash */}
-              <button
-                type="button"
-                onClick={() => setPaymentMethod("cash")}
-                className={`w-full p-5 rounded-[24px] border-2 transition-all flex items-center gap-4 text-left ${paymentMethod === "cash" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"}`}
-              >
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${paymentMethod === "cash" ? "bg-[#8B1E3F]/15 text-[#8B1E3F]" : "bg-emerald-50 text-emerald-500"}`}>
-                  <Banknote size={22} />
-                </div>
-                <div>
-                  <p className={`font-black text-sm ${paymentMethod === "cash" ? "text-[#8B1E3F]" : "text-gray-900"}`}>Cash (Tunai)</p>
-                  <p className="text-xs text-gray-400 font-medium">Bayar langsung di kantor kami</p>
-                </div>
-                {paymentMethod === "cash" && <CheckCircle2 size={20} className="text-[#8B1E3F] ml-auto shrink-0" />}
-              </button>
             </div>
 
             {/* Transfer Manual: tampilkan info rekening + upload bukti */}

@@ -76,8 +76,18 @@ interface VisaOnlyDetail {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// HELPERS
+// TYPES — Bus Schedule
 // ─────────────────────────────────────────────────────────────────────────────
+
+interface BusScheduleEntry {
+  bus_number: number;
+  departure_time: string;    // ISO string or time string
+  route_itinerary: string;   // Textual route description
+  capacity: number;
+  current_count: number;
+  status: "active" | "cancelled";
+}
+
 
 const formatIndoDate = (dateStr: string): string => {
   try {
@@ -134,13 +144,12 @@ const TabPill: React.FC<{
 }> = ({ label, active, onClick, accentGold = false }) => (
   <button
     onClick={onClick}
-    className={`px-5 py-2.5 rounded-full text-[13px] font-bold tracking-wide transition-all duration-300 whitespace-nowrap ${
-      active
+    className={`px-5 py-2.5 rounded-full text-[13px] font-bold tracking-wide transition-all duration-300 whitespace-nowrap ${active
         ? accentGold
           ? "bg-[#D4AF37] text-[#1a1200] shadow-lg shadow-[#D4AF37]/30 scale-[1.04]"
           : "bg-[#8A1538] text-white shadow-lg shadow-[#8A1538]/30 scale-[1.04]"
         : "bg-white/80 text-gray-600 hover:bg-white hover:text-[#8A1538] border border-gray-200/80 hover:border-[#8A1538]/30"
-    }`}
+      }`}
   >
     {label}
   </button>
@@ -162,8 +171,196 @@ const VisaStatusBadge: React.FC<{ status: VisaTimelineItem["status"] }> = ({ sta
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// MAIN COMPONENT
+// SUB-COMPONENT: BusScheduleTable
 // ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Renders a premium-styled responsive Bus Schedule table.
+ * Columns: Bus No. | Departure Time | Route Itinerary | Availability
+ * Adapts: shows a full-width card stack on mobile, table on tablet+
+ */
+const BusScheduleTable: React.FC<{
+  schedules: BusScheduleEntry[];
+  departureDate: string;
+  quota: number;
+  currentCount?: number;
+}> = ({ schedules, departureDate, quota, currentCount = 0 }) => {
+  const hasSchedules = schedules.length > 0;
+  const occupancyPct = quota > 0 ? Math.round((currentCount / quota) * 100) : 0;
+
+  return (
+    <div className="space-y-4">
+      {/* Section Header */}
+      <div className="flex items-center justify-between px-1">
+        <div>
+          <h3 className="text-[17px] font-black text-[#111]">Jadwal Armada Bus</h3>
+          <p className="text-[12px] text-gray-500 font-medium">Rute keberangkatan dan kapasitas armada</p>
+        </div>
+        <div className="text-right">
+          <div className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">Terisi</div>
+          <div className="text-[16px] font-black text-[#8A1538]">{currentCount} / {quota}</div>
+        </div>
+      </div>
+
+      {/* Occupancy bar */}
+      <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
+        <div
+          className={`h-full rounded-full transition-all duration-700 ${
+            occupancyPct >= 90 ? "bg-rose-500" :
+            occupancyPct >= 60 ? "bg-amber-400" :
+            "bg-emerald-500"
+          }`}
+          style={{ width: `${Math.min(occupancyPct, 100)}%` }}
+        />
+      </div>
+
+      {hasSchedules ? (
+        <>
+          {/* Desktop: Table */}
+          <div className="hidden sm:block overflow-hidden rounded-[20px] border border-gray-100 shadow-sm">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-[#8A1538] text-white">
+                  <th className="text-left px-5 py-3 text-[11px] font-black uppercase tracking-widest rounded-tl-[20px]">Bus No.</th>
+                  <th className="text-left px-5 py-3 text-[11px] font-black uppercase tracking-widest">Waktu Berangkat</th>
+                  <th className="text-left px-5 py-3 text-[11px] font-black uppercase tracking-widest">Rute Perjalanan</th>
+                  <th className="text-right px-5 py-3 text-[11px] font-black uppercase tracking-widest rounded-tr-[20px]">Kapasitas</th>
+                </tr>
+              </thead>
+              <tbody>
+                {schedules.map((s, idx) => (
+                  <tr
+                    key={s.bus_number}
+                    className={`border-t border-gray-50 transition-colors ${
+                      s.status === "cancelled" ? "opacity-40" :
+                      idx % 2 === 0 ? "bg-white" : "bg-[#FDFBF7]"
+                    }`}
+                  >
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-xl bg-[#8A1538]/10 text-[#8A1538] flex items-center justify-center font-black text-[13px]">
+                          {s.bus_number}
+                        </div>
+                        {s.status === "cancelled" && (
+                          <span className="text-[10px] font-black uppercase text-rose-500 tracking-wider">Batal</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-1.5 text-gray-900 font-bold text-[13px]">
+                        <Clock size={13} className="text-[#D4AF37] shrink-0" />
+                        {s.departure_time
+                          ? new Date(s.departure_time).toLocaleString("id-ID", {
+                              day: "numeric", month: "short", year: "numeric",
+                              hour: "2-digit", minute: "2-digit"
+                            })
+                          : formatIndoDate(departureDate)}
+                      </div>
+                    </td>
+                    <td className="px-5 py-4">
+                      <p className="text-[13px] font-medium text-gray-700 max-w-[160px] line-clamp-2">{s.route_itinerary}</p>
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      <div className="inline-flex items-center gap-1">
+                        <span className={`text-[13px] font-black ${
+                          s.current_count >= s.capacity ? "text-rose-500" : "text-gray-900"
+                        }`}>
+                          {s.current_count}/{s.capacity}
+                        </span>
+                        {s.current_count >= s.capacity && (
+                          <span className="text-[10px] font-extrabold text-rose-500 uppercase">Penuh</span>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile: Card Stack */}
+          <div className="sm:hidden space-y-3">
+            {schedules.map((s) => (
+              <div
+                key={s.bus_number}
+                className={`p-4 rounded-[18px] border transition-all ${
+                  s.status === "cancelled"
+                    ? "bg-gray-50 border-gray-100 opacity-50"
+                    : "bg-white border-gray-100 shadow-sm hover:shadow-md"
+                }`}
+              >
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-9 h-9 rounded-xl bg-[#8A1538] text-white flex items-center justify-center font-black text-sm shadow-sm">
+                      {s.bus_number}
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">Bus {s.bus_number}</p>
+                      {s.status === "cancelled" && (
+                        <span className="text-[10px] font-black uppercase text-rose-500">Dibatalkan</span>
+                      )}
+                    </div>
+                  </div>
+                  <span className={`text-[11px] font-black px-2.5 py-1 rounded-full border ${
+                    s.current_count >= s.capacity
+                      ? "bg-rose-50 text-rose-500 border-rose-100"
+                      : "bg-emerald-50 text-emerald-600 border-emerald-100"
+                  }`}>
+                    {s.current_count >= s.capacity ? "Penuh" : `${s.capacity - s.current_count} Tersisa`}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 text-[13px] font-medium text-gray-700 mb-2">
+                  <Clock size={13} className="text-[#D4AF37] shrink-0" />
+                  {s.departure_time
+                    ? new Date(s.departure_time).toLocaleString("id-ID", {
+                        day: "numeric", month: "short", year: "numeric",
+                        hour: "2-digit", minute: "2-digit"
+                      })
+                    : formatIndoDate(departureDate)}
+                </div>
+                <div className="flex items-start gap-1.5 text-[12px] font-medium text-gray-500">
+                  <MapPin size={12} className="text-[#D4AF37] shrink-0 mt-0.5" />
+                  {s.route_itinerary}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : (
+        /* No detailed bus data yet — show departure overview card */
+        <div className="p-5 rounded-[20px] bg-[#FDFBF7] border border-[#F5F1EB]">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-[#8A1538] text-white flex items-center justify-center shrink-0 shadow-md">
+              <Bus size={22} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-[11px] font-black uppercase tracking-wider text-gray-400 mb-0.5">Jadwal Keberangkatan</p>
+              <p className="text-[15px] font-black text-[#111] leading-tight">{formatIndoDate(departureDate)}</p>
+            </div>
+          </div>
+          {/* Route info strip */}
+          <div className="mt-4 grid grid-cols-3 gap-3">
+            {[
+              { label: "Asal", value: "Indonesia", icon: <MapPin size={12} className="text-[#D4AF37]" /> },
+              { label: "Transit", value: "—", icon: <Clock size={12} className="text-[#D4AF37]" /> },
+              { label: "Tujuan", value: "Qatar", icon: <MapPin size={12} className="text-[#8A1538]" /> },
+            ].map(({ label, value, icon }) => (
+              <div key={label} className="text-center p-3 bg-white rounded-xl border border-gray-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+                <div className="flex justify-center mb-1">{icon}</div>
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">{label}</p>
+                <p className="text-[13px] font-black text-gray-800">{value}</p>
+              </div>
+            ))}
+          </div>
+          <p className="text-[11px] text-gray-400 font-medium text-center mt-3">
+            Informasi armada bus detail akan tersedia setelah konfirmasi jadwal operasional.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+};
+
 
 const JadwalBus: React.FC = () => {
   const navigate = useNavigate();
@@ -447,6 +644,7 @@ const JadwalBus: React.FC = () => {
             <h1 className="text-[34px] lg:text-[58px] font-black text-white leading-[1.05] drop-shadow-sm">
               Jadwal &amp; Layanan
               <br className="hidden lg:block" />
+              <br></br>
               <span className="text-[#D4AF37]">Exit to Qatar</span>
             </h1>
             <p className="text-white/60 text-[14px] lg:text-[16px] mt-3 font-medium max-w-md">
@@ -511,10 +709,10 @@ const JadwalBus: React.FC = () => {
               {searchQuery
                 ? "Tidak ada jadwal yang cocok dengan pencarian Anda."
                 : activeTab === "visa_only"
-                ? "Tidak ada layanan Visa Only yang tersedia saat ini."
-                : activeTab === "full_package"
-                ? "Tidak ada jadwal Full Package yang tersedia saat ini."
-                : "Tidak ada jadwal keberangkatan ditemukan."}
+                  ? "Tidak ada layanan Visa Only yang tersedia saat ini."
+                  : activeTab === "full_package"
+                    ? "Tidak ada jadwal Full Package yang tersedia saat ini."
+                    : "Tidak ada jadwal keberangkatan ditemukan."}
             </p>
           </div>
         ) : (
@@ -532,19 +730,17 @@ const JadwalBus: React.FC = () => {
                     <div
                       key={item.id}
                       onClick={() => handleCardClick(item)}
-                      className={`bg-white rounded-[28px] overflow-hidden border cursor-pointer transition-all duration-300 relative group ${
-                        isVisaOnly
+                      className={`bg-white rounded-[28px] overflow-hidden border cursor-pointer transition-all duration-300 relative group ${isVisaOnly
                           ? "border-[#D4AF37]/20 hover:shadow-[0_20px_50px_-15px_rgba(212,175,55,0.18)] hover:-translate-y-1 shadow-[0_10px_30px_-15px_rgba(212,175,55,0.08)]"
                           : "border-gray-100/50 hover:shadow-[0_20px_50px_-15px_rgba(138,21,56,0.1)] hover:-translate-y-1 shadow-[0_15px_40px_-15px_rgba(0,0,0,0.05)]"
-                      }`}
+                        }`}
                     >
                       {/* Service type indicator strip */}
                       <div
-                        className={`h-1 w-full ${
-                          isVisaOnly
+                        className={`h-1 w-full ${isVisaOnly
                             ? "bg-gradient-to-r from-[#D4AF37] to-[#f0d060]"
                             : "bg-gradient-to-r from-[#8A1538] to-[#b52049]"
-                        }`}
+                          }`}
                       />
 
                       <div className="p-7">
@@ -552,9 +748,8 @@ const JadwalBus: React.FC = () => {
                         <div className="flex items-center justify-between mb-5">
                           <div className="flex items-center gap-2">
                             <div
-                              className={`w-7 h-7 rounded-full flex items-center justify-center ${
-                                isVisaOnly ? "bg-[#FBF6E0]" : "bg-[#FAFAFA]"
-                              }`}
+                              className={`w-7 h-7 rounded-full flex items-center justify-center ${isVisaOnly ? "bg-[#FBF6E0]" : "bg-[#FAFAFA]"
+                                }`}
                             >
                               {isVisaOnly ? (
                                 <Stamp size={14} className="text-[#D4AF37]" />
@@ -577,11 +772,10 @@ const JadwalBus: React.FC = () => {
                         <div className="flex justify-between items-end">
                           <div className="min-w-0">
                             <h3
-                              className={`text-[19px] font-black mb-1.5 leading-snug line-clamp-2 transition-colors ${
-                                isVisaOnly
+                              className={`text-[19px] font-black mb-1.5 leading-snug line-clamp-2 transition-colors ${isVisaOnly
                                   ? "text-[#111] group-hover:text-[#9e7d00]"
                                   : "text-[#111] group-hover:text-[#8A1538]"
-                              }`}
+                                }`}
                             >
                               {item.name}
                             </h3>
@@ -600,9 +794,8 @@ const JadwalBus: React.FC = () => {
                           {/* Quota display — conditional label */}
                           <div className="text-right shrink-0 ml-4">
                             <div
-                              className={`text-[30px] font-black leading-none mb-1 drop-shadow-sm ${
-                                isVisaOnly ? "text-[#D4AF37]" : "text-[#8A1538]"
-                              }`}
+                              className={`text-[30px] font-black leading-none mb-1 drop-shadow-sm ${isVisaOnly ? "text-[#D4AF37]" : "text-[#8A1538]"
+                                }`}
                             >
                               {item.quota}
                             </div>
@@ -615,28 +808,25 @@ const JadwalBus: React.FC = () => {
 
                       {/* Card Bottom Action Bar */}
                       <div
-                        className={`border-t py-3.5 px-7 flex justify-between items-center transition-colors ${
-                          isVisaOnly
+                        className={`border-t py-3.5 px-7 flex justify-between items-center transition-colors ${isVisaOnly
                             ? "border-[#D4AF37]/10 bg-[#FDFBF0] group-hover:bg-[#FAF5DC]"
                             : "border-gray-50 bg-[#FAFAFA] group-hover:bg-[#FDFBF7]"
-                        }`}
+                          }`}
                       >
                         <span className="text-[#555] font-semibold text-[12px] text-ellipsis overflow-hidden whitespace-nowrap pr-4">
                           <span
-                            className={`inline-block w-2 h-2 rounded-full mr-2 ${
-                              isVisaOnly ? "bg-[#D4AF37]" : "bg-[#D4AF37]"
-                            }`}
+                            className={`inline-block w-2 h-2 rounded-full mr-2 ${isVisaOnly ? "bg-[#D4AF37]" : "bg-[#D4AF37]"
+                              }`}
                           />
                           {isVisaOnly
                             ? "Klik untuk melihat status gelombang dokumen"
                             : "Klik untuk melihat daftar penumpang resmi"}
                         </span>
                         <button
-                          className={`flex items-center justify-center w-8 h-8 rounded-full bg-white shadow-sm transition-colors shrink-0 ${
-                            isVisaOnly
+                          className={`flex items-center justify-center w-8 h-8 rounded-full bg-white shadow-sm transition-colors shrink-0 ${isVisaOnly
                               ? "text-[#D4AF37] group-hover:bg-[#D4AF37] group-hover:text-white"
                               : "text-[#8A1538] group-hover:bg-[#8A1538] group-hover:text-white"
-                          }`}
+                            }`}
                         >
                           <ChevronRight size={16} strokeWidth={3} />
                         </button>
@@ -661,11 +851,10 @@ const JadwalBus: React.FC = () => {
             <>
               {/* Header accent strip */}
               <div
-                className={`h-1.5 w-full rounded-t-[40px] ${
-                  selectedPackage.has_visa_only
+                className={`h-1.5 w-full rounded-t-[40px] ${selectedPackage.has_visa_only
                     ? "bg-gradient-to-r from-[#D4AF37] to-[#f0d060]"
                     : "bg-gradient-to-r from-[#8A1538] to-[#b52049]"
-                }`}
+                  }`}
               />
 
               <div className="px-8 pt-2 pb-2">
@@ -703,11 +892,10 @@ const JadwalBus: React.FC = () => {
 
                 {/* ── INFO CARD ── */}
                 <div
-                  className={`rounded-[24px] p-5 mb-6 relative overflow-hidden ${
-                    selectedPackage.has_visa_only
+                  className={`rounded-[24px] p-5 mb-6 relative overflow-hidden ${selectedPackage.has_visa_only
                       ? "bg-[#FDFBF0] border border-[#D4AF37]/20 shadow-[0_8px_20px_-10px_rgba(212,175,55,0.2)]"
                       : "bg-[#FDFBF7] border border-[#F5F1EB] shadow-[0_8px_20px_-10px_rgba(212,175,55,0.15)]"
-                  }`}
+                    }`}
                 >
                   <div className="absolute -right-4 -bottom-4 opacity-5">
                     {selectedPackage.has_visa_only ? (
@@ -719,9 +907,8 @@ const JadwalBus: React.FC = () => {
 
                   <div className="flex items-center gap-3 relative z-10 mb-3">
                     <div
-                      className={`w-11 h-11 rounded-[14px] flex items-center justify-center text-white shadow-lg ${
-                        selectedPackage.has_visa_only ? "bg-[#D4AF37]" : "bg-[#8A1538]"
-                      }`}
+                      className={`w-11 h-11 rounded-[14px] flex items-center justify-center text-white shadow-lg ${selectedPackage.has_visa_only ? "bg-[#D4AF37]" : "bg-[#8A1538]"
+                        }`}
                     >
                       <CalendarCheck size={18} />
                     </div>
@@ -797,13 +984,12 @@ const JadwalBus: React.FC = () => {
                           >
                             {/* Step number circle */}
                             <div
-                              className={`w-9 h-9 rounded-full flex items-center justify-center font-black text-[13px] shrink-0 ${
-                                step.status === "done"
+                              className={`w-9 h-9 rounded-full flex items-center justify-center font-black text-[13px] shrink-0 ${step.status === "done"
                                   ? "bg-emerald-100 text-emerald-600"
                                   : step.status === "processing"
-                                  ? "bg-amber-100 text-amber-600"
-                                  : "bg-gray-100 text-gray-400"
-                              }`}
+                                    ? "bg-amber-100 text-amber-600"
+                                    : "bg-gray-100 text-gray-400"
+                                }`}
                             >
                               {step.status === "done" ? (
                                 <CheckCircle2 size={16} />
@@ -836,7 +1022,7 @@ const JadwalBus: React.FC = () => {
                   </div>
                 ) : (
                   /* ======================================================
-                     FULL PACKAGE: Jamaah Manifest + Seat Quota
+                     FULL PACKAGE: Jamaah Manifest + Bus Schedule Table
                      ====================================================== */
                   <div className="space-y-5">
                     <div className="flex justify-between items-end px-1">
@@ -896,25 +1082,49 @@ const JadwalBus: React.FC = () => {
                             </div>
                             {jamaah.invoice_status && (
                               <span
-                                className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0 ml-2 ${
-                                  jamaah.invoice_status === "fully_paid"
+                                className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0 ml-2 ${jamaah.invoice_status === "fully_paid"
                                     ? "bg-emerald-50 text-emerald-600 border border-emerald-100"
                                     : jamaah.invoice_status === "dp_paid"
-                                    ? "bg-amber-50 text-amber-600 border border-amber-100"
-                                    : "bg-gray-50 text-gray-400 border border-gray-100"
-                                }`}
+                                      ? "bg-amber-50 text-amber-600 border border-amber-100"
+                                      : "bg-gray-50 text-gray-400 border border-gray-100"
+                                  }`}
                               >
                                 {jamaah.invoice_status === "fully_paid"
                                   ? "Lunas"
                                   : jamaah.invoice_status === "dp_paid"
-                                  ? "DP Paid"
-                                  : "Pending"}
+                                    ? "DP Paid"
+                                    : "Pending"}
                               </span>
                             )}
                           </div>
                         ))}
                       </div>
                     )}
+
+                    {/* ── BUS SCHEDULE TABLE — Task 5 ── */}
+                    <div className="pt-5 border-t border-dashed border-gray-100">
+                      <BusScheduleTable
+                        schedules={
+                          /* Map bus data from package if available.
+                             The backend currently doesn't nest buses[] inside
+                             the paket list endpoint; this is ready to receive
+                             that data once added. */
+                          (selectedPackage as any).buses
+                            ? (selectedPackage as any).buses.map((b: any) => ({
+                                bus_number: b.bus_number,
+                                departure_time: b.departure_time ?? selectedPackage.departure_date,
+                                route_itinerary: b.route_itinerary ?? "Indonesia → Qatar (Exit to Qatar)",
+                                capacity: b.capacity ?? 34,
+                                current_count: b.current_count ?? 0,
+                                status: b.status ?? "active",
+                              }))
+                            : []
+                        }
+                        departureDate={selectedPackage.departure_date}
+                        quota={selectedPackage.quota}
+                        currentCount={jamaahList.length}
+                      />
+                    </div>
                   </div>
                 )}
 
@@ -922,11 +1132,10 @@ const JadwalBus: React.FC = () => {
                 <div className="flex flex-col gap-3 mt-8">
                   <button
                     onClick={handleRegisterClick}
-                    className={`w-full flex items-center justify-center active:scale-[0.98] transition-all text-white font-bold py-4 rounded-full text-[15px] shadow-xl ${
-                      selectedPackage.has_visa_only
+                    className={`w-full flex items-center justify-center active:scale-[0.98] transition-all text-white font-bold py-4 rounded-full text-[15px] shadow-xl ${selectedPackage.has_visa_only
                         ? "bg-[#D4AF37] hover:bg-[#c09d2a] shadow-[#D4AF37]/25 text-[#1a1200]"
                         : "bg-[#8A1538] hover:bg-[#7a1a36] shadow-[#8A1538]/20"
-                    }`}
+                      }`}
                   >
                     {selectedPackage.has_visa_only ? "Daftar Visa Sekarang" : "Daftar Sekarang"}
                   </button>

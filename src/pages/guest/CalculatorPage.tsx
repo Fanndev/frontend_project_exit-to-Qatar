@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from "react";
-import { 
-  Calendar, 
-  Timer, 
-  AlertCircle, 
-  ShieldCheck, 
-  HelpCircle, 
-  Search, 
-  FileText, 
-  AlertTriangle, 
-  CheckCircle2, 
-  RefreshCw, 
+import {
+  Calendar,
+  Timer,
+  AlertCircle,
+  ShieldCheck,
+  HelpCircle,
+  Search,
+  FileText,
+  AlertTriangle,
+  CheckCircle2,
+  RefreshCw,
   ArrowLeft,
   User,
   Compass,
@@ -39,13 +39,13 @@ interface TrackerData {
   invoice_number: string;
   nama_jamaah: string;
   package_name: string | null;
-  
+
   // Phase ACTIVE specific fields
   visa_status_visual?: "AMAN" | "PERINGATAN" | "KRITIS";
   visa_expiry_date?: string | null;
   visa_days_remaining?: number | null;
   max_visa_days?: number;
-  
+
   // Phase ON_PROCESS specific fields
   timeline_steps?: TrackerStep[];
 }
@@ -118,7 +118,7 @@ const CalculatorPage: React.FC = () => {
 
     const depDate = new Date(departureDate);
     const expDate = new Date(depDate.getTime() + durationDays * 24 * 60 * 60 * 1000);
-    
+
     const yyyy = expDate.getFullYear();
     const mm = String(expDate.getMonth() + 1).padStart(2, '0');
     const dd = String(expDate.getDate()).padStart(2, '0');
@@ -127,10 +127,10 @@ const CalculatorPage: React.FC = () => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     expDate.setHours(0, 0, 0, 0);
-    
+
     const timeDiff = expDate.getTime() - today.getTime();
     const diffDays = Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
-    
+
     setDaysRemaining(diffDays);
 
     if (diffDays < 0) {
@@ -220,13 +220,13 @@ const CalculatorPage: React.FC = () => {
       description: "Keberangkatan dalam kurun waktu kurang dari 7 hari."
     },
     active: {
-      label: "Aktif / Menunggu",
+      label: "Warning!",
       textColor: "text-[#8A1538]",
       bgColor: "bg-[#8A1538]/5",
       borderColor: "border-[#8A1538]/20",
       ringColor: "#8A1538",
       iconColor: "text-[#8A1538]",
-      description: "Paket aktif, proses persiapan dokumen & visa sedang berjalan."
+      description: "Segala jenis pelanggaran dan denda akan dipertanggung jawabkan oleh pemohon."
     }
   };
 
@@ -267,7 +267,7 @@ const CalculatorPage: React.FC = () => {
         setTrackerError("Nomor Invoice tidak terdaftar atau salah mengetik kode.");
       } else {
         setTrackerError(
-          err.response?.data?.message || 
+          err.response?.data?.message ||
           "Terjadi kesalahan koneksi. Silakan coba beberapa saat lagi."
         );
       }
@@ -390,7 +390,7 @@ const CalculatorPage: React.FC = () => {
         <div className="w-full text-center space-y-8 animate-in fade-in zoom-in-95 duration-300">
           <div className="space-y-2">
             <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-              Hitung Mundur Keberangkatan
+              Sisa Durasi Visa Aktif
             </span>
             <h3 className="text-5xl font-black tracking-tight text-gray-900">
               {packageCountdown.days_remaining > 0 ? (
@@ -407,7 +407,7 @@ const CalculatorPage: React.FC = () => {
 
           <div className="space-y-5">
             <div className="flex flex-col items-center gap-2">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Tanggal Keberangkatan Resmi</span>
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Wajib keluar sebelum tanggal</span>
               <span className="text-2xl font-bold text-gray-900">
                 {new Date(packageCountdown.departure_date).toLocaleDateString('id-ID', {
                   weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
@@ -477,7 +477,7 @@ const CalculatorPage: React.FC = () => {
       <section className="relative w-full pt-12 pb-24 lg:pt-40 lg:pb-36 bg-[#8A1538] rounded-b-[40px] lg:rounded-b-[80px] overflow-hidden shadow-xl shadow-[#8A1538]/10 shrink-0">
         <div className="absolute inset-0 z-0 opacity-10 bg-[url('https://images.unsplash.com/photo-1626233486392-4f33fd2993cf?q=80&w=2000&auto=format&fit=crop')] bg-cover bg-center"></div>
         <div className="absolute inset-0 bg-gradient-to-b from-[#8A1538] to-transparent z-0"></div>
-        
+
         <div className="relative z-10 max-w-[1280px] w-full mx-auto px-6 lg:px-8 text-center">
           <h2 className="text-[#D4AF37] font-bold tracking-widest text-[12px] lg:text-[14px] uppercase mb-2 drop-shadow-md">
             Misykat Utility
@@ -491,7 +491,7 @@ const CalculatorPage: React.FC = () => {
 
       {/* Main Content Container */}
       <div className="max-w-4xl mx-auto px-6 -mt-10 relative z-20">
-        
+
         {/* TAB SWITCHER */}
         <div className="flex justify-center mb-8">
           <div className="bg-white border border-gray-100 rounded-full p-1.5 shadow-md flex flex-wrap justify-center gap-1">
@@ -500,31 +500,28 @@ const CalculatorPage: React.FC = () => {
                 setActiveTab("tracker");
                 resetTracker();
               }}
-              className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all ${
-                activeTab === "tracker"
-                  ? "bg-[#8A1538] text-white shadow-sm"
-                  : "text-gray-500 hover:text-[#8A1538]"
-              }`}
+              className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all ${activeTab === "tracker"
+                ? "bg-[#8A1538] text-white shadow-sm"
+                : "text-gray-500 hover:text-[#8A1538]"
+                }`}
             >
               Tracker Visa Mandiri
             </button>
             <button
               onClick={() => setActiveTab("manual")}
-              className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all ${
-                activeTab === "manual"
-                  ? "bg-[#8A1538] text-white shadow-sm"
-                  : "text-gray-500 hover:text-[#8A1538]"
-              }`}
+              className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all ${activeTab === "manual"
+                ? "bg-[#8A1538] text-white shadow-sm"
+                : "text-gray-500 hover:text-[#8A1538]"
+                }`}
             >
               Hitung Mandiri (Visa)
             </button>
             <button
               onClick={() => setActiveTab("package")}
-              className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all ${
-                activeTab === "package"
-                  ? "bg-[#8A1538] text-white shadow-sm"
-                  : "text-gray-500 hover:text-[#8A1538]"
-              }`}
+              className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all ${activeTab === "package"
+                ? "bg-[#8A1538] text-white shadow-sm"
+                : "text-gray-500 hover:text-[#8A1538]"
+                }`}
             >
               Keberangkatan Paket
             </button>
@@ -534,7 +531,7 @@ const CalculatorPage: React.FC = () => {
         {/* TAB 1: TRACKER VISA MANDIRI */}
         {activeTab === "tracker" && (
           <div className="max-w-2xl mx-auto bg-white border border-gray-100 rounded-3xl p-6 lg:p-10 shadow-[0_20px_50px_-15px_rgba(138,21,56,0.08)]">
-            
+
             {/* INITIAL STATE & SEARCH FORM */}
             {!trackerData && !isLoadingTracker && (
               <form onSubmit={handleCheckVisa} className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
@@ -625,8 +622,8 @@ const CalculatorPage: React.FC = () => {
                       {trackerData.package_name || "Paket Tidak Terdaftar"}
                     </p>
                   </div>
-                  
-                  <button 
+
+                  <button
                     onClick={resetTracker}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 hover:border-[#8A1538] text-xs text-gray-500 hover:text-[#8A1538] transition-all font-semibold"
                   >
@@ -737,7 +734,7 @@ const CalculatorPage: React.FC = () => {
             {/* SUCCESS STATE - SEARCH RESULTS (PHASE 2: ACTIVE) */}
             {trackerData && !isLoadingTracker && trackerPhase === "ACTIVE" && (
               <div className="space-y-8 animate-in fade-in zoom-in-95 duration-300">
-                
+
                 {/* ZONA 1: INFO PROFIL RINGKAS */}
                 <div className="relative border-b border-gray-100 pb-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                   <div className="space-y-1">
@@ -753,8 +750,8 @@ const CalculatorPage: React.FC = () => {
                       {trackerData.package_name || "Paket Tidak Terdaftar"}
                     </p>
                   </div>
-                  
-                  <button 
+
+                  <button
                     onClick={resetTracker}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 hover:border-[#8A1538] text-xs text-gray-500 hover:text-[#8A1538] transition-all font-semibold"
                   >
@@ -767,7 +764,7 @@ const CalculatorPage: React.FC = () => {
                   const style = getTrackerStatusStyle(trackerData.visa_status_visual);
                   const remaining = trackerData.visa_days_remaining || 0;
                   const maxDays = trackerData.max_visa_days || 90;
-                  
+
                   const rawPercentage = (remaining / maxDays) * 100;
                   const progressPercentage = Math.min(100, Math.max(0, rawPercentage));
 
@@ -793,7 +790,7 @@ const CalculatorPage: React.FC = () => {
                       {/* Progress bar */}
                       <div className="w-full space-y-2">
                         <div className="w-full bg-gray-100 rounded-full h-3.5 overflow-hidden p-0.5 border border-gray-100">
-                          <div 
+                          <div
                             className={`h-full rounded-full transition-all duration-1000 ease-out ${style.progressColor}`}
                             style={{ width: `${progressPercentage}%` }}
                           />
@@ -841,10 +838,10 @@ const CalculatorPage: React.FC = () => {
         {/* TAB 2 & TAB 3 LAYOUT */}
         {activeTab !== "tracker" && (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-            
+
             {/* LEFT COLUMN: Input Form */}
             <div className="md:col-span-5 bg-white border border-gray-100 rounded-3xl p-6 lg:p-8 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] space-y-6">
-              
+
               {activeTab === "manual" ? (
                 <>
                   <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2.5">
@@ -893,7 +890,7 @@ const CalculatorPage: React.FC = () => {
               ) : (
                 <>
                   <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2.5">
-                    <Calendar size={20} strokeWidth={1.8} className="text-[#8A1538]" /> Pilih Paket Aktif
+                    <Calendar size={20} strokeWidth={1.8} className="text-[#8A1538]" /> Pilih Jadwal Keberangkatan
                   </h2>
 
                   <div className="space-y-4">
@@ -925,7 +922,7 @@ const CalculatorPage: React.FC = () => {
                   <div className="bg-gray-50 rounded-2xl p-4 flex gap-3 border border-gray-100">
                     <ShieldCheck size={20} className="text-[#8A1538] shrink-0 mt-0.5" />
                     <p className="text-[11px] text-gray-500 font-light leading-relaxed">
-                      Hitung mundur resmi dari jadwal keberangkatan bus yang telah ditentukan oleh Misykat.
+                      Hitung mundur resmi jadwal bus yang telah diberangkatkan.
                     </p>
                   </div>
                 </>

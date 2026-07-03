@@ -9,7 +9,6 @@ import {
   AlertCircle,
   CreditCard,
   User,
-  Phone,
   Mail,
   MapPin,
   Briefcase,
@@ -22,6 +21,8 @@ import {
 import { useJamaahStore } from "../../stores/useJamaahStore";
 import usePaymentStore from "../../stores/paymentStore";
 import api from "../../services/axios";
+import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
+import { OsmAddressAutocomplete } from "../../components/guest/OsmAddressAutocomplete";
 
 // ─── Error mapping backend → pesan UI ────────────────────────────────────────
 const mapRegistrationError = (err: any): string => {
@@ -114,6 +115,8 @@ const VisaRegistrationPage: React.FC = () => {
     emergency_contact_indonesia: "",
     place_of_birth: "",
     date_of_birth: "",
+    lat: null as number | null,
+    lng: null as number | null,
   });
   const [passportPhoto, setPassportPhoto] = useState<File | null>(null);
 
@@ -210,6 +213,18 @@ const VisaRegistrationPage: React.FC = () => {
     return null;
   };
 
+  const calculateAge = (dobString: string) => {
+    if (!dobString) return 0;
+    const birthDate = new Date(dobString);
+    const targetDate = new Date("2026-07-03");
+    let age = targetDate.getFullYear() - birthDate.getFullYear();
+    const monthDiff = targetDate.getMonth() - birthDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && targetDate.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    return age;
+  };
+
   const validateStep2 = () => {
     if (!formData.full_name) return "Nama lengkap wajib diisi.";
     if (!formData.gender) return "Jenis kelamin wajib dipilih.";
@@ -221,6 +236,9 @@ const VisaRegistrationPage: React.FC = () => {
     if (!formData.indonesia_address) return "Alamat Indonesia wajib diisi.";
     if (!formData.emergency_contact_indonesia) return "Kontak darurat Indonesia wajib diisi.";
     if (!passportPhoto) return "Foto Paspor wajib diunggah.";
+    if (formData.date_of_birth && calculateAge(formData.date_of_birth) > 50) {
+      return "Pendaftaran gagal: Batas usia maksimal adalah 50 tahun.";
+    }
     return null;
   };
 
@@ -871,18 +889,10 @@ const VisaRegistrationPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">No. WhatsApp</label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-400">
-                    <Phone size={16} />
-                  </div>
-                  <input
-                    type="tel"
-                    placeholder="0812xxxx"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full bg-white rounded-[24px] py-4 pl-12 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-300 border border-gray-100 focus:outline-none focus:border-[#8A1538]"
-                  />
-                </div>
+                <InternationalPhoneInput
+                  value={formData.phone}
+                  onChange={(val) => setFormData({ ...formData, phone: val })}
+                />
               </div>
               <div className="space-y-2">
                 <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Email</label>
@@ -947,26 +957,26 @@ const VisaRegistrationPage: React.FC = () => {
               />
             </div>
 
-            {/* Alamat Indonesia & Kontak Darurat */}
+            {/* Alamat Indonesia & Free OSM Map widget */}
             <div className="space-y-2">
               <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Alamat Lengkap di Indonesia</label>
-              <textarea
-                placeholder="Jl. Raya No. X, Jakarta..."
-                rows={3}
+              <OsmAddressAutocomplete
                 value={formData.indonesia_address}
-                onChange={(e) => setFormData({ ...formData, indonesia_address: e.target.value })}
-                className="w-full bg-white rounded-[24px] py-4 px-6 text-sm font-bold text-gray-900 placeholder:text-gray-300 border border-gray-100 focus:outline-none focus:border-[#8A1538] resize-none"
+                lat={formData.lat}
+                lng={formData.lng}
+                onChange={(address, lat, lng) =>
+                  setFormData({ ...formData, indonesia_address: address, lat, lng })
+                }
+                placeholder="Alamat lengkap di Indonesia..."
               />
             </div>
 
             <div className="space-y-2">
               <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">No. Kontak Darurat di Indonesia</label>
-              <input
-                type="tel"
-                placeholder="0812xxxx"
+              <InternationalPhoneInput
                 value={formData.emergency_contact_indonesia}
-                onChange={(e) => setFormData({ ...formData, emergency_contact_indonesia: e.target.value })}
-                className="w-full bg-white rounded-[24px] py-4 px-6 text-sm font-bold text-gray-900 placeholder:text-gray-300 border border-gray-100 focus:outline-none focus:border-[#8A1538]"
+                onChange={(val) => setFormData({ ...formData, emergency_contact_indonesia: val })}
+                placeholder="812xxxxxx"
               />
             </div>
 
@@ -1104,26 +1114,6 @@ const VisaRegistrationPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Cash */}
-              <div
-                onClick={() => setPaymentMethod("cash")}
-                className={`p-5 rounded-[28px] border flex items-center justify-between cursor-pointer transition-all ${
-                  paymentMethod === "cash" ? "border-[#8A1538] bg-[#8A1538]/5" : "border-gray-100 bg-white hover:bg-gray-50"
-                }`}
-              >
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${paymentMethod === "cash" ? "bg-[#8A1538] text-white" : "bg-gray-50 text-gray-500"}`}>
-                    <Banknote size={20} />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-black text-gray-900">Cash / Tunai</h4>
-                    <p className="text-xs text-gray-400 font-medium">Bayar tunai di kantor Exit to Qatar</p>
-                  </div>
-                </div>
-                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${paymentMethod === "cash" ? "border-[#8A1538]" : "border-gray-200"}`}>
-                  {paymentMethod === "cash" && <div className="w-3 h-3 rounded-full bg-[#8A1538]" />}
-                </div>
-              </div>
             </div>
           </div>
         )}
@@ -1162,7 +1152,7 @@ const VisaRegistrationPage: React.FC = () => {
               await handleRegister();
             }
           }}
-          disabled={isLoading || isSelectingPayment}
+          disabled={isLoading || isSelectingPayment || (currentStep === 2 && formData.date_of_birth ? calculateAge(formData.date_of_birth) > 50 : false)}
           className="w-full bg-[#8A1538] hover:bg-[#7a1a36] text-white py-5 rounded-[24px] font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 active:scale-[0.98] transition-all shadow-xl shadow-rose-900/10 disabled:bg-gray-200 disabled:shadow-none"
         >
           {isLoading || isSelectingPayment ? (

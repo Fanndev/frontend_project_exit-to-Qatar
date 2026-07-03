@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import useVisaStore from "../../stores/useVisaStore";
 
-type PaymentMethodType = "manual_transfer" | "cash" | "payment_gateway";
+type PaymentMethodType = "manual_transfer" | "payment_gateway";
 type PaymentType = "dp" | "full";
 
 const VisaPaymentPage: React.FC = () => {
@@ -21,7 +21,7 @@ const VisaPaymentPage: React.FC = () => {
   const { currentVisa, getPublicVisaDetail, payVisa, isLoading } = useVisaStore();
 
   const [paymentType, setPaymentType] = useState<PaymentType>("full");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("manual_transfer");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("payment_gateway");
   const [transferProof, setTransferProof] = useState<File | null>(null);
   const [manualAmount, setManualAmount] = useState<string>("");
   const [isCopied, setIsCopied] = useState(false);
@@ -193,45 +193,72 @@ const VisaPaymentPage: React.FC = () => {
               <div>
                 <h3 className="text-lg font-bold text-[#111] px-1">2. Pilih Metode Pembayaran</h3>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <button 
+              {/* Visa Only: Only digital payment channels — no Cash option */}
+              <div className="space-y-3">
+                {/* Transfer Bank Manual */}
+                <div
                   onClick={() => setPaymentMethod("manual_transfer")}
-                  className={`p-5 rounded-[24px] border-2 transition-all flex items-center gap-3 text-left ${paymentMethod === "manual_transfer" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-300"}`}
+                  className={`p-5 rounded-[28px] border-2 cursor-pointer transition-all flex items-center justify-between ${
+                    paymentMethod === "manual_transfer" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"
+                  }`}
                 >
-                  <div className={`p-2 rounded-xl ${paymentMethod === "manual_transfer" ? "bg-[#8B1E3F]/10 text-[#8B1E3F]" : "bg-gray-100 text-gray-500"}`}>
-                    <Landmark size={20} />
+                  <div className="flex items-center gap-4">
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
+                      paymentMethod === "manual_transfer" ? "bg-[#8B1E3F] text-white" : "bg-blue-50 text-blue-500"
+                    }`}>
+                      <Landmark size={22} />
+                    </div>
+                    <div>
+                      <h4 className={`font-black text-sm ${
+                        paymentMethod === "manual_transfer" ? "text-[#8B1E3F]" : "text-gray-900"
+                      }`}>Transfer Manual</h4>
+                      <p className="text-xs text-gray-400 font-medium">Kirim ke rekening, upload bukti transfer</p>
+                    </div>
                   </div>
-                  <div>
-                    <span className={`block text-[10px] font-black uppercase tracking-wider ${paymentMethod === "manual_transfer" ? "text-[#8B1E3F]" : "text-gray-400"}`}>Transfer</span>
-                    <span className="block text-sm font-bold text-[#111]">Bank Manual</span>
+                  <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                    paymentMethod === "manual_transfer" ? "border-[#8B1E3F]" : "border-gray-200"
+                  }`}>
+                    {paymentMethod === "manual_transfer" && <div className="w-3 h-3 rounded-full bg-[#8B1E3F]" />}
                   </div>
-                </button>
+                </div>
 
-                <button 
-                  onClick={() => setPaymentMethod("cash")}
-                  className={`p-5 rounded-[24px] border-2 transition-all flex items-center gap-3 text-left ${paymentMethod === "cash" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-300"}`}
-                >
-                  <div className={`p-2 rounded-xl ${paymentMethod === "cash" ? "bg-[#8B1E3F]/10 text-[#8B1E3F]" : "bg-gray-100 text-gray-500"}`}>
-                    <Building2 size={20} />
-                  </div>
-                  <div>
-                    <span className={`block text-[10px] font-black uppercase tracking-wider ${paymentMethod === "cash" ? "text-[#8B1E3F]" : "text-gray-400"}`}>Langsung</span>
-                    <span className="block text-sm font-bold text-[#111]">Bayar di Kantor</span>
-                  </div>
-                </button>
-
-                <button 
+                {/* Payment Gateway */}
+                <div
                   onClick={() => setPaymentMethod("payment_gateway")}
-                  className={`p-5 rounded-[24px] border-2 transition-all flex items-center gap-3 text-left ${paymentMethod === "payment_gateway" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-300"}`}
+                  className={`p-5 rounded-[28px] border-2 cursor-pointer transition-all flex items-center justify-between ${
+                    paymentMethod === "payment_gateway" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"
+                  }`}
                 >
-                  <div className={`p-2 rounded-xl ${paymentMethod === "payment_gateway" ? "bg-[#8B1E3F]/10 text-[#8B1E3F]" : "bg-gray-100 text-gray-500"}`}>
-                    <Receipt size={20} />
+                  <div className="flex items-center gap-4">
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
+                      paymentMethod === "payment_gateway" ? "bg-[#8B1E3F] text-white" : "bg-orange-50 text-orange-500"
+                    }`}>
+                      <Receipt size={22} />
+                    </div>
+                    <div>
+                      <h4 className={`font-black text-sm ${
+                        paymentMethod === "payment_gateway" ? "text-[#8B1E3F]" : "text-gray-900"
+                      }`}>Payment Gateway</h4>
+                      <p className="text-xs text-gray-400 font-medium">Bayar instan via QRIS / VA (Midtrans)</p>
+                    </div>
                   </div>
-                  <div>
-                    <span className={`block text-[10px] font-black uppercase tracking-wider ${paymentMethod === "payment_gateway" ? "text-[#8B1E3F]" : "text-gray-400"}`}>Otomatis</span>
-                    <span className="block text-sm font-bold text-[#111]">Payment Gateway</span>
+                  <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                    paymentMethod === "payment_gateway" ? "border-[#8B1E3F]" : "border-gray-200"
+                  }`}>
+                    {paymentMethod === "payment_gateway" && <div className="w-3 h-3 rounded-full bg-[#8B1E3F]" />}
                   </div>
-                </button>
+                </div>
+
+                {/* Notice: Cash is disabled for Visa Only */}
+                <div className="flex items-center gap-3 p-4 bg-amber-50 border border-amber-100 rounded-[20px]">
+                  <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-500 flex items-center justify-center shrink-0">
+                    <Building2 size={16} />
+                  </div>
+                  <p className="text-xs font-medium text-amber-700 leading-relaxed">
+                    Pembayaran <strong>tunai (cash)</strong> tidak tersedia untuk layanan Visa Only.
+                    Gunakan Transfer atau Payment Gateway di atas.
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -282,23 +309,7 @@ const VisaPaymentPage: React.FC = () => {
                 </div>
               )}
 
-              {paymentMethod === "cash" && (
-                <div className="space-y-6 text-center">
-                  <div className="w-16 h-16 bg-[#8B1E3F]/10 text-[#8B1E3F] rounded-full flex items-center justify-center mx-auto mb-2">
-                    <Building2 size={32} />
-                  </div>
-                  <h4 className="font-black text-xl text-[#111]">Pembayaran Tunai (Cash)</h4>
-                  <p className="text-sm text-gray-500 font-medium leading-relaxed max-w-md mx-auto">
-                    Silakan kunjungi kantor kami untuk melakukan pembayaran secara langsung sebesar:
-                  </p>
-                  <div className="bg-gray-50 px-8 py-4 rounded-3xl inline-block font-black text-2xl text-[#8B1E3F]">
-                    Rp {Number(activeAmount).toLocaleString('id-ID')}
-                  </div>
-                  <p className="text-xs text-gray-400 font-medium leading-relaxed max-w-sm mx-auto mt-4">
-                    Setelah menyerahkan uang tunai, mohon unggah foto nota atau bukti penerimaan uang yang diberikan oleh administrator kami.
-                  </p>
-                </div>
-              )}
+{/* Cash option removed for Visa Only — digital channels only */}
 
               {/* Upload Proof Area - Conditionally Rendered */}
               {(paymentMethod === "manual_transfer") && (
