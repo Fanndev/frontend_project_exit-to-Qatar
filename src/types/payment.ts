@@ -33,7 +33,7 @@ export interface BankTransferUploadPayload {
 export interface GenericPaymentProofPayload {
   invoice_number: string;
   payment_type: "dp" | "full";
-  payment_method: "manual_qris" | "manual_transfer";
+  payment_method: "manual_qris" | "manual_transfer" | "bank_transfer";
   photo: File;
   amount?: number;
   nama?: string;

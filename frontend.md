@@ -68,27 +68,30 @@ Aplikasi menggunakan palet warna premium dan harmonis yang disesuaikan dengan id
   - **Hotline & Email Cards:** Informasi telepon darurat kantor pusat (+966) dan alamat email support.
 - **Aspek UX:** Desain chat widget yang modern memberikan kenyamanan psikologis bahwa bantuan dapat diperoleh dengan mudah dan cepat.
 
-### 6. Pendaftaran Paket Umroh (Register Page)
-- **File:** [RegisterPage.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/pages/guest/RegisterPage.tsx) | **Route:** `/register`
-- **Fungsi:** Alur pendaftaran 2-langkah + pemilihan pembayaran untuk pendaftaran paket umroh (Full Paket).
+### 6. Pendaftaran Visa Saja (Register Page)
+- **File:** [RegisterPage.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/pages/guest/RegisterPage.tsx) | **Route:** `/daftar-visa`
+- **Fungsi:** Alur pendaftaran 2-langkah + pemilihan pembayaran untuk pendaftaran Visa Qatar saja (Visa Only).
 - **Elemen UI & UX Steps:**
   - **Stepper Progress:** Garis pembagi di bagian atas menunjukkan status pengisian formulir (Langkah 1, 2, 3).
   - **Langkah 1 (Verifikasi Identitas):** Area drag-and-drop / klik untuk mengunggah foto KTP dan input nomor NIK (16 digit) dengan validasi format angka.
-  - **Langkah 2 (Lengkapi Data):** Form isian detail mencakup Nama, WA, Email, Domisili, Pekerjaan, Jenis Kelamin (tombol pill seleksi), Tempat & Tanggal Lahir, Nomor Paspor, Alamat Indonesia, Kontak Darurat, dan unggahan Foto Paspor (wajib).
-  - **Langkah 3 (Metode Pembayaran):** Memilih jenis pembayaran DP/Lunas melalui:
+  - **Langkah 2 (Lengkapi Data):** Form isian detail mencakup Nama, WA, Email, Domisili, Pekerjaan, Jenis Kelamin (tombol pill seleksi), Tempat & Tanggal Lahir, Nomor Paspor, Alamat Indonesia, Kontak Darurat, dan unggahan Foto Paspor (wajib). **Seluruh input pemilihan bus dan nomor kursi dinonaktifkan/dihilangkan.**
+  - **Langkah 3 (Metode Pembayaran):** Memilih jenis pembayaran Lunas (DP dinonaktifkan untuk Visa Only) melalui:
     1. **Payment Gateway (Midtrans):** QRIS atau Virtual Account otomatis.
     2. **Transfer Manual:** Daftar rekening tujuan dengan tombol salin nomor rekening instan.
     3. **Cash:** Instruksi pembayaran tunai di kantor cabang.
   - **Layar Status Pembayaran & Sukses:** Tampilan QR code dinamis (dari QRServer API menggunakan QR string Midtrans) untuk pembayaran QRIS, nomor VA lengkap dengan tombol salin untuk Virtual Account, form unggahan bukti transfer untuk transfer manual, serta struk ringkasan transaksi berlatar belakang hijau sukses.
 - **Aspek UX:** Sangat baik dalam menangani input yang panjang dengan membaginya menjadi beberapa langkah sehingga tidak membebani memori kognitif pengguna. Tombol salin satu-klik pada nomor rekening/VA mencegah kesalahan ketik pengguna.
 
-### 7. Pendaftaran Visa Saja (Visa Registration Page)
-- **File:** [VisaRegistrationPage.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/pages/guest/VisaRegistrationPage.tsx) | **Route:** `/daftar-visa`
-- **Fungsi:** Alur pendaftaran mandiri khusus untuk pengurusan dokumen Visa Qatar saja (tanpa transportasi bus).
+### 7. Pendaftaran Paket Umroh (Visa Registration Page)
+- **File:** [VisaRegistrationPage.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/pages/guest/VisaRegistrationPage.tsx) | **Route:** `/register`
+- **Fungsi:** Alur pendaftaran single-step khusus untuk pendaftaran paket perjalanan lengkap (Full Package).
 - **Elemen UI & UX:**
-  - Memiliki struktur visual dan fungsionalitas stepper yang serupa dengan `RegisterPage.tsx` (unggah KTP, data diri lengkap, unggah paspor, dan pemilihan pembayaran).
-  - Bedanya terletak pada form Langkah 1 yang memiliki dropdown seleksi paket keberangkatan untuk disinkronkan dengan visa, dan menampilkan informasi biaya khusus visa serta minimal DP visa terkait.
-- **Aspek UX:** Konsistensi antarmuka dengan halaman registrasi paket memudahkan pengguna yang sudah terbiasa dengan salah satu alur pendaftaran.
+  - Memiliki struktur visual dan fungsionalitas stepper yang serupa dengan registrasi dasar (unggah KTP, data diri lengkap, unggah paspor, dan pemilihan pembayaran).
+  - **Integasi Tiket & Paket (Pembaruan 2026-07-04):** Membaca `selectedPaket` langsung dari `useBookingStore()`. Form menyembunyikan dropdown pemilihan paket karena paket sudah ditentukan sejak halaman pemilihan jadwal.
+  - **Pricing & Inclusion Logic:** Membaca field `price` dan `dp` (harga paket lengkap) secara dinamis dari detail paket yang dipilih.
+  - Form Langkah 2 **menyediakan input untuk nomor bus dan nomor kursi** secara opsional yang aktif dan berfungsi penuh.
+  - Form Langkah 3 disinkronkan untuk langsung memproses pengajuan pendaftaran (Single-Step) ke endpoint backend `POST /v1/jamaah/` dengan menyertakan detail bank transfer/gateway pilihan tanpa memerlukan pemanggilan endpoint `/payment/select/` secara terpisah.
+- **Aspek UX:** Integrasi form pemilihan bus dan kursi di dalam langkah pengisian data mempermudah pemesanan kursi secara real-time. Jika pengguna masuk ke halaman ini dengan sesi kosong (`selectedPaket` null), sistem secara otomatis mengalihkan kembali ke `/jadwal-bus`.
 
 ### 8. Pembayaran Invoice Paket (Invoice Detail Page)
 - **File:** [InvoiceDetailPage.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/pages/guest/InvoiceDetailPage.tsx) | **Route:** `/invoice-detail`
@@ -102,10 +105,12 @@ Aplikasi menggunakan palet warna premium dan harmonis yang disesuaikan dengan id
 
 ### 9. Pembayaran Invoice Visa (Visa Payment Page)
 - **File:** [VisaPaymentPage.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/pages/guest/VisaPaymentPage.tsx) | **Route:** `/visa-payment/:id`
-- **Fungsi:** Menyelesaikan pembayaran invoice untuk layanan pendaftaran Visa Only.
+- **Fungsi:** Menyelesaikan pembayaran invoice untuk layanan pendaftaran Visa Only (Strictly No-DP).
 - **Elemen UI & UX:**
-  - Tampilan visual yang mirip dengan `InvoiceDetailPage.tsx`, namun khusus disesuaikan untuk visa pemohon. Menampilkan nomor paspor, nama gelombang wave, dan memilah metode pembayaran antara Transfer Bank Manual, Cash (Bayar di Kantor), dan Payment Gateway Otomatis.
-- **Aspek UX:** Menyediakan input nominal manual yang ditransfer pada pilihan transfer bank, membantu admin memverifikasi jika ada kode unik transfer.
+  - Tampilan visual premium bertema Qatar Maroon (`#8A1538`). Menampilkan detail paspor pemohon, nama gelombang wave, dan memilah metode pembayaran antara Transfer Bank Manual dan Payment Gateway Otomatis (opsi Cash dinonaktifkan).
+  - **Penegakan Aturan No-DP (Pembaruan 2026-07-04):** Card komponen "BAYAR DP" telah dihapus sepenuhnya dari antarmuka. Card "BAYAR LUNAS" kini menduduki seluruh lebar grid (`grid-cols-1`) secara penuh dan elegan.
+  - Form state `payment_type` diset secara mutlak default ke `"lunas"`, dan tombol konfirmasi diatur ke teks `"DAFTAR SEKARANG"` yang mengirimkan data dengan jenis pembayaran lunas.
+- **Aspek UX:** Menyediakan input nominal manual yang ditransfer pada pilihan transfer bank, membantu admin memverifikasi jika ada kode unik transfer. Opsi DP dihilangkan demi mencegah kesalahan input nominal parsial oleh pengguna.
 
 ### 10. Status Transaksi Pembayaran (Payment Status Page)
 - **File:** [PaymentStatusPage.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/pages/guest/PaymentStatusPage.tsx) | **Route:** `/payment-status`
@@ -137,12 +142,15 @@ Aplikasi menggunakan palet warna premium dan harmonis yang disesuaikan dengan id
 
 ### 13. Pusat Refund (Refund Page)
 - **File:** [RefundPage.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/pages/guest/RefundPage.tsx) | **Route:** `/refund`
-- **Fungsi:** Form pengajuan pengembalian dana (refund) bagi penumpang yang batal berangkat.
-- **Elemen UI & UX:**
-  - **Header:** Banner maroon cerah berisikan input pencarian di atas form.
-  - **Form Box:** Berlatar belakang krem lembut (`#FAF7F2`) dengan header merah muda.
-  - **Metode Refund:** Grid 3 kolom interaktif untuk memilih metode pengembalian: Original Payment Method, Store Credit, atau Bank Transfer.
-  - **Upload Bukti:** Area drag-and-drop untuk bukti pendukung refund.
+- **Fungsi:** Halaman informatif panduan tata cara pembatalan dan pengembalian dana (Refund).
+- **Elemen UI & UX (Pembaruan 2026-07-04):**
+  - **Old Form Removed:** Seluruh elemen input form lama, area drag-and-drop bukti, dan seleksi metode refund grid telah dihapus demi keamanan data.
+  - **Langkah Panduan (3-Step Timeline):** Alur visual terstruktur menggunakan garis alur vertikal dan ikon Lucide:
+    1. *Siapkan Dokumen:* Menyiapkan Nomor Invoice, KTP/Paspor.
+    2. *Hubungi Admin Misykat:* Mengklik tombol ajukan refund.
+    3. *Proses Verifikasi & Pencairan:* Peninjauan berkas 3-5 hari kerja oleh divisi keuangan.
+  - **CTA WhatsApp Button:** Tombol maroon premium kontras tinggi dengan teks "Ajukan Refund via WhatsApp Admin" yang terhubung langsung ke `wa.me/6282339543018` dengan pre-filled message template.
+- **Aspek UX:** Menghilangkan kebingungan pengisian form rumit di web dan beralih ke layanan personal berkeamanan tinggi langsung dengan admin keuangan.
 
 ---
 
@@ -178,3 +186,7 @@ Setelah menganalisis struktur kode di atas, ditemukan beberapa poin krusial yang
 4. **Status Pembayaran ber-mata uang campuran:**
    - *Detail:* Di `InvoiceDetailPage.tsx`, harga ditampilkan menggunakan mata uang Arab Saudi Riyal (`SR`), sedangkan di `VisaPaymentPage.tsx`, harga ditampilkan menggunakan Rupiah (`Rp`).
    - *Rekomendasi:* Pastikan ada penyesuaian penulisan atau kurs yang jelas jika layanan visa ditargetkan untuk pembayaran dalam Rupiah sedangkan paket perjalanan dalam Riyal, atau diseragamkan demi konsistensi informasi finansial.
+
+5. **Pemetaan Metode Pembayaran (Pembaruan 2026-07-04):**
+   - *Detail:* Metode pembayaran transfer bank secara internal diubah dari `"manual_transfer"` menjadi `"bank_transfer"` untuk menyelaraskan dengan pembaruan backend. Seluruh payload pendaftaran (`createData`), pemilihan metode pembayaran (`selectPaymentMethod`), dan unggahan bukti transfer (`uploadGenericProof`) telah disinkronkan untuk mengirim nilai `"bank_transfer"`.
+

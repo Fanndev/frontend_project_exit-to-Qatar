@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ChevronLeft,
@@ -23,6 +23,7 @@ import usePaymentStore from "../../stores/paymentStore";
 import api from "../../services/axios";
 import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
 import { OsmAddressAutocomplete } from "../../components/guest/OsmAddressAutocomplete";
+import { useBookingStore } from "../../stores/bookingStore";
 
 // ─── Error mapping backend → pesan UI ────────────────────────────────────────
 const mapRegistrationError = (err: any): string => {
@@ -49,15 +50,6 @@ const mapRegistrationError = (err: any): string => {
 // ─── Types ───────────────────────────────────────────────────────────────────
 type PaymentMethod = "cash" | "manual_transfer" | "payment_gateway";
 
-interface TravelPackageBackend {
-  id: number;
-  name: string;
-  visa_price: string;
-  visa_dp: string;
-  departure_date: string;
-  is_active: boolean;
-}
-
 // State setelah registrasi berhasil
 interface PostRegisterState {
   invoiceNumber: string;
@@ -82,13 +74,11 @@ interface PaymentSelectResult {
 
 const VisaRegistrationPage: React.FC = () => {
   const navigate = useNavigate();
-  const { preCheck, createData, selectPaymentMethod, isLoading } = useJamaahStore();
+  const { preCheck, createData, isLoading } = useJamaahStore();
   const { uploadGenericProof, isLoading: isPaymentLoading } = usePaymentStore();
 
   // ── PACKAGES STATE ──
-  const [packages, setPackages] = useState<TravelPackageBackend[]>([]);
-  const [isLoadingPackages, setIsLoadingPackages] = useState(true);
-  const [selectedPaket, setSelectedPaket] = useState<TravelPackageBackend | null>(null);
+  const { selectedPaket } = useBookingStore();
 
   // ── STEPS ──
   const [currentStep, setCurrentStep] = useState(1);
@@ -119,6 +109,8 @@ const VisaRegistrationPage: React.FC = () => {
     lng: null as number | null,
   });
   const [passportPhoto, setPassportPhoto] = useState<File | null>(null);
+  const [busNumberInput, setBusNumberInput] = useState("");
+  const [seatNumberInput, setSeatNumberInput] = useState("");
 
   // ── STEP 3: PAYMENT SELECTION ──
   const [paymentType, setPaymentType] = useState<"dp" | "full">("dp");
@@ -126,7 +118,6 @@ const VisaRegistrationPage: React.FC = () => {
   const [transferProof, setTransferProof] = useState<File | null>(null);
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
   const [isLoadingBankAccounts, setIsLoadingBankAccounts] = useState(false);
-  const [isSelectingPayment, setIsSelectingPayment] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
 
@@ -137,42 +128,22 @@ const VisaRegistrationPage: React.FC = () => {
   // "success"      → pembayaran/pendaftaran selesai
   const [screen, setScreen] = useState<"form" | "payment_view" | "upload_proof" | "success">("form");
 
-  // Fetch packages on mount — filter hanya paket dengan has_visa_only=true
-  useEffect(() => {
-    setIsLoadingPackages(true);
-    api.get("/v1/paket/")
-      .then((res) => {
-        const payload = res.data?.results || res.data;
-        if (Array.isArray(payload)) {
-          // Gunakan flag resmi has_visa_only dari backend
-          // Fallback ke parseFloat(visa_price) > 0 jika flag belum tersedia
-          const visaPkgs = payload.filter((p: any) =>
-            p.is_active && (p.has_visa_only === true || parseFloat(p.visa_price ?? "0") > 0)
-          );
-          setPackages(visaPkgs);
-        }
-      })
-      .catch((err) => {
-        console.error("Failed to fetch packages", err);
-      })
-      .finally(() => {
-        setIsLoadingPackages(false);
-      });
-  }, []);
+  if (!selectedPaket) {
+    return (
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center p-8 text-center">
+        <div className="w-20 h-20 bg-rose-50 rounded-full flex items-center justify-center mb-6">
+          <AlertCircle size={40} className="text-rose-500" />
+        </div>
+        <h2 className="text-2xl font-black text-gray-900 mb-2">Sesi Habis</h2>
+        <p className="text-gray-500 mb-8 leading-relaxed">Silakan pilih kembali jadwal bus Anda.</p>
+        <button onClick={() => navigate("/jadwal-bus")} className="w-full max-w-xs bg-[#8A1538] text-white py-4 rounded-2xl font-bold">
+          Pilih Jadwal
+        </button>
+      </div>
+    );
+  }
 
-  // Helper formats
-  const formatIndoDate = (dateStr: string) => {
-    try {
-      const date = new Date(dateStr);
-      return date.toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "long",
-        year: "numeric"
-      });
-    } catch {
-      return dateStr;
-    }
-  };
+
 
   const formatPrice = (value: string | number) => {
     const num = typeof value === "string" ? parseFloat(value) : value;
@@ -320,8 +291,10 @@ const VisaRegistrationPage: React.FC = () => {
         emergency_contact_indonesia: formData.emergency_contact_indonesia,
         place_of_birth: formData.place_of_birth || undefined,
         date_of_birth: formData.date_of_birth || undefined,
-        service_type: "visa_only", // Hardcoded untuk halaman ini
-        payment_method: paymentMethod
+        service_type: "full_package",
+        payment_method: paymentMethod === "manual_transfer" ? "bank_transfer" : paymentMethod,
+        bus_number_input: busNumberInput || undefined,
+        seat_number_input: seatNumberInput || undefined
       });
 
       if (!regRes) {
@@ -335,42 +308,26 @@ const VisaRegistrationPage: React.FC = () => {
         return;
       }
 
-      setPostRegister(invoiceData);
+      setPostRegister({
+        invoiceNumber: invoiceData.invoiceNumber,
+        invoiceId: invoiceData.invoiceId,
+        paymentInfo: regRes?.data?.payment_info || regRes?.payment_info,
+      });
 
-      // 2. Kirim pilihan metode pembayaran ke /v1/jamaah/payment/select/
-      setIsSelectingPayment(true);
-      try {
-        const paymentRes = await selectPaymentMethod({
-          invoice_number: invoiceData.invoiceNumber,
-          payment_method: paymentMethod,
-          payment_type: paymentType,
-        });
+      const parsedResult = parseSelectPaymentResponse(regRes, paymentMethod);
+      setPaymentResult(parsedResult);
 
-        setIsSelectingPayment(false);
-
-        if (!paymentRes) {
-          setScreen("success");
-          return;
+      if (paymentMethod === "payment_gateway") {
+        setScreen("payment_view");
+      } else if (paymentMethod === "manual_transfer") {
+        if (transferProof) {
+          await handleUploadProof(invoiceData.invoiceNumber);
+        } else {
+          await fetchBankAccounts();
+          setScreen("upload_proof");
         }
-
-        const parsedResult = parseSelectPaymentResponse(paymentRes, paymentMethod);
-        setPaymentResult(parsedResult);
-
-        if (paymentMethod === "payment_gateway") {
-          setScreen("payment_view");
-        } else if (paymentMethod === "manual_transfer") {
-          if (transferProof) {
-            await handleUploadProof(invoiceData.invoiceNumber);
-          } else {
-            await fetchBankAccounts();
-            setScreen("upload_proof");
-          }
-        } else if (paymentMethod === "cash") {
-          setScreen("payment_view");
-        }
-      } catch (e) {
-        setIsSelectingPayment(false);
-        setScreen("success");
+      } else if (paymentMethod === "cash") {
+        setScreen("payment_view");
       }
     } catch (err: any) {
       // P1-3: Map error ke pesan spesifik yang user-friendly
@@ -386,7 +343,7 @@ const VisaRegistrationPage: React.FC = () => {
     const uploadRes = await uploadGenericProof({
       invoice_number: invNum,
       payment_type: paymentType,
-      payment_method: "manual_transfer",
+      payment_method: "bank_transfer",
       photo: transferProof,
     });
 
@@ -652,8 +609,8 @@ const VisaRegistrationPage: React.FC = () => {
           <ChevronLeft size={20} />
         </button>
         <div className="text-center">
-          <h1 className="text-lg font-black text-gray-900 uppercase tracking-tight">Daftar Visa Only</h1>
-          <p className="text-[10px] text-[#D4AF37] font-bold uppercase tracking-widest">Registrasi Mandiri</p>
+          <h1 className="text-lg font-black text-gray-900 uppercase tracking-tight">Pendaftaran</h1>
+          <p className="text-[10px] text-[#D4AF37] font-bold uppercase tracking-widest">Full Paket</p>
         </div>
         <div className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center text-xs font-black text-[#8A1538]">
           {currentStep}/3
@@ -680,62 +637,24 @@ const VisaRegistrationPage: React.FC = () => {
             <div className="space-y-2">
               <h2 className="text-2xl font-black text-gray-900">Verifikasi NIK & KTP</h2>
               <p className="text-xs text-gray-400 font-medium leading-relaxed">
-                Silakan pilih paket keberangkatan Anda dan masukkan NIK resmi Anda untuk melakukan verifikasi.
+                Silakan verifikasi data Anda untuk paket pilihan Anda.
               </p>
-            </div>
-
-            {/* Select Package Dropdown */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Pilih Paket Visa Only</label>
-              {isLoadingPackages ? (
-                <div className="h-16 rounded-3xl border border-gray-100 bg-gray-50 flex items-center justify-center text-xs text-gray-400 gap-2">
-                  <Loader2 size={16} className="animate-spin text-[#8A1538]" /> Memuat paket...
-                </div>
-              ) : packages.length === 0 ? (
-                // P0-1: Empty-state eksplisit jika tidak ada paket visa-only aktif
-                <div className="rounded-3xl border border-amber-100 bg-amber-50 p-6 text-center space-y-2">
-                  <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto">
-                    <AlertCircle size={22} className="text-amber-500" />
-                  </div>
-                  <p className="text-sm font-bold text-amber-800">Tidak Ada Paket Visa Tersedia</p>
-                  <p className="text-xs text-amber-600 leading-relaxed">
-                    Saat ini belum ada paket layanan visa yang aktif. Silakan hubungi admin atau cek kembali nanti.
-                  </p>
-                </div>
-              ) : (
-                <div className="relative">
-                  <select
-                    value={selectedPaket?.id || ""}
-                    onChange={(e) => {
-                      const pkg = packages.find(p => p.id === parseInt(e.target.value));
-                      setSelectedPaket(pkg || null);
-                    }}
-                    className="w-full bg-white rounded-[24px] py-4 px-6 border border-gray-100 text-sm font-bold text-gray-900 focus:outline-none focus:border-[#8A1538] appearance-none cursor-pointer"
-                  >
-                    <option value="">-- Pilih Paket Visa Only --</option>
-                    {packages.map((pkg) => (
-                      <option key={pkg.id} value={pkg.id}>
-                        {pkg.name} ({formatIndoDate(pkg.departure_date)})
-                      </option>
-                    ))}
-                  </select>
-                  <div className="absolute right-6 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
-                    <ChevronRight size={16} className="rotate-90" />
-                  </div>
-                </div>
-              )}
             </div>
 
             {selectedPaket && (
               <div className="bg-[#FDFBF7] border border-[#F5F1EB] rounded-3xl p-5 space-y-3">
                 <div className="flex justify-between items-center">
-                  <span className="text-xs text-gray-500 font-semibold">Harga Layanan Visa</span>
-                  <span className="text-sm font-black text-[#8A1538]">{formatPrice(selectedPaket.visa_price)}</span>
+                  <span className="text-xs text-gray-500 font-semibold">Paket Keberangkatan</span>
+                  <span className="text-sm font-black text-[#8A1538]">{selectedPaket.name}</span>
                 </div>
-                {selectedPaket.visa_dp && parseFloat(selectedPaket.visa_dp) > 0 && (
+                <div className="flex justify-between items-center border-t border-gray-100 pt-3">
+                  <span className="text-xs text-gray-500 font-semibold">Harga Paket</span>
+                  <span className="text-sm font-black text-[#8A1538]">{formatPrice(selectedPaket.price)}</span>
+                </div>
+                {selectedPaket.dp && parseFloat(selectedPaket.dp.toString()) > 0 && (
                   <div className="flex justify-between items-center border-t border-gray-100 pt-3">
                     <span className="text-xs text-gray-500 font-semibold">Minimal Pembayaran DP</span>
-                    <span className="text-sm font-black text-gray-900">{formatPrice(selectedPaket.visa_dp)}</span>
+                    <span className="text-sm font-black text-gray-900">{formatPrice(selectedPaket.dp)}</span>
                   </div>
                 )}
               </div>
@@ -980,6 +899,39 @@ const VisaRegistrationPage: React.FC = () => {
               />
             </div>
 
+            {/* Bus & Seat Selection */}
+            <div className="grid grid-cols-2 gap-4 pt-2">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor Bus (Opsional)</label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="Contoh: 1"
+                    className="w-full bg-white rounded-[24px] py-4 px-6 border border-gray-100 text-sm font-bold text-gray-900 focus:outline-none focus:border-[#8A1538]"
+                    value={busNumberInput}
+                    onChange={(e) => setBusNumberInput(e.target.value.replace(/\D/g, ""))}
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor Kursi (Opsional)</label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="Contoh: 12"
+                    className="w-full bg-white rounded-[24px] py-4 px-6 border border-gray-100 text-sm font-bold text-gray-900 focus:outline-none focus:border-[#8A1538]"
+                    value={seatNumberInput}
+                    onChange={(e) => setSeatNumberInput(e.target.value.replace(/\D/g, ""))}
+                  />
+                </div>
+              </div>
+              {seatNumberInput && !busNumberInput && (
+                <div className="col-span-2 text-xs text-amber-600 font-bold bg-amber-50 rounded-xl p-3 border border-amber-100 mt-1">
+                  Info: Sistem akan melakukan auto-assign bus karena nomor bus kosong saat kursi diisi.
+                </div>
+              )}
+            </div>
+
             {/* Upload Paspor */}
             <div className="space-y-2">
               <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Foto Halaman Depan Paspor</label>
@@ -1033,8 +985,8 @@ const VisaRegistrationPage: React.FC = () => {
         {currentStep === 3 && selectedPaket && (
           <div className="space-y-6 animate-in fade-in duration-300">
             <div className="space-y-2">
-              <h2 className="text-2xl font-black text-gray-900">Pembayaran Visa</h2>
-              <p className="text-xs text-gray-400 font-medium">Tentukan tipe dan metode pembayaran pengajuan visa Anda.</p>
+              <h2 className="text-2xl font-black text-gray-900">Pembayaran Paket</h2>
+              <p className="text-xs text-gray-400 font-medium">Tentukan tipe dan metode pembayaran paket keberangkatan Anda.</p>
             </div>
 
             {/* Tipe Pembayaran */}
@@ -1051,7 +1003,7 @@ const VisaRegistrationPage: React.FC = () => {
                   }`}
                 >
                   <span className="text-[10px] uppercase font-black tracking-widest opacity-85">Bayar DP</span>
-                  <span className="text-lg font-black mt-4">{formatPrice(selectedPaket.visa_dp)}</span>
+                  <span className="text-lg font-black mt-4">{formatPrice(selectedPaket.dp)}</span>
                 </button>
                 <button
                   type="button"
@@ -1063,7 +1015,7 @@ const VisaRegistrationPage: React.FC = () => {
                   }`}
                 >
                   <span className="text-[10px] uppercase font-black tracking-widest opacity-85">Bayar Lunas</span>
-                  <span className="text-lg font-black mt-4">{formatPrice(selectedPaket.visa_price)}</span>
+                  <span className="text-lg font-black mt-4">{formatPrice(selectedPaket.price)}</span>
                 </button>
               </div>
             </div>
@@ -1152,10 +1104,10 @@ const VisaRegistrationPage: React.FC = () => {
               await handleRegister();
             }
           }}
-          disabled={isLoading || isSelectingPayment || (currentStep === 2 && formData.date_of_birth ? calculateAge(formData.date_of_birth) > 50 : false)}
+          disabled={isLoading || (currentStep === 2 && formData.date_of_birth ? calculateAge(formData.date_of_birth) > 50 : false)}
           className="w-full bg-[#8A1538] hover:bg-[#7a1a36] text-white py-5 rounded-[24px] font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 active:scale-[0.98] transition-all shadow-xl shadow-rose-900/10 disabled:bg-gray-200 disabled:shadow-none"
         >
-          {isLoading || isSelectingPayment ? (
+          {isLoading ? (
             <Loader2 className="animate-spin" />
           ) : currentStep === 3 ? (
             <>Daftar Sekarang <CheckCircle2 size={18} /></>

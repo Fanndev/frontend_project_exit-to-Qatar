@@ -90,8 +90,6 @@ const RegisterPage: React.FC = () => {
     lng: null as number | null,
   });
   const [passportPhoto, setPassportPhoto] = useState<File | null>(null);
-  const [busNumberInput, setBusNumberInput] = useState("");
-  const [seatNumberInput, setSeatNumberInput] = useState("");
 
   // ── STEP 3: PAYMENT SELECTION ──
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("payment_gateway");
@@ -275,9 +273,9 @@ const RegisterPage: React.FC = () => {
     }
 
     if (paymentMethod === "payment_gateway") {
-      const activeAmount = parseFloat(selectedPaket.dp?.toString() || "0");
+      const activeAmount = parseFloat((selectedPaket as any).visa_price?.toString() || selectedPaket.price?.toString() || "0");
       if (activeAmount < 10000) {
-        setError("Nominal pembayaran DP melalui Payment Gateway minimal harus Rp 10.000.");
+        setError("Nominal pembayaran melalui Payment Gateway minimal harus Rp 10.000.");
         return;
       }
     }
@@ -290,9 +288,8 @@ const RegisterPage: React.FC = () => {
         ktp_number: nik,
         ktp_photo: ktpPhoto!,
         passport_photo: passportPhoto!,
-        payment_type: "dp",
-        bus_number_input: busNumberInput || undefined,
-        seat_number_input: seatNumberInput || undefined,
+        payment_type: "full",
+        service_type: "visa_only",
         ...formData,
       });
     } catch (err: any) {
@@ -324,8 +321,8 @@ const RegisterPage: React.FC = () => {
     try {
       const selectRes = await selectPaymentMethod({
         invoice_number: invoiceData.invoiceNumber,
-        payment_method: paymentMethod,
-        payment_type: "dp",
+        payment_method: paymentMethod === "manual_transfer" ? "bank_transfer" : paymentMethod,
+        payment_type: "full",
       });
       setIsSelectingPayment(false);
 
@@ -389,8 +386,8 @@ const RegisterPage: React.FC = () => {
 
     const uploadRes = await uploadGenericProof({
       invoice_number: invNum,
-      payment_type: "dp",
-      payment_method: "manual_transfer",
+      payment_type: "full",
+      payment_method: "bank_transfer",
       photo: transferProof,
     });
 
@@ -970,40 +967,7 @@ const RegisterPage: React.FC = () => {
                 />
               </div>
 
-              {/* Bus & Seat Selection - Hidden if has_visa_only is true */}
-              {!selectedPaket.has_visa_only && (
-                <div className="grid grid-cols-2 gap-4 pt-2">
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor Bus (Opsional)</label>
-                    <div className="relative">
-                      <input
-                        type="text"
-                        placeholder="Contoh: 1"
-                        className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 px-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
-                        value={busNumberInput}
-                        onChange={(e) => setBusNumberInput(e.target.value.replace(/\D/g, ""))}
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor Kursi (Opsional)</label>
-                    <div className="relative">
-                      <input
-                        type="text"
-                        placeholder="Contoh: 12"
-                        className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 px-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
-                        value={seatNumberInput}
-                        onChange={(e) => setSeatNumberInput(e.target.value.replace(/\D/g, ""))}
-                      />
-                    </div>
-                  </div>
-                  {seatNumberInput && !busNumberInput && (
-                    <div className="col-span-2 text-xs text-amber-600 font-bold bg-amber-50 rounded-xl p-3 border border-amber-100 mt-1">
-                      Info: Sistem akan melakukan auto-assign bus karena nomor bus kosong saat kursi diisi.
-                    </div>
-                  )}
-                </div>
-              )}
+
 
               {/* Passport Photo */}
               <div className="space-y-3 pt-2">

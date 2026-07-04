@@ -126,7 +126,10 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       if (payload.date_of_birth) formData.append("date_of_birth", payload.date_of_birth);
       if (payload.ktp_photo) formData.append("ktp_photo", payload.ktp_photo);
       if (payload.service_type) formData.append("service_type", payload.service_type);
-      if (payload.payment_method) formData.append("payment_method", payload.payment_method);
+      if (payload.payment_method) {
+        const method = payload.payment_method === "manual_transfer" ? "bank_transfer" : payload.payment_method;
+        formData.append("payment_method", method);
+      }
       if (payload.bus_number_input) formData.append("bus_number_input", payload.bus_number_input);
       if (payload.seat_number_input) formData.append("seat_number_input", payload.seat_number_input);
       if (payload.lat !== undefined && payload.lat !== null) formData.append("lat", payload.lat.toString());
@@ -350,7 +353,11 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
   selectPaymentMethod: async (payload) => {
     try {
       set({ isLoading: true });
-      const response = await publicApi.post("/v1/jamaah/payment/select/", payload);
+      const apiPayload = {
+        ...payload,
+        payment_method: payload.payment_method === "manual_transfer" ? "bank_transfer" : payload.payment_method,
+      };
+      const response = await publicApi.post("/v1/jamaah/payment/select/", apiPayload);
       return response.data;
     } catch (e) {
       handleApiError(e, "Gagal memilih metode pembayaran");

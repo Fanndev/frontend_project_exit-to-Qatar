@@ -13,14 +13,14 @@ import {
 import useVisaStore from "../../stores/useVisaStore";
 
 type PaymentMethodType = "manual_transfer" | "payment_gateway";
-type PaymentType = "dp" | "full";
+type PaymentType = "dp" | "full" | "lunas";
 
 const VisaPaymentPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { currentVisa, getPublicVisaDetail, payVisa, isLoading } = useVisaStore();
 
-  const [paymentType, setPaymentType] = useState<PaymentType>("full");
+  const [paymentType, setPaymentType] = useState<PaymentType>("lunas");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("payment_gateway");
   const [transferProof, setTransferProof] = useState<File | null>(null);
   const [manualAmount, setManualAmount] = useState<string>("");
@@ -60,7 +60,7 @@ const VisaPaymentPage: React.FC = () => {
     }
     
     // Auto-calculate the amount to be sent silently to fulfill backend requirements
-    let calculatedAmount: string | number = paymentType === "full" ? currentVisa.visa_price : currentVisa.visa_dp;
+    let calculatedAmount: string | number = (paymentType === "full" || paymentType === "lunas") ? currentVisa.visa_price : currentVisa.visa_dp;
 
     if (paymentMethod === "manual_transfer") {
       calculatedAmount = manualAmount || activeAmount;
@@ -69,7 +69,7 @@ const VisaPaymentPage: React.FC = () => {
     try {
       const res = await payVisa(id as string, {
         payment_type: paymentType,
-        payment_method: paymentMethod,
+        payment_method: paymentMethod === "manual_transfer" ? "bank_transfer" : paymentMethod,
         // Send amount only if the backend requires it for the selected method
         amount: requiresAmount ? calculatedAmount : undefined,
         payment_proof: requiresProof ? transferProof : undefined,
@@ -93,7 +93,7 @@ const VisaPaymentPage: React.FC = () => {
     setTimeout(() => setIsCopied(false), 2000);
   };
 
-  const activeAmount = paymentType === "full" ? currentVisa.visa_price : currentVisa.visa_dp;
+  const activeAmount = (paymentType === "full" || paymentType === "lunas") ? currentVisa.visa_price : currentVisa.visa_dp;
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] pb-32">
@@ -170,20 +170,13 @@ const VisaPaymentPage: React.FC = () => {
             {/* 1. Payment Type Selection */}
             <div className="space-y-4">
               <h3 className="text-lg font-bold text-[#111] px-1">1. Pilih Nominal Pembayaran</h3>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <button 
-                  onClick={() => setPaymentType("full")}
-                  className={`p-6 rounded-[28px] border-2 transition-all flex flex-col gap-2 text-left ${paymentType === "full" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-300"}`}
+                  onClick={() => setPaymentType("lunas")}
+                  className={`p-6 rounded-[28px] border-2 transition-all flex flex-col gap-2 text-left ${paymentType === "lunas" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-300"}`}
                 >
-                  <span className={`text-[10px] font-black uppercase tracking-widest ${paymentType === "full" ? "text-[#8B1E3F]" : "text-gray-400"}`}>Bayar Lunas</span>
+                  <span className={`text-[10px] font-black uppercase tracking-widest ${paymentType === "lunas" ? "text-[#8B1E3F]" : "text-gray-400"}`}>Bayar Lunas</span>
                   <span className="text-lg font-black text-[#111]">Rp {Number(currentVisa.visa_price).toLocaleString('id-ID')}</span>
-                </button>
-                <button 
-                  onClick={() => setPaymentType("dp")}
-                  className={`p-6 rounded-[28px] border-2 transition-all flex flex-col gap-2 text-left ${paymentType === "dp" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-300"}`}
-                >
-                  <span className={`text-[10px] font-black uppercase tracking-widest ${paymentType === "dp" ? "text-[#8B1E3F]" : "text-gray-400"}`}>Bayar DP</span>
-                  <span className="text-lg font-black text-[#111]">Rp {Number(currentVisa.visa_dp).toLocaleString('id-ID')}</span>
                 </button>
               </div>
             </div>
@@ -351,7 +344,7 @@ const VisaPaymentPage: React.FC = () => {
               >
                 {isLoading ? (
                   <Loader2 className="animate-spin" />
-                ) : "Konfirmasi Pembayaran"}
+                ) : "DAFTAR SEKARANG"}
               </button>
             </div>
           </div>

@@ -60,13 +60,13 @@ export default function Router() {
             <Route path="/infoterkini" element={<DestinasiPage />} />
             <Route path="/calculator" element={<CalculatorPage />} />
             <Route path="/kontak" element={<KontakPage />} />
-            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/register" element={<VisaRegistrationPage />} />
             <Route path="/invoice-detail" element={<InvoiceDetailPage />} />
             <Route path="/payment-status" element={<PaymentStatusPage />} />
             <Route path="/check-in" element={<CheckInPage />} />
             <Route path="/tentang-kami" element={<TentangKamiPage />} />
             <Route path="/refund" element={<RefundPage />} />
-            <Route path="/daftar-visa" element={<VisaRegistrationPage />} />
+            <Route path="/daftar-visa" element={<RegisterPage />} />
             <Route path="/visa-payment/:id" element={<VisaPaymentPage />} />
             <Route path="/testc" element={<MyPage />} />
             <Route path="/admin">

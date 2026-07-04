@@ -1,20 +1,19 @@
 import React from "react";
-import { MessageCircle, ShieldCheck, AlertCircle, HelpCircle } from "lucide-react";
+import { MessageCircle, FileText, Coins, AlertCircle, HelpCircle } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 
 const RefundPage: React.FC = () => {
   const adminWhatsAppNumber = "6282339543018";
   
-  // Format pesan template WhatsApp agar rapi dan user tinggal isi detail
   const messageTemplate = encodeURIComponent(
-    "Halo Admin ExitByMisykat,\n\nSaya ingin mengajukan permohonan pembatalan/refund untuk keberangkatan saya. Berikut data pendaftaran saya:\n\n- Nomor Invoice: [Isi Nomor Invoice]\n- Nama Lengkap: [Isi Nama Anda]\n- Alasan Pengajuan: [Isi Alasan Refund]\n\nMohon bantuannya untuk memproses pengajuan ini. Terima kasih."
+    "Halo Admin Misykat, saya ingin mengajukan refund untuk pendaftaran Exit to Qatar. Berikut data saya..."
   );
 
   const whatsappUrl = `https://wa.me/${adminWhatsAppNumber}?text=${messageTemplate}`;
 
   return (
     <div className="min-h-screen bg-[#FDFDFD] font-sans selection:bg-[#8B1E3F] selection:text-white pb-32">
-      {/* Gunakan Navbar global terpadu */}
+      {/* Navbar global */}
       <Navbar activeKey="beranda" />
 
       {/* Hero Header Section */}
@@ -27,61 +26,70 @@ const RefundPage: React.FC = () => {
             Customer Care
           </span>
           <h1 className="text-3xl lg:text-5xl font-black tracking-tight leading-none">
-            Pusat Pembatalan & Refund
+            Pengajuan Pengembalian Dana (Refund)
           </h1>
           <p className="text-white/70 text-sm lg:text-base max-w-lg mx-auto font-medium">
-            Prosedur pembatalan, rescheduling, dan pengembalian dana dilakukan langsung melalui Layanan Pelanggan via WhatsApp demi keamanan data Anda.
+            Sesuai kebijakan terbaru, proses pembatalan dan refund dilakukan secara manual melalui koordinasi langsung via WhatsApp demi keamanan dan kecepatan pencairan.
           </p>
         </div>
       </div>
 
       <div className="max-w-xl mx-auto px-6 mt-12 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
         
-        {/* Warning/Important Alert */}
+        {/* Kebijakan Alert */}
         <div className="bg-amber-50 border border-amber-100 rounded-[28px] p-6 flex gap-4">
           <AlertCircle size={24} className="text-amber-600 shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <h4 className="text-xs font-black text-amber-900 uppercase tracking-widest">Kebijakan Pembatalan</h4>
+            <h4 className="text-xs font-black text-amber-900 uppercase tracking-widest">Catatan Kebijakan</h4>
             <p className="text-xs text-amber-700 leading-relaxed font-semibold">
-              Refund hanya dapat diajukan untuk transaksi dengan status pembayaran <span className="underline">DP Paid</span> atau <span className="underline">Fully Paid</span>. Proses verifikasi dan persetujuan memakan waktu maksimal 3x24 jam kerja setelah dokumen lengkap diterima.
+              Refund hanya diproses untuk transaksi sah yang terdaftar dalam sistem. Proses peninjauan berkas hingga transfer dana membutuhkan waktu 3-5 hari kerja.
             </p>
           </div>
         </div>
 
-        {/* Steps Checklist Card */}
+        {/* 3-Step Timeline Guide */}
         <div className="bg-white rounded-[32px] p-8 border border-gray-100 shadow-sm space-y-6">
           <h3 className="text-base font-black text-gray-900 border-b border-gray-50 pb-4">
-            Dokumen & Informasi yang Wajib Disiapkan
+            Alur Pengajuan Refund
           </h3>
           
-          <div className="space-y-4">
-            <div className="flex gap-4">
-              <div className="w-8 h-8 rounded-full bg-[#8B1E3F]/10 flex items-center justify-center shrink-0 text-[#8B1E3F] font-black text-xs">
-                1
+          <div className="space-y-6 relative before:absolute before:left-6 before:top-2 before:bottom-2 before:w-0.5 before:bg-gray-100">
+            {/* Step 1 */}
+            <div className="flex gap-4 relative z-10">
+              <div className="w-12 h-12 rounded-full bg-[#8B1E3F]/10 flex items-center justify-center shrink-0 text-[#8B1E3F]">
+                <FileText size={20} />
               </div>
-              <div>
-                <h4 className="text-sm font-bold text-gray-800">Nomor Invoice Resmi</h4>
-                <p className="text-xs text-gray-400 font-medium">Contoh: INV-YYYYMMDD-XXXXXX</p>
-              </div>
-            </div>
-
-            <div className="flex gap-4">
-              <div className="w-8 h-8 rounded-full bg-[#8B1E3F]/10 flex items-center justify-center shrink-0 text-[#8B1E3F] font-black text-xs">
-                2
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-gray-800">Identitas Diri (KTP / Paspor)</h4>
-                <p className="text-xs text-gray-400 font-medium">Foto identitas jamaah yang ingin dibatalkan</p>
+              <div className="space-y-1">
+                <h4 className="text-sm font-black text-gray-800">1. Siapkan Dokumen</h4>
+                <p className="text-xs text-gray-400 font-semibold leading-relaxed">
+                  Siapkan Nomor Invoice pendaftaran Anda, serta foto identitas resmi (KTP atau halaman depan Paspor) untuk proses validasi data.
+                </p>
               </div>
             </div>
 
-            <div className="flex gap-4">
-              <div className="w-8 h-8 rounded-full bg-[#8B1E3F]/10 flex items-center justify-center shrink-0 text-[#8B1E3F] font-black text-xs">
-                3
+            {/* Step 2 */}
+            <div className="flex gap-4 relative z-10">
+              <div className="w-12 h-12 rounded-full bg-[#8B1E3F]/10 flex items-center justify-center shrink-0 text-[#8B1E3F]">
+                <MessageCircle size={20} />
               </div>
-              <div>
-                <h4 className="text-sm font-bold text-gray-800">Alasan & Rekening Refund</h4>
-                <p className="text-xs text-gray-400 font-medium">Alasan detail pembatalan beserta rekening bank tujuan transfer refund</p>
+              <div className="space-y-1">
+                <h4 className="text-sm font-black text-gray-800">2. Hubungi Admin Misykat</h4>
+                <p className="text-xs text-gray-400 font-semibold leading-relaxed">
+                  Klik tombol ajukan refund di bawah untuk terhubung langsung secara resmi dengan bagian keuangan kami via WhatsApp.
+                </p>
+              </div>
+            </div>
+
+            {/* Step 3 */}
+            <div className="flex gap-4 relative z-10">
+              <div className="w-12 h-12 rounded-full bg-[#8B1E3F]/10 flex items-center justify-center shrink-0 text-[#8B1E3F]">
+                <Coins size={20} />
+              </div>
+              <div className="space-y-1">
+                <h4 className="text-sm font-black text-gray-800">3. Proses Verifikasi & Pencairan</h4>
+                <p className="text-xs text-gray-400 font-semibold leading-relaxed">
+                  Tim admin akan memverifikasi dokumen Anda dan segera mencairkan dana refund ke rekening bank tujuan Anda dalam beberapa hari kerja.
+                </p>
               </div>
             </div>
           </div>
@@ -93,25 +101,20 @@ const RefundPage: React.FC = () => {
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full bg-[#8B1E3F] hover:bg-[#781835] text-white py-5 rounded-[24px] font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 active:scale-[0.98] transition-all shadow-xl shadow-rose-950/20"
+            className="w-full bg-[#8B1E3F] hover:bg-opacity-90 active:scale-95 text-white py-5 rounded-[24px] font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 transition-all shadow-xl shadow-rose-950/20 text-center"
           >
             <MessageCircle size={20} />
-            Hubungi Customer Care via WA
+            Ajukan Refund via WhatsApp Admin
           </a>
-          
-          <div className="flex items-center justify-center gap-2 text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-            <ShieldCheck size={14} className="text-emerald-500" />
-            Layanan Resmi & Aman Terenkripsi
-          </div>
         </div>
 
-        {/* FAQ Quick Links */}
+        {/* FAQ Helper Panel */}
         <div className="bg-gray-50 rounded-[28px] p-6 space-y-3 border border-gray-100">
           <div className="flex items-center gap-2 text-xs font-black text-gray-500 uppercase tracking-widest">
-            <HelpCircle size={16} /> FAQ & Bantuan
+            <HelpCircle size={16} /> Butuh Info Tambahan?
           </div>
           <p className="text-xs text-gray-400 leading-relaxed font-medium">
-            Butuh bantuan lain terkait pemindahan paket (reschedule) atau status deposit? Silakan tanyakan langsung ke admin kami melalui tombol WhatsApp di atas.
+            Jika Anda memiliki pertanyaan tentang status pemotongan, reschedule perjalanan, atau masalah administrasi lainnya, silakan tanyakan kepada admin pendamping Anda.
           </p>
         </div>
       </div>

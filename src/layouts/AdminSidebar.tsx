@@ -9,7 +9,6 @@ import {
   Home,
   IdCardLanyard,
   Luggage,
-  Compass,
   PersonStanding,
   PlaneTakeoff,
   RotateCcw,

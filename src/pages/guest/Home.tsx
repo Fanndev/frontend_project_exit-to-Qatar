@@ -7,7 +7,6 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  Compass,
   AlertCircle,
   Users,
   Bus,
