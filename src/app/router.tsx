@@ -57,7 +57,7 @@ export default function Router() {
           <>
             <Route path="/" element={<HomePage />} />
             <Route path="/jadwal-bus" element={<JadwalBusPage />} />
-            <Route path="/destinasi" element={<DestinasiPage />} />
+            <Route path="/infoterkini" element={<DestinasiPage />} />
             <Route path="/calculator" element={<CalculatorPage />} />
             <Route path="/kontak" element={<KontakPage />} />
             <Route path="/register" element={<RegisterPage />} />
@@ -80,10 +80,10 @@ export default function Router() {
               <Route path="services" element={<AdminService />} />
               <Route path="services/form" element={<AdminServiceForm />} />
               <Route path="services/:id" element={<AdminServiceDetail />} />
-              {/* DESTINASI ROUTES */}
-              <Route path="destinasi" element={<AdminDestinasi />} />
-              <Route path="destinasi/form" element={<AdminDestinasiForm />} />
-              <Route path="destinasi/:id" element={<AdminDestinasiDetail />} />
+              {/* INFORMASI TERKINI ROUTES */}
+              <Route path="infoterkini" element={<AdminDestinasi />} />
+              <Route path="infoterkini/form" element={<AdminDestinasiForm />} />
+              <Route path="infoterkini/:id" element={<AdminDestinasiDetail />} />
               {/* INVOICE ROUTES */}
               <Route path="invoices" element={<AdminInvoice />} />
               <Route path="invoices/form" element={<AdminInvoiceForm />} />

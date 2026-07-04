@@ -116,7 +116,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeKey }) => {
           <span className={`text-[10px] leading-none ${activeKey === "jadwal-bus" ? "text-white font-bold" : "font-medium"}`}>Jadwal Bus</span>
         </Link>
         {/* Destinasi */}
-        <Link to="/destinasi" className="flex flex-col items-center justify-center w-[64px] gap-1">
+        <Link to="/infoterkini" className="flex flex-col items-center justify-center w-[64px] gap-1">
           <Compass size={22} className={activeKey === "info terkini" ? "text-white" : "text-white/60"} strokeWidth={1.5} />
           <span className={`text-[10px] leading-none ${activeKey === "info terkini" ? "text-white font-bold" : "font-medium"}`}>Info Terkini</span>
         </Link>

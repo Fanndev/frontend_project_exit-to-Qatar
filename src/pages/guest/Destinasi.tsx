@@ -27,20 +27,8 @@ const TABS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
 
 // Simple heuristic: classify destination by its name / text keywords.
 // Backend doesn't have a category field yet, so we derive it client-side.
-const getCategory = (dest: Destination): "qatar" | "saudi" => {
-  const combined = (dest.name + " " + dest.text).toLowerCase();
-  if (
-    combined.includes("saudi") ||
-    combined.includes("mekah") ||
-    combined.includes("mekkah") ||
-    combined.includes("mecca") ||
-    combined.includes("madinah") ||
-    combined.includes("medina") ||
-    combined.includes("jeddah")
-  ) {
-    return "saudi";
-  }
-  return "qatar";
+const getCategory = (dest: Destination) => {
+  return dest.category || "qatar";
 };
 
 // ─── Utility ──────────────────────────────────────────────────────────────────
@@ -70,8 +58,8 @@ const Destinasi: React.FC = () => {
     const matchesTab =
       activeTab === "all" || getCategory(dest) === activeTab;
     const matchesSearch =
-      dest.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      dest.text.toLowerCase().includes(searchQuery.toLowerCase());
+      dest.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      dest.content.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesTab && matchesSearch;
   });
 
@@ -177,7 +165,7 @@ const Destinasi: React.FC = () => {
                 <div className="w-full aspect-[21/9] md:aspect-[16/7] lg:aspect-[21/8] overflow-hidden">
                   <img
                     src={featured.image}
-                    alt={featured.name}
+                    alt={featured.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                   />
                 </div>
@@ -189,18 +177,18 @@ const Destinasi: React.FC = () => {
                     <Star size={11} className="fill-white" /> Artikel Utama
                   </span>
                   <span className="bg-white/15 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
-                    {getCategory(featured) === "saudi" ? <Compass size={11} /> : <MapPin size={11} />}
-                    {getCategory(featured) === "saudi" ? "Info Saudi" : "Destinasi Qatar"}
+                    {featured.category === "saudi" ? <Compass size={11} /> : featured.category === "qatar" ? <MapPin size={11} /> : <Newspaper size={11} />}
+                    {featured.category_display || "Informasi"}
                   </span>
                 </div>
 
                 {/* Content overlay */}
                 <div className="absolute bottom-0 left-0 right-0 p-6 lg:p-10">
                   <h2 className="text-[22px] lg:text-[34px] font-black text-white leading-tight mb-2 drop-shadow-md">
-                    {featured.name}
+                    {featured.title}
                   </h2>
                   <p className="text-white/70 text-[13px] lg:text-[15px] font-medium line-clamp-2 max-w-2xl mb-4">
-                    {featured.text}
+                    {featured.content}
                   </p>
                   <span className="inline-flex items-center gap-2 bg-white text-[#8A1538] font-black text-[12px] uppercase tracking-widest px-5 py-2.5 rounded-full hover:bg-[#8A1538] hover:text-white transition-all shadow-lg">
                     Baca Selengkapnya <ArrowUpRight size={14} />
@@ -222,17 +210,19 @@ const Destinasi: React.FC = () => {
                     <div className="w-full aspect-[4/3] overflow-hidden relative">
                       <img
                         src={dest.image}
-                        alt={dest.name}
+                        alt={dest.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
                       {/* Category pill */}
                       <span className={`absolute top-4 left-4 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full ${
-                        getCategory(dest) === "saudi"
+                        dest.category === "saudi"
                           ? "bg-amber-500 text-white"
+                          : dest.category === "terkini"
+                          ? "bg-blue-600 text-white"
                           : "bg-[#8A1538] text-white"
                       }`}>
-                        {getCategory(dest) === "saudi" ? "Info Saudi" : "Qatar"}
+                        {dest.category_display || "Informasi"}
                       </span>
                     </div>
 
@@ -247,17 +237,17 @@ const Destinasi: React.FC = () => {
                         </span>
                       </div>
                       <h3 className="text-[16px] font-black text-gray-900 leading-tight group-hover:text-[#8A1538] transition-colors">
-                        {dest.name}
+                        {dest.title}
                       </h3>
                       <p className="text-[13px] text-gray-500 font-medium leading-relaxed line-clamp-3">
-                        {truncate(dest.text, 120)}
+                        {truncate(dest.content, 120)}
                       </p>
 
                       <div className="flex items-center justify-between pt-2 border-t border-gray-50">
                         <div className="flex items-center gap-1.5 text-gray-400">
                           <MapPin size={12} />
                           <span className="text-[11px] font-bold uppercase tracking-widest">
-                            {getCategory(dest) === "saudi" ? "Arab Saudi" : "Qatar"}
+                            {dest.location || (dest.category === "saudi" ? "Arab Saudi" : dest.category === "qatar" ? "Qatar" : "Berita")}
                           </span>
                         </div>
                         <span className="text-[11px] font-black uppercase tracking-widest text-[#8A1538] flex items-center gap-1 group-hover:gap-2 transition-all">
@@ -288,13 +278,15 @@ const Destinasi: React.FC = () => {
             <div className="flex justify-between items-start">
               <div className="flex-1 pr-4">
                 <span className={`inline-block text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full mb-2 ${
-                  selectedDest && getCategory(selectedDest) === "saudi"
+                  selectedDest?.category === "saudi"
                     ? "bg-amber-100 text-amber-700"
+                    : selectedDest?.category === "terkini"
+                    ? "bg-blue-50 text-blue-700"
                     : "bg-rose-50 text-[#8A1538]"
                 }`}>
-                  {selectedDest && getCategory(selectedDest) === "saudi" ? "Info Saudi" : "Destinasi Qatar"}
+                  {selectedDest?.category_display || "Informasi"}
                 </span>
-                <h2 className="text-[22px] font-black text-gray-900 leading-tight">{selectedDest?.name}</h2>
+                <h2 className="text-[22px] font-black text-gray-900 leading-tight">{selectedDest?.title}</h2>
               </div>
               <button
                 onClick={() => setIsDetailOpen(false)}
@@ -307,14 +299,14 @@ const Destinasi: React.FC = () => {
             {/* Hero image */}
             {selectedDest && (
               <div className="w-full h-[220px] rounded-[28px] overflow-hidden relative shadow-md">
-                <img src={selectedDest.image} alt={selectedDest.name} className="w-full h-full object-cover" />
+                <img src={selectedDest.image} alt={selectedDest.title} className="w-full h-full object-cover" />
                 <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-[#111]/70 to-transparent">
                   <div className="flex gap-2 flex-wrap">
                     <span className="bg-[#D4AF37] px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-wide flex items-center gap-1">
                       <Star size={10} className="fill-white" /> Wisata Pilihan
                     </span>
                     <span className="bg-white/20 backdrop-blur-md border border-white/20 px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-wide flex items-center gap-1">
-                      <MapPin size={10} /> {getCategory(selectedDest) === "saudi" ? "Arab Saudi" : "Doha, Qatar"}
+                      <MapPin size={10} /> {selectedDest?.location || (selectedDest?.category === "saudi" ? "Arab Saudi" : "Doha, Qatar")}
                     </span>
                   </div>
                 </div>
@@ -324,21 +316,21 @@ const Destinasi: React.FC = () => {
             {/* Article text */}
             <div className="space-y-3">
               <h3 className="text-[#8A1538] font-black text-[14px] uppercase tracking-wider flex items-center gap-2">
-                <Newspaper size={16} className="text-[#D4AF37]" /> Tentang Tempat Ini
+                <Newspaper size={16} className="text-[#D4AF37]" /> {selectedDest?.place_name || "Tentang Informasi Ini"}
               </h3>
               <p className="text-gray-600 text-[14px] font-medium leading-relaxed">
-                {selectedDest?.text}
+                {selectedDest?.content}
               </p>
             </div>
 
             {/* Map — external button instead of iframe (Task 4) */}
-            {selectedDest?.gmaps_url && (
+            {selectedDest?.map_link && (
               <div className="space-y-3">
                 <h3 className="text-[#8A1538] font-black text-[14px] uppercase tracking-wider flex items-center gap-2">
                   <MapPin size={16} className="text-[#D4AF37]" /> Lokasi di Peta
                 </h3>
                 <a
-                  href={selectedDest.gmaps_url}
+                  href={selectedDest.map_link}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-between w-full p-5 bg-gray-50 rounded-[20px] border border-gray-100 hover:border-[#8A1538]/20 hover:bg-[#8A1538]/5 transition-all group"

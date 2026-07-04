@@ -165,7 +165,7 @@ export default function AdminDestinasiPage() {
       params.append("page", String(page));
       params.append("page_size", "10");
 
-      const res = await api.get(`/v1/destination/?${params.toString()}`);
+      const res = await api.get(`/v1/informasi-terkini/?${params.toString()}`);
       const data = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
       setRenderedData(Array.isArray(data) ? data : []);
       setPagination({
@@ -246,7 +246,7 @@ export default function AdminDestinasiPage() {
       render: (item) => (
         <div className="w-16 h-12 rounded-lg bg-gray-100 overflow-hidden border border-gray-100 shrink-0">
           {item.image ? (
-            <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+            <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-gray-300">
               <ImageIcon size={16} />
@@ -256,20 +256,21 @@ export default function AdminDestinasiPage() {
       ),
     },
     {
-      key: "name", label: "Nama Destinasi",
+      key: "title", label: "Judul Informasi",
       render: (item) => (
         <div>
-          <div className="font-bold text-gray-900 text-sm leading-tight">{item.name}</div>
-          <p className="text-[11px] text-gray-400 mt-0.5 line-clamp-1 max-w-[200px]">{item.text}</p>
+          <div className="font-bold text-gray-900 text-sm leading-tight">{item.title}</div>
+          <div className="text-[11px] text-[#7a1f1f] font-semibold mt-1 mb-0.5">{item.category_display}</div>
+          <p className="text-[11px] text-gray-400 mt-0.5 line-clamp-1 max-w-[200px]">{item.content}</p>
         </div>
       ),
     },
     {
-      key: "gmaps_url", label: "Lokasi",
+      key: "map_link", label: "Lokasi",
       render: (item) => (
-        item.gmaps_url ? (
+        item.map_link ? (
           <a 
-            href={item.gmaps_url} 
+            href={item.map_link} 
             target="_blank" 
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 text-blue-600 hover:underline text-xs font-medium"
@@ -294,8 +295,8 @@ export default function AdminDestinasiPage() {
             size="icon"
             variant="ghost"
             className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50"
-            title="Edit Destinasi"
-            onClick={() => navigate(`/admin/destinasi/form?id=${item.id}`)}
+            title="Edit Informasi"
+            onClick={() => navigate(`/admin/infoterkini/form?id=${item.id}`)}
           >
             <Pencil className="w-4 h-4 text-blue-600" />
           </Button>
@@ -307,17 +308,17 @@ export default function AdminDestinasiPage() {
                 size="icon"
                 variant="ghost"
                 className="h-8 w-8 border border-red-200 bg-red-50 hover:bg-red-100"
-                title="Hapus Destinasi"
+                title="Hapus Informasi"
               >
                 <Trash className="w-4 h-4 text-red-500" />
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle className="text-xl font-bold">Hapus Destinasi?</DialogTitle>
+                <DialogTitle className="text-xl font-bold">Hapus Informasi?</DialogTitle>
                 <DialogDescription>
-                  Data destinasi{" "}
-                  <span className="font-semibold text-gray-700">"{item.name}"</span>{" "}
+                  Data informasi{" "}
+                  <span className="font-semibold text-gray-700">"{item.title}"</span>{" "}
                   akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.
                 </DialogDescription>
               </DialogHeader>
@@ -353,8 +354,8 @@ export default function AdminDestinasiPage() {
                 <MapPin size={24} />
              </div>
              <div>
-                <h1 className="text-2xl font-black text-gray-900 leading-none">Manajemen Destinasi</h1>
-                <p className="text-sm text-gray-400 mt-1">Kelola tempat wisata yang akan ditampilkan ke jamaah.</p>
+                <h1 className="text-2xl font-black text-gray-900 leading-none">Manajemen Informasi Terkini</h1>
+                <p className="text-sm text-gray-400 mt-1">Kelola artikel, berita, dan informasi wisata yang akan ditampilkan ke jamaah.</p>
              </div>
           </div>
 
@@ -370,7 +371,7 @@ export default function AdminDestinasiPage() {
                   setSearchQuery(e.target.value);
                   fetchDestinations(1, filterStatus, e.target.value);
                 }}
-                placeholder="Cari nama destinasi..."
+                placeholder="Cari judul informasi..."
               />
             </div>
           </div>
@@ -398,7 +399,7 @@ export default function AdminDestinasiPage() {
             )}
 
             <span className="ml-auto text-xs text-gray-400">
-              {renderedData.length} destinasi ditemukan
+              {renderedData.length} informasi ditemukan
             </span>
           </div>
 
@@ -406,8 +407,8 @@ export default function AdminDestinasiPage() {
             columns={destinationColumn}
             data={renderedData}
             bulkActions={myBulkActions}
-            formURL="/admin/destinasi/form"
-            detailURL="/admin/destinasi"
+            formURL="/admin/infoterkini/form"
+            detailURL="/admin/infoterkini"
           />
         </div>
 
@@ -422,8 +423,8 @@ export default function AdminDestinasiPage() {
                 {bulkConfirm.type === "Delete"
                   ? "Hapus Permanen?"
                   : bulkConfirm.type === "Active"
-                    ? "Aktifkan Destinasi?"
-                    : "Nonaktifkan Destinasi?"}
+                    ? "Aktifkan Informasi?"
+                    : "Nonaktifkan Informasi?"}
               </DialogTitle>
               <DialogDescription>
                 Apakah Anda yakin ingin{" "}
@@ -433,7 +434,7 @@ export default function AdminDestinasiPage() {
                     ? "mengaktifkan"
                     : "menonaktifkan"}{" "}
                 <span className="font-semibold text-gray-700">
-                  {bulkConfirm.items.length} destinasi
+                  {bulkConfirm.items.length} informasi
                 </span>{" "}terpilih?
               </DialogDescription>
             </DialogHeader>

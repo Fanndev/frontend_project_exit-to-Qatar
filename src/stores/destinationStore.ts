@@ -14,7 +14,7 @@ const useDestinationStore = create<DestinationStore>((set, get) => ({
     try {
       set({ isLoading: true, isError: false });
 
-      const response = await publicApi.get("/v1/destination/");
+      const response = await publicApi.get("/v1/informasi-terkini/");
 
       const payload = response.data?.results ?? response.data;
 
@@ -31,7 +31,7 @@ const useDestinationStore = create<DestinationStore>((set, get) => ({
     try {
       set({ isLoading: true, isError: false });
 
-      const response = await publicApi.get(`/v1/destination/${id}/`);
+      const response = await publicApi.get(`/v1/informasi-terkini/${id}/`);
 
       set({ isLoading: false, selectedDestination: response.data });
     } catch {
@@ -44,15 +44,18 @@ const useDestinationStore = create<DestinationStore>((set, get) => ({
       set({ isLoading: true });
       const formData = new FormData();
 
-      formData.append("name", data.name);
-      formData.append("text", data.text);
-      formData.append("gmaps_url", data.gmaps_url);
+      formData.append("title", data.title);
+      formData.append("content", data.content);
+      if (data.map_link) formData.append("map_link", data.map_link);
+      formData.append("category", data.category);
+      if (data.place_name) formData.append("place_name", data.place_name);
+      if (data.location) formData.append("location", data.location);
 
       if (data.image instanceof File) {
         formData.append("image", data.image);
       }
 
-      const response = await api.post("/v1/destination/", formData);
+      const response = await api.post("/v1/informasi-terkini/", formData);
       toast.success("Destinasi berhasil ditambahkan.");
       get().getAllData();
       return response;
@@ -68,12 +71,15 @@ const useDestinationStore = create<DestinationStore>((set, get) => ({
       set({ isLoading: true });
       const formData = new FormData();
 
-      if (data.name !== undefined) formData.append("name", data.name);
-      if (data.text !== undefined) formData.append("text", data.text);
-      if (data.gmaps_url !== undefined) formData.append("gmaps_url", data.gmaps_url);
+      if (data.title !== undefined) formData.append("title", data.title);
+      if (data.content !== undefined) formData.append("content", data.content);
+      if (data.map_link !== undefined) formData.append("map_link", data.map_link);
+      if (data.category !== undefined) formData.append("category", data.category);
+      if (data.place_name !== undefined) formData.append("place_name", data.place_name);
+      if (data.location !== undefined) formData.append("location", data.location);
       if (data.image instanceof File) formData.append("image", data.image);
 
-      const response = await api.patch(`/v1/destination/${id}/`, formData);
+      const response = await api.patch(`/v1/informasi-terkini/${id}/`, formData);
       toast.success("Destinasi berhasil diperbarui.");
       get().getAllData();
       return response;
@@ -87,7 +93,7 @@ const useDestinationStore = create<DestinationStore>((set, get) => ({
   deleteData: async (id) => {
     try {
       set({ isLoading: true });
-      await api.delete(`/v1/destination/${id}/`);
+      await api.delete(`/v1/informasi-terkini/${id}/`);
       toast.success("Destinasi berhasil dihapus.");
       get().getAllData();
     } catch (e) {

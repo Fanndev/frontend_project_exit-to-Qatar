@@ -15,6 +15,7 @@ import {
   RotateCcw,
   BarChart3,
   FileText,
+  Newspaper,
   CalendarDays,
 } from "lucide-react";
 import {
@@ -54,7 +55,7 @@ const navGroups: NavGroup[] = [
     items: [
       { title: "Paket", icon: Luggage, path: "/admin/services" },
       { title: "Gelombang", icon: CalendarDays, path: "/admin/waves" },
-      { title: "Destinasi", icon: Compass, path: "/admin/destinasi" },
+      { title: "Info Terkini", icon: Newspaper, path: "/admin/infoterkini" },
       { title: "Jamaah", icon: PersonStanding, path: "/admin/customers" },
       { title: "Visa", icon: FileText, path: "/admin/visas" },
       { title: "Bus", icon: Bus, path: "/admin/buses" },

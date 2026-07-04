@@ -32,7 +32,7 @@ export default function DestinasiDetail() {
 
   useEffect(() => {
     setLoading(true);
-    api.get(`/v1/destination/${id}/`)
+    api.get(`/v1/informasi-terkini/${id}/`)
       .then((res) => setDestination(res.data))
       .catch(() => setDestination(null))
       .finally(() => setLoading(false));
@@ -45,7 +45,7 @@ export default function DestinasiDetail() {
         {/* ── Back + Actions header ── */}
         <div className="flex items-center justify-between mb-8">
           <button
-            onClick={() => navigate("/admin/destinasi")}
+            onClick={() => navigate("/admin/infoterkini")}
             className="flex items-center gap-2 text-sm font-bold text-gray-400 hover:text-[#7a1f1f] transition-all"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -55,10 +55,10 @@ export default function DestinasiDetail() {
           <Button
             size="sm"
             className="gap-2 bg-[#7a1f1f] hover:bg-[#651818] text-white px-6 rounded-xl shadow-lg shadow-rose-900/10"
-            onClick={() => navigate(`/admin/destinasi/form?id=${id}`)}
+            onClick={() => navigate(`/admin/infoterkini/form?id=${id}`)}
           >
             <Pencil className="w-4 h-4" />
-            Edit Destinasi
+            Edit Informasi
           </Button>
         </div>
 
@@ -81,7 +81,7 @@ export default function DestinasiDetail() {
                 {destination.image ? (
                   <img
                     src={destination.image}
-                    alt={destination.name}
+                    alt={destination.title}
                     className="w-full h-full object-cover"
                   />
                 ) : (
@@ -105,7 +105,7 @@ export default function DestinasiDetail() {
                     )}
                   </div>
                   <h1 className="text-4xl font-black text-white leading-tight drop-shadow-md">
-                    {destination.name}
+                    {destination.title}
                   </h1>
                 </div>
               </div>
@@ -117,14 +117,14 @@ export default function DestinasiDetail() {
                     <MapPin size={24} />
                   </div>
                   <div>
-                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Negara / Wilayah</p>
-                    <p className="text-lg font-black text-gray-900">Qatar</p>
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{destination.category_display || 'Kategori'}</p>
+                    <p className="text-lg font-black text-gray-900">{destination.location || 'Qatar'}</p>
                   </div>
                 </div>
 
-                {destination.gmaps_url && (
+                {destination.map_link && (
                   <a
-                    href={destination.gmaps_url}
+                    href={destination.map_link}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-2 px-5 py-3 bg-blue-50 text-blue-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-blue-100 transition-all"
@@ -139,7 +139,7 @@ export default function DestinasiDetail() {
                 <SectionTitle>Deskripsi & Sejarah</SectionTitle>
                 <div className="prose prose-slate max-w-none">
                   <p className="text-gray-600 leading-relaxed text-base font-medium whitespace-pre-line">
-                    {destination.text}
+                    {destination.content}
                   </p>
                 </div>
               </div>
@@ -162,14 +162,14 @@ export default function DestinasiDetail() {
               <Button
                 variant="outline"
                 className="flex-1 rounded-2xl h-14 font-black uppercase tracking-widest text-xs"
-                onClick={() => navigate("/admin/destinasi")}
+                onClick={() => navigate("/admin/infoterkini")}
               >
                 <ArrowLeft className="w-4 h-4 mr-2" />
-                Daftar Destinasi
+                Daftar Informasi
               </Button>
               <Button
                 className="flex-1 rounded-2xl h-14 bg-[#7a1f1f] hover:bg-[#651818] text-white font-black uppercase tracking-widest text-xs shadow-xl shadow-rose-900/20"
-                onClick={() => navigate(`/admin/destinasi/form?id=${id}`)}
+                onClick={() => navigate(`/admin/infoterkini/form?id=${id}`)}
               >
                 <Pencil className="w-4 h-4 mr-2" />
                 Ubah Data

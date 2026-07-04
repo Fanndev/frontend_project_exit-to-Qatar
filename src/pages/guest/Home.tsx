@@ -8,14 +8,73 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
-  AlertCircle
+  AlertCircle,
+  Users,
+  Bus,
+  Headset,
+  ShieldCheck,
+  Newspaper
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 import useDestinationStore from "../../stores/destinationStore";
 
+const renderIcon = (name: string) => {
+  const props = { className: "text-[#8A1538] stroke-[1.8]", size: 24 };
+  switch (name) {
+    case "Star":
+      return <Star {...props} />;
+    case "Users":
+      return <Users {...props} />;
+    case "Bus":
+      return <Bus {...props} />;
+    case "Headset":
+      return <Headset {...props} />;
+    case "ShieldCheck":
+      return <ShieldCheck {...props} />;
+    default:
+      return null;
+  }
+};
+
 const Home: React.FC = () => {
   const { destinations, getAllData, isLoading, isError } = useDestinationStore();
   const carouselRef = useRef<HTMLDivElement>(null);
+
+  const stats = [
+    {
+      id: "rating",
+      iconName: "Star",
+      value: "4.8",
+      label: "Rating Pelanggan",
+    },
+    {
+      id: "penumpang",
+      iconName: "Users",
+      value: "4.000+",
+      label: "Penumpang Dilayani",
+    },
+    {
+      id: "bus",
+      iconName: "Bus",
+      value: "80+",
+      label: "Keberangkatan Bus",
+      subtitle: "Setiap Bulan",
+    },
+    {
+      id: "support",
+      iconName: "Headset",
+      value: "24/7",
+      label: "Customer Support",
+      subtitle: "Siap Membantu",
+    },
+    {
+      id: "safety",
+      iconName: "ShieldCheck",
+      value: "100%",
+      label: "Aman & Terpercaya",
+      subtitle: "Perjalanan Nyaman",
+    },
+  ];
 
   useEffect(() => {
     getAllData();
@@ -66,7 +125,7 @@ const Home: React.FC = () => {
               <Link to="/jadwal-bus" className="w-full sm:w-auto bg-[#8A1538] hover:bg-[#8A1538] text-center justify-center text-white px-8 py-4 rounded-full font-bold text-[16px] shadow-xl hover:shadow-yellow-900/20 active:scale-95 transition-all">
                 Pilih Jadwal Keberangkatan
               </Link>
-              <Link to="/destinasi" className="w-full sm:w-auto bg-white/10 hover:bg-white/20 backdrop-blur-md justify-center text-center border border-white/30 text-white px-8 py-4 rounded-full font-bold text-[16px] transition-all">
+              <Link to="/infoterkini" className="w-full sm:w-auto bg-white/10 hover:bg-white/20 backdrop-blur-md justify-center text-center border border-white/30 text-white px-8 py-4 rounded-full font-bold text-[16px] transition-all">
                 Informasi Terkini
               </Link>
             </div>
@@ -107,22 +166,78 @@ const Home: React.FC = () => {
 
       {/* --- QUICK STATS / TRUST BAR --- */}
       <section className="bg-[#FAFAFA] relative z-20 -mt-8 pb-12">
-        <div className="max-w-[1000px] mx-auto px-6">
-          <div className="bg-white rounded-[24px] shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] border border-gray-100 p-8 flex flex-wrap justify-between items-center gap-8 lg:gap-0">
-            <div className="text-center flex-1 min-w-[120px]">
-              <h4 className="text-[32px] font-black text-[#8A1538]">4.9</h4>
-              <p className="text-sm text-gray-500 font-medium">Bintang Rating</p>
-            </div>
-            <div className="w-px h-12 bg-gray-100 hidden sm:block"></div>
-            <div className="text-center flex-1 min-w-[120px]">
-              <h4 className="text-[32px] font-black text-[#8A1538]">4k+</h4>
-              <p className="text-sm text-gray-500 font-medium">Penumpang Sukses</p>
-            </div>
-            <div className="w-px h-12 bg-gray-100 hidden sm:block"></div>
-            <div className="text-center flex-1 min-w-[120px]">
-              <h4 className="text-[32px] font-black text-[#8A1538]">24/7</h4>
-              <p className="text-sm text-gray-500 font-medium">Dukungan Tim</p>
-            </div>
+        <div className="max-w-[1100px] mx-auto px-6">
+          <div className="bg-white rounded-[24px] shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] border-2 border-[#8A1538] p-8 grid grid-cols-2 md:grid-cols-5 gap-y-8 md:gap-y-0 md:divide-x divide-gray-100">
+            {stats.map((stat, index) => (
+              <div 
+                key={stat.id} 
+                className={`text-center flex flex-col items-center justify-between min-h-[160px] px-2 ${
+                  index === 4 ? "col-span-2 md:col-span-1" : ""
+                }`}
+              >
+                {/* Icon Container */}
+                <div className="w-14 h-14 rounded-full bg-[#8A1538]/5 border border-[#8A1538]/10 flex items-center justify-center mb-3">
+                  {renderIcon(stat.iconName)}
+                </div>
+
+                {/* Content */}
+                <div className="flex-1 flex flex-col justify-center">
+                  <h4 className="text-[28px] font-black text-[#8A1538] leading-none mb-1">
+                    {stat.value}
+                  </h4>
+                  <p className="text-[13px] text-gray-800 font-bold leading-snug">
+                    {stat.label}
+                  </p>
+                </div>
+
+                {/* Bottom Decoration */}
+                <div className="mt-3 min-h-[24px] flex items-center justify-center">
+                  {stat.id === "rating" && (
+                    <div className="flex gap-0.5 text-yellow-500">
+                      <span className="text-xs">★</span>
+                      <span className="text-xs">★</span>
+                      <span className="text-xs">★</span>
+                      <span className="text-xs">★</span>
+                      <span className="text-xs">★</span>
+                    </div>
+                  )}
+
+                  {stat.id === "penumpang" && (
+                    <div className="flex -space-x-1.5 overflow-hidden">
+                      <img
+                        className="inline-block h-6 w-6 rounded-full ring-2 ring-white object-cover"
+                        src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=64&h=64&q=80"
+                        alt="Avatar 1"
+                      />
+                      <img
+                        className="inline-block h-6 w-6 rounded-full ring-2 ring-white object-cover"
+                        src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=64&h=64&q=80"
+                        alt="Avatar 2"
+                      />
+                      <img
+                        className="inline-block h-6 w-6 rounded-full ring-2 ring-white object-cover"
+                        src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=64&h=64&q=80"
+                        alt="Avatar 3"
+                      />
+                      <img
+                        className="inline-block h-6 w-6 rounded-full ring-2 ring-white object-cover"
+                        src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=64&h=64&q=80"
+                        alt="Avatar 4"
+                      />
+                      <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-gray-100 ring-2 ring-white text-[10px] font-bold text-gray-500">
+                        +
+                      </span>
+                    </div>
+                  )}
+
+                  {stat.subtitle && (
+                    <span className="text-[11px] text-gray-400 font-semibold tracking-wide">
+                      {stat.subtitle}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -137,7 +252,7 @@ const Home: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-4">
-              <Link to="/destinasi" className="hidden sm:flex items-center gap-2 text-[#8A1538] font-bold hover:gap-4 transition-all mr-2">
+              <Link to="/infoterkini" className="hidden sm:flex items-center gap-2 text-[#8A1538] font-bold hover:gap-4 transition-all mr-2">
                 Lihat Semua <ArrowRight size={20} />
               </Link>
               {/* Carousel Nav Buttons */}
@@ -178,13 +293,13 @@ const Home: React.FC = () => {
               </div>
             ) : destinations.length === 0 ? (
               // Informative Empty State
-              <div className="w-full py-12 text-center bg-white border border-gray-100/60 rounded-[32px] shadow-sm flex flex-col items-center justify-center min-h-[250px] px-6">
-                <div className="w-14 h-14 bg-[#FDFBF7] rounded-full flex items-center justify-center text-[#D4AF37] mb-4 border border-[#F5F1EB]">
-                  <Compass size={24} />
+              <div className="w-full py-16 text-center bg-white border-2 border-[#8A1538] rounded-[32px] shadow-sm flex flex-col items-center justify-center min-h-[300px] px-8">
+                <div className="w-16 h-16 bg-[#8A1538]/5 rounded-full flex items-center justify-center text-[#8A1538] mb-6 border border-[#8A1538]/10">
+                  <Newspaper size={28} className="stroke-[1.8]" />
                 </div>
-                <h4 className="text-[#111] font-bold text-[17px] mb-1.5">Belum Ada Destinasi Terdaftar</h4>
-                <p className="text-gray-500 text-[13px] max-w-md mx-auto leading-relaxed">
-                  Saat ini kami sedang menyiapkan daftar destinasi wisata terbaik di Qatar untuk Anda. Silakan hubungi tim kami melalui WhatsApp untuk rekomendasi tempat menarik.
+                <h4 className="text-[#111] font-bold text-[20px] mb-3">Belum Ada Informasi Terkini</h4>
+                <p className="text-gray-500 text-[14px] max-w-2xl mx-auto leading-relaxed">
+                  Saat ini kami sedang menyiapkan informasi dan update terbaru seputar perjalanan, kebijakan, dan destinasi terbaik di Qatar untuk Anda. Silakan hubungi tim kami melalui WhatsApp untuk informasi lebih lanjut.
                 </p>
               </div>
             ) : (
@@ -197,31 +312,30 @@ const Home: React.FC = () => {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent z-10"></div>
                   <img
                     src={dest.image}
-                    alt={dest.name}
+                    alt={dest.title}
                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                   />
 
                   {/* Badges on Top */}
                   <div className="absolute top-6 left-6 z-20 flex gap-2">
-                    <div className="bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full flex items-center gap-1.5">
-                      <Star size={12} className="fill-[#D4AF37] text-[#D4AF37]" />
-                      <span className="text-[#111] font-bold text-[12px]">5.0</span>
+                    <div className="bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm">
+                      <span className="text-[#8A1538] font-bold text-[10px] uppercase tracking-wider">{dest.category_display || "Informasi"}</span>
                     </div>
                   </div>
 
                   <div className="absolute bottom-6 left-6 right-6 z-20">
                     <div className="flex items-center gap-1.5 text-[#D4AF37] mb-2">
                       <MapPin size={16} />
-                      <span className="text-[12px] font-bold uppercase tracking-wider">Qatar</span>
+                      <span className="text-[12px] font-bold uppercase tracking-wider">{dest.location || "Qatar"}</span>
                     </div>
-                    <h3 className="text-white text-[24px] font-black leading-tight line-clamp-2 drop-shadow-md">{dest.name}</h3>
+                    <h3 className="text-white text-[24px] font-black leading-tight line-clamp-2 drop-shadow-md">{dest.title}</h3>
                   </div>
                 </div>
               ))
             )}
           </div>
 
-          <Link to="/destinasi" className="sm:hidden w-full mt-4 border-2 border-[#8A1538] text-[#8A1538] font-bold py-4 rounded-full flex justify-center items-center gap-2">
+          <Link to="/infoterkini" className="sm:hidden w-full mt-4 border-2 border-[#8A1538] text-[#8A1538] font-bold py-4 rounded-full flex justify-center items-center gap-2">
             Lihat Semua Informasi Terkini <ArrowRight size={18} />
           </Link>
         </div>

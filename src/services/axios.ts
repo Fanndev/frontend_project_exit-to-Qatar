@@ -3,8 +3,8 @@ import { useAuthStore } from "../stores/authStore";
 import decodeToken from "../utils/decodeToken";
 import { toast } from "react-toastify";
 
-// const apiURL = import.meta.env.VITE_API_URL;
-const apiURL = "/api";
+const apiURL = import.meta.env.VITE_API_URL;
+// const apiURL = "/api";
 
 export const publicApi = axios.create({
   baseURL: apiURL,

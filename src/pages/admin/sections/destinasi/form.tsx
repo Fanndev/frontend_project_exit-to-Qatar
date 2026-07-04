@@ -9,42 +9,66 @@ import api from "../../../../services/axios";
 
 const DestinasiFormField: FormFieldConfig[] = [
   {
-    name: "name",
-    label: "Nama Destinasi",
+    name: "title",
+    label: "Judul Informasi",
     type: "text",
     placeholder: "Contoh: Museum of Islamic Art",
     required: true,
     validate: (value) => {
       if (!value || String(value).trim() === "")
-        return "Nama destinasi wajib diisi";
+        return "Judul wajib diisi";
       if (String(value).trim().length < 3)
-        return "Nama destinasi minimal 3 karakter";
+        return "Judul minimal 3 karakter";
       return null;
     },
   },
   {
+    name: "category",
+    label: "Kategori",
+    type: "select",
+    placeholder: "Pilih kategori",
+    options: [
+      { label: "Informasi Terkini", value: "terkini" },
+      { label: "Destinasi Qatar", value: "qatar" },
+      { label: "Info Saudi", value: "saudi" },
+    ],
+    defaultValue: "qatar",
+  },
+  {
+    name: "place_name",
+    label: "Nama Tempat (Opsional)",
+    type: "text",
+    placeholder: "Nama spesifik tempat jika ada...",
+  },
+  {
+    name: "location",
+    label: "Lokasi",
+    type: "text",
+    placeholder: "Contoh: Doha, Qatar",
+  },
+  {
     name: "image",
-    label: "Foto Destinasi",
+    label: "Foto Cover",
     type: "file",
     placeholder: "Pilih foto destinasi...",
     required: true, // required for new data
   },
   {
-    name: "text",
-    label: "Deskripsi",
+    name: "content",
+    label: "Konten",
     type: "text",
-    placeholder: "Masukkan deskripsi atau sejarah tempat ini...",
+    placeholder: "Masukkan konten atau sejarah tempat ini...",
     required: true,
     validate: (value) => {
       if (!value || String(value).trim() === "")
-        return "Deskripsi wajib diisi";
+        return "Konten wajib diisi";
       if (String(value).trim().length < 10)
-        return "Deskripsi minimal 10 karakter";
+        return "Konten minimal 10 karakter";
       return null;
     },
   },
   {
-    name: "gmaps_url",
+    name: "map_link",
     label: "Link Google Maps",
     type: "text",
     placeholder: "https://maps.app.goo.gl/...",
@@ -80,9 +104,12 @@ export default function DestinasiForm() {
 
   const handleCreate = async (data: any) => {
     const result = await createData({
-      name: data.name,
-      text: data.text,
-      gmaps_url: data.gmaps_url,
+      title: data.title,
+      content: data.content,
+      map_link: data.map_link,
+      category: data.category || "qatar",
+      place_name: data.place_name,
+      location: data.location,
       image: data.image,
     });
     if (result) navigate(-1);
@@ -90,9 +117,12 @@ export default function DestinasiForm() {
 
   const handleUpdate = async (data: any) => {
     const result = await updateData(Number(id), {
-      name: data.name,
-      text: data.text,
-      gmaps_url: data.gmaps_url,
+      title: data.title,
+      content: data.content,
+      map_link: data.map_link,
+      category: data.category,
+      place_name: data.place_name,
+      location: data.location,
       image: data.image,
       is_active: data.is_active,
     } as any);
@@ -101,7 +131,7 @@ export default function DestinasiForm() {
 
   useEffect(() => {
     if (id) {
-      api.get(`/v1/destination/${id}/`).then((res) => {
+      api.get(`/v1/informasi-terkini/${id}/`).then((res) => {
         setInitData(res.data);
       });
     }
@@ -119,7 +149,7 @@ export default function DestinasiForm() {
         </Button>
         <div>
            <h2 className="text-xl font-black text-gray-900 leading-none">
-             {id ? "Ubah Destinasi" : "Tambah Destinasi Baru"}
+             {id ? "Ubah Informasi" : "Tambah Informasi Baru"}
            </h2>
            <p className="text-xs text-gray-400 mt-1 uppercase tracking-widest font-bold">
              Panel Manajemen Konten

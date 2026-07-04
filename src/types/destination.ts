@@ -1,18 +1,25 @@
 export interface Destination {
   id: number;
-  name: string;
+  title: string;
   image: string;
-  text: string;
-  gmaps_url: string;
+  content: string;
+  map_link: string;
+  category: string;
+  category_display: string;
+  place_name: string;
+  location: string;
   is_active: boolean;
   created_at: string;
   updated_at: string;
 }
 
 export interface DestinationPayload {
-  name: string;
-  text: string;
-  gmaps_url: string;
+  title: string;
+  content: string;
+  map_link: string;
+  category: string;
+  place_name: string;
+  location: string;
   image: File | string | null;
 }
 

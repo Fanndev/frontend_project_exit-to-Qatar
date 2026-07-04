@@ -37,49 +37,38 @@ export default function LoginPage() {
   }, []);
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center px-4 py-12 bg-cover bg-center bg-[url('/images/qatar_city.webp')]">
-      {/* Overlay */}
-
-      <div className="absolute inset-0 bg-[#252525]/75" />
-
+    <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-[#FDFBF7]">
       {/* Card */}
-      <div className="relative z-10 w-full max-w-md bg-white rounded-2xl shadow-2xl px-8 py-10">
+      <div className="w-full max-w-md bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] px-8 py-10 border border-gray-100">
         {/* Brand */}
-        <div className="flex flex-col items-center mb-8">
-          <img
-            src="/images/qatar_flag.webp"
-            className="h-15 border-gray-400 border"
-          />
-          <h1 className="font-serif text-3xl font-bold text-[#5C0F26] tracking-tight">
-            Login Admin
+        <div className="flex flex-col items-center mb-10">
+          <div className="w-16 h-16 bg-[#8D1B3D]/10 rounded-2xl flex items-center justify-center mb-4">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8 text-[#8D1B3D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
+          <h1 className="text-2xl font-black text-gray-900 tracking-tight">
+            Admin Panel
           </h1>
-          <p className="text-sm text-[#7A5A62] mt-1">Selamat datang kembali</p>
+          <p className="text-sm text-gray-500 mt-1.5 font-medium">Masuk untuk mengelola sistem</p>
         </div>
-
-        {/* Divider */}
-        <div
-          className="h-px mb-8 opacity-40"
-          style={{
-            background:
-              "linear-gradient(to right, transparent, #C9A84C, #8D1B3D, #C9A84C, transparent)",
-          }}
-        />
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Username */}
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <label
               htmlFor="username"
-              className="block text-xs font-semibold text-[#5C0F26] uppercase tracking-widest"
+              className="block text-[11px] font-bold text-gray-500 uppercase tracking-widest"
             >
               Username
             </label>
             <div className="relative">
-              <span className="absolute inset-y-0 left-3 flex items-center text-[#8D1B3D]/60 pointer-events-none">
+              <span className="absolute inset-y-0 left-4 flex items-center text-gray-400 pointer-events-none">
                 <svg
-                  width="16"
-                  height="16"
+                  width="18"
+                  height="18"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -98,24 +87,24 @@ export default function LoginPage() {
                 placeholder="Masukkan username"
                 required
                 autoComplete="username"
-                className="w-full pl-10 pr-4 py-2.5 bg-[#FDFAF7] border border-[#E8DDD0] rounded-lg text-sm text-[#2B1014] placeholder-[#A08090] outline-none transition focus:border-[#8D1B3D] focus:ring-2 focus:ring-[#8D1B3D]/15"
+                className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder-gray-400 outline-none transition-all focus:border-[#8D1B3D] focus:ring-4 focus:ring-[#8D1B3D]/10 focus:bg-white font-medium"
               />
             </div>
           </div>
 
           {/* Password */}
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <label
               htmlFor="password"
-              className="block text-xs font-semibold text-[#5C0F26] uppercase tracking-widest"
+              className="block text-[11px] font-bold text-gray-500 uppercase tracking-widest"
             >
               Password
             </label>
             <div className="relative">
-              <span className="absolute inset-y-0 left-3 flex items-center text-[#8D1B3D]/60 pointer-events-none">
+              <span className="absolute inset-y-0 left-4 flex items-center text-gray-400 pointer-events-none">
                 <svg
-                  width="16"
-                  height="16"
+                  width="18"
+                  height="18"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -134,7 +123,7 @@ export default function LoginPage() {
                 placeholder="Masukkan password"
                 required
                 autoComplete="current-password"
-                className="w-full pl-10 pr-11 py-2.5 bg-[#FDFAF7] border border-[#E8DDD0] rounded-lg text-sm text-[#2B1014] placeholder-[#A08090] outline-none transition focus:border-[#8D1B3D] focus:ring-2 focus:ring-[#8D1B3D]/15"
+                className="w-full pl-11 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder-gray-400 outline-none transition-all focus:border-[#8D1B3D] focus:ring-4 focus:ring-[#8D1B3D]/10 focus:bg-white font-medium"
               />
               <button
                 type="button"
@@ -142,12 +131,12 @@ export default function LoginPage() {
                 aria-label={
                   showPassword ? "Sembunyikan password" : "Tampilkan password"
                 }
-                className="absolute inset-y-0 right-3 flex items-center text-[#8D1B3D] hover:text-[#5C0F26] transitio bg-transparent shadow-none "
+                className="absolute inset-y-0 right-4 flex items-center text-gray-400 hover:text-gray-600 transition-colors bg-transparent hover:bg-transparent shadow-none border-none"
               >
                 {showPassword ? (
                   <svg
-                    width="17"
-                    height="17"
+                    width="18"
+                    height="18"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -158,8 +147,8 @@ export default function LoginPage() {
                   </svg>
                 ) : (
                   <svg
-                    width="17"
-                    height="17"
+                    width="18"
+                    height="18"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -178,7 +167,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3 bg-[#8D1B3D] hover:bg-[#5C0F26] disabled:opacity-70 disabled:cursor-not-allowed text-white text-sm font-bold tracking-widest uppercase rounded-lg transition hover:-translate-y-px active:translate-y-0 shadow-lg shadow-[#8D1B3D]/30"
+            className="w-full mt-2 py-3.5 bg-[#8D1B3D] hover:bg-[#6c142e] disabled:opacity-70 disabled:cursor-not-allowed text-white text-sm font-bold tracking-widest uppercase rounded-xl transition-all shadow-lg shadow-[#8D1B3D]/25 hover:shadow-xl hover:shadow-[#8D1B3D]/30 active:scale-[0.98]"
           >
             {isLoading ? (
               <span className="flex items-center justify-center gap-2">
@@ -204,13 +193,13 @@ export default function LoginPage() {
                 Memproses...
               </span>
             ) : (
-              "Masuk"
+              "Masuk ke Dashboard"
             )}
           </button>
         </form>
 
         {/* Footer */}
-        <p className="text-center text-xs text-[#A08090] mt-8">
+        <p className="text-center text-xs font-medium text-gray-400 mt-8">
           &copy; {new Date().getFullYear()} Exit To Qatar. Hak cipta dilindungi.
         </p>
       </div>
