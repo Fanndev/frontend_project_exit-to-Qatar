@@ -30,6 +30,7 @@ export function MyTable<T extends { id: string | number }>({
   formURL,
   detailURL,
   showAddButton = true,
+  rowClassName,
 }: DynamicTableProps<T>) {
   const navigate = useNavigate();
   const [selectedIds, setSelectedIds] = useState<(string | number)[]>([]);
@@ -162,7 +163,9 @@ export function MyTable<T extends { id: string | number }>({
                   className={`cursor-pointer transition-colors ${
                     selectedIds.includes(item.id)
                       ? "bg-primary/5"
-                      : "hover:bg-slate-50/80"
+                      : rowClassName
+                        ? rowClassName(item)
+                        : "hover:bg-slate-50/80"
                   }`}
                 >
                   <TableCell
@@ -200,6 +203,7 @@ export function MyTable<T extends { id: string | number }>({
             const titleCol = dataCols[0];
             const subtitleCol = dataCols[1];
             const gridCols = dataCols.slice(2);
+            const customRowClass = rowClassName ? rowClassName(item) : "";
 
             return (
               <div
@@ -207,7 +211,7 @@ export function MyTable<T extends { id: string | number }>({
                 className={`bg-white rounded-2xl border transition-all ${
                   isSelected
                     ? "border-primary/40 bg-primary/[0.03] shadow-sm shadow-primary/10"
-                    : "border-slate-200 shadow-sm"
+                    : customRowClass || "border-slate-200 shadow-sm"
                 }`}
               >
                 {/* Header */}

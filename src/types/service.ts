@@ -23,6 +23,8 @@ export interface Service {
   terms_and_conditions: string;
   whatsapp_group: string;
   is_active: string | boolean;
+  visa_price?: number;
+  visa_dp?: number;
   created_at: string | Date | undefined;
   updated_at: string | Date | undefined;
 }

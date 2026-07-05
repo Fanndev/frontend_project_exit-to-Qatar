@@ -39,6 +39,7 @@ interface TravelPackageBackend {
   is_active: boolean;
   /** Signals this package is a Visa-Only service */
   has_visa_only?: boolean;
+  package_stage?: string;
   current_count?: number;
 }
 
@@ -477,36 +478,35 @@ const JadwalBus: React.FC = () => {
       .get(`/v1/jamaah/all-with-visa/?package_id=${pkg.id}`, { signal: controller.signal })
       .then((res) => {
         if (res.data?.status && Array.isArray(res.data?.data)) {
-          // Build a synthetic VisaOnlyDetail from applicant list
-          const applicants: any[] = res.data.data;
-          const syntheticTimeline: VisaTimelineItem[] = [
-            {
-              id: 1,
-              label: "Penerimaan Dokumen",
-              status: applicants.length > 0 ? "done" : "pending",
-            },
-            {
-              id: 2,
-              label: "Verifikasi Paspor",
-              status: applicants.filter((a) => a.passport_status === "approved").length > 0
-                ? "done"
-                : "processing",
-            },
-            {
-              id: 3,
-              label: "Pengajuan ke Kedutaan",
-              status: "pending",
-            },
-            {
-              id: 4,
-              label: "Visa Terbit",
-              status: "pending",
-            },
+          const currentStage = pkg.package_stage || "visa_form";
+          const visaStages = [
+            { key: 'visa_form', label: 'Pengisian Formulir' },
+            { key: 'visa_payment', label: 'Konfirmasi Pembayaran' },
+            { key: 'visa_verification', label: 'Verifikasi Dokumen' },
+            { key: 'visa_input', label: 'Input Data ke Sistem' },
+            { key: 'visa_processing', label: 'Proses Pengajuan Visa' },
+            { key: 'visa_issued', label: 'Visa Telah Terbit' },
           ];
+          const currentIndex = visaStages.findIndex(s => s.key === currentStage);
+          const timeline: VisaTimelineItem[] = visaStages.map((stage, index) => {
+            let status: "done" | "processing" | "pending" = "pending";
+            if (currentIndex === -1) {
+              status = index === 0 ? "processing" : "pending";
+            } else if (index < currentIndex) {
+              status = "done";
+            } else if (index === currentIndex) {
+              status = currentStage === "visa_issued" ? "done" : "processing";
+            }
+            return {
+              id: index + 1,
+              label: stage.label,
+              status,
+            };
+          });
           setVisaDetail({
             wave_name: pkg.name,
-            total_applicants: applicants.length,
-            timeline: syntheticTimeline,
+            total_applicants: res.data.data.length,
+            timeline,
           });
         } else {
           setVisaError("Gagal memuat status dokumen visa.");

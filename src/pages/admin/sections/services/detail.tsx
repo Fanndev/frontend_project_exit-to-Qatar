@@ -68,6 +68,7 @@ export default function ServiceDetail() {
   }, [id]);
 
   const isPastDeparture = service?.departure_date && new Date(service.departure_date) < new Date();
+  const isVisaOnly = !service?.price || Number(service?.price) === 0;
 
   return (
     <AdminLayout>
@@ -84,13 +85,15 @@ export default function ServiceDetail() {
           </button>
 
           <div className="flex gap-2">
-            <Button
-              className="flex items-center gap-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors"
-              onClick={() => navigate(`/admin/buses?package=${id}&packageName=${encodeURIComponent(service?.name ?? "")}`)}
-            >
-              <Bus className="w-4 h-4 text-indigo-500" />
-              Lihat Bus
-            </Button>
+            {!isVisaOnly && (
+              <Button
+                className="flex items-center gap-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors"
+                onClick={() => navigate(`/admin/buses?package=${id}&packageName=${encodeURIComponent(service?.name ?? "")}`)}
+              >
+                <Bus className="w-4 h-4 text-indigo-500" />
+                Lihat Bus
+              </Button>
+            )}
             <Button
               size="sm"
               className="gap-1.5 bg-[#7a1f1f] hover:bg-[#651818] text-white"
@@ -135,17 +138,31 @@ export default function ServiceDetail() {
 
               {/* Stats row */}
               <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-slate-100">
-                {[
-                  { label: "Harga Penuh", value: formatRupiah(service.price) },
-                  { label: "Down Payment", value: service.dp ? formatRupiah(service.dp) : "—" },
-                  { label: "Kuota", value: `${service.quota} orang` },
-                  { label: "Max Bus", value: `${service.max_bus} bus` },
-                ].map((s) => (
-                  <div key={s.label} className="px-5 py-4">
-                    <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">{s.label}</div>
-                    <div className="text-base font-bold text-gray-900">{s.value}</div>
-                  </div>
-                ))}
+                {isVisaOnly ? (
+                  [
+                    { label: "Harga Visa Only", value: formatRupiah(service.visa_price) },
+                    { label: "Uang Muka / DP", value: "Strictly No-DP" },
+                    { label: "Kuota Slot", value: `${service.quota} Slot` },
+                    { label: "Tipe Layanan", value: "Visa Only Supported" },
+                  ].map((s) => (
+                    <div key={s.label} className="px-5 py-4">
+                      <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">{s.label}</div>
+                      <div className="text-base font-bold text-gray-900">{s.value}</div>
+                    </div>
+                  ))
+                ) : (
+                  [
+                    { label: "Harga Penuh", value: formatRupiah(service.price) },
+                    { label: "Down Payment", value: service.dp ? formatRupiah(service.dp) : "—" },
+                    { label: "Kuota Kursi Paket", value: `${service.quota} orang` },
+                    { label: "Max Bus", value: `${service.max_bus} bus` },
+                  ].map((s) => (
+                    <div key={s.label} className="px-5 py-4">
+                      <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">{s.label}</div>
+                      <div className="text-base font-bold text-gray-900">{s.value}</div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 
@@ -160,18 +177,37 @@ export default function ServiceDetail() {
                   sub={isPastDeparture ? "⚠️ Sudah lewat" : "Akan datang"}
                   accent={false}
                 />
-                <InfoCard
-                  icon={<Wallet className="w-4 h-4" />}
-                  label="Harga Paket"
-                  value={formatRupiah(service.price)}
-                  sub={service.dp ? `DP: ${formatRupiah(service.dp)}` : undefined}
-                />
-                <InfoCard
-                  icon={<Users className="w-4 h-4" />}
-                  label="Kapasitas"
-                  value={`${service.quota} Jamaah`}
-                  sub={`Maks. ${service.max_bus} bus`}
-                />
+                {isVisaOnly ? (
+                  <>
+                    <InfoCard
+                      icon={<Wallet className="w-4 h-4" />}
+                      label="Harga Visa Only"
+                      value={formatRupiah(service.visa_price)}
+                      sub="Strictly No-DP (Wajib Lunas)"
+                    />
+                    <InfoCard
+                      icon={<Users className="w-4 h-4" />}
+                      label="Kapasitas Visa"
+                      value={`${service.quota} Slot`}
+                      sub="Bebas dari Kuota Bus & Kursi"
+                    />
+                  </>
+                ) : (
+                  <>
+                    <InfoCard
+                      icon={<Wallet className="w-4 h-4" />}
+                      label="Harga Paket"
+                      value={formatRupiah(service.price)}
+                      sub={service.dp ? `DP: ${formatRupiah(service.dp)}` : undefined}
+                    />
+                    <InfoCard
+                      icon={<Users className="w-4 h-4" />}
+                      label="Kapasitas"
+                      value={`${service.quota} Jamaah`}
+                      sub={`Maks. ${service.max_bus} bus`}
+                    />
+                  </>
+                )}
               </div>
             </div>
 
@@ -180,19 +216,45 @@ export default function ServiceDetail() {
               <SectionTitle>Informasi Harga</SectionTitle>
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div className="divide-y divide-slate-100">
-                  {[
-                    { icon: <CreditCard className="w-4 h-4" />, label: "Harga Full", value: formatRupiah(service.price) },
-                    { icon: <Wallet className="w-4 h-4" />, label: "Down Payment (DP)", value: service.dp ? formatRupiah(service.dp) : "—" },
-                    { icon: <CreditCard className="w-4 h-4" />, label: "Sisa Setelah DP", value: (service.dp && service.price) ? formatRupiah(service.price - service.dp) : "—" },
-                  ].map((row) => (
-                    <div key={row.label} className="flex items-center justify-between px-5 py-4">
-                      <div className="flex items-center gap-2 text-gray-500 text-sm">
-                        <span className="text-[#7a1f1f]">{row.icon}</span>
-                        {row.label}
+                  {isVisaOnly ? (
+                    [
+                      { icon: <CreditCard className="w-4 h-4" />, label: "Harga Dokumen Visa Only", value: formatRupiah(service.visa_price) },
+                      { icon: <Wallet className="w-4 h-4" />, label: "Uang Muka / DP Visa", value: "Strictly No-DP (Wajib Lunas)" },
+                    ].map((row) => (
+                      <div key={row.label} className="flex items-center justify-between px-5 py-4">
+                        <div className="flex items-center gap-2 text-gray-500 text-sm">
+                          <span className="text-[#7a1f1f]">{row.icon}</span>
+                          {row.label}
+                        </div>
+                        <div className="font-semibold text-gray-900 text-sm">{row.value}</div>
                       </div>
-                      <div className="font-semibold text-gray-900 text-sm">{row.value}</div>
-                    </div>
-                  ))}
+                    ))
+                  ) : (
+                    <>
+                      {[
+                        { icon: <CreditCard className="w-4 h-4" />, label: "Harga Full", value: formatRupiah(service.price) },
+                        { icon: <Wallet className="w-4 h-4" />, label: "Down Payment (DP)", value: service.dp ? formatRupiah(service.dp) : "—" },
+                        { icon: <CreditCard className="w-4 h-4" />, label: "Sisa Setelah DP", value: (service.dp && service.price) ? formatRupiah(service.price - service.dp) : "—" },
+                      ].map((row) => (
+                        <div key={row.label} className="flex items-center justify-between px-5 py-4">
+                          <div className="flex items-center gap-2 text-gray-500 text-sm">
+                            <span className="text-[#7a1f1f]">{row.icon}</span>
+                            {row.label}
+                          </div>
+                          <div className="font-semibold text-gray-900 text-sm">{row.value}</div>
+                        </div>
+                      ))}
+                      {service.visa_price && (
+                        <div className="flex items-center justify-between px-5 py-4 bg-amber-50/30">
+                          <div className="flex items-center gap-2 text-gray-500 text-sm">
+                            <span className="text-[#7a1f1f]"><CreditCard className="w-4 h-4 text-amber-600" /></span>
+                            Harga Opsi Visa Only Tambahan
+                          </div>
+                          <div className="font-semibold text-gray-900 text-sm">{formatRupiah(service.visa_price)}</div>
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -267,13 +329,15 @@ export default function ServiceDetail() {
                 <ArrowLeft className="w-4 h-4" />
                 Kembali ke Daftar
               </Button>
-              <Button
-                className="flex-1 gap-2 bg-indigo-600 hover:bg-indigo-700 text-white"
-                onClick={() => navigate(`/admin/buses?package=${id}&packageName=${encodeURIComponent(service?.name ?? "")}`)}
-              >
-                <Bus className="w-4 h-4" />
-                Kelola Bus Paket Ini
-              </Button>
+              {!isVisaOnly && (
+                <Button
+                  className="flex-1 gap-2 bg-indigo-600 hover:bg-indigo-700 text-white"
+                  onClick={() => navigate(`/admin/buses?package=${id}&packageName=${encodeURIComponent(service?.name ?? "")}`)}
+                >
+                  <Bus className="w-4 h-4" />
+                  Kelola Bus Paket Ini
+                </Button>
+              )}
               <Button
                 className="flex-1 gap-2 bg-[#7a1f1f] hover:bg-[#651818] text-white"
                 onClick={() => navigate(`/admin/services/form?id=${id}`)}

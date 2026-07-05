@@ -28,7 +28,7 @@ const useServiceStore = create<ServiceStore>((set, get) => ({
       set({ isLoading: true });
       const cleanedData = Object.fromEntries(
         Object.entries(data).filter(
-          ([_, value]) => value !== "" && value !== null && value !== undefined,
+          ([_, value]) => value !== "" && value !== undefined,
         ),
       );
       const response = await api.post("/v1/paket/", cleanedData);
@@ -46,7 +46,7 @@ const useServiceStore = create<ServiceStore>((set, get) => ({
       set({ isLoading: true });
       const cleanedData = Object.fromEntries(
         Object.entries(data).filter(
-          ([_, value]) => value !== "" && value !== null && value !== undefined,
+          ([_, value]) => value !== "" && value !== undefined,
         ),
       );
       const response = await api.patch(`/v1/paket/${cleanedData.id}/`, cleanedData);

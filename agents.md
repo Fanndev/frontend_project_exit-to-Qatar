@@ -6,6 +6,9 @@
 > - Common mistakes: `jama=jamaah_obj` should be `jamaah=jamaah_obj`
 
 > **Changelog:**
+> - 2026-07-04: Split Admin ViewSets to separate Full Packages (Jadwal Keberangkatan) vs Visa Only list curation. Implement automated anti-spam curation query filtering using ?verified=true/false. Create a bulk-clear-spam POST endpoint to wipe out spam/unpaid bot registrations with pending invoices.
+> - 2026-07-04: Form Logic Swap and strict no-DP enforcement for Visa Only. 2-step registration flow (register-step1/register-step2) is now for Visa Only. It skips bus and seat allocation, and uses `visa_price` as the total invoice amount with `dp_amount` set to `None`. Single-step registration (POST /api/v1/jamaah/) is now for Full Package (Jadwal Keberangkatan), which allocates bus/seat and uses normal package price/dp. Tight validations added to prevent choosing DP for Visa Only services.
+> - 2026-07-03: Refactor Destination model and folders to InformasiTerkini (Latest Info), delete unused root folder, rename API to v1/informasi_terkini, register route under /api/v1/informasi-terkini/, add optional place_name and location fields, and refactor category choices to TextChoices enum.
 > - 2026-07-01: Fix soft-delete counting and seat allocation bugs by adding is_deleted=False filters in Bus, get_available_seat helper, and database indexes
 > - 2026-07-01: Fix payment remaining_amount installment calculation logic in PaymentService
 > - 2026-07-01: Wrap payment webhooks (QRIS & VA) in transaction.atomic() to guarantee database consistency
@@ -238,13 +241,11 @@ class TravelPackage(models.Model):
 
 **Business Rules:**
 - DP harus lebih kecil dari harga paket
-- Jika `visa_price` di-set, maka `visa_dp` wajib juga di-set
-- Jika `visa_price` tidak di-set, maka `visa_dp` juga tidak boleh di-set
+- `visa_dp` is optional/deprecated (layanan Visa Only wajib lunas, tanpa DP)
 - Setiap paket bisa memiliki multiple bus
 - Paket tidak aktif tidak bisa didaftarkan
 - Default max_bus adalah 3
 - `has_visa_only`: computed field - True jika `visa_price` terisi
-- Jika `has_visa_only=true`, semua registration (full_package/visa_only) menggunakan `visa_price`/`visa_dp`
 
 **API Endpoints:**
 - `GET /api/v1/paket/` - List paket (Public, dengan pagination)
@@ -359,18 +360,22 @@ class Jamaah(models.Model):
 
 **Business Rules:**
 - KTP number harus 16 digit dan unique per paket
-- Jamaah otomatis di-assign ke bus dan seat yang tersedia (kecuali visa_only)
+- Jamaah otomatis di-assign ke bus dan seat yang tersedia (hanya untuk `full_package`)
 - Tidak bisa daftar jika kuota paket penuh
-- Tidak bisa daftar jika bus di paket sudah penuh
+- Tidak bisa daftar jika bus di paket sudah penuh (untuk `full_package`)
 - Check-in hanya bisa dilakukan jika invoice sudah fully_paid
 - QR token dibuat otomatis saat pembayaran lunas
 - Required fields: `gender`, `passport_number`, `indonesia_address`
-- **Pricing logic**: Jika `package.visa_price` ada (has_visa_only=true), invoice menggunakan `visa_price`/`visa_dp` untuk SEMUA registrations. Jika tidak ada, menggunakan `price`/`dp` normal.
-- **Bus restriction**: Jika `package.visa_price` ada (has_visa_only=true), bus tidak diperlukan dan tidak bisa di-assign.
+- **Pricing logic**: Registrasi `visa_only` menggunakan `visa_price` (dengan `dp_amount` di-set `None`). Registrasi `full_package` menggunakan `price` dan `dp` normal.
+- **Bus restriction**: Untuk registrasi `visa_only`, bus dan seat allocation tidak diperlukan dan di-set `None`.
+- **Strict no-DP for Visa Only**: Segala bentuk pembayaran/tipe DP untuk `visa_only` ditolak dengan response 400 Bad Request.
 
 **API Endpoints:**
 - `POST /api/v1/jamaah/` - Register jamaa (Public, returns `payment_info`)
 - `GET /api/v1/jamaah/` - List jamaa (Admin/Staff, dengan pagination)
+- `GET /api/v1/admin/jamaah/paket/` - List & curate Full Package registrations (Admin/Staff, support `?verified=true/false`)
+- `GET /api/v1/admin/jamaah/visa-only/` - List & curate Visa Only registrations (Admin/Staff, support `?verified=true/false`)
+- `POST /api/v1/admin/jamaah/bulk-clear-spam/` - Bulk cleanup for spam/unpaid registrations with pending invoices (Admin/Staff)
 - `GET /api/v1/jamaah/{id}/` - Detail jamaa (Admin/Staff)
 - `PUT/PATCH /api/v1/jamaah/{id}/` - Update jamaa (Admin/Staff)
 - `DELETE /api/v1/jamaah/{id}/` - Delete jamaa (Admin only)

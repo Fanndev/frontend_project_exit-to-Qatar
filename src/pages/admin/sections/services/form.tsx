@@ -23,6 +23,18 @@ const ServiceFormField: FormFieldConfig[] = [
     },
   },
   {
+    name: "group",
+    label: "Grup Perjalanan (Gelombang)",
+    type: "text",
+    placeholder: "Contoh: Gelombang 1 atau VISA-A...",
+    required: true,
+    validate: (value) => {
+      if (!value || String(value).trim() === "")
+        return "Grup perjalanan/gelombang wajib diisi";
+      return null;
+    },
+  },
+  {
     name: "description",
     label: "Deskripsi",
     type: "text",
@@ -36,7 +48,7 @@ const ServiceFormField: FormFieldConfig[] = [
   },
   {
     name: "price",
-    label: "Harga",
+    label: "Harga Paket Keberangkatan",
     type: "currency",
     placeholder: "Masukkan harga paket...",
     required: true,
@@ -49,13 +61,12 @@ const ServiceFormField: FormFieldConfig[] = [
   },
   {
     name: "dp",
-    label: "DP",
+    label: "DP Paket Keberangkatan",
     type: "currency",
     placeholder: "Masukkan DP paket...",
     validate: (value, allValues) => {
       if (value === "" || value === null || value === undefined) return null;
       if (Number(value) <= 0) return "DP harus lebih dari 0";
-      // ← Validasi silang: DP harus lebih kecil dari harga
       if (
         allValues.price !== "" &&
         allValues.price !== null &&
@@ -63,6 +74,28 @@ const ServiceFormField: FormFieldConfig[] = [
       ) {
         return `DP (Rp ${Number(value).toLocaleString("id-ID")}) harus lebih kecil dari harga paket (Rp ${Number(allValues.price).toLocaleString("id-ID")})`;
       }
+      return null;
+    },
+  },
+  {
+    name: "visa_price",
+    label: "Harga Visa Only",
+    type: "currency",
+    placeholder: "Masukkan harga untuk layanan Visa Only...",
+    validate: (value) => {
+      if (value === "" || value === null || value === undefined) return null;
+      if (Number(value) <= 0) return "Harga Visa Only harus lebih dari 0";
+      return null;
+    },
+  },
+  {
+    name: "visa_dp",
+    label: "DP Visa Only (Deprecated)",
+    type: "currency",
+    placeholder: "Layanan Visa Only wajib lunas, diisi jika diperlukan...",
+    validate: (value) => {
+      if (value === "" || value === null || value === undefined) return null;
+      if (Number(value) <= 0) return "DP Visa Only harus lebih dari 0";
       return null;
     },
   },

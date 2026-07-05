@@ -17,6 +17,7 @@ export interface DynamicTableProps<T> {
   searchPlaceholder?: string;
   detailURL: string;
   showAddButton?: boolean;
+  rowClassName?: (item: T) => string;
 }
 export interface BulkAction<T> {
   label: string;

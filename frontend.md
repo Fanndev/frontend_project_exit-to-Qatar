@@ -154,6 +154,75 @@ Aplikasi menggunakan palet warna premium dan harmonis yang disesuaikan dengan id
 
 ---
 
+## 🖥️ Analisis & Dokumentasi Halaman Admin (Admin Pages)
+
+Halaman Admin dirancang khusus untuk memfasilitasi peran **Admin** dan **Staff** dalam mengelola seluruh operasional keberangkatan, manajemen data jamaah, pengelolaan transportasi, hingga verifikasi keuangan.
+
+### 1. Struktur Panel & Navigasi Admin
+- **Sidebar Utama:** [AdminSidebar.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/layouts/AdminSidebar.tsx)
+- **Desain Layout:** Menggunakan layout panel collapsible terbagi menjadi tiga kategori besar:
+  - **Area Staff:** Dashboard & Manajemen Pengguna (Staf).
+  - **Operasional:** Paket Perjalanan, Gelombang (Waves), Info Terkini, Jamaah, Visa, Bus, dan Keberangkatan.
+  - **Keuangan:** Invoice (Tagihan), Pembayaran, Rekening Bank Perusahaan, Pengajuan Refund, dan Laporan Keuangan.
+
+---
+
+### 2. Modul Utama & Detail Fungsionalitas Admin
+
+#### A. Dashboard & Analytics
+- **File:** [Dashboard.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/pages/admin/sections/Dashboard.tsx)
+- **Fungsi:** Pusat data ringkasan real-time kondisi bisnis.
+- **Elemen Utama:** Card indikator utama (total revenue, kuota tersisa, total jamaah aktif, bus terjadwal), chart tren bulanan pendapatan, dan feed log aktivitas sistem terbaru.
+
+#### B. Operasional Jamaah (Customers)
+- **File:** [page.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/pages/admin/sections/customers/page.tsx) & [detail.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/pages/admin/sections/customers/detail.tsx)
+- **Fungsi:** Manajemen terpadu data jamaah terdaftar dengan penyaringan kurasi spam menggunakan state reaktif dan endpoint backend terpisah.
+- **Fitur Utama:**
+  - **Pemisahan Tab Layanan Reaktif (Pembaruan 2026-07-04):** Memisahkan tampilan dashboard menggunakan state `activeService` (`'paket'` atau `'visa-only'`) dan `verificationStatus` (`true` untuk Terverifikasi, `false` untuk Unverified/Pending).
+  - **Dynamic API Mapping:** Request data diikat secara reaktif dalam `useEffect` menggunakan URL terstruktur:
+    `/api/v1/admin/jamaah/${activeService}/?verified=${verificationStatus}`
+  - **Proteksi strict No-DP (Pembaruan 2026-07-04):** Apabila `activeService` bernilai `'visa-only'`, tombol bulk action "Tandai Lunas" secara otomatis disembunyikan/dinonaktifkan untuk melindungi validasi No-DP pada layanan Visa Only.
+  - **Bersihkan Spam Massal (Pembaruan 2026-07-04):** Tombol aksi massal khusus pada sub-tab *Unverified* yang mengumpulkan row ID terpilih dan mengirimkannya langsung ke endpoint `POST /api/v1/admin/jamaah/bulk-clear-spam/` untuk menghapus data sampah dari antrean database.
+  - **Amber Row Alert (Pembaruan 2026-07-04):** Menyorot baris tabel jamaah dengan latar belakang kuning/amber lembut (`bg-amber-50/70`) pada antrean pendaftaran baru jika data paspor kosong atau foto KTP belum terunggah.
+  - Ekspor massal data jamaah ke format Excel & CSV.
+  - WhatsApp Broadcast terintegrasi dengan Fonnte untuk notifikasi langsung.
+  - **Bulk Update:** Pengubahan massal penetapan nomor bus, status check-in, atau status keberangkatan jamaah.
+  - **Detail View:** Review detail paspor, foto KTP, timeline transaksi keuangan, serta tracking status check-in.
+
+#### C. Pengurusan Visa & Validasi Dokumen
+- **File:** [page.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/pages/admin/sections/visa/page.tsx) & [detail.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/pages/admin/sections/visa/detail.tsx)
+- **Fungsi:** Manajemen validasi berkas paspor, tanggal kedaluwarsa visa, dan status re-entry.
+- **Fitur Utama:**
+  - Fitur hitung mundur otomatis sisa hari validitas visa (`visa_days_remaining`).
+  - Ekspor data visa untuk pengajuan manifest penerbangan/kedutaan.
+  - Modul edit massal data penerbitan paspor (`passport_issue_date`, `passport_expiry_date`, `place_of_issue`).
+
+#### D. Keuangan (Invoices & Payments)
+- **File:** [page.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/pages/admin/sections/payments/page.tsx) & [page.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/pages/admin/sections/invoices/page.tsx)
+- **Fungsi:** Rekonsiliasi transaksi, persetujuan pembayaran manual bank transfer, dan audit invoice.
+- **Fitur Utama:**
+  - **Verify Payment Modal:** Form persetujuan bagi transaksi transfer bank manual. Admin dapat menyetujui (Approve) atau menolak (Reject) disertai pemberian catatan alasan.
+  - Sinkronisasi instan terhadap total tagihan, jumlah DP terbayar, dan nominal sisa pembayaran (`remaining_amount`) jamaah secara atomic.
+  - Integrasi logging history pembayaran untuk melacak histori cicilan.
+
+#### E. Transportasi (Bus Management)
+- **File:** [page.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/pages/admin/sections/bus/page.tsx)
+- **Fungsi:** Pengalokasian bus keberangkatan per paket.
+- **Fitur Utama:**
+  - Validasi kapasitas bus (minimal 20, maksimal 34 kursi).
+  - Tautan grup WhatsApp otomatis khusus penumpang bus tersebut.
+  - Pembatalan bus: Fitur krusial pembatalan bus secara keseluruhan yang otomatis mengalihkan status jamaah terdaftar di dalamnya.
+
+#### F. Manajemen Refund
+- **File:** [page.tsx](file:///d:/Website%20Projek/front%20end/frontend_project_exit-to-Qatar/src/pages/admin/sections/refunds/page.tsx)
+- **Fungsi:** Review dan approval pengembalian dana jamaah yang batal berangkat.
+- **Fitur Utama:**
+  - Validasi batas maksimal nominal refund agar tidak melebihi total dana yang telah dibayarkan.
+  - Log refund timeline untuk melacak audit trail persetujuan refund.
+
+---
+
+
 ## 🚀 Checklist Kesiapan Produksi (Production-Ready)
 
 | Kategori | Butir Evaluasi | Status | Tindakan / Catatan |
@@ -190,3 +259,13 @@ Setelah menganalisis struktur kode di atas, ditemukan beberapa poin krusial yang
 5. **Pemetaan Metode Pembayaran (Pembaruan 2026-07-04):**
    - *Detail:* Metode pembayaran transfer bank secara internal diubah dari `"manual_transfer"` menjadi `"bank_transfer"` untuk menyelaraskan dengan pembaruan backend. Seluruh payload pendaftaran (`createData`), pemilihan metode pembayaran (`selectPaymentMethod`), dan unggahan bukti transfer (`uploadGenericProof`) telah disinkronkan untuk mengirim nilai `"bank_transfer"`.
 
+6. **Registrasi Jemaah Manual Admin & Naming Convention (Pembaruan 2026-07-05):**
+   - *Detail:* Penambahan tombol "+ Tambah Data" di dashboard operasional jemaah yang memicu dialog multi-step pendaftaran manual (untuk lansia/offline). Paket pada dropdown menampilkan format judul otomatis `[Package Name/Group] - Gelombang [X] ([Departure Date])`. Tipe layanan membagi flow registrasi:
+     - *Full Package:* Menampilkan opsi nomor bus, kursi, dan skema DP, lalu menembak endpoint registrasi single-step.
+     - *Visa Only:* Menyembunyikan input bus/seat, menonaktifkan DP (strict No-DP), dan menembak flow registrasi 2-step.
+     - *Mark as Cash Paid:* Checkbox opsional untuk mencatat pembayaran tunai langsung di kantor yang memicu update invoice lunas secara otomatis.
+     - *Auto-Approve:* Jamaah yang dimasukkan secara manual otomatis berstatus approved.
+
+7. **Filter Tipe Layanan Manajemen Paket (Pembaruan 2026-07-05):**
+   - *Detail:* Penambahan dropdown filter "Tipe Layanan" (Semua Layanan, Paket Keberangkatan, Visa Only) pada halaman data paket admin (`src/pages/admin/sections/services/page.tsx`) untuk memudahkan admin memilah dan mengelola paket aktif berdasarkan model billing yang ditawarkan.
+   - *Tipe Data:* Interface `Service` di `src/types/service.ts` telah diperbarui dengan field opsional `visa_price` dan `visa_dp`.
