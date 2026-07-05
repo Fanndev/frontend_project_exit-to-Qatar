@@ -32,6 +32,7 @@ export interface Customer {
     total_amount?: number;
   };
   // — Identity
+  service_type?: string;
   full_name: string;
   phone?: string;
   ktp_number?: string;

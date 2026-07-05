@@ -232,19 +232,19 @@ export function MyTable<T extends { id: string | number }>({
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-[15px] text-slate-800 leading-snug line-clamp-2">
+                    <div className="font-semibold text-[15px] text-slate-800 leading-snug line-clamp-2">
                       {titleCol?.render
                         ? titleCol.render(item)
                         : (item[titleCol?.key as keyof T] as React.ReactNode)}
-                    </p>
+                    </div>
                     {subtitleCol && (
-                      <p className="text-sm text-muted-foreground mt-0.5 line-clamp-1">
+                      <div className="text-sm text-muted-foreground mt-0.5 line-clamp-1">
                         {subtitleCol.render
                           ? subtitleCol.render(item)
                           : (item[
                               subtitleCol.key as keyof T
                             ] as React.ReactNode)}
-                      </p>
+                      </div>
                     )}
                   </div>
 

@@ -657,6 +657,18 @@ const VisaRegistrationPage: React.FC = () => {
                     <span className="text-sm font-black text-gray-900">{formatPrice(selectedPaket.dp)}</span>
                   </div>
                 )}
+                {selectedPaket.description && (
+                  <div className="border-t border-gray-100 pt-3">
+                    <span className="text-xs text-gray-500 font-semibold block mb-1">Deskripsi Layanan</span>
+                    <p className="text-xs text-gray-600 leading-relaxed font-light">{selectedPaket.description}</p>
+                  </div>
+                )}
+                {selectedPaket.terms_and_conditions && (
+                  <div className="border-t border-gray-100 pt-3">
+                    <span className="text-xs text-gray-500 font-semibold block mb-1">Syarat & Ketentuan</span>
+                    <div className="text-xs text-gray-600 leading-relaxed font-light whitespace-pre-line" dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }} />
+                  </div>
+                )}
               </div>
             )}
 

@@ -478,7 +478,6 @@ const JadwalBus: React.FC = () => {
       .get(`/v1/jamaah/all-with-visa/?package_id=${pkg.id}`, { signal: controller.signal })
       .then((res) => {
         if (res.data?.status && Array.isArray(res.data?.data)) {
-          const currentStage = pkg.package_stage || "visa_form";
           const visaStages = [
             { key: 'visa_form', label: 'Pengisian Formulir' },
             { key: 'visa_payment', label: 'Konfirmasi Pembayaran' },
@@ -487,6 +486,16 @@ const JadwalBus: React.FC = () => {
             { key: 'visa_processing', label: 'Proses Pengajuan Visa' },
             { key: 'visa_issued', label: 'Visa Telah Terbit' },
           ];
+          
+          let maxIndex = 0;
+          res.data.data.forEach((j: any) => {
+            const idx = visaStages.findIndex(s => s.key === j.visa_status);
+            if (idx > maxIndex) {
+              maxIndex = idx;
+            }
+          });
+          
+          const currentStage = visaStages[maxIndex]?.key || "visa_form";
           const currentIndex = visaStages.findIndex(s => s.key === currentStage);
           const timeline: VisaTimelineItem[] = visaStages.map((stage, index) => {
             let status: "done" | "processing" | "pending" = "pending";

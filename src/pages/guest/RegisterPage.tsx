@@ -725,6 +725,43 @@ const RegisterPage: React.FC = () => {
               <p className="text-sm text-gray-400 font-medium">Unggah foto KTP dan masukkan NIK Anda untuk memulai pendaftaran.</p>
             </div>
 
+            {/* Detail Paket Card */}
+            <div className="bg-[#8B1E3F]/5 border border-[#8B1E3F]/10 rounded-[32px] p-6 space-y-4">
+              <div className="flex justify-between items-start">
+                <div>
+                  <span className="text-[10px] font-black text-[#8B1E3F] bg-[#8B1E3F]/10 px-3 py-1 rounded-full uppercase tracking-wider">
+                    Layanan Visa Only
+                  </span>
+                  <h3 className="text-lg font-extrabold text-gray-900 mt-2">{selectedPaket.name}</h3>
+                  <p className="text-xs text-gray-500 mt-1">Grup/Gelombang: <span className="font-semibold text-gray-700">{selectedPaket.group}</span></p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Harga Visa</p>
+                  <p className="text-lg font-black text-[#8B1E3F] mt-1">{(selectedPaket as any).visa_price ? `Rp ${Number((selectedPaket as any).visa_price).toLocaleString("id-ID")}` : "Rp 0"}</p>
+                </div>
+              </div>
+              <div className="border-t border-[#8B1E3F]/10 pt-3">
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Jadwal Keberangkatan</p>
+                <p className="text-sm font-bold text-gray-800">
+                  {new Date(selectedPaket.departure_date).toLocaleDateString('id-ID', {
+                    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+                  })}
+                </p>
+              </div>
+              {selectedPaket.description && (
+                <div className="border-t border-[#8B1E3F]/10 pt-3">
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Deskripsi Layanan</p>
+                  <p className="text-xs text-gray-600 leading-relaxed font-light">{selectedPaket.description}</p>
+                </div>
+              )}
+              {selectedPaket.terms_and_conditions && (
+                <div className="border-t border-[#8B1E3F]/10 pt-3">
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Syarat & Ketentuan</p>
+                  <div className="text-xs text-gray-600 leading-relaxed font-light whitespace-pre-line" dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }} />
+                </div>
+              )}
+            </div>
+
             <div className="space-y-3">
               <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Unggah Foto KTP</label>
               <div

@@ -247,7 +247,9 @@ export default function AdminServicePage() {
     visa_price: '',
     visa_dp: null as null | string | number,
     visa_quota: 30,
-    package_stage: 'pkg_registration'
+    package_stage: 'pkg_registration',
+    whatsapp_group: '',
+    terms_and_conditions: ''
   });
 
   useEffect(() => {
@@ -267,7 +269,9 @@ export default function AdminServicePage() {
         visa_price: selectedPkgForEdit.visa_price || '',
         visa_dp: null,
         visa_quota: Number(selectedPkgForEdit.quota) || 30,
-        package_stage: selectedPkgForEdit.package_stage || (isVisaOnly ? 'visa_form' : 'pkg_registration')
+        package_stage: selectedPkgForEdit.package_stage || (isVisaOnly ? 'visa_form' : 'pkg_registration'),
+        whatsapp_group: selectedPkgForEdit.whatsapp_group || '',
+        terms_and_conditions: selectedPkgForEdit.terms_and_conditions || '',
       });
     } else {
       setPackageCategory("full");
@@ -284,7 +288,9 @@ export default function AdminServicePage() {
         visa_price: '',
         visa_dp: null,
         visa_quota: 30,
-        package_stage: 'pkg_registration'
+        package_stage: 'pkg_registration',
+        whatsapp_group: '',
+        terms_and_conditions: ''
       });
     }
   }, [selectedPkgForEdit, isAddModalOpen]);
@@ -315,6 +321,8 @@ export default function AdminServicePage() {
         visa_price: formData.visa_price ? Number(formData.visa_price) : 0,
         visa_dp: null,     // always null — strict no-DP policy
         package_stage: formData.package_stage.startsWith('visa_') ? formData.package_stage : 'visa_form',
+        whatsapp_group: formData.whatsapp_group,
+        terms_and_conditions: formData.terms_and_conditions,
       };
     } else {
       // CASE A: Paket Perjalanan Lengkap (Full Package) — clear Visa Only fields
@@ -330,6 +338,8 @@ export default function AdminServicePage() {
         visa_price: null,  // zero out — not a visa only package
         visa_dp: null,     // always null
         package_stage: formData.package_stage.startsWith('pkg_') ? formData.package_stage : 'pkg_registration',
+        whatsapp_group: formData.whatsapp_group,
+        terms_and_conditions: formData.terms_and_conditions,
       };
     }
 
@@ -423,9 +433,14 @@ export default function AdminServicePage() {
       render: (item) => {
         const dStr = formatDate(item.departure_date);
         return (
-          <div>
-            <div className="font-semibold text-gray-900 text-sm">
-              {item.name} - {item.group || "Reguler"} ({dStr})
+          <div className="max-w-[200px] min-w-[150px]">
+            <div className="font-bold text-gray-900 text-xs leading-tight line-clamp-2">
+              {item.name}
+            </div>
+            <div className="text-[10px] text-slate-400 mt-1 flex flex-wrap gap-x-1.5 items-center font-medium">
+              <span>{item.group || "Reguler"}</span>
+              <span className="text-gray-300">•</span>
+              <span className="whitespace-nowrap">{dStr}</span>
             </div>
           </div>
         );
@@ -454,12 +469,12 @@ export default function AdminServicePage() {
     {
       key: "price", label: "Harga",
       render: (item) => {
-        const isVisaProduct = item.visa_price && parseFloat(item.visa_price) > 0 && (!item.price || parseFloat(item.price) === 0);
+        const isVisaProduct = !item.price || parseFloat(item.price) === 0;
         return (
           <div>
             {isVisaProduct ? (
               <>
-                <div className="text-sm font-semibold text-amber-600">{formatRupiah(item.visa_price)}</div>
+                <div className="text-sm font-semibold text-amber-600">{formatRupiah(item.visa_price || 0)}</div>
                 <div className="text-[10px] text-amber-500 font-bold uppercase tracking-wider">(Visa Only)</div>
               </>
             ) : (
@@ -490,7 +505,7 @@ export default function AdminServicePage() {
     {
       key: "quota", label: "Kuota / Bus",
       render: (item) => {
-        const isVisaProduct = item.visa_price && parseFloat(item.visa_price) > 0 && (!item.price || parseFloat(item.price) === 0);
+        const isVisaProduct = !item.price || parseFloat(item.price) === 0;
         return (
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-1 text-sm text-gray-700">
@@ -508,9 +523,34 @@ export default function AdminServicePage() {
     {
       key: "package_stage", label: "Tahapan / Status",
       render: (item) => {
-        const isVisaProduct = item.visa_price && parseFloat(item.visa_price) > 0 && (!item.price || parseFloat(item.price) === 0);
+        const isVisaProduct = !item.price || parseFloat(item.price) === 0;
         const currentStage = item.package_stage || (isVisaProduct ? "visa_form" : "pkg_registration");
         const isLoading = !!updatingStages[item.id];
+
+        if (isVisaProduct) {
+          return (
+            <div className="flex items-center gap-2 min-h-[36px]">
+              <button
+                onClick={async () => {
+                  await useServiceStore.getState().updateData({ ...item, is_active: !item.is_active });
+                  toast.success(`Status keaktifan "${item.name}" berhasil diperbarui.`);
+                }}
+                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  item.is_active ? "bg-emerald-500" : "bg-slate-200"
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                    item.is_active ? "translate-x-4" : "translate-x-0"
+                  }`}
+                />
+              </button>
+              <span className={`text-[10px] font-bold tracking-wider ${item.is_active ? "text-emerald-600" : "text-slate-400"}`}>
+                {item.is_active ? "AKTIF" : "NONAKTIF"}
+              </span>
+            </div>
+          );
+        }
 
         const getStageStyle = (stage: string) => {
           if (['visa_form', 'visa_payment', 'pkg_registration', 'pkg_payment'].includes(stage)) {
@@ -536,25 +576,12 @@ export default function AdminServicePage() {
               onChange={(e) => handleStageChange(item.id, e.target.value)}
               className={`text-xs font-semibold px-2 py-1.5 rounded-lg border focus:ring-1 outline-none transition-all cursor-pointer w-full ${getStageStyle(currentStage)}`}
             >
-              {isVisaProduct ? (
-                <>
-                  <option value="visa_form">📄 Pengisian Formulir</option>
-                  <option value="visa_payment">💰 Konfirmasi Pembayaran</option>
-                  <option value="visa_verification">🔍 Verifikasi Dokumen</option>
-                  <option value="visa_input">⌨️ Input Data ke Sistem</option>
-                  <option value="visa_processing">⚡ Proses Pengajuan Visa</option>
-                  <option value="visa_issued">✅ Visa Telah Terbit</option>
-                </>
-              ) : (
-                <>
-                  <option value="pkg_registration">📝 Pendaftaran & Berkas</option>
-                  <option value="pkg_payment">💳 Pembayaran (DP/Lunas)</option>
-                  <option value="pkg_preparation">🕌 Manasik & Persiapan</option>
-                  <option value="pkg_visa_flight">✈️ Proses Visa & Tiket</option>
-                  <option value="pkg_waiting">⏳ Menunggu Keberangkatan</option>
-                  <option value="pkg_departed">🚀 Jemaah Telah Berangkat</option>
-                </>
-              )}
+              <option value="pkg_registration">📝 Pendaftaran & Berkas</option>
+              <option value="pkg_payment">💳 Pembayaran (DP/Lunas)</option>
+              <option value="pkg_preparation">🕌 Manasik & Persiapan</option>
+              <option value="pkg_visa_flight">✈️ Proses Visa & Tiket</option>
+              <option value="pkg_waiting">⏳ Menunggu Keberangkatan</option>
+              <option value="pkg_departed">🚀 Jemaah Telah Berangkat</option>
             </select>
           </div>
         );
@@ -562,45 +589,49 @@ export default function AdminServicePage() {
     },
     {
       key: "actions", label: "Aksi",
-      render: (item) => (
-        <div className="flex gap-1.5 flex-wrap">
-          {/* Lihat Detail */}
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50"
-            title="Lihat Detail Paket"
-            onClick={() => navigate(`/admin/services/${item.id}`)}
-          >
-            <Eye className="w-4 h-4 text-emerald-600" />
-          </Button>
+      render: (item) => {
+        const isVisaProduct = !item.price || parseFloat(item.price) === 0;
+        return (
+          <div className="flex gap-1.5 flex-wrap">
+            {/* Lihat Detail */}
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50"
+              title="Lihat Detail Paket"
+              onClick={() => navigate(`/admin/services/${item.id}`)}
+            >
+              <Eye className="w-4 h-4 text-emerald-600" />
+            </Button>
 
-          {/* Edit */}
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50"
-            title="Edit Paket"
-            onClick={() => {
-              setSelectedPkgForEdit(item);
-              setIsAddModalOpen(true);
-            }}
-          >
-            <Pencil className="w-4 h-4 text-blue-600" />
-          </Button>
+            {/* Edit */}
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50"
+              title="Edit Paket"
+              onClick={() => {
+                setSelectedPkgForEdit(item);
+                setIsAddModalOpen(true);
+              }}
+            >
+              <Pencil className="w-4 h-4 text-blue-600" />
+            </Button>
 
-          {/* ✅ Tombol Bus — navigasi ke halaman bus dengan filter package otomatis */}
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8 border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-600"
-            title={`Lihat Bus Paket "${item.name}"`}
-            onClick={() =>
-              navigate(`/admin/buses?package=${item.id}&packageName=${encodeURIComponent(item.name)}`)
-            }
-          >
-            <Bus className="w-4 h-4" />
-          </Button>
+            {/* ✅ Tombol Bus — navigasi ke halaman bus dengan filter package otomatis */}
+            {!isVisaProduct && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-600"
+                title={`Lihat Bus Paket "${item.name}"`}
+                onClick={() =>
+                  navigate(`/admin/buses?package=${item.id}&packageName=${encodeURIComponent(item.name)}`)
+                }
+              >
+                <Bus className="w-4 h-4" />
+              </Button>
+            )}
 
           {/* Toggle Aktif/Nonaktif */}
           <Dialog>
@@ -685,9 +716,10 @@ export default function AdminServicePage() {
             </DialogContent>
           </Dialog>
         </div>
-      ),
+      );
     },
-  ];
+  },
+];
 
   const activeFilterCount = [
     filterStatus !== "all" ? filterStatus : "",
@@ -697,8 +729,8 @@ export default function AdminServicePage() {
   return (
     <>
       <AdminLayout>
-        <div className="container mx-auto py-10">
-          <h1>
+        <div className="container mx-auto px-4 py-6 md:py-10">
+          <h1 className="text-xl md:text-2xl font-black text-gray-900 uppercase tracking-tight">
             Data{" "}
             {location.pathname.split("/")[2].charAt(0).toUpperCase() +
               location.pathname.split("/")[2].slice(1)}
@@ -926,6 +958,16 @@ export default function AdminServicePage() {
               <div>
                 <label className="block font-medium text-gray-700 mb-1">Deskripsi Paket</label>
                 <textarea name="description" value={formData.description} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 h-20 focus:ring-1 focus:ring-[#8A1538]" placeholder="Deskripsi mengenai rincian hotel, jadwal flight, dll..." />
+              </div>
+
+              <div>
+                <label className="block font-medium text-gray-700 mb-1">Link Grup WhatsApp Paket</label>
+                <input type="text" name="whatsapp_group" value={formData.whatsapp_group} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538]" placeholder="https://chat.whatsapp.com/..." />
+              </div>
+
+              <div>
+                <label className="block font-medium text-gray-700 mb-1">Syarat dan Ketentuan</label>
+                <textarea name="terms_and_conditions" value={formData.terms_and_conditions} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 h-24 focus:ring-1 focus:ring-[#8A1538]" placeholder="Masukkan syarat dan ketentuan paket..." />
               </div>
 
               <hr className="my-2" />
