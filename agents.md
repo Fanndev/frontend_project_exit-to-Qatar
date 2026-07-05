@@ -6,7 +6,13 @@
 > - Common mistakes: `jama=jamaah_obj` should be `jamaah=jamaah_obj`
 
 > **Changelog:**
-> - 2026-07-05: Visa Only and UI responsiveness optimizations. Added `visa_status` field to passenger data to enable individual stage tracking (from Form Filling to Visa Issued) on a passenger level for Visa-Only packages. Refactored Admin Services table to hide Bus buttons on Visa-Only packages, formatted pricing correctly, and swapped stage select dropdowns with a sleek active status switch toggle. Added "Link Grup WhatsApp Paket" and "Syarat & Ketentuan" inputs to the modal form. Compacted the name column to save horizontal space, added responsive container padding, and resolved DOM nesting hydration errors. Splitted Customer status controls to render inline dropdown selectors for Visa-Only passengers (which PATCHes instance data directly) and interactive color-coded status dropdowns for Full Package passengers (mapping to Full Package stages). Aligned the "DOKUMEN" column on both tabs to dynamically track the actual Visa lifecycle status (`visa_status`) on the Visa Only tab and Passport verification status (`passport_status`) on the Full Package tab, with custom color-coded badges. Swapped the old "Passport" filter in the filter bar with a comprehensive "Status Visa" dropdown filter mapping to all 6 visa stages. Refactored the customer filter bar to conditionally render dropdown options based on the active service tab, including a tab-switching reset action to clear active parameters. Applied premium color-coding to the inline visa stage selector and removed partial/installment payment views from the "PEMBAYARAN" column under the Visa Only tab views. Refactored the "+ Tambah Data" manual entry modal wizard to filter packages contextually (price == 0 for Visa Only, price > 0 for Full Package) and unmounted/omitted Bus/Seat selection elements under the Visa Only context.
+> - 2026-07-05: Penyeragaman status flow Visa Only & Paket Keberangkatan. Ubah visa_status choices (form_filled, payment_confirmed, doc_verified, data_inputted, visa_processing, visa_issued). Tambah model BlacklistedIdentity. Endpoint baru: /cancel/, /blacklist/, /visa-status/, /bulk-update-visa-status/, /visa-issued/. Validasi sequential-only untuk visa_status. Auto-transition hooks (invoice_paid→payment_confirmed, passport_approved→doc_verified). bulk-update-status tolak visa_only, depart tolak visa_only. Pengecekan blacklist saat registrasi. Template WA untuk cancel + 6 tahap visa.
+> - 2026-07-05: Migrate WhatsApp notification from Fonnte to BalesOtomatis API (api.balesotomatis.id). Update settings, notifications.py, add phone validation and message truncation.
+> - 2026-07-05: Add WhatsApp notifications for all payment and status update flows: proof upload confirmation, bank transfer approved, departed notification, bulk status update notification.
+> - 2026-07-05: Update registration flow - direct WhatsApp after registration with payment instructions and company account info.
+> - 2026-07-05: Fix max_bus validation error on package submission form by conditionally setting it to 1 instead of 0 for Visa Only packages.
+> - 2026-07-05: Implement manual offline customer registration dialog ("+ Tambah Data") supporting package selection, auto bus/seat assignment, strict no-DP/bus rules for Visa Only, auto-approval, and optional cash invoice marking.
+> - 2026-07-05: Implement service type filtering (All, Full Package, Visa Only) for admin travel package management.
 > - 2026-07-04: Split Admin ViewSets to separate Full Packages (Jadwal Keberangkatan) vs Visa Only list curation. Implement automated anti-spam curation query filtering using ?verified=true/false. Create a bulk-clear-spam POST endpoint to wipe out spam/unpaid bot registrations with pending invoices.
 > - 2026-07-04: Form Logic Swap and strict no-DP enforcement for Visa Only. 2-step registration flow (register-step1/register-step2) is now for Visa Only. It skips bus and seat allocation, and uses `visa_price` as the total invoice amount with `dp_amount` set to `None`. Single-step registration (POST /api/v1/jamaah/) is now for Full Package (Jadwal Keberangkatan), which allocates bus/seat and uses normal package price/dp. Tight validations added to prevent choosing DP for Visa Only services.
 > - 2026-07-03: Refactor Destination model and folders to InformasiTerkini (Latest Info), delete unused root folder, rename API to v1/informasi_terkini, register route under /api/v1/informasi-terkini/, add optional place_name and location fields, and refactor category choices to TextChoices enum.
@@ -14,6 +20,7 @@
 > - 2026-07-01: Fix payment remaining_amount installment calculation logic in PaymentService
 > - 2026-07-01: Wrap payment webhooks (QRIS & VA) in transaction.atomic() to guarantee database consistency
 > - 2026-07-01: Secure register-step2 against IDOR vulnerabilities by enforcing KTP ownership checks
+> - 2026-07-02: Change departed-list and all-with-visa to return passport_number instead of full_name (privacy protection)
 > - 2026-07-01: Eliminate N+1 query patterns in departed-list, all-with-visa, and payment-summary API endpoints
 > - 2026-06-30: Add FILTERS_AND_STATUS.md - comprehensive filter and status reference documentation
 > - 2026-06-30: Add `group` field to TravelPackageSerializer and TravelPackageListSerializer
@@ -66,7 +73,7 @@ Project Exit to Qatar adalah sistem manajemen perjalanan umroh berbasis Django R
 - **Database**: PostgreSQL
 - **Authentication**: JWT (Simple JWT)
 - **Payments**: Midtrans Payment Gateway (QRIS + Virtual Account)
-- **Notifications**: WhatsApp (Fonnte), Email (Resend)
+- **Notifications**: WhatsApp (BalesOtomatis), Email (Resend)
 - **Background Tasks**: Celery + Redis
 - **Password Hashing**: Bcrypt
 - **Server**: Gunicorn
@@ -298,7 +305,17 @@ class Jamaah(models.Model):
         ("full_package", "Full Package (Tab 1)"),
         ("visa_only", "Visa Only (Tab 2)"),
     ]
-    
+
+    # Visa status progression for Visa Only (sequential only)
+    VisaProgressStatus = [
+        ("form_filled", "Form Filled"),
+        ("payment_confirmed", "Payment Confirmed"),
+        ("doc_verified", "Document Verified"),
+        ("data_inputted", "Data Inputted to System"),
+        ("visa_processing", "Visa Processing"),
+        ("visa_issued", "Visa Issued"),
+    ]
+
     package: ForeignKey(TravelPackage, nullable)
     service_type: CharField(choices=SERVICE_TYPE_CHOICES, default="full_package")
     bus: ForeignKey(Bus, nullable)              # Bus assignment
@@ -334,11 +351,12 @@ class Jamaah(models.Model):
         ACTIVE = "active", "Active"
         DEPARTED = "departed", "Departed"
         RETURNED = "returned", "Returned"
-        CANCELLED = "cancelled", "Cancelled"
-        BLACKLIST = "blacklist", "Blacklist"
+        CANCELLED = "cancelled", "Cancelled"  # Normal cancellation (WA sent)
+        BLACKLIST = "blacklist", "Blacklist"   # Permanent ban (no WA)
         SWITCHED = "switched", "Switched"
 
     status = models.CharField(choices=JamaahStatus.choices, default="registered")
+    visa_status = CharField(choices=VisaProgressStatus, null=True, blank=True)  # For visa_only
 
     # Check-in & Seat allocation
     seat_number: PositiveIntegerField(null=True, blank=True)  # Auto-assign
@@ -356,6 +374,19 @@ class Jamaah(models.Model):
     deleted_at: DateTimeField(null=True, blank=True)
     deleted_by: ForeignKey(User, null=True, on_delete=SET_NULL)
 
+**Model: BlacklistedIdentity**
+```python
+class BlacklistedIdentity(models.Model):
+    ktp_number: CharField(max_length=20, unique=True)
+    passport_number: CharField(max_length=20, blank=True, null=True)
+    full_name: str
+    reason: TextField
+    created_by: ForeignKey(User)
+    created_at: DateTimeField(auto_now_add=True)
+```
+- Prevents duplicate/fraudulent registrations
+- Requires at least KTP or Passport (not both empty)
+
 **Computed Properties:**
 - `visa_days_remaining`: Days until visa expiry
 
@@ -370,9 +401,32 @@ class Jamaah(models.Model):
 - **Pricing logic**: Registrasi `visa_only` menggunakan `visa_price` (dengan `dp_amount` di-set `None`). Registrasi `full_package` menggunakan `price` dan `dp` normal.
 - **Bus restriction**: Untuk registrasi `visa_only`, bus dan seat allocation tidak diperlukan dan di-set `None`.
 - **Strict no-DP for Visa Only**: Segala bentuk pembayaran/tipe DP untuk `visa_only` ditolak dengan response 400 Bad Request.
+- **Blacklist check**: Pendaftaran ditolak jika KTP atau Passport ada di BlacklistedIdentity
+
+**Status Flow - Full Package:**
+```
+registered → active → departed → returned
+         ↓
+     cancelled
+```
+
+**Status Flow - Visa Only:**
+```
+registered → active → departed → returned
+         ↓
+     cancelled/blacklist
+```
+
+**Visa Status Progression (Visa Only - Sequential Only):**
+```
+form_filled → payment_confirmed → doc_verified → data_inputted → visa_processing → visa_issued
+```
+- Tidak boleh skip stage atau mundur ke stage sebelumnya
+- Auto-transition: invoice fully_paid → payment_confirmed
+- Auto-transition: passport_status approved → doc_verified
 
 **API Endpoints:**
-- `POST /api/v1/jamaah/` - Register jamaa (Public, returns `payment_info`)
+- `POST /api/v1/jamaah/` - Register jamaa (Public, returns `payment_info`, blacklist check)
 - `GET /api/v1/jamaah/` - List jamaa (Admin/Staff, dengan pagination)
 - `GET /api/v1/admin/jamaah/paket/` - List & curate Full Package registrations (Admin/Staff, support `?verified=true/false`)
 - `GET /api/v1/admin/jamaah/visa-only/` - List & curate Visa Only registrations (Admin/Staff, support `?verified=true/false`)
@@ -383,11 +437,20 @@ class Jamaah(models.Model):
 - `GET /api/v1/jamaah/by-paket/?package_id=1` - List by paket (Admin/Staff, query: package_id or package_name)
 - `PATCH /api/v1/jamaah/{id}/pindah-keberangkatan/` - Pindah paket (Admin/Staff)
 - `POST /api/v1/jamaah/check-in/` - Check-in via QR token (Public)
-- `PATCH /api/v1/jamaah/{id}/depart/` - Mark sebagai departed (Admin/Staff, supports custom visa_days)
+- `PATCH /api/v1/jamaah/{id}/depart/` - Mark sebagai departed (Full Package only, Admin/Staff, supports custom visa_days)
+- `PATCH /api/v1/jamaah/{id}/cancel/` - Cancel jamaah (Admin/Staff, sends WA notification)
+- `PATCH /api/v1/jamaah/{id}/blacklist/` - Blacklist jamaah (Admin/Staff, no WA, permanent ban)
+- `POST /api/v1/jamaah/pre-check/` - Pre-check blacklist before registration (Public)
+- `POST /api/v1/jamaah/register-step1/` - Register step 1 for Visa Only (Public, blacklist check)
+- `POST /api/v1/jamaah/register-step2/` - Register step 2 for Visa Only (Public)
+- `PATCH /api/v1/jamaah/{id}/visa-status/` - Update visa status for Visa Only (Admin/Staff, sequential validation)
+- `PATCH /api/v1/jamaah/bulk-update-visa-status/` - Bulk update visa status for Visa Only (Admin/Staff)
+- `PATCH /api/v1/jamaah/{id}/visa-issued/` - Mark visa as issued for Visa Only (Admin/Staff, sets departure_date + visa_expiry_date)
 - `PATCH /api/v1/jamaah/bulk-update/` - Bulk update bus/is_checked_in (Admin/Staff)
-- `PATCH /api/v1/jamaah/bulk-update-status/` - Bulk update status/passport info (Admin/Staff)
-- `GET /api/v1/jamaah/departed-list/` - List departed jamaa for front page (Public, filter: package_id, invoice_status)
-- `GET /api/v1/jamaah/all-with-visa/` - List all jamaa with visa info (Public, filter: package_id, status, invoice_status)
+- `PATCH /api/v1/jamaah/bulk-update-status/` - Bulk update status/passport info (Admin/Staff, rejects visa_only)
+- `GET /api/v1/jamaah/track-visa/` - Track visa status (Public, by invoice_number)
+- `GET /api/v1/jamaah/departed-list/` - List departed jamaa for front page (Public, filter: package_id, invoice_status, returns passport_number instead of full_name)
+- `GET /api/v1/jamaah/all-with-visa/` - List all jamaa with visa info (Public, filter: package_id, status, invoice_status, returns passport_number instead of full_name)
 - `GET /api/v1/jamaah/payment-summary/` - Payment summary per package (Admin/Staff, filter: package_id)
 - `GET /api/v1/jamaah/export-csv/` - Export CSV data Jamaah (Admin/Staff)
 - `GET /api/v1/jamaah/export-excel/` - Export Excel data Jamaah (Admin/Staff)
@@ -414,6 +477,7 @@ class Jamaah(models.Model):
 ```
 
 **Departed List Response (GET /api/v1/jamaah/departed-list/):**
+> Note: Returns `passport_number` instead of `full_name` to protect privacy (no name exposed publicly).
 ```json
 {
     "status": true,
@@ -421,7 +485,7 @@ class Jamaah(models.Model):
     "data": [
         {
             "id": 1,
-            "full_name": "Irfan Maruf",
+            "passport_number": "A1234567",
             "package_name": "Paket Umroh Reguler 2026",
             "departure_date": "2026-05-21",
             "visa_expiry_date": "2026-08-19",
@@ -823,7 +887,7 @@ class IsAdminOrStaff:
 
 ### Notifications (v1/core/notifications.py)
 
-**WhatsApp via Fonnte:**
+**WhatsApp via BalesOtomatis:**
 ```python
 send_whatsapp(phone: str, message: str) -> bool
 ```
@@ -835,13 +899,22 @@ send_whatsapp(phone: str, message: str) -> bool
 send_email(to: str, subject: str, html: str) -> bool
 ```
 
-**Notification Triggers:**
+**Notification Triggers (WhatsApp via BalesOtomatis):**
 | Trigger | Action |
 |---------|--------|
-| `notify_registration(jamaah)` | WA + Email setelah pendaftaran berhasil |
-| `notify_payment_success(payment_history)` | WA + Email setelah pembayaran sukses |
-| `notify_payment_failed(payment_history)` | WA + Email setelah transfer di-reject |
-| `notify_fully_paid_qr(jamaah, qr_token)` | WA QR Code setelah lunas |
+| `notify_registration_task(jamaah_id)` | WA + Email setelah pendaftaran (langsung kirim) |
+| `notify_proof_uploaded_task(payment_history_id)` | WA setelah customer upload bukti transfer/QRIS |
+| `notify_bank_transfer_approved_task(payment_history_id)` | WA setelah admin approve transfer |
+| `notify_payment_success_task(payment_history_id)` | WA + Email setelah payment gateway sukses |
+| `notify_payment_failed_task(payment_history_id)` | WA + Email setelah transfer di-reject |
+| `notify_fully_paid_qr_task(jamaah_id, qr_token)` | WA QR Code setelah lunas |
+| `notify_departed_task(jamaah_id, departure_date, visa_expiry_date)` | WA setelah Jamaah ditandai berangkat |
+| `notify_status_update_task(jamaah_id, status, field)` | WA setelah bulk update status |
+| `notify_approval_task(jamaah_id)` | WA + Email setelah admin approve pendaftaran |
+| `notify_rejection_task(jamaah_id, reason)` | WA + Email setelah admin reject pendaftaran |
+| `notify_transfer_task(jamaah_id, old_pkg, new_pkg, invoice_id)` | WA + Email setelah pindah paket |
+| `notify_refund_approved_task(refund_request_id)` | WA + Email refund disetujui |
+| `notify_refund_rejected_task(refund_request_id)` | WA + Email refund ditolak |
 
 ### Background Tasks (Celery - v1/core/tasks.py)
 
@@ -849,14 +922,22 @@ Semua notification functions memiliki corresponding Celery task untuk async exec
 
 | Celery Task | Fungsi |
 |-------------|--------|
-| `notify_registration_task(jamaah_id)` | Async notification untuk registrasi |
-| `notify_payment_success_task(payment_history_id)` | Async notification untuk payment sukses |
-| `notify_payment_failed_task(payment_history_id)` | Async notification untuk payment gagal |
-| `notify_fully_paid_qr_task(jamaah_id, qr_token)` | Async notification QR code setelah lunas |
-| `notify_refund_approved_task(refund_request_id)` | Async notification refund disetujui |
-| `notify_refund_rejected_task(refund_request_id)` | Async notification refund ditolak |
-| `send_whatsapp_task(phone, message)` | Async kirim WA |
-| `send_email_task(to, subject, html)` | Async kirim Email |
+| `send_whatsapp_task(phone, message)` | Generic async kirim WA |
+| `send_email_task(to, subject, html)` | Generic async kirim Email |
+| `notify_registration_task(jamaah_id)` | WA + Email setelah pendaftaran |
+| `notify_proof_uploaded_task(payment_history_id)` | WA setelah upload bukti |
+| `notify_bank_transfer_approved_task(payment_history_id)` | WA setelah approve transfer |
+| `notify_payment_success_task(payment_history_id)` | WA + Email payment gateway sukses |
+| `notify_payment_failed_task(payment_history_id)` | WA + Email payment gagal |
+| `notify_fully_paid_qr_task(jamaah_id, qr_token)` | WA QR Code setelah lunas |
+| `notify_departed_task(jamaah_id, departure_date, visa_expiry_date)` | WA Jamaah berangkat |
+| `notify_status_update_task(jamaah_id, status, field)` | WA setelah bulk update status |
+| `notify_approval_task(jamaah_id)` | WA + Email setelah approve |
+| `notify_rejection_task(jamaah_id, reason)` | WA + Email setelah reject |
+| `notify_transfer_task(jamaah_id, old_pkg, new_pkg, invoice_id)` | WA + Email setelah pindah paket |
+| `notify_refund_approved_task(refund_request_id)` | WA + Email refund disetujui |
+| `notify_refund_rejected_task(refund_request_id)` | WA + Email refund ditolak |
+| `cleanup_pending_invoices_task(days_pending, days_reminder)` | Auto-reminder & cancel pending invoice |
 
 **Run Celery Worker:**
 ```bash
@@ -872,9 +953,9 @@ celery -A config beat --loglevel=info
 
 ## Business Logic Flow
 
-### 1. Jamaah Registration Flow (2-Step)
+### 1. Jamaah Registration Flow (Single-Step)
 
-#### Step 1: Register Jamaah
+#### Register Jamaah + Auto-Notify
 ```
 POST /api/v1/jamaah/
 Body: package, ktp_number, full_name, gender, phone, email, domicile,
@@ -887,22 +968,28 @@ Flow:
    - KTP unique per paket
    - Kuota paket belum penuh
    - Paket masih aktif
+   - Usia maksimal 50 tahun
    
-2. Cari bus tersedia di paket:
+2. Cari bus tersedia di paket (full_package):
    - Jika ada bus dengan tempat -> assign
    - Jika semua bus penuh -> error "KUOTA_HABIS"
    
-3. Auto-assign seat number
+3. Auto-assign seat number (full_package)
 
 4. Generate invoice: INV-YYYYMMDD-XXXXXX
    - total_amount = harga paket
    - remaining_amount = harga paket (belum bayar)
    - status = "pending"
 
-5. Return: Jamaah data + Invoice + payment_options (list 3 metode)
-```
+5. Langsung kirim WhatsApp + Email ke customer:
+   - No. Invoice
+   - Total & DP amount
+   - Rekening company untuk transfer
+   - Instruksi pembayaran
 
-#### Step 2: Select Payment Method
+6. Return: Jamaah data + payment_options (3 metode)
+
+#### Select Payment Method
 ```
 POST /api/v1/jamaah/payment/select/
 Body: invoice_number, payment_method, payment_type
@@ -1110,8 +1197,8 @@ SIMPLE_JWT = {
 - `POST /api/v1/payment/qris-manual/` - Generate QRIS manual
 - `GET /api/v1/payment/methods/` - List payment methods (payment gateway, manual transfer, cash)
 - `POST /api/v1/payment/qris-manual/upload-proof/` - Upload bukti QRIS manual
-- `GET /api/v1/jamaah/departed-list/` - List departed jamaa with visa countdown
-- `GET /api/v1/jamaah/all-with-visa/` - List all jamaa with visa info
+- `GET /api/v1/jamaah/departed-list/` - List departed jamaa with visa countdown (returns passport_number for privacy)
+- `GET /api/v1/jamaah/all-with-visa/` - List all jamaa with visa info (returns passport_number for privacy)
 
 ### Admin Only
 - Delete staff
@@ -1155,8 +1242,9 @@ MIDTRANS_CLIENT_KEY=<midtrans-client-key>
 MIDTRANS_IS_SANITIZED=true
 MIDTRANS_EXPIRY_DURATION=60
 
-# Fonnte (WhatsApp)
-FONNTE_TOKEN=<fonnte-api-token>
+# BalesOtomatis (WhatsApp)
+BALESOTOMATIS_API_KEY=<balesotomatis-api-key>
+BALESOTOMATIS_NUMBER_ID=<balesotomatis-number-id>
 
 # Resend (Email)
 RESEND_API_KEY=<resend-api-key>
@@ -1246,11 +1334,20 @@ Jamaah (form)
 ├── passport_issue_date, passport_expiry_date, place_of_issue (passport info)
 ├── domicile, profession_saudi, passport_photo (upload_to='image/passport/{ktp_number}_{uuid}.{ext}')
 ├── ktp_photo (upload_to='image/ktp/{ktp_number}_{uuid}.{ext}')
-├── status, passport_status, visa_status
+├── status, passport_status, visa_status (form_filled, payment_confirmed, doc_verified, data_inputted, visa_processing, visa_issued)
 ├── seat_number, qr_token, is_checked_in, check_in_time
 ├── departure_date, visa_expiry_date
 ├── is_deleted, deleted_at, deleted_by (soft delete)
 ├── unique_together: [package, ktp_number]
+
+BlacklistedIdentity (form)
+├── id
+├── ktp_number (unique)
+├── passport_number (nullable)
+├── full_name
+├── reason
+├── created_by (FK User)
+├── created_at
 
 Invoice (invoice)
 ├── id, invoice_number (unique)
@@ -1338,8 +1435,8 @@ Sistem menggunakan soft delete untuk Jamaah:
 
 ### 7. Departed List & Visa Tracking
 Untuk front page website yang menampilkan daftar Jamaah yang sudah berangkat:
-- GET /api/v1/jamaah/departed-list/ → List departed Jamaah (Public, filter: package_id, invoice_status)
-- GET /api/v1/jamaah/all-with-visa/ → List all Jamaah with visa info (Public, filter: package_id, status, invoice_status)
+- GET /api/v1/jamaah/departed-list/ → List departed Jamaah (Public, filter: package_id, invoice_status, returns passport_number for privacy)
+- GET /api/v1/jamaah/all-with-visa/ → List all Jamaah with visa info (Public, filter: package_id, status, invoice_status, returns passport_number for privacy)
 
 Query params:
 - `package_id` - Filter by package ID
@@ -1382,7 +1479,7 @@ Semua datetime menggunakan UTC (USE_TZ=True).
 - **Duplicate notification prevention**: `notification_sent_at` field prevents multiple notifications on webhook retry
 
 ### 11. Notifications
-- WhatsApp via Fonnte (phone format: 628123456789)
+- WhatsApp via BalesOtomatis (phone format: 628123456789, auto-normalized from 08xx/85xx)
 - Email via Resend
 - Notification errors di-log tapi tidak blocking main flow
 - Notifications dijalankan via Celery background tasks (async)
@@ -1588,3 +1685,411 @@ GET /api/v1/jamaah/payment-summary/
 GET /api/v1/jamaah/payment-summary/?package_id=1
 ```
 Returns ringkasan pembayaran per paket (count dan total amount per status invoice).
+
+---
+
+### 19. WhatsApp Notification Templates (BalesOtomatis)
+
+Semua WhatsApp notification template yang dikirim ke customer:
+
+#### 1. Registrasi Berhasil
+```
+Assalamu'alaikum, *Nama*! 🕌
+
+✅ Pendaftaran Berhasil!
+
+📋 Detail Pendaftaran:
+• Paket: Paket Umroh 2026
+• No. Invoice: INV-20250705-XXXXXX
+
+💳 Tagihan Pembayaran:
+• Total: Rp 35.000.000
+• DP Min: Rp 10.000.000
+
+💰 Pembayaran:
+• Bank: BRI
+• No. Rekening: 123456789
+• Atas Nama: PT Exit to Qatar
+
+📌 Cara Pembayaran:
+1. Transfer ke rekening di atas
+2. Simpan bukti transfer
+3. Upload bukti via website
+
+Jazakumullah khairan 🙏
+_Exit to Qatar_
+```
+
+#### 2. Bukti Transfer/QRIS Diupload
+```
+Assalamu'alaikum, *Nama*! 🙏
+
+📋 Bukti Transfer Sudah Diterima 📄
+
+• Invoice: INV-20250705-XXXXXX
+• Nominal: Rp 10.000.000
+• Status: ⏳ Menunggu Verifikasi
+
+Terima kasih telah upload bukti transfer. 📋
+Tim kami akan memverifikasi pembayaran Anda dalam 1-3 hari kerja.
+
+Anda akan mendapatkan notifikasi setelah pembayaran diverifikasi.
+
+Jazakumullah khairan 🙏
+_Exit to Qatar_
+```
+
+#### 3. Transfer Bank Approved (DP)
+```
+Assalamu'alaikum, *Nama*! ✅
+
+💰 Transfer Anda Sudah Diterima!
+
+📋 Detail Pembayaran:
+• Paket: Paket Umroh 2026
+• Invoice: INV-20250705-XXXXXX
+• Nominal: Rp 10.000.000
+• Tipe: DP (Uang Muka)
+
+💳 Sisa Pembayaran: Rp 25.000.000
+Silakan lunasi sebelum keberangkatan.
+
+📌 Anda akan mendapat info lebih lanjut mengenai
+   keberangkatan atau visa melalui WhatsApp kami.
+
+Jazakumullah khairan 🙏
+_Exit to Qatar_
+```
+
+#### 4. Transfer Bank Approved (Lunas)
+```
+Assalamu'alaikum, *Nama*! ✅
+
+💰 Transfer Anda Sudah Diterima!
+
+📋 Detail Pembayaran:
+• Paket: Paket Umroh 2026
+• Invoice: INV-20250705-XXXXXX
+• Nominal: Rp 35.000.000
+• Tipe: Pelunasan
+
+🎉 Semoga perjalanan Anda lancar dan penuh berkah! 🕋
+
+📌 Anda akan mendapat info lebih lanjut mengenai
+   keberangkatan atau visa melalui WhatsApp kami.
+
+Jazakumullah khairan 🙏
+_Exit to Qatar_
+```
+
+#### 5. QR Code Check-in (Setelah Lunas)
+```
+Assalamu'alaikum, *Nama*! 🎉
+
+Pembayaran Anda LUNAS! Berikut informasi keberangkatan:
+
+🗓️ Paket: Paket Umroh 2026
+📅 Tanggal: 2026-07-15
+
+🎫 QR Code kehadiran Anda:
+Token: abc123-def456-ghi789
+(Tunjukkan QR ini saat check-in keberangkatan)
+
+Link grup WhatsApp jamaah akan segera dikirimkan.
+
+Jazakumullah khairan 🙏
+_Exit to Qatar_
+```
+
+#### 6. Jamaah Berangkat (Depart)
+```
+Assalamu'alaikum, *Nama*! 🕌✨
+
+🎉 Alhamdulillah! Anda Sudah Berangkat!
+
+📋 Detail Keberangkatan:
+• Paket: Paket Umroh 2026
+• Tanggal Berangkat: 2026-07-15
+• Masa Berlaku Visa: 2026-10-13
+
+🛫 Semoga perjalanan Anda lancar dan penuh berkah.
+🕋 Semoga ibadah Anda diterima dan dipermudah.
+
+Jazakumullah khairan 🙏
+_Exit to Qatar_
+```
+
+#### 7. Status Diupdate (Bulk)
+```
+Assalamu'alaikum, *Nama*! 🙏
+
+📋 Update Status
+
+• Status Jamaah: Aktif
+
+Jika ada pertanyaan, silakan hubungi kami.
+
+Jazakumullah khairan 🙏
+_Exit to Qatar_
+```
+
+#### 8. Pendaftaran Disetujui (Approve)
+```
+Assalamu'alaikum, *Nama*! 🕌
+
+✅ Pendaftaran Anda telah DISETUJUI!
+
+📋 Detail Pendaftaran:
+• Paket: Paket Umroh 2026
+• No. Invoice: INV-20250705-XXXXXX
+• Total: Rp 35.000.000
+• DP: Rp 10.000.000
+
+Silakan lakukan pembayaran DP atau lunas untuk konfirmasi kursi Anda.
+
+Jazakumullah khairan 🙏
+_Exit to Qatar_
+```
+
+#### 9. Pendaftaran Ditolak (Reject)
+```
+Assalamu'alaikum, *Nama*.
+
+❌ Mohon maaf, pendaftaran Anda untuk paket Paket Umroh 2026
+belum dapat disetujui.
+
+📋 Alasan: [alasan dari admin]
+
+Silakan perbaiki data dan daftar kembali, atau hubungi kami:
+📞 6282339543018
+
+_Exit to Qatar_
+```
+
+#### 10. Pindah Paket
+```
+Assalamu'alaikum, *Nama*! 🕌
+
+✅ Pindah Paket Berhasil!
+
+📋 Detail Perubahan:
+• Paket Lama: Paket Umroh 2026
+• Paket Baru: Paket Umroh 2027
+• Tanggal Berangkat: 2027-01-15
+• Nomor Bus: 1
+• Nomor Kursi: 15
+
+💳 Info Pembayaran:
+• Total: Rp 38.000.000
+• Sisa: Rp 28.000.000
+
+Segera lunasi pembayaran Anda untuk mendapatkan QR Code.
+
+Jazakumullah khairan 🙏
+_Exit to Qatar_
+```
+
+#### 11. Transfer Ditolak (Reject)
+```
+Assalamu'alaikum, *Nama*.
+
+❌ Bukti transfer untuk invoice INV-20250705-XXXXXX
+tidak dapat diverifikasi.
+
+Alasan: [alasan dari admin]
+
+Mohon upload ulang bukti transfer yang benar, atau hubungi kami:
+📞 6282339543018
+
+_Exit to Qatar_
+```
+
+#### 12. Refund Disetujui
+```
+Assalamu'alaikum, *Nama*! 🕌
+
+✅ Permintaan Refund Disetujui!
+
+📋 Detail Refund:
+• Invoice: INV-20250705-XXXXXX
+• Jumlah Refund: Rp 10.000.000
+
+Dana akan segera dikembalikan sesuai dengan metode pembayaran yang digunakan.
+
+Jazakumullah khairan 🙏
+_Exit to Qatar_
+```
+
+#### 13. Refund Ditolak
+```
+Assalamu'alaikum, *Nama*.
+
+❌ Mohon maaf, permintaan refund Anda tidak dapat diproses.
+
+📋 Detail:
+• Invoice: INV-20250705-XXXXXX
+• Jumlah yang Diminta: Rp 10.000.000
+
+Alasan: [alasan dari admin]
+
+Jika ada pertanyaan, silakan hubungi kami:
+📞 6282339543018
+
+_Exit to Qatar_
+```
+
+#### 14. Pendaftaran Dibatalkan (Cancel)
+```
+Assalamu'alaikum, *Nama*.
+
+❌ Mohon maaf, pendaftaran Anda untuk paket Paket Umroh 2026
+telah dibatalkan.
+
+📋 Detail:
+• No. Invoice: INV-20250705-XXXXXX
+• Alasan: [alasan dari admin]
+
+Jika ada pertanyaan atau ingin mendaftar kembali, silakan hubungi kami:
+📞 6282339543018
+
+_Exit to Qatar_
+```
+
+#### 15. Visa Status - Form Filled
+```
+Assalamu'alaikum, *Nama*! 🕌
+
+📋 Update Status Visa - Formulir Berhasil
+
+✅ Data formulir Anda telah berhasil diisi dan sedang menunggu konfirmasi pembayaran.
+
+📋 Detail:
+• Paket: Paket Umroh 2026
+• No. Invoice: INV-20250705-XXXXXX
+• Status: Formulir Terisi
+
+💳 Langkah selanjutnya:
+• Lakukan pembayaran sesuai instruksi
+• Upload bukti pembayaran
+
+Jazakumullah khairan 🙏
+_Exit to Qatar_
+```
+
+#### 16. Visa Status - Payment Confirmed
+```
+Assalamu'alaikum, *Nama*! ✅
+
+📋 Update Status Visa - Pembayaran Dikonfirmasi
+
+💰 Pembayaran Anda telah dikonfirmasi!
+
+📋 Detail:
+• Paket: Paket Umroh 2026
+• No. Invoice: INV-20250705-XXXXXX
+• Status: Pembayaran Dikonfirmasi
+
+📌 Langkah selanjutnya:
+• Persiapkan dokumen passport dan kelengkapan lainnya
+
+Jazakumullah khairan 🙏
+_Exit to Qatar_
+```
+
+#### 17. Visa Status - Document Verified
+```
+Assalamu'alaikum, *Nama*! ✅
+
+📋 Update Status Visa - Dokumen Diverifikasi
+
+✅ Dokumen Anda telah diverifikasi dan sedang dalam proses input data ke sistem.
+
+📋 Detail:
+• Paket: Paket Umroh 2026
+• No. Invoice: INV-20250705-XXXXXX
+• Status: Dokumen Diverifikasi
+
+📌 Langkah selanjutnya:
+• Menunggu data diinput ke sistem immigration
+
+Jazakumullah khairan 🙏
+_Exit to Qatar_
+```
+
+#### 18. Visa Status - Data Inputted
+```
+Assalamu'alaikum, *Nama*! ✅
+
+📋 Update Status Visa - Data Diinput
+
+📝 Data telah berhasil diinput ke sistem immigration.
+
+📋 Detail:
+• Paket: Paket Umroh 2026
+• No. Invoice: INV-20250705-XXXXXX
+• Status: Data Diinput ke Sistem
+
+📌 Langkah selanjutnya:
+• Menunggu proses visa di immigration
+
+Jazakumullah khairan 🙏
+_Exit to Qatar_
+```
+
+#### 19. Visa Status - Visa Processing
+```
+Assalamu'alaikum, *Nama*! 🕋
+
+📋 Update Status Visa - Visa Sedang Diproses
+
+⏳ Visa Anda saat ini sedang dalam proses di immigration.
+
+📋 Detail:
+• Paket: Paket Umroh 2026
+• No. Invoice: INV-20250705-XXXXXX
+• Status: Visa Sedang Diproses
+
+📌 Langkah selanjutnya:
+• Menunggu visa selesai diproses
+
+Jazakumullah khairan 🙏
+_Exit to Qatar_
+```
+
+#### 20. Visa Status - Visa Issued
+```
+Assalamu'alaikum, *Nama*! 🎉
+
+📋 Update Status Visa - Visa Terbit!
+
+🎉 Alhamdulillah! Visa Anda telah terbit!
+
+📋 Detail:
+• Paket: Paket Umroh 2026
+• No. Invoice: INV-20250705-XXXXXX
+• Status: Visa Terbit
+• Tanggal Berangkat: 2026-07-15
+• Masa Berlaku Visa: 2026-10-13
+
+🛫 Semoga perjalanan Anda lancar dan penuh berkah.
+🕋 Semoga ibadah Anda diterima dan dipermudah.
+
+Jazakumullah khairan 🙏
+_Exit to Qatar_
+```
+
+---
+
+### 21. WhatsApp Broadcast Template
+
+POST /api/v1/jamaah/broadcast-whatsapp/
+```json
+{
+    "ids": [1, 2, 3],
+    "message": "Halo {{name}}, paket anda adalah {{package}}.",
+    "send_notification": true
+}
+```
+
+Supports `{{name}}` and `{{package}}` placeholders.
+Pengiriman dilakukan secara async via Celery.

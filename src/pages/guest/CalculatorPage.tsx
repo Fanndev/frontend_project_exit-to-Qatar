@@ -54,13 +54,13 @@ const CalculatorPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<"tracker" | "manual" | "package">("tracker");
 
   // --- Tracker State ---
-  const [invoiceNumber, setInvoiceNumber] = useState<string>("");
+  const [trackerPassportNumber, setTrackerPassportNumber] = useState<string>("");
   const [trackerPhase, setTrackerPhase] = useState<"ON_PROCESS" | "ACTIVE" | null>(null);
   const [trackerData, setTrackerData] = useState<TrackerData | null>(null);
   const [isLoadingTracker, setIsLoadingTracker] = useState<boolean>(false);
   const [trackerError, setTrackerError] = useState<string | null>(null);
 
-  // --- Manual Calculator State ---
+  // --- Manual Calculator State (90-day local) ---
   const [departureDate, setDepartureDate] = useState<string>("");
   const [durationDays, setDurationDays] = useState<number>(90);
   const [expiryDate, setExpiryDate] = useState<string>("");
@@ -106,7 +106,7 @@ const CalculatorPage: React.FC = () => {
     }
   }, [selectedPackageId, activeTab]);
 
-  // Manual calculation logic
+  // Manual local calculation logic
   useEffect(() => {
     if (!departureDate) {
       setExpiryDate("");
@@ -190,43 +190,62 @@ const CalculatorPage: React.FC = () => {
     }
   };
 
+  const resetManual = () => {
+    setDepartureDate("");
+    setDurationDays(90);
+    setExpiryDate("");
+    setDaysRemaining(null);
+    setStatus(null);
+    setPercentRemaining(100);
+  };
+
+
   // Package Status Styles Config
   const packageStatusConfig: Record<string, typeof statusConfig.aman> = {
-    departed: {
-      label: "Sudah Berangkat",
-      textColor: "text-slate-600",
-      bgColor: "bg-slate-100",
-      borderColor: "border-slate-200",
-      ringColor: "#64748b",
-      iconColor: "text-slate-500",
-      description: "Paket ini telah diberangkatkan menuju Qatar."
-    },
-    today: {
-      label: "Berangkat Hari Ini",
+    aman: {
+      label: "Aman",
       textColor: "text-emerald-600",
       bgColor: "bg-emerald-50",
-      borderColor: "border-emerald-200",
+      borderColor: "border-emerald-200/50",
       ringColor: "#10b981",
       iconColor: "text-emerald-500",
-      description: "Hari keberangkatan paket! Harap berkumpul di titik keberangkatan."
+      description: "Masa aktif visa untuk paket ini masih panjang dan berada dalam batas aman."
     },
-    urgent: {
-      label: "Segera Berangkat",
+    peringatan: {
+      label: "Peringatan",
+      textColor: "text-amber-600",
+      bgColor: "bg-amber-50",
+      borderColor: "border-amber-200/50",
+      ringColor: "#f59e0b",
+      iconColor: "text-amber-500",
+      description: "Visa jemaah paket ini mendekati 30 hari terakhir. Mulai persiapkan rencana exit."
+    },
+    bahaya: {
+      label: "Kritis / Bahaya",
       textColor: "text-rose-600",
       bgColor: "bg-rose-50",
-      borderColor: "border-rose-200",
+      borderColor: "border-rose-200/50",
       ringColor: "#f43f5e",
       iconColor: "text-rose-500",
-      description: "Keberangkatan dalam kurun waktu kurang dari 7 hari."
+      description: "Masa aktif visa paket kurang dari 10 hari! Harap segera hubungi admin agensi."
     },
-    active: {
-      label: "Warning!",
-      textColor: "text-[#8A1538]",
-      bgColor: "bg-[#8A1538]/5",
-      borderColor: "border-[#8A1538]/20",
-      ringColor: "#8A1538",
-      iconColor: "text-[#8A1538]",
-      description: "Segala jenis pelanggaran dan denda akan dipertanggung jawabkan oleh pemohon."
+    expired: {
+      label: "Expired / Lewat Batas",
+      textColor: "text-slate-600",
+      bgColor: "bg-slate-100",
+      borderColor: "border-slate-300/50",
+      ringColor: "#64748b",
+      iconColor: "text-slate-500",
+      description: "Visa paket ini telah melewati batas masa aktif 90 hari. Risiko overstay."
+    },
+    waiting: {
+      label: "Menunggu Keberangkatan",
+      textColor: "text-blue-600",
+      bgColor: "bg-blue-50",
+      borderColor: "border-blue-200/50",
+      ringColor: "#3b82f6",
+      iconColor: "text-blue-500",
+      description: "Paket belum berangkat. Hitung mundur visa dimulai setelah tanggal keberangkatan resmi."
     }
   };
 
@@ -238,11 +257,18 @@ const CalculatorPage: React.FC = () => {
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (percentRemaining / 100) * circumference;
 
-  // Handle Fetch Visa Tracker
+  // Handle Fetch Visa Tracker by Passport Number
   const handleCheckVisa = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!invoiceNumber.trim()) {
-      setTrackerError("Nomor Invoice tidak boleh kosong.");
+    if (!trackerPassportNumber.trim()) {
+      setTrackerError("Nomor paspor tidak boleh kosong.");
+      return;
+    }
+
+    // Passport validation (alphanumeric, length 7-9)
+    const passportRegex = /^[A-Z0-9]{7,9}$/i;
+    if (!passportRegex.test(trackerPassportNumber.trim())) {
+      setTrackerError("Format nomor paspor tidak valid. Harus alfanumerik (7-9 karakter).");
       return;
     }
 
@@ -253,7 +279,7 @@ const CalculatorPage: React.FC = () => {
 
     try {
       const response = await api.get(`/v1/jamaah/track-visa/`, {
-        params: { invoice_num: invoiceNumber.trim() }
+        params: { passport_number: trackerPassportNumber.trim().toUpperCase() }
       });
 
       if (response.data?.status === "success" && response.data?.data) {
@@ -264,7 +290,10 @@ const CalculatorPage: React.FC = () => {
       }
     } catch (err: any) {
       if (err.response?.status === 404) {
-        setTrackerError("Nomor Invoice tidak terdaftar atau salah mengetik kode.");
+        setTrackerError(
+          err.response?.data?.message ||
+          "Nomor paspor tidak ditemukan, pastikan visa Anda sudah diproses admin."
+        );
       } else {
         setTrackerError(
           err.response?.data?.message ||
@@ -280,7 +309,7 @@ const CalculatorPage: React.FC = () => {
     setTrackerData(null);
     setTrackerPhase(null);
     setTrackerError(null);
-    setInvoiceNumber("");
+    setTrackerPassportNumber("");
   };
 
   // Render Results Helper to avoid nested JSX ternaries
@@ -386,48 +415,94 @@ const CalculatorPage: React.FC = () => {
         );
       }
 
+      // Calculate Visa Countdown (departure_date + 90 days)
+      const depDate = new Date(packageCountdown.departure_date);
+      depDate.setHours(0, 0, 0, 0);
+
+      const expDate = new Date(depDate.getTime() + 90 * 24 * 60 * 60 * 1000);
+      expDate.setHours(0, 0, 0, 0);
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      let visaRemaining = 90;
+      let visaStatusKey: "waiting" | "aman" | "peringatan" | "bahaya" | "expired" = "waiting";
+
+      if (today >= depDate) {
+        const diffTime = expDate.getTime() - today.getTime();
+        visaRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+        if (visaRemaining < 0) {
+          visaStatusKey = "expired";
+        } else if (visaRemaining > 30) {
+          visaStatusKey = "aman";
+        } else if (visaRemaining >= 11) {
+          visaStatusKey = "peringatan";
+        } else {
+          visaStatusKey = "bahaya";
+        }
+      } else {
+        visaStatusKey = "waiting";
+      }
+
+      const displayRemaining = visaRemaining < 0 ? 0 : visaRemaining;
+      const progressPercent = Math.min(100, Math.max(0, (displayRemaining / 90) * 100));
+      const packageConfig = packageStatusConfig[visaStatusKey] || packageStatusConfig.waiting;
+      const strokeOffset = circumference - (progressPercent / 100) * circumference;
+
       return (
         <div className="w-full text-center space-y-8 animate-in fade-in zoom-in-95 duration-300">
-          <div className="space-y-2">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-              Sisa Durasi Visa Aktif
+          <div className="space-y-1 bg-gray-50 rounded-2xl p-4 border border-gray-100/50">
+            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">
+              Paket Keberangkatan
             </span>
-            <h3 className="text-5xl font-black tracking-tight text-gray-900">
-              {packageCountdown.days_remaining > 0 ? (
-                <>
-                  {packageCountdown.days_remaining} <span className="text-2xl font-bold text-[#8A1538]">Hari</span>
-                </>
-              ) : (
-                <span className="text-3xl font-serif text-slate-500">
-                  {packageCountdown.status_text}
-                </span>
-              )}
-            </h3>
+            <div className="text-base font-bold text-gray-900">{packageCountdown.package_name}</div>
+            <div className="text-xs text-gray-500">
+              🛫 Tanggal Keberangkatan: {depDate.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+            </div>
           </div>
 
-          <div className="space-y-5">
-            <div className="flex flex-col items-center gap-2">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Wajib keluar sebelum tanggal</span>
-              <span className="text-2xl font-bold text-gray-900">
-                {new Date(packageCountdown.departure_date).toLocaleDateString('id-ID', {
+          <div className="relative w-40 h-40 mx-auto flex items-center justify-center">
+            <svg className="w-full h-full transform -rotate-90">
+              <circle cx="80" cy="80" r={radius} className="stroke-gray-100" strokeWidth={strokeWidth} fill="transparent" />
+              <circle
+                cx="80"
+                cy="80"
+                r={radius}
+                stroke={packageConfig.ringColor}
+                strokeWidth={strokeWidth}
+                fill="transparent"
+                strokeDasharray={circumference}
+                strokeDashoffset={strokeOffset}
+                className="transition-all duration-500 ease-out"
+                strokeLinecap="round"
+              />
+            </svg>
+            <div className="absolute flex flex-col items-center justify-center">
+              <span className="text-3xl font-black text-gray-900 tracking-tight leading-none">
+                {displayRemaining}
+              </span>
+              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider mt-1">Hari Tersisa</span>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex flex-col items-center gap-1.5">
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Wajib keluar sebelum tanggal (Batas Akhir)</span>
+              <span className="text-base font-bold text-gray-900">
+                {expDate.toLocaleDateString('id-ID', {
                   weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
                 })}
               </span>
             </div>
 
-            {packageStatusConfig[packageCountdown.status] && (
-              <div className={`mx-auto max-w-sm rounded-2xl p-4 border ${packageStatusConfig[packageCountdown.status].bgColor} ${packageStatusConfig[packageCountdown.status].borderColor} ${packageStatusConfig[packageCountdown.status].textColor} transition-all`}>
-                <div className="flex items-center justify-center gap-2 mb-1">
-                  <AlertCircle size={16} className={packageStatusConfig[packageCountdown.status].iconColor} />
-                  <span className="text-xs font-bold uppercase tracking-wider">
-                    {packageStatusConfig[packageCountdown.status].label}
-                  </span>
-                </div>
-                <p className="text-[11px] font-light leading-relaxed">
-                  {packageStatusConfig[packageCountdown.status].description}
-                </p>
+            <div className={`mx-auto max-w-sm rounded-2xl p-4 border ${packageConfig.bgColor} ${packageConfig.borderColor} ${packageConfig.textColor} transition-all`}>
+              <div className="flex items-center justify-center gap-2 mb-1">
+                <AlertCircle size={16} className={packageConfig.iconColor} />
+                <span className="text-xs font-bold uppercase tracking-wider">{packageConfig.label}</span>
               </div>
-            )}
+              <p className="text-[11px] font-light leading-relaxed">{packageConfig.description}</p>
+            </div>
           </div>
         </div>
       );
@@ -508,7 +583,10 @@ const CalculatorPage: React.FC = () => {
               Tracker Visa Mandiri
             </button>
             <button
-              onClick={() => setActiveTab("manual")}
+              onClick={() => {
+                setActiveTab("manual");
+                resetManual();
+              }}
               className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all ${activeTab === "manual"
                 ? "bg-[#8A1538] text-white shadow-sm"
                 : "text-gray-500 hover:text-[#8A1538]"
@@ -539,7 +617,7 @@ const CalculatorPage: React.FC = () => {
                   <div className="w-14 h-14 bg-[#8A1538]/5 rounded-2xl flex items-center justify-center mx-auto text-[#8A1538]">
                     <Search size={26} strokeWidth={2} />
                   </div>
-                  <h2 className="text-xl font-bold text-gray-900">Masukkan Nomor Invoice Anda</h2>
+                  <h2 className="text-xl font-bold text-gray-900">Masukkan Nomor Paspor Anda</h2>
                   <p className="text-xs text-gray-500 max-w-sm mx-auto font-light leading-relaxed">
                     Sistem akan melacak sisa masa aktif visa Anda berdasarkan riwayat keberangkatan terdaftar.
                   </p>
@@ -550,11 +628,11 @@ const CalculatorPage: React.FC = () => {
                     <FileText size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input
                       type="text"
-                      placeholder="Contoh: INV-20260630-X1Y2Z3"
+                      placeholder="Contoh: A1234567"
                       className="w-full bg-gray-50 border border-gray-200/60 rounded-2xl py-4 pl-12 pr-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 focus:border-[#8A1538] text-sm font-semibold tracking-wide text-gray-900 transition-all placeholder:text-gray-400 uppercase"
-                      value={invoiceNumber}
+                      value={trackerPassportNumber}
                       onChange={(e) => {
-                        setInvoiceNumber(e.target.value);
+                        setTrackerPassportNumber(e.target.value);
                         if (trackerError) setTrackerError(null);
                       }}
                     />
@@ -575,7 +653,7 @@ const CalculatorPage: React.FC = () => {
                   </button>
 
                   <p className="text-[11px] text-gray-400 text-center font-light leading-relaxed max-w-xs mx-auto">
-                    Nomor invoice dapat Anda lihat pada bukti pembayaran atau pesan konfirmasi registrasi Anda.
+                    Nomor paspor jemaah yang didaftarkan oleh admin.
                   </p>
                 </div>
               </form>
@@ -857,7 +935,7 @@ const CalculatorPage: React.FC = () => {
                         <Calendar size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
                         <input
                           type="date"
-                          className="w-full bg-gray-50 border-none rounded-2xl py-3.5 pl-12 pr-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 text-sm font-medium text-gray-900 transition-all"
+                          className="w-full bg-gray-50 border-none rounded-2xl py-3.5 pl-12 pr-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 text-sm font-medium text-gray-900 transition-all cursor-pointer"
                           value={departureDate}
                           onChange={(e) => setDepartureDate(e.target.value)}
                         />

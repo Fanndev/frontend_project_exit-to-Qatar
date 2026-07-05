@@ -1,3 +1,28 @@
+// ─── Status Types ────────────────────────────────────────────────────────────
+
+/** Status lifecycle jamaah (berlaku untuk kedua tipe layanan) */
+export type JamaahStatus =
+  | "registered"
+  | "active"
+  | "departed"
+  | "returned"
+  | "cancelled"
+  | "blacklist"
+  | "switched"; // auto-only, jangan tampilkan di dropdown manual
+
+/**
+ * Progress status khusus untuk layanan Visa Only.
+ * Sequential — hanya bisa maju ke tahap berikutnya.
+ * Sesuai backend: form/v1/models.py VisaProgressStatus
+ */
+export type VisaProgressStatus =
+  | "form_filled"       // Pengisian Formulir
+  | "payment_confirmed" // Konfirmasi Pembayaran (auto saat invoice fully_paid)
+  | "doc_verified"      // Verifikasi Dokumen (auto saat passport approved)
+  | "data_inputted"     // Input Data ke Sistem
+  | "visa_processing"   // Proses Pengajuan Visa
+  | "visa_issued";      // Visa Telah Terbit
+
 export interface CustomerStore {
   isLoading: boolean;
   isError: boolean;
@@ -60,9 +85,10 @@ export interface Customer {
   emergency_contact_indonesia?: string;
 
   // — Status
-  status?: string;
-  passport_status?: string;
-  visa_status?: string;
+  status?: JamaahStatus | string;
+  passport_status?: "pending" | "submitted" | "approved" | "rejected" | string;
+  /** Hanya terisi jika service_type === 'visa_only' */
+  visa_status?: VisaProgressStatus | null;
 
   // — Approval tracking
   approved_at?: string;

@@ -478,11 +478,12 @@ const JadwalBus: React.FC = () => {
       .get(`/v1/jamaah/all-with-visa/?package_id=${pkg.id}`, { signal: controller.signal })
       .then((res) => {
         if (res.data?.status && Array.isArray(res.data?.data)) {
+          // KEY BARU sesuai backend VisaProgressStatus (update 2026-07-05)
           const visaStages = [
-            { key: 'visa_form', label: 'Pengisian Formulir' },
-            { key: 'visa_payment', label: 'Konfirmasi Pembayaran' },
-            { key: 'visa_verification', label: 'Verifikasi Dokumen' },
-            { key: 'visa_input', label: 'Input Data ke Sistem' },
+            { key: 'form_filled', label: 'Pengisian Formulir' },
+            { key: 'payment_confirmed', label: 'Konfirmasi Pembayaran' },
+            { key: 'doc_verified', label: 'Verifikasi Dokumen' },
+            { key: 'data_inputted', label: 'Input Data ke Sistem' },
             { key: 'visa_processing', label: 'Proses Pengajuan Visa' },
             { key: 'visa_issued', label: 'Visa Telah Terbit' },
           ];
@@ -495,7 +496,7 @@ const JadwalBus: React.FC = () => {
             }
           });
           
-          const currentStage = visaStages[maxIndex]?.key || "visa_form";
+          const currentStage = visaStages[maxIndex]?.key || "form_filled";
           const currentIndex = visaStages.findIndex(s => s.key === currentStage);
           const timeline: VisaTimelineItem[] = visaStages.map((stage, index) => {
             let status: "done" | "processing" | "pending" = "pending";
