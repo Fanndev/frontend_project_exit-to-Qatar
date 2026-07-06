@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Search, X, ChevronDown, Check, Luggage, Calendar, Users } from "lucide-react";
+import axios from "axios";
 import api from "../services/axios";
 import debounce from "../utils/debounce";
 
@@ -46,22 +47,33 @@ export default function PackageSearchCombobox({
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
+  const abortControllerRef = useRef<AbortController | null>(null);
+
   // Fetch travel packages
   const fetchPackages = async (q: string) => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setLoading(true);
     try {
-      const res = await api.get(`/v1/paket/?page_size=100&search=${q}`);
+      const res = await api.get(`/v1/paket/?page_size=100&search=${q}`, {
+        signal: controller.signal,
+      });
       const data = res.data?.results ?? res.data?.data ?? [];
-      if (Array.isArray(data)) {
-        setPackages(data);
-      } else {
-        setPackages([]);
+      setPackages(Array.isArray(data) ? data : []);
+    } catch (err: any) {
+      if (err.name === "CanceledError" || err.name === "AbortError" || axios.isCancel?.(err)) {
+        return; // request dibatalkan, jangan update state atau tampilkan error
       }
-    } catch (err) {
-      console.error("Failed to load packages in combobox", err);
+      console.error("Failed to load packages in combobox:", err?.response?.status, err?.response?.data, err?.config?.url);
       setPackages([]);
     } finally {
-      setLoading(false);
+      if (abortControllerRef.current === controller) {
+        setLoading(false);
+      }
     }
   };
 

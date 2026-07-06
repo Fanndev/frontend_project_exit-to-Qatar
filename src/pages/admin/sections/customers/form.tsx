@@ -4,7 +4,6 @@ import { useShallow } from "zustand/shallow";
 import { Button } from "../../../../components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import useCustomerStore from "../../../../stores/customerStore";
-import useServiceStore from "../../../../stores/serviceStore";
 import { useEffect, useState } from "react";
 import api from "../../../../services/axios";
 
@@ -18,30 +17,15 @@ export default function CustomerForm() {
     })),
   );
 
-  const { services, getAllServices } = useServiceStore(
-    useShallow((state) => ({
-      services: state.services,
-      getAllServices: state.getAllData,
-    })),
-  );
+  const [initialData, setInitialData] = useState<any>({});
 
   const CustomerFormField: FormFieldConfig[] = [
     {
       name: "package",
-      label: "Paket ",
-      type: "select",
+      label: "Paket",
+      type: "custom-package-search",
       required: true,
-      options: services
-        .filter((value) => {
-          const now = new Date();
-          const departure_date = new Date(value.departure_date);
-
-          return departure_date > now && value.is_active;
-        })
-        .map((value) => ({
-          label: value.name,
-          value: value.id.toString(),
-        })),
+      serviceType: initialData?.service_type ?? "",
     },
     {
       name: "full_name",
@@ -177,10 +161,6 @@ export default function CustomerForm() {
   const id = searchParams.get("id");
 
   // Must Be Edited
-
-  const [initialData, setInitialData] = useState({});
-
-  // Must Be Edited
   const handleCreate = async (data: any) => {
     await createData(data);
     navigate(-1);
@@ -193,9 +173,8 @@ export default function CustomerForm() {
   };
 
   useEffect(() => {
-    if (services.length <= 0) getAllServices();
     if (id) api.get(`/v1/jamaah/${id}`).then((res) => setInitialData(res.data));
-  }, []);
+  }, [id]);
 
   return (
     <div className="max-w-2xl mx-auto flex flex-col gap-3 p-5 ">

@@ -478,4 +478,9 @@ Setelah menganalisis struktur kode di atas, ditemukan beberapa poin krusial yang
      - *Tab Paket:* Opsi status berupa `registered`, `active` (Konfirmasi Pembayaran), `departed`, `returned`, `cancelled`, dan `blacklist` (opsi `switched` disembunyikan). Perubahan langsung me-PATCH field `status` jamaah di backend.
      - *Tab Visa Only:* Opsi progress berupa 6 tahap visa progres tracker dari owner. Perubahan me-PATCH field `visa_status` jamaah di backend.
      - *Warna Badge:* Dropdown menerapkan color-coding dinamis (Gray untuk Initial/Muted, Amber untuk Processing, Emerald untuk Finalized/Success).
-   - *Manual Entry Wizard:* Modal "+ Tambah Data" menyaring paket list sesuai tab aktif, mengunci payload `payment_type` ke lunas, serta menyembunyikan input Bus/Seat secara otomatis jika dipanggil dari tab Visa Only.
+    - *Manual Entry Wizard:* Modal "+ Tambah Data" menyaring paket list sesuai tab aktif, mengunci payload `payment_type` ke lunas, serta menyembunyikan input Bus/Seat secara otomatis jika dipanggil dari tab Visa Only.
+
+10. **Integrasi PackageSearchCombobox pada CustomerForm & Perbaikan Filter (Pembaruan 2026-07-06):**
+    - *Detail:* Mengintegrasikan komponen `PackageSearchCombobox` ke dalam `CustomerForm` (`form.tsx`) menggantikan native `<select>`. Konfigurasi form dinamis didukung dengan menambahkan tipe field baru `"custom-package-search"` di form builder generik `MyForm.tsx`, yang secara dinamis menyaring daftar paket berdasarkan `service_type` reaktif dari `initialData`.
+    - *Filter & Debounce:* Memperbaiki bug performa pada pencarian nama paket (`PaketFilterDropdown`) di halaman utama customer dengan mengikat pemanggilan filter ke fungsi `debouncedApplyFilters`. Selain itu, menambahkan input pencarian dinamis berbasis debounce ke `DepartureFilterDropdown` dan memperbarui label opsi list menjadi format `Tanggal (Nama Paket)`.
+    - *Penyeragaman API Prefix:* Mengaudit dan merapikan seluruh path request di halaman customer dari prefix `/v1/...` menjadi `/api/v1/...` untuk menyelaraskan dengan `baseURL` Axios yang tidak mencantumkan path `/api`.

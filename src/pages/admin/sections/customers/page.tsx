@@ -1,3 +1,4 @@
+import axios from "axios";
 import AdminLayout from "../../../../layouts/AdminLayout";
 import {
   Dialog,
@@ -182,16 +183,32 @@ function PaketFilterDropdown({
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
+  const abortControllerRef = useRef<AbortController | null>(null);
+
   const fetchPaket = useCallback(async (q: string) => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setLoading(true);
     try {
-      const res = await api.get(`/v1/paket/?search=${q}`);
+      const res = await api.get(`/v1/paket/?search=${q}`, {
+        signal: controller.signal,
+      });
       const data = res.data?.results ?? res.data?.data ?? [];
       setList(Array.isArray(data) ? data : []);
-    } catch {
+    } catch (err: any) {
+      if (err.name === "CanceledError" || err.name === "AbortError" || axios.isCancel?.(err)) {
+        return; // request dibatalkan
+      }
+      console.error("Failed to fetch paket in PaketFilterDropdown:", err?.response?.status, err?.response?.data, err?.config?.url);
       setList([]);
     } finally {
-      setLoading(false);
+      if (abortControllerRef.current === controller) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -337,7 +354,7 @@ function UpdateStatusModal({
       if (passportExpiryDate) payload.passport_expiry_date = passportExpiryDate;
       if (placeOfIssue) payload.place_of_issue = placeOfIssue;
 
-      await api.patch("/api/v1/jamaah/bulk-update-status/", [payload]);
+      await api.patch("/v1/jamaah/bulk-update-status/", [payload]);
       toast.success(`Status jamaah ${item.full_name} berhasil diperbarui!`);
       onDone();
       onOpenChange(false);
@@ -526,7 +543,8 @@ function PindahPaketModal({
       const res = await api.get(`/v1/paket/?search=${q}`);
       const data = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
       setPackages(Array.isArray(data) ? data : []);
-    } catch {
+    } catch (err: any) {
+      console.error("Failed to fetch packages in PindahPaketModal:", err?.response?.status, err?.response?.data, err?.config?.url);
       setPackages([]);
     } finally {
       setFetching(false);
@@ -541,7 +559,7 @@ function PindahPaketModal({
     if (!selectedId) { toast.warn("Pilih paket tujuan terlebih dahulu."); return; }
     setLoading(true);
     try {
-      await api.patch(`/api/v1/jamaah/${item.id}/pindah-keberangkatan/`, { package: selectedId });
+      await api.patch(`/v1/jamaah/${item.id}/pindah-keberangkatan/`, { package: selectedId });
       toast.success(`${item.full_name} berhasil dipindahkan ke paket baru!`);
       onDone();
       onOpenChange(false);
@@ -668,6 +686,7 @@ function ActionCell({ item, onRefresh, activeService }: { item: Customer; onRefr
       toast.success(`${item.full_name} berhasil di-approve! Notifikasi dikirim.`);
       onRefresh();
     } catch (err: any) {
+      console.error("Failed to approve jamaah:", err?.response?.status, err?.response?.data, err?.config?.url);
       const msg = err?.response?.data?.detail ?? "Gagal approve jamaah.";
       toast.error(msg);
     } finally {
@@ -685,6 +704,7 @@ function ActionCell({ item, onRefresh, activeService }: { item: Customer; onRefr
       setRejectReason("");
       onRefresh();
     } catch (err: any) {
+      console.error("Failed to reject jamaah:", err?.response?.status, err?.response?.data, err?.config?.url);
       const msg = err?.response?.data?.detail ?? "Gagal reject jamaah.";
       toast.error(msg);
     } finally {
@@ -845,7 +865,7 @@ function ActionCell({ item, onRefresh, activeService }: { item: Customer; onRefr
                 if (!cancelReason.trim()) { toast.warn("Alasan pembatalan wajib diisi."); return; }
                 setCancelLoading(true);
                 try {
-                  await api.patch(`/api/v1/jamaah/${item.id}/cancel/`, { reason: cancelReason });
+                  await api.patch(`/v1/jamaah/${item.id}/cancel/`, { reason: cancelReason });
                   toast.success("Keberangkatan berhasil dibatalkan.");
                   setCancelOpen(false);
                   onRefresh();
@@ -862,7 +882,7 @@ function ActionCell({ item, onRefresh, activeService }: { item: Customer; onRefr
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
+ 
       <Dialog open={blacklistOpen} onOpenChange={setBlacklistOpen}>
         <DialogContent className="sm:max-w-[440px]">
           <DialogHeader>
@@ -893,7 +913,7 @@ function ActionCell({ item, onRefresh, activeService }: { item: Customer; onRefr
                 if (!blacklistReason.trim()) { toast.warn("Alasan blacklist wajib diisi."); return; }
                 setBlacklistLoading(true);
                 try {
-                  await api.patch(`/api/v1/jamaah/${item.id}/blacklist/`, { reason: blacklistReason });
+                  await api.patch(`/v1/jamaah/${item.id}/blacklist/`, { reason: blacklistReason });
                   toast.success("Jamaah berhasil di-blacklist.");
                   setBlacklistOpen(false);
                   onRefresh();
@@ -997,7 +1017,6 @@ const ORDERING_OPTIONS: FilterOption[] = [
 ];
 
 // ─── Departure Date Filter (fetches unique departure dates from packages) ────
-
 function DepartureFilterDropdown({
   value, onChange,
 }: {
@@ -1005,6 +1024,7 @@ function DepartureFilterDropdown({
   onChange: (val: string, label: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const [list, setList] = useState<{ id: number; name: string; departure_date: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -1018,22 +1038,46 @@ function DepartureFilterDropdown({
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
-  const fetchDepartures = useCallback(async () => {
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  const fetchDepartures = useCallback(async (q: string) => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setLoading(true);
     try {
-      const res = await api.get(`/v1/paket/?page_size=100&ordering=departure_date`);
+      const res = await api.get(`/v1/paket/?page_size=100&ordering=departure_date&search=${q}`, {
+        signal: controller.signal,
+      });
       const data = res.data?.results ?? res.data?.data ?? [];
       setList(Array.isArray(data) ? data : []);
-    } catch {
+    } catch (err: any) {
+      if (err.name === "CanceledError" || err.name === "AbortError" || axios.isCancel?.(err)) {
+        return; // request dibatalkan
+      }
+      console.error("Failed to fetch departures in DepartureFilterDropdown:", err?.response?.status, err?.response?.data, err?.config?.url);
       setList([]);
     } finally {
-      setLoading(false);
+      if (abortControllerRef.current === controller) {
+        setLoading(false);
+      }
     }
   }, []);
 
+  const debouncedFetchDepartures = useMemo(
+    () => debounce((q: string) => fetchDepartures(q), 500),
+    [fetchDepartures]
+  );
+
   const handleOpen = () => {
     setOpen((v) => !v);
-    if (!open) fetchDepartures();
+    if (!open) {
+      setQuery("");
+      fetchDepartures("");
+    }
   };
 
   const [displayLabel, setDisplayLabel] = useState("Keberangkatan");
@@ -1064,45 +1108,63 @@ function DepartureFilterDropdown({
       </button>
 
       {open && (
-        <div className="absolute top-[calc(100%+6px)] left-0 z-50 min-w-[220px] max-h-60 overflow-y-auto rounded-xl shadow-xl py-1.5 bg-white border border-slate-200">
-          {loading ? (
-            <div className="px-4 py-2 text-sm text-gray-400">Loading...</div>
-          ) : list.length === 0 ? (
-            <div className="px-4 py-2 text-sm text-gray-400">Tidak ada tanggal</div>
-          ) : (
-            list.map((item) => {
-              const isSelected = String(item.id) === value;
-              const dateStr = item.departure_date ? new Date(item.departure_date).toLocaleDateString("id-ID", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-              }) : item.name;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    onChange(String(item.id), dateStr);
-                    setDisplayLabel(dateStr);
-                    setOpen(false);
-                  }}
-                  className="flex w-full items-center gap-2 px-3.5 py-2 text-sm text-left transition-colors hover:bg-slate-50"
-                  style={{
-                    background: isSelected ? "#fff1f2" : "transparent",
-                    color: isSelected ? "#7a1f1f" : "#374151",
-                    fontWeight: isSelected ? 600 : 400,
-                  }}
-                >
-                  {dateStr}
-                </button>
-              );
-            })
-          )}
+        <div className="absolute top-[calc(100%+6px)] left-0 z-50 w-[260px] bg-white border border-slate-200 rounded-xl shadow-xl">
+          <div className="p-2 border-b border-slate-100">
+            <div className="relative">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+              <input
+                autoFocus
+                value={query}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setQuery(v);
+                  debouncedFetchDepartures(v);
+                }}
+                placeholder="Cari tanggal/paket..."
+                className="w-full pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f]"
+              />
+            </div>
+          </div>
+          <div className="max-h-52 overflow-y-auto py-1.5">
+            {loading ? (
+              <p className="text-xs text-gray-400 text-center py-4">Memuat...</p>
+            ) : list.length === 0 ? (
+              <p className="text-xs text-gray-400 text-center py-4">Tidak ada data</p>
+            ) : (
+              list.map((item) => {
+                const isSelected = String(item.id) === value;
+                const dateStr = item.departure_date ? new Date(item.departure_date).toLocaleDateString("id-ID", {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                }) : item.name;
+                const displayStr = item.departure_date ? `${dateStr} (${item.name})` : item.name;
+
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      onChange(String(item.id), dateStr);
+                      setDisplayLabel(dateStr);
+                      setOpen(false);
+                    }}
+                    className={[
+                      "flex w-full items-center gap-2 px-3.5 py-2 text-sm text-left transition-colors",
+                      isSelected ? "text-[#7a1f1f] font-semibold bg-rose-50" : "text-gray-700 hover:bg-slate-50",
+                    ].join(" ")}
+                  >
+                    {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-[#7a1f1f] shrink-0" />}
+                    <span className="truncate">{displayStr}</span>
+                  </button>
+                );
+              })
+            )}
+          </div>
         </div>
       )}
     </div>
   );
 }
-
 // ─── Main Page ───────────────────────────────────────────────────────────────
 
 export default function AdminCustomerPage() {
@@ -1173,8 +1235,8 @@ export default function AdminCustomerPage() {
       const res = await api.get("/v1/paket/?page_size=100");
       const data = res.data?.results ?? res.data?.data ?? [];
       setPackagesList(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error("Failed to load packages for modal", err);
+    } catch (err: any) {
+      console.error("Failed to load packages for modal:", err?.response?.status, err?.response?.data, err?.config?.url);
     }
   }, []);
 
@@ -1267,7 +1329,8 @@ export default function AdminCustomerPage() {
           totalPages: paginationData?.total_pages ?? paginationData?.num_pages ?? 1,
           count: paginationData?.count ?? payload?.length ?? 0,
         });
-      } catch {
+      } catch (err: any) {
+        console.error("Failed to fetch jamaah data in fetchData:", err?.response?.status, err?.response?.data, err?.config?.url);
         toast.error("Gagal mengambil data");
       }
     },
@@ -1275,11 +1338,15 @@ export default function AdminCustomerPage() {
   );
 
   // Keep a stable ref to current secondary filter values
-  const currentFiltersRef = useRef({ filterStatus, filterPassport, filterVisa, filterPayment,
-    filterPaketId, filterPaketName, filterCheckIn, filterDepartureId, filterOrdering, searchQuery });
+  const currentFiltersRef = useRef({
+    filterStatus, filterPassport, filterVisa, filterPayment,
+    filterPaketId, filterPaketName, filterCheckIn, filterDepartureId, filterOrdering, searchQuery
+  });
   useEffect(() => {
-    currentFiltersRef.current = { filterStatus, filterPassport, filterVisa, filterPayment,
-      filterPaketId, filterPaketName, filterCheckIn, filterDepartureId, filterOrdering, searchQuery };
+    currentFiltersRef.current = {
+      filterStatus, filterPassport, filterVisa, filterPayment,
+      filterPaketId, filterPaketName, filterCheckIn, filterDepartureId, filterOrdering, searchQuery
+    };
   });
 
   // Re-fetch whenever primary tab states change
@@ -1449,7 +1516,7 @@ export default function AdminCustomerPage() {
         const res = await api.post("/v1/jamaah/", payload, {
           headers: { "Content-Type": "multipart/form-data" }
         });
-        
+
         toast.success("Berhasil mendaftarkan jamaah (Full Package).");
 
         const invoiceNum = res.data?.payment_options?.invoice_number;
@@ -1509,7 +1576,7 @@ export default function AdminCustomerPage() {
         if (modalFormData.markAsPaid) {
           const phRes = await api.get(`/v1/invoice/by-number/?invoice_number=${invoiceNum}`);
           const phId = phRes.data?.payment_histories?.find((h: any) => h.status === "pending")?.id ??
-                       phRes.data?.data?.payment_histories?.find((h: any) => h.status === "pending")?.id;
+            phRes.data?.data?.payment_histories?.find((h: any) => h.status === "pending")?.id;
           if (phId) {
             await api.post(`/v1/payment/bank-transfer/${phId}/verify/`, {
               action: "approve",
@@ -1612,7 +1679,8 @@ export default function AdminCustomerPage() {
               await api.post("/v1/admin/jamaah/bulk-clear-spam/", { ids });
               toast.success(`Berhasil membersihkan ${items.length} pendaftaran spam.`);
               handleRefresh();
-            } catch {
+            } catch (err: any) {
+              console.error("Failed to bulk clear spam:", err?.response?.status, err?.response?.data, err?.config?.url);
               toast.error("Gagal membersihkan spam.");
             }
           }
@@ -1630,7 +1698,10 @@ export default function AdminCustomerPage() {
             await api.patch("/v1/jamaah/bulk-approve/", { ids: pendingIds });
             toast.success(`${pendingIds.length} jamaah berhasil di-approve!`);
             handleRefresh();
-          } catch { toast.error("Gagal bulk approve."); }
+          } catch (err: any) {
+            console.error("Failed to bulk approve:", err?.response?.status, err?.response?.data, err?.config?.url);
+            toast.error("Gagal bulk approve.");
+          }
         }
       },
       { label: "Assign Bus", onAction: (i: any) => handleBulkAction(i, "Assign Bus") },
@@ -1739,11 +1810,10 @@ export default function AdminCustomerPage() {
           const isPaid = status === "fully_paid";
           return (
             <div className="flex flex-col gap-1">
-              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${
-                isPaid
+              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${isPaid
                   ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
                   : "bg-amber-100 text-amber-800 border border-amber-300"
-              }`}>
+                }`}>
                 {isPaid ? "FULLY PAID" : "PENDING"}
               </span>
             </div>
@@ -1805,7 +1875,7 @@ export default function AdminCustomerPage() {
                   } else {
                     payload.passport_status = "approved";
                   }
-                  await api.patch(`/api/v1/jamaah/${item.id}/`, payload);
+                  await api.patch(`/v1/jamaah/${item.id}/`, payload);
                   toast.success("Status visa berhasil diperbarui.");
                   handleRefresh();
                 } catch {
@@ -1852,7 +1922,7 @@ export default function AdminCustomerPage() {
                   return;
                 }
                 try {
-                  await api.patch(`/api/v1/jamaah/${item.id}/${newVal}/`, { reason });
+                  await api.patch(`/v1/jamaah/${item.id}/${newVal}/`, { reason });
                   toast.success(`Jamaah berhasil di-${newVal === "cancelled" ? "cancel" : "blacklist"}.`);
                   handleRefresh();
                 } catch (err: any) {
@@ -1862,7 +1932,7 @@ export default function AdminCustomerPage() {
               }
 
               try {
-                await api.patch(`/api/v1/jamaah/${item.id}/`, { status: newVal });
+                await api.patch(`/v1/jamaah/${item.id}/`, { status: newVal });
                 toast.success("Status keberangkatan berhasil diperbarui.");
                 handleRefresh();
               } catch {
@@ -1901,16 +1971,14 @@ export default function AdminCustomerPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 mt-4">
             <button
               onClick={() => handleTabSwitch('paket')}
-              className={`p-4 rounded-2xl border text-left transition-all flex items-center justify-between group ${
-                activeService === 'paket'
+              className={`p-4 rounded-2xl border text-left transition-all flex items-center justify-between group ${activeService === 'paket'
                   ? "border-[#7a1f1f] bg-[#7a1f1f]/5 ring-2 ring-[#7a1f1f]/20 shadow-sm"
                   : "border-slate-200 bg-white hover:bg-slate-50/50 shadow-sm"
-              }`}
+                }`}
             >
               <div className="flex items-center gap-3.5">
-                <div className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors ${
-                  activeService === 'paket' ? "bg-[#7a1f1f] text-white" : "bg-slate-100 text-slate-500 group-hover:bg-slate-200/70"
-                }`}>
+                <div className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors ${activeService === 'paket' ? "bg-[#7a1f1f] text-white" : "bg-slate-100 text-slate-500 group-hover:bg-slate-200/70"
+                  }`}>
                   <Bus className="w-5 h-5" />
                 </div>
                 <div>
@@ -1925,16 +1993,14 @@ export default function AdminCustomerPage() {
 
             <button
               onClick={() => handleTabSwitch('visa-only')}
-              className={`p-4 rounded-2xl border text-left transition-all flex items-center justify-between group ${
-                activeService === 'visa-only'
+              className={`p-4 rounded-2xl border text-left transition-all flex items-center justify-between group ${activeService === 'visa-only'
                   ? "border-amber-500 bg-amber-500/5 ring-2 ring-amber-500/20 shadow-sm"
                   : "border-slate-200 bg-white hover:bg-slate-50/50 shadow-sm"
-              }`}
+                }`}
             >
               <div className="flex items-center gap-3.5">
-                <div className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors ${
-                  activeService === 'visa-only' ? "bg-amber-500 text-white" : "bg-slate-100 text-slate-500 group-hover:bg-slate-200/70"
-                }`}>
+                <div className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors ${activeService === 'visa-only' ? "bg-amber-500 text-white" : "bg-slate-100 text-slate-500 group-hover:bg-slate-200/70"
+                  }`}>
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
@@ -1954,29 +2020,27 @@ export default function AdminCustomerPage() {
               <div className="flex gap-2">
                 <button
                   onClick={() => setVerificationStatus(false)}
-                  className={`px-5 py-2 rounded-full text-xs font-bold transition-all border ${
-                    !verificationStatus
+                  className={`px-5 py-2 rounded-full text-xs font-bold transition-all border ${!verificationStatus
                       ? "bg-[#7a1f1f] text-white border-[#7a1f1f] shadow-md shadow-rose-950/10"
                       : "bg-white text-gray-500 border-slate-200 hover:bg-slate-50"
-                  }`}
+                    }`}
                 >
                   Antrean Baru
                 </button>
                 <button
                   onClick={() => setVerificationStatus(true)}
-                  className={`px-5 py-2 rounded-full text-xs font-bold transition-all border ${
-                    verificationStatus
+                  className={`px-5 py-2 rounded-full text-xs font-bold transition-all border ${verificationStatus
                       ? "bg-[#7a1f1f] text-white border-[#7a1f1f] shadow-md shadow-rose-950/10"
                       : "bg-white text-gray-500 border-slate-200 hover:bg-slate-50"
-                  }`}
+                    }`}
                 >
                   Jemaah Terverifikasi
                 </button>
               </div>
             </div>
             <span className="text-[10px] text-gray-400 ml-1">
-              {!verificationStatus 
-                ? "* Antrean pendaftaran unverified (spam filter aktif)" 
+              {!verificationStatus
+                ? "* Antrean pendaftaran unverified (spam filter aktif)"
                 : "* Data jemaah resmi yang telah terverifikasi sistem"}
             </span>
           </div>
@@ -2108,7 +2172,7 @@ export default function AdminCustomerPage() {
                   onNameChange={(name) => {
                     setFilterPaketName(name);
                     setFilterPaketId(""); // clear ID when typing free-text
-                    applyFilters({ ...currentFilters(), paketId: "", packageName: name });
+                    debouncedApplyFilters({ ...currentFilters(), paketId: "", packageName: name });
                   }}
                 />
                 <DepartureFilterDropdown
@@ -2179,756 +2243,746 @@ export default function AdminCustomerPage() {
           totalPages={pagination.totalPages}
           onNavigate={handlePagination}
         />
-      {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 overflow-y-auto p-4 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl border border-gray-100 flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200">
-            {/* Header */}
-            <div className="px-6 py-5 bg-gradient-to-r from-[#7a1f1f] to-[#591414] text-white flex justify-between items-center shrink-0">
-              <div>
-                <h3 className="text-lg font-bold">Registrasi Jamaah Manual</h3>
-                <p className="text-xs opacity-85">Lengkapi data pendaftaran jemaah (Layanan Offline/Lansia)</p>
+        {isAddModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 overflow-y-auto p-4 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="bg-white rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl border border-gray-100 flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200">
+              {/* Header */}
+              <div className="px-6 py-5 bg-gradient-to-r from-[#7a1f1f] to-[#591414] text-white flex justify-between items-center shrink-0">
+                <div>
+                  <h3 className="text-lg font-bold">Registrasi Jamaah Manual</h3>
+                  <p className="text-xs opacity-85">Lengkapi data pendaftaran jemaah (Layanan Offline/Lansia)</p>
+                </div>
+                <button
+                  onClick={() => setIsAddModalOpen(false)}
+                  className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-all"
+                >
+                  <X className="w-4 h-4 text-white" />
+                </button>
               </div>
-              <button
-                onClick={() => setIsAddModalOpen(false)}
-                className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-all"
-              >
-                <X className="w-4 h-4 text-white" />
-              </button>
-            </div>
 
-            {/* Content Area */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
-              {/* Step Indicator Breadcrumb */}
-              {(() => {
-                const isQuickVisa = modalFormData.serviceType === "visa_only" && visaEntryType === "visa_terbit";
-                const totalSteps = isQuickVisa ? 2 : 3;
-                const displayStep = modalStep === 4 ? 2 : modalStep;
-                return (
-                  <div className="px-6 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-xs text-gray-400 font-bold shrink-0 select-none -mx-6 -mt-6 mb-6">
-                    <div className="flex items-center gap-2">
-                      <span className={displayStep === 1 ? "text-[#7a1f1f]" : ""}>1. Tipe Layanan</span>
-                      <span>&gt;</span>
-                      {!isQuickVisa && (
-                        <>
-                          <span className={displayStep === 2 ? "text-[#7a1f1f]" : ""}>2. Detail Paket</span>
-                          <span>&gt;</span>
-                        </>
-                      )}
-                      <span className={displayStep === 3 || displayStep === 2 && isQuickVisa ? "text-[#7a1f1f]" : ""}>
-                        {isQuickVisa ? "2. Formulir Cepat" : "3. Formulir Data"}
-                      </span>
-                    </div>
-                    <div>Langkah {displayStep} dari {totalSteps}</div>
-                  </div>
-                );
-              })()}
-
-              {modalStep === 1 ? (
-                /* Step 1: Select Service Type & Fast-Track option */
-                <div className="space-y-6">
-                  <div>
-                    <label className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-3">
-                      Pilih Tipe Layanan
-                    </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {/* Full Travel Package Card */}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setModalFormData(p => ({ ...p, serviceType: "full_package" }));
-                        }}
-                        className={`p-5 rounded-2xl border-2 text-left transition-all relative flex flex-col justify-start min-h-[160px] w-full ${
-                          modalFormData.serviceType === "full_package"
-                            ? "border-[#7a1f1f] bg-[#7a1f1f] text-white shadow-lg"
-                            : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-800"
-                        }`}
-                      >
-                        {/* Checkmark icon in corner if selected */}
-                        {modalFormData.serviceType === "full_package" && (
-                          <div className="absolute top-4 right-4 bg-white/20 text-white rounded-full p-0.5">
-                            <Check className="w-3.5 h-3.5" />
-                          </div>
+              {/* Content Area */}
+              <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                {/* Step Indicator Breadcrumb */}
+                {(() => {
+                  const isQuickVisa = modalFormData.serviceType === "visa_only" && visaEntryType === "visa_terbit";
+                  const totalSteps = isQuickVisa ? 2 : 3;
+                  const displayStep = modalStep === 4 ? 2 : modalStep;
+                  return (
+                    <div className="px-6 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-xs text-gray-400 font-bold shrink-0 select-none -mx-6 -mt-6 mb-6">
+                      <div className="flex items-center gap-2">
+                        <span className={displayStep === 1 ? "text-[#7a1f1f]" : ""}>1. Tipe Layanan</span>
+                        <span>&gt;</span>
+                        {!isQuickVisa && (
+                          <>
+                            <span className={displayStep === 2 ? "text-[#7a1f1f]" : ""}>2. Detail Paket</span>
+                            <span>&gt;</span>
+                          </>
                         )}
-                        <div className="flex items-center gap-3">
-                          <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                            modalFormData.serviceType === "full_package" ? "bg-white text-[#7a1f1f]" : "bg-slate-100 text-slate-600"
-                          }`}>
-                            <Bus className="w-4.5 h-4.5" />
-                          </div>
-                          <span className={`font-bold text-sm ${modalFormData.serviceType === "full_package" ? "text-white" : "text-gray-900"}`}>Paket Keberangkatan</span>
-                        </div>
-                        <p className={`text-xs mt-3 leading-relaxed whitespace-normal break-words ${modalFormData.serviceType === "full_package" ? "text-white/90" : "text-gray-500"}`}>
-                          Layanan all-inclusive: alokasi Bus, Kursi, Akomodasi, & Dokumen Visa.
-                        </p>
-                      </button>
-
-                      {/* Visa Only Card */}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setModalFormData(p => ({ ...p, serviceType: "visa_only" }));
-                        }}
-                        className={`p-5 rounded-2xl border-2 text-left transition-all relative flex flex-col justify-start min-h-[160px] w-full ${
-                          modalFormData.serviceType === "visa_only"
-                            ? "border-[#7a1f1f] bg-[#7a1f1f] text-white shadow-lg animate-in fade-in duration-100"
-                            : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-800"
-                        }`}
-                      >
-                        {/* Checkmark icon in corner if selected */}
-                        {modalFormData.serviceType === "visa_only" && (
-                          <div className="absolute top-4 right-4 bg-white/20 text-white rounded-full p-0.5">
-                            <Check className="w-3.5 h-3.5" />
-                          </div>
-                        )}
-                        <div className="flex items-center gap-3">
-                          <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                            modalFormData.serviceType === "visa_only" ? "bg-white text-amber-600" : "bg-slate-100 text-slate-600"
-                          }`}>
-                            <ShieldCheck className="w-4.5 h-4.5" />
-                          </div>
-                          <span className={`font-bold text-sm ${modalFormData.serviceType === "visa_only" ? "text-white" : "text-gray-900"}`}>Visa Qatar Only</span>
-                        </div>
-                        <p className={`text-xs mt-3 leading-relaxed whitespace-normal break-words ${modalFormData.serviceType === "visa_only" ? "text-white/90" : "text-gray-500"}`}>
-                          Hanya dokumen pengurusan visa untuk Qatar. Tanpa alokasi Bus/Kursi.
-                        </p>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Fast-Track switch directly in Step 1 */}
-                  <label
-                    onClick={() => setIsFastTrack(!isFastTrack)}
-                    className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100 cursor-pointer hover:bg-slate-100/50 transition-colors select-none"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Clock className="w-5 h-5 text-gray-400" />
-                      <div>
-                        <span className="text-xs font-bold text-gray-700 block">⚡ Mode Pendaftaran Cepat (Fast-Track / VIP)</span>
-                        <span className="text-[10px] text-gray-400">Gunakan formulir ringkas dengan menyembunyikan data tambahan.</span>
+                        <span className={displayStep === 3 || displayStep === 2 && isQuickVisa ? "text-[#7a1f1f]" : ""}>
+                          {isQuickVisa ? "2. Formulir Cepat" : "3. Formulir Data"}
+                        </span>
                       </div>
+                      <div>Langkah {displayStep} dari {totalSteps}</div>
                     </div>
-                    <div
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        isFastTrack ? "bg-[#7a1f1f]" : "bg-gray-200"
-                      }`}
-                    >
-                      <span
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                          isFastTrack ? "translate-x-5" : "translate-x-0"
-                        }`}
-                      />
-                    </div>
-                  </label>
+                  );
+                })()}
 
-                  {/* Additional Options for Visa Only */}
-                  {modalFormData.serviceType === "visa_only" && (
-                    <div className="space-y-3 pt-2 border-t border-slate-100 animate-in slide-in-from-bottom-2 duration-200">
-                      <label className="text-xs font-bold text-gray-400 uppercase tracking-wider block">
-                        Opsi Dokumen Visa
+                {modalStep === 1 ? (
+                  /* Step 1: Select Service Type & Fast-Track option */
+                  <div className="space-y-6">
+                    <div>
+                      <label className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-3">
+                        Pilih Tipe Layanan
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {/* Full Travel Package Card */}
                         <button
                           type="button"
-                          onClick={() => setVisaEntryType("pengajuan_visa")}
-                          className={`p-5 rounded-2xl border-2 text-left transition-all relative flex flex-col justify-start min-h-[140px] w-full ${
-                            visaEntryType === "pengajuan_visa"
-                              ? "border-[#7a1f1f] bg-[#7a1f1f] text-white shadow-md"
+                          onClick={() => {
+                            setModalFormData(p => ({ ...p, serviceType: "full_package" }));
+                          }}
+                          className={`p-5 rounded-2xl border-2 text-left transition-all relative flex flex-col justify-start min-h-[160px] w-full ${modalFormData.serviceType === "full_package"
+                              ? "border-[#7a1f1f] bg-[#7a1f1f] text-white shadow-lg"
                               : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-800"
-                          }`}
+                            }`}
                         >
-                          {visaEntryType === "pengajuan_visa" && (
+                          {/* Checkmark icon in corner if selected */}
+                          {modalFormData.serviceType === "full_package" && (
                             <div className="absolute top-4 right-4 bg-white/20 text-white rounded-full p-0.5">
                               <Check className="w-3.5 h-3.5" />
                             </div>
                           )}
-                          <div className="text-xs font-bold uppercase tracking-wider flex items-center gap-2 mb-1.5">
-                            📄 Visa Baru
+                          <div className="flex items-center gap-3">
+                            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${modalFormData.serviceType === "full_package" ? "bg-white text-[#7a1f1f]" : "bg-slate-100 text-slate-600"
+                              }`}>
+                              <Bus className="w-4.5 h-4.5" />
+                            </div>
+                            <span className={`font-bold text-sm ${modalFormData.serviceType === "full_package" ? "text-white" : "text-gray-900"}`}>Paket Keberangkatan</span>
                           </div>
-                          <p className={`text-xs leading-relaxed whitespace-normal break-words ${
-                            visaEntryType === "pengajuan_visa" ? "text-white/90" : "text-gray-500"
-                          }`}>
-                            Visa diproses & dipantau dari tahap awal melalui 6 tahapan pendaftaran terverifikasi sistem.
+                          <p className={`text-xs mt-3 leading-relaxed whitespace-normal break-words ${modalFormData.serviceType === "full_package" ? "text-white/90" : "text-gray-500"}`}>
+                            Layanan all-inclusive: alokasi Bus, Kursi, Akomodasi, & Dokumen Visa.
                           </p>
                         </button>
+
+                        {/* Visa Only Card */}
                         <button
                           type="button"
-                          onClick={() => setVisaEntryType("visa_terbit")}
-                          className={`p-5 rounded-2xl border-2 text-left transition-all relative flex flex-col justify-start min-h-[140px] w-full ${
-                            visaEntryType === "visa_terbit"
-                              ? "border-[#7a1f1f] bg-[#7a1f1f] text-white shadow-md"
+                          onClick={() => {
+                            setModalFormData(p => ({ ...p, serviceType: "visa_only" }));
+                          }}
+                          className={`p-5 rounded-2xl border-2 text-left transition-all relative flex flex-col justify-start min-h-[160px] w-full ${modalFormData.serviceType === "visa_only"
+                              ? "border-[#7a1f1f] bg-[#7a1f1f] text-white shadow-lg animate-in fade-in duration-100"
                               : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-800"
-                          }`}
+                            }`}
                         >
-                          {visaEntryType === "visa_terbit" && (
+                          {/* Checkmark icon in corner if selected */}
+                          {modalFormData.serviceType === "visa_only" && (
                             <div className="absolute top-4 right-4 bg-white/20 text-white rounded-full p-0.5">
                               <Check className="w-3.5 h-3.5" />
                             </div>
                           )}
-                          <div className="text-xs font-bold uppercase tracking-wider flex items-center gap-2 mb-1.5">
-                            🛂 Visa Sudah Terbit
+                          <div className="flex items-center gap-3">
+                            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${modalFormData.serviceType === "visa_only" ? "bg-white text-amber-600" : "bg-slate-100 text-slate-600"
+                              }`}>
+                              <ShieldCheck className="w-4.5 h-4.5" />
+                            </div>
+                            <span className={`font-bold text-sm ${modalFormData.serviceType === "visa_only" ? "text-white" : "text-gray-900"}`}>Visa Qatar Only</span>
                           </div>
-                          <p className={`text-xs leading-relaxed whitespace-normal break-words ${
-                            visaEntryType === "visa_terbit" ? "text-white/90" : "text-gray-500"
-                          }`}>
-                            Paspor & masa aktif visa yang sudah terbit diinput langsung secara instan tanpa proses pengajuan awal.
+                          <p className={`text-xs mt-3 leading-relaxed whitespace-normal break-words ${modalFormData.serviceType === "visa_only" ? "text-white/90" : "text-gray-500"}`}>
+                            Hanya dokumen pengurusan visa untuk Qatar. Tanpa alokasi Bus/Kursi.
                           </p>
                         </button>
                       </div>
                     </div>
-                  )}
-                </div>
-              ) : modalStep === 2 ? (
-                /* Step 2: Choose Package & Payment Type (normal path) */
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-gray-400 uppercase tracking-wider block">
-                      Pilih Paket Keberangkatan / Gelombang Dokumen
+
+                    {/* Fast-Track switch directly in Step 1 */}
+                    <label
+                      onClick={() => setIsFastTrack(!isFastTrack)}
+                      className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100 cursor-pointer hover:bg-slate-100/50 transition-colors select-none"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <Clock className="w-5 h-5 text-gray-400" />
+                        <div>
+                          <span className="text-xs font-bold text-gray-700 block">⚡ Mode Pendaftaran Cepat (Fast-Track / VIP)</span>
+                          <span className="text-[10px] text-gray-400">Gunakan formulir ringkas dengan menyembunyikan data tambahan.</span>
+                        </div>
+                      </div>
+                      <div
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${isFastTrack ? "bg-[#7a1f1f]" : "bg-gray-200"
+                          }`}
+                      >
+                        <span
+                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${isFastTrack ? "translate-x-5" : "translate-x-0"
+                            }`}
+                        />
+                      </div>
                     </label>
-                    <PackageSearchCombobox
-                      value={modalFormData.packageId}
-                      onChange={(id) => {
-                        setModalFormData(prev => ({
-                          ...prev,
-                          packageId: id,
-                          payment_type: "full",
-                        }));
-                      }}
-                      serviceType={modalFormData.serviceType}
-                      placeholder="Cari paket atau gelombang keberangkatan..."
-                    />
-                  </div>
 
-                  {(() => {
-                    const selectedPkg = packagesList.find(p => p.id.toString() === modalFormData.packageId);
-                    if (!selectedPkg) return null;
-
-                    return (
-                      <div className="space-y-4 pt-2">
-                        {/* Price summary details */}
-                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
-                          <div className="text-xs font-semibold text-gray-500">Estimasi Tagihan:</div>
-                          <div className="flex justify-between text-sm">
-                            <span className="text-gray-600">Total Harga:</span>
-                            <span className="font-bold text-gray-900">
-                              {modalFormData.serviceType === "full_package"
-                                ? new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(selectedPkg.price)
-                                : new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(selectedPkg.visa_price)
-                              }
-                            </span>
-                          </div>
-                          {modalFormData.serviceType === "full_package" && selectedPkg.dp && (
-                            <div className="flex justify-between text-sm border-t border-slate-200/60 pt-1.5">
-                              <span className="text-gray-600">Minimum DP:</span>
-                              <span className="font-bold text-[#7a1f1f]">
-                                {new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(selectedPkg.dp)}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })()}
-                </div>
-              ) : (
-                /* Step 3 & Step 4 rendering */
-                <>
-                  {modalStep === 3 && (
-                    /* Step 3: Detailed Form (with Fast-Track accordion collapsing optional fields) */
-                    <div className="space-y-5 animate-in fade-in duration-200">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {/* Mandatory Fields */}
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nomor KTP (NIK) *</label>
-                          <input
-                            maxLength={16}
-                            value={modalFormData.nik}
-                            onChange={(e) => setModalFormData(p => ({ ...p, nik: e.target.value.replace(/\D/g, "") }))}
-                            className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
-                            placeholder="320xxxxxxxxxxxxx"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nama Lengkap *</label>
-                          <input
-                            value={modalFormData.full_name}
-                            onChange={(e) => setModalFormData(p => ({ ...p, full_name: e.target.value }))}
-                            className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
-                            placeholder="Nama Sesuai KTP"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Jenis Kelamin</label>
-                          <select
-                            value={modalFormData.gender}
-                            onChange={(e) => setModalFormData(p => ({ ...p, gender: e.target.value }))}
-                            className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] bg-white text-sm"
-                          >
-                            <option value="male">Laki-laki</option>
-                            <option value="female">Perempuan</option>
-                          </select>
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">No WhatsApp *</label>
-                          <input
-                            value={modalFormData.phone}
-                            onChange={(e) => setModalFormData(p => ({ ...p, phone: e.target.value }))}
-                            className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
-                            placeholder="Contoh: 628xxxxxxxx"
-                          />
-                        </div>
-                        <div className="space-y-1 md:col-span-2">
-                          <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Alamat Lengkap Indonesia *</label>
-                          <input
-                            value={modalFormData.indonesia_address}
-                            onChange={(e) => setModalFormData(p => ({ ...p, indonesia_address: e.target.value }))}
-                            className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
-                            placeholder="Alamat Lengkap Sesuai KTP/Domisili"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Fast-Track Accordion Collapsible */}
-                      {isFastTrack ? (
-                        <div className="border border-slate-100 rounded-2xl overflow-hidden bg-slate-50/50">
+                    {/* Additional Options for Visa Only */}
+                    {modalFormData.serviceType === "visa_only" && (
+                      <div className="space-y-3 pt-2 border-t border-slate-100 animate-in slide-in-from-bottom-2 duration-200">
+                        <label className="text-xs font-bold text-gray-400 uppercase tracking-wider block">
+                          Opsi Dokumen Visa
+                        </label>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <button
                             type="button"
-                            onClick={() => setShowOptionalDetails(!showOptionalDetails)}
-                            className="w-full px-4 py-3 flex items-center justify-between text-left font-semibold text-xs text-gray-500 uppercase tracking-wider border-b border-slate-100 bg-slate-50 hover:bg-slate-100/70 transition-all select-none"
+                            onClick={() => setVisaEntryType("pengajuan_visa")}
+                            className={`p-5 rounded-2xl border-2 text-left transition-all relative flex flex-col justify-start min-h-[140px] w-full ${visaEntryType === "pengajuan_visa"
+                                ? "border-[#7a1f1f] bg-[#7a1f1f] text-white shadow-md"
+                                : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-800"
+                              }`}
                           >
-                            <span className="flex items-center gap-2">
-                              <Eye className="w-3.5 h-3.5 text-gray-400" />
-                              Detail Tambahan (Optional)
-                            </span>
-                            <ChevronDown className={`w-3.5 h-3.5 text-gray-400 transition-transform duration-200 ${showOptionalDetails ? "rotate-180" : ""}`} />
+                            {visaEntryType === "pengajuan_visa" && (
+                              <div className="absolute top-4 right-4 bg-white/20 text-white rounded-full p-0.5">
+                                <Check className="w-3.5 h-3.5" />
+                              </div>
+                            )}
+                            <div className="text-xs font-bold uppercase tracking-wider flex items-center gap-2 mb-1.5">
+                              📄 Visa Baru
+                            </div>
+                            <p className={`text-xs leading-relaxed whitespace-normal break-words ${visaEntryType === "pengajuan_visa" ? "text-white/90" : "text-gray-500"
+                              }`}>
+                              Visa diproses & dipantau dari tahap awal melalui 6 tahapan pendaftaran terverifikasi sistem.
+                            </p>
                           </button>
-                          
-                          {showOptionalDetails && (
-                            <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in duration-200 bg-white">
-                              <div className="space-y-1">
-                                <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Email</label>
-                                <input
-                                  value={modalFormData.email}
-                                  onChange={(e) => setModalFormData(p => ({ ...p, email: e.target.value }))}
-                                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm bg-white"
-                                  placeholder="email@domain.com"
-                                />
+                          <button
+                            type="button"
+                            onClick={() => setVisaEntryType("visa_terbit")}
+                            className={`p-5 rounded-2xl border-2 text-left transition-all relative flex flex-col justify-start min-h-[140px] w-full ${visaEntryType === "visa_terbit"
+                                ? "border-[#7a1f1f] bg-[#7a1f1f] text-white shadow-md"
+                                : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-800"
+                              }`}
+                          >
+                            {visaEntryType === "visa_terbit" && (
+                              <div className="absolute top-4 right-4 bg-white/20 text-white rounded-full p-0.5">
+                                <Check className="w-3.5 h-3.5" />
                               </div>
-                              <div className="space-y-1">
-                                <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Kota Domisili</label>
-                                <input
-                                  value={modalFormData.domicile}
-                                  onChange={(e) => setModalFormData(p => ({ ...p, domicile: e.target.value }))}
-                                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm bg-white"
-                                  placeholder="Contoh: Bandung"
-                                />
-                              </div>
-                              <div className="space-y-1">
-                                <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Tempat Lahir</label>
-                                <input
-                                  value={modalFormData.place_of_birth}
-                                  onChange={(e) => setModalFormData(p => ({ ...p, place_of_birth: e.target.value }))}
-                                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm bg-white"
-                                  placeholder="Tempat Lahir"
-                                />
-                              </div>
-                              <div className="space-y-1">
-                                <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Tanggal Lahir</label>
-                                <input
-                                  type="date"
-                                  value={modalFormData.date_of_birth}
-                                  onChange={(e) => setModalFormData(p => ({ ...p, date_of_birth: e.target.value }))}
-                                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm bg-white"
-                                />
-                              </div>
-                              <div className="space-y-1">
-                                <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nomor Paspor</label>
-                                <input
-                                  value={modalFormData.passport_number}
-                                  onChange={(e) => setModalFormData(p => ({ ...p, passport_number: e.target.value }))}
-                                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm bg-white"
-                                  placeholder="No. Paspor"
-                                />
-                              </div>
-                              <div className="space-y-1">
-                                <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Pekerjaan di Saudi</label>
-                                <input
-                                  value={modalFormData.profession_saudi}
-                                  onChange={(e) => setModalFormData(p => ({ ...p, profession_saudi: e.target.value }))}
-                                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm bg-white"
-                                  placeholder="Pekerjaan"
-                                />
-                              </div>
-                              <div className="space-y-1">
-                                <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Kontak Darurat Indonesia</label>
-                                <input
-                                  value={modalFormData.emergency_contact_indonesia}
-                                  onChange={(e) => setModalFormData(p => ({ ...p, emergency_contact_indonesia: e.target.value }))}
-                                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm bg-white"
-                                  placeholder="No. HP Keluarga Terdekat"
-                                />
-                              </div>
+                            )}
+                            <div className="text-xs font-bold uppercase tracking-wider flex items-center gap-2 mb-1.5">
+                              🛂 Visa Sudah Terbit
                             </div>
-                          )}
+                            <p className={`text-xs leading-relaxed whitespace-normal break-words ${visaEntryType === "visa_terbit" ? "text-white/90" : "text-gray-500"
+                              }`}>
+                              Paspor & masa aktif visa yang sudah terbit diinput langsung secara instan tanpa proses pengajuan awal.
+                            </p>
+                          </button>
                         </div>
-                      ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="space-y-1">
-                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Email</label>
-                            <input
-                              value={modalFormData.email}
-                              onChange={(e) => setModalFormData(p => ({ ...p, email: e.target.value }))}
-                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
-                              placeholder="email@domain.com"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Kota Domisili</label>
-                            <input
-                              value={modalFormData.domicile}
-                              onChange={(e) => setModalFormData(p => ({ ...p, domicile: e.target.value }))}
-                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
-                              placeholder="Contoh: Bandung"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Tempat Lahir</label>
-                            <input
-                              value={modalFormData.place_of_birth}
-                              onChange={(e) => setModalFormData(p => ({ ...p, place_of_birth: e.target.value }))}
-                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
-                              placeholder="Tempat Lahir"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Tanggal Lahir</label>
-                            <input
-                              type="date"
-                              value={modalFormData.date_of_birth}
-                              onChange={(e) => setModalFormData(p => ({ ...p, date_of_birth: e.target.value }))}
-                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nomor Paspor</label>
-                            <input
-                              value={modalFormData.passport_number}
-                              onChange={(e) => setModalFormData(p => ({ ...p, passport_number: e.target.value }))}
-                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
-                              placeholder="No. Paspor"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Pekerjaan di Saudi</label>
-                            <input
-                              value={modalFormData.profession_saudi}
-                              onChange={(e) => setModalFormData(p => ({ ...p, profession_saudi: e.target.value }))}
-                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
-                              placeholder="Pekerjaan"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Kontak Darurat Indonesia</label>
-                            <input
-                              value={modalFormData.emergency_contact_indonesia}
-                              onChange={(e) => setModalFormData(p => ({ ...p, emergency_contact_indonesia: e.target.value }))}
-                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
-                              placeholder="No. HP Keluarga Terdekat"
-                            />
-                          </div>
-                        </div>
-                      )}
+                      </div>
+                    )}
+                  </div>
+                ) : modalStep === 2 ? (
+                  /* Step 2: Choose Package & Payment Type (normal path) */
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-gray-400 uppercase tracking-wider block">
+                        Pilih Paket Keberangkatan / Gelombang Dokumen
+                      </label>
+                      <PackageSearchCombobox
+                        value={modalFormData.packageId}
+                        onChange={(id) => {
+                          setModalFormData(prev => ({
+                            ...prev,
+                            packageId: id,
+                            payment_type: "full",
+                          }));
+                        }}
+                        serviceType={modalFormData.serviceType}
+                        placeholder="Cari paket atau gelombang keberangkatan..."
+                      />
+                    </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
-                        {modalFormData.serviceType === "full_package" ? (
-                          <>
+                    {(() => {
+                      const selectedPkg = packagesList.find(p => p.id.toString() === modalFormData.packageId);
+                      if (!selectedPkg) return null;
+
+                      return (
+                        <div className="space-y-4 pt-2">
+                          {/* Price summary details */}
+                          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                            <div className="text-xs font-semibold text-gray-500">Estimasi Tagihan:</div>
+                            <div className="flex justify-between text-sm">
+                              <span className="text-gray-600">Total Harga:</span>
+                              <span className="font-bold text-gray-900">
+                                {modalFormData.serviceType === "full_package"
+                                  ? new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(selectedPkg.price)
+                                  : new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(selectedPkg.visa_price)
+                                }
+                              </span>
+                            </div>
+                            {modalFormData.serviceType === "full_package" && selectedPkg.dp && (
+                              <div className="flex justify-between text-sm border-t border-slate-200/60 pt-1.5">
+                                <span className="text-gray-600">Minimum DP:</span>
+                                <span className="font-bold text-[#7a1f1f]">
+                                  {new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(selectedPkg.dp)}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                ) : (
+                  /* Step 3 & Step 4 rendering */
+                  <>
+                    {modalStep === 3 && (
+                      /* Step 3: Detailed Form (with Fast-Track accordion collapsing optional fields) */
+                      <div className="space-y-5 animate-in fade-in duration-200">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {/* Mandatory Fields */}
+                          <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nomor KTP (NIK) *</label>
+                            <input
+                              maxLength={16}
+                              value={modalFormData.nik}
+                              onChange={(e) => setModalFormData(p => ({ ...p, nik: e.target.value.replace(/\D/g, "") }))}
+                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
+                              placeholder="320xxxxxxxxxxxxx"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nama Lengkap *</label>
+                            <input
+                              value={modalFormData.full_name}
+                              onChange={(e) => setModalFormData(p => ({ ...p, full_name: e.target.value }))}
+                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
+                              placeholder="Nama Sesuai KTP"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Jenis Kelamin</label>
+                            <select
+                              value={modalFormData.gender}
+                              onChange={(e) => setModalFormData(p => ({ ...p, gender: e.target.value }))}
+                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] bg-white text-sm"
+                            >
+                              <option value="male">Laki-laki</option>
+                              <option value="female">Perempuan</option>
+                            </select>
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">No WhatsApp *</label>
+                            <input
+                              value={modalFormData.phone}
+                              onChange={(e) => setModalFormData(p => ({ ...p, phone: e.target.value }))}
+                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
+                              placeholder="Contoh: 628xxxxxxxx"
+                            />
+                          </div>
+                          <div className="space-y-1 md:col-span-2">
+                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Alamat Lengkap Indonesia *</label>
+                            <input
+                              value={modalFormData.indonesia_address}
+                              onChange={(e) => setModalFormData(p => ({ ...p, indonesia_address: e.target.value }))}
+                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
+                              placeholder="Alamat Lengkap Sesuai KTP/Domisili"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Fast-Track Accordion Collapsible */}
+                        {isFastTrack ? (
+                          <div className="border border-slate-100 rounded-2xl overflow-hidden bg-slate-50/50">
+                            <button
+                              type="button"
+                              onClick={() => setShowOptionalDetails(!showOptionalDetails)}
+                              className="w-full px-4 py-3 flex items-center justify-between text-left font-semibold text-xs text-gray-500 uppercase tracking-wider border-b border-slate-100 bg-slate-50 hover:bg-slate-100/70 transition-all select-none"
+                            >
+                              <span className="flex items-center gap-2">
+                                <Eye className="w-3.5 h-3.5 text-gray-400" />
+                                Detail Tambahan (Optional)
+                              </span>
+                              <ChevronDown className={`w-3.5 h-3.5 text-gray-400 transition-transform duration-200 ${showOptionalDetails ? "rotate-180" : ""}`} />
+                            </button>
+
+                            {showOptionalDetails && (
+                              <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in duration-200 bg-white">
+                                <div className="space-y-1">
+                                  <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Email</label>
+                                  <input
+                                    value={modalFormData.email}
+                                    onChange={(e) => setModalFormData(p => ({ ...p, email: e.target.value }))}
+                                    className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm bg-white"
+                                    placeholder="email@domain.com"
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Kota Domisili</label>
+                                  <input
+                                    value={modalFormData.domicile}
+                                    onChange={(e) => setModalFormData(p => ({ ...p, domicile: e.target.value }))}
+                                    className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm bg-white"
+                                    placeholder="Contoh: Bandung"
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Tempat Lahir</label>
+                                  <input
+                                    value={modalFormData.place_of_birth}
+                                    onChange={(e) => setModalFormData(p => ({ ...p, place_of_birth: e.target.value }))}
+                                    className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm bg-white"
+                                    placeholder="Tempat Lahir"
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Tanggal Lahir</label>
+                                  <input
+                                    type="date"
+                                    value={modalFormData.date_of_birth}
+                                    onChange={(e) => setModalFormData(p => ({ ...p, date_of_birth: e.target.value }))}
+                                    className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm bg-white"
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nomor Paspor</label>
+                                  <input
+                                    value={modalFormData.passport_number}
+                                    onChange={(e) => setModalFormData(p => ({ ...p, passport_number: e.target.value }))}
+                                    className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm bg-white"
+                                    placeholder="No. Paspor"
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Pekerjaan di Saudi</label>
+                                  <input
+                                    value={modalFormData.profession_saudi}
+                                    onChange={(e) => setModalFormData(p => ({ ...p, profession_saudi: e.target.value }))}
+                                    className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm bg-white"
+                                    placeholder="Pekerjaan"
+                                  />
+                                </div>
+                                <div className="space-y-1">
+                                  <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Kontak Darurat Indonesia</label>
+                                  <input
+                                    value={modalFormData.emergency_contact_indonesia}
+                                    onChange={(e) => setModalFormData(p => ({ ...p, emergency_contact_indonesia: e.target.value }))}
+                                    className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm bg-white"
+                                    placeholder="No. HP Keluarga Terdekat"
+                                  />
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-1">
-                              <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nomor Bus (Optional)</label>
+                              <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Email</label>
                               <input
-                                value={modalFormData.bus_number_input}
-                                onChange={(e) => setModalFormData(p => ({ ...p, bus_number_input: e.target.value }))}
+                                value={modalFormData.email}
+                                onChange={(e) => setModalFormData(p => ({ ...p, email: e.target.value }))}
                                 className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
-                                placeholder="Nomor Bus"
+                                placeholder="email@domain.com"
                               />
                             </div>
                             <div className="space-y-1">
-                              <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nomor Kursi (Optional)</label>
+                              <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Kota Domisili</label>
                               <input
-                                value={modalFormData.seat_number_input}
-                                onChange={(e) => setModalFormData(p => ({ ...p, seat_number_input: e.target.value }))}
+                                value={modalFormData.domicile}
+                                onChange={(e) => setModalFormData(p => ({ ...p, domicile: e.target.value }))}
                                 className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
-                                placeholder="Nomor Kursi"
+                                placeholder="Contoh: Bandung"
                               />
                             </div>
+                            <div className="space-y-1">
+                              <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Tempat Lahir</label>
+                              <input
+                                value={modalFormData.place_of_birth}
+                                onChange={(e) => setModalFormData(p => ({ ...p, place_of_birth: e.target.value }))}
+                                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
+                                placeholder="Tempat Lahir"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Tanggal Lahir</label>
+                              <input
+                                type="date"
+                                value={modalFormData.date_of_birth}
+                                onChange={(e) => setModalFormData(p => ({ ...p, date_of_birth: e.target.value }))}
+                                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nomor Paspor</label>
+                              <input
+                                value={modalFormData.passport_number}
+                                onChange={(e) => setModalFormData(p => ({ ...p, passport_number: e.target.value }))}
+                                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
+                                placeholder="No. Paspor"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Pekerjaan di Saudi</label>
+                              <input
+                                value={modalFormData.profession_saudi}
+                                onChange={(e) => setModalFormData(p => ({ ...p, profession_saudi: e.target.value }))}
+                                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
+                                placeholder="Pekerjaan"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Kontak Darurat Indonesia</label>
+                              <input
+                                value={modalFormData.emergency_contact_indonesia}
+                                onChange={(e) => setModalFormData(p => ({ ...p, emergency_contact_indonesia: e.target.value }))}
+                                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
+                                placeholder="No. HP Keluarga Terdekat"
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                          {modalFormData.serviceType === "full_package" ? (
+                            <>
+                              <div className="space-y-1">
+                                <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nomor Bus (Optional)</label>
+                                <input
+                                  value={modalFormData.bus_number_input}
+                                  onChange={(e) => setModalFormData(p => ({ ...p, bus_number_input: e.target.value }))}
+                                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
+                                  placeholder="Nomor Bus"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nomor Kursi (Optional)</label>
+                                <input
+                                  value={modalFormData.seat_number_input}
+                                  onChange={(e) => setModalFormData(p => ({ ...p, seat_number_input: e.target.value }))}
+                                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
+                                  placeholder="Nomor Kursi"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Skema Pembayaran</label>
+                                <select
+                                  value={modalFormData.payment_type}
+                                  onChange={(e) => setModalFormData(p => ({ ...p, payment_type: e.target.value as any }))}
+                                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] bg-white text-sm"
+                                >
+                                  <option value="full">Lunas Langsung</option>
+                                  <option value="dp">Bayar DP</option>
+                                </select>
+                              </div>
+                            </>
+                          ) : (
                             <div className="space-y-1">
                               <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Skema Pembayaran</label>
                               <select
-                                value={modalFormData.payment_type}
-                                onChange={(e) => setModalFormData(p => ({ ...p, payment_type: e.target.value as any }))}
-                                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] bg-white text-sm"
+                                disabled
+                                value="full"
+                                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-100 text-gray-500 text-sm focus:outline-none cursor-not-allowed"
                               >
-                                <option value="full">Lunas Langsung</option>
-                                <option value="dp">Bayar DP</option>
+                                <option value="full">Lunas Langsung (No-DP)</option>
                               </select>
                             </div>
-                          </>
-                        ) : (
-                          <div className="space-y-1">
-                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Skema Pembayaran</label>
-                            <select
-                              disabled
-                              value="full"
-                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-100 text-gray-500 text-sm focus:outline-none cursor-not-allowed"
-                            >
-                              <option value="full">Lunas Langsung (No-DP)</option>
-                            </select>
+                          )}
+
+                          {!isFastTrack && (
+                            <>
+                              <div className="space-y-1">
+                                <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Foto Paspor (Optional)</label>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={(e) => setPassportPhotoFile(e.target.files?.[0] ?? null)}
+                                  className="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 cursor-pointer"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Foto KTP (Optional)</label>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={(e) => setKtpPhotoFile(e.target.files?.[0] ?? null)}
+                                  className="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 cursor-pointer"
+                                />
+                              </div>
+                            </>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2.5 p-3 rounded-2xl bg-emerald-50/50 border border-emerald-100 mt-2">
+                          <input
+                            type="checkbox"
+                            id="markAsPaid"
+                            checked={modalFormData.markAsPaid}
+                            onChange={(e) => setModalFormData(p => ({ ...p, markAsPaid: e.target.checked }))}
+                            className="w-4.5 h-4.5 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                          />
+                          <label htmlFor="markAsPaid" className="text-xs text-emerald-800 font-bold select-none cursor-pointer">
+                            Mark as Cash Paid at Office (Tandai Pembayaran Lunas Cash di Kantor)
+                          </label>
+                        </div>
+                      </div>
+                    )}
+
+                    {modalStep === 4 && (
+                      /* Step 4: Visa Issued Quick Entry Form */
+                      <div className="space-y-5 animate-in fade-in duration-200">
+                        <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl flex gap-3 text-amber-800 text-xs">
+                          <ShieldCheck className="w-5 h-5 text-amber-600 shrink-0" />
+                          <div>
+                            <span className="font-bold block mb-0.5">Layanan Registrasi Instan (Visa Sudah Terbit)</span>
+                            Metode ini langsung mendaftarkan jamaah dengan status visa <strong>Visa Issued</strong> dan menandai invoice lunas.
                           </div>
-                        )}
-
-                        {!isFastTrack && (
-                          <>
-                            <div className="space-y-1">
-                              <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Foto Paspor (Optional)</label>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                onChange={(e) => setPassportPhotoFile(e.target.files?.[0] ?? null)}
-                                className="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 cursor-pointer"
-                              />
-                            </div>
-                            <div className="space-y-1">
-                              <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Foto KTP (Optional)</label>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                onChange={(e) => setKtpPhotoFile(e.target.files?.[0] ?? null)}
-                                className="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 cursor-pointer"
-                              />
-                            </div>
-                          </>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-2.5 p-3 rounded-2xl bg-emerald-50/50 border border-emerald-100 mt-2">
-                        <input
-                          type="checkbox"
-                          id="markAsPaid"
-                          checked={modalFormData.markAsPaid}
-                          onChange={(e) => setModalFormData(p => ({ ...p, markAsPaid: e.target.checked }))}
-                          className="w-4.5 h-4.5 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                        />
-                        <label htmlFor="markAsPaid" className="text-xs text-emerald-800 font-bold select-none cursor-pointer">
-                          Mark as Cash Paid at Office (Tandai Pembayaran Lunas Cash di Kantor)
-                        </label>
-                      </div>
-                    </div>
-                  )}
-
-                  {modalStep === 4 && (
-                    /* Step 4: Visa Issued Quick Entry Form */
-                    <div className="space-y-5 animate-in fade-in duration-200">
-                      <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl flex gap-3 text-amber-800 text-xs">
-                        <ShieldCheck className="w-5 h-5 text-amber-600 shrink-0" />
-                        <div>
-                          <span className="font-bold block mb-0.5">Layanan Registrasi Instan (Visa Sudah Terbit)</span>
-                          Metode ini langsung mendaftarkan jamaah dengan status visa <strong>Visa Issued</strong> dan menandai invoice lunas.
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nomor Paspor *</label>
-                          <input
-                            value={modalFormData.passport_number}
-                            onChange={(e) => setModalFormData(p => ({ ...p, passport_number: e.target.value.toUpperCase() }))}
-                            className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-amber-500 text-sm"
-                            placeholder="Contoh: A1234567"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nama Lengkap *</label>
-                          <input
-                            value={modalFormData.full_name}
-                            onChange={(e) => setModalFormData(p => ({ ...p, full_name: e.target.value }))}
-                            className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-amber-500 text-sm"
-                            placeholder="Nama Sesuai Paspor"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">No WhatsApp *</label>
-                          <input
-                            value={modalFormData.phone}
-                            onChange={(e) => setModalFormData(p => ({ ...p, phone: e.target.value }))}
-                            className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-amber-500 text-sm"
-                            placeholder="Contoh: 628xxxxxxxx"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nomor Visa (Optional)</label>
-                          <input
-                            value={modalFormData.visa_number}
-                            onChange={(e) => setModalFormData(p => ({ ...p, visa_number: e.target.value }))}
-                            className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-amber-500 text-sm"
-                            placeholder="No. Visa"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Tanggal Terbit Visa *</label>
-                          <input
-                            type="date"
-                            value={modalFormData.visa_issue_date}
-                            onChange={(e) => {
-                              const issueDate = e.target.value;
-                              setModalFormData(p => {
-                                const updated = { ...p, visa_issue_date: issueDate };
-                                if (issueDate) {
-                                  try {
-                                    const d = new Date(issueDate);
-                                    d.setDate(d.getDate() + 90);
-                                    updated.visa_expiry_date = d.toISOString().split('T')[0];
-                                  } catch (err) {}
-                                }
-                                return updated;
-                              });
-                            }}
-                            className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-amber-500 text-sm"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Tanggal Expired Visa (Auto +90 Hari) *</label>
-                          <input
-                            type="date"
-                            value={modalFormData.visa_expiry_date}
-                            onChange={(e) => setModalFormData(p => ({ ...p, visa_expiry_date: e.target.value }))}
-                            className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-amber-500 text-sm font-semibold text-amber-700 bg-amber-50/30"
-                          />
                         </div>
 
-                        <div className="space-y-1 md:col-span-2">
-                          <label className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-1">Hubungkan ke Paket / Gelombang Dokumen (Optional)</label>
-                          <PackageSearchCombobox
-                            value={modalFormData.packageId}
-                            onChange={(id) => {
-                              setModalFormData(prev => ({
-                                ...prev,
-                                packageId: id,
-                              }));
-                            }}
-                            serviceType="visa_only"
-                            placeholder="Cari paket atau gelombang dokumen visa..."
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nomor Paspor *</label>
+                            <input
+                              value={modalFormData.passport_number}
+                              onChange={(e) => setModalFormData(p => ({ ...p, passport_number: e.target.value.toUpperCase() }))}
+                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-amber-500 text-sm"
+                              placeholder="Contoh: A1234567"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nama Lengkap *</label>
+                            <input
+                              value={modalFormData.full_name}
+                              onChange={(e) => setModalFormData(p => ({ ...p, full_name: e.target.value }))}
+                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-amber-500 text-sm"
+                              placeholder="Nama Sesuai Paspor"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">No WhatsApp *</label>
+                            <input
+                              value={modalFormData.phone}
+                              onChange={(e) => setModalFormData(p => ({ ...p, phone: e.target.value }))}
+                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-amber-500 text-sm"
+                              placeholder="Contoh: 628xxxxxxxx"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Nomor Visa (Optional)</label>
+                            <input
+                              value={modalFormData.visa_number}
+                              onChange={(e) => setModalFormData(p => ({ ...p, visa_number: e.target.value }))}
+                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-amber-500 text-sm"
+                              placeholder="No. Visa"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Tanggal Terbit Visa *</label>
+                            <input
+                              type="date"
+                              value={modalFormData.visa_issue_date}
+                              onChange={(e) => {
+                                const issueDate = e.target.value;
+                                setModalFormData(p => {
+                                  const updated = { ...p, visa_issue_date: issueDate };
+                                  if (issueDate) {
+                                    try {
+                                      const d = new Date(issueDate);
+                                      d.setDate(d.getDate() + 90);
+                                      updated.visa_expiry_date = d.toISOString().split('T')[0];
+                                    } catch (err) { }
+                                  }
+                                  return updated;
+                                });
+                              }}
+                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-amber-500 text-sm"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Tanggal Expired Visa (Auto +90 Hari) *</label>
+                            <input
+                              type="date"
+                              value={modalFormData.visa_expiry_date}
+                              onChange={(e) => setModalFormData(p => ({ ...p, visa_expiry_date: e.target.value }))}
+                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-amber-500 text-sm font-semibold text-amber-700 bg-amber-50/30"
+                            />
+                          </div>
+
+                          <div className="space-y-1 md:col-span-2">
+                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-1">Hubungkan ke Paket / Gelombang Dokumen (Optional)</label>
+                            <PackageSearchCombobox
+                              value={modalFormData.packageId}
+                              onChange={(id) => {
+                                setModalFormData(prev => ({
+                                  ...prev,
+                                  packageId: id,
+                                }));
+                              }}
+                              serviceType="visa_only"
+                              placeholder="Cari paket atau gelombang dokumen visa..."
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2.5 p-3 rounded-2xl bg-emerald-50/50 border border-emerald-100 mt-2">
+                          <input
+                            type="checkbox"
+                            id="markAsPaidVisa"
+                            checked={modalFormData.markAsPaid}
+                            onChange={(e) => setModalFormData(p => ({ ...p, markAsPaid: e.target.checked }))}
+                            className="w-4.5 h-4.5 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                           />
+                          <label htmlFor="markAsPaidVisa" className="text-xs text-emerald-800 font-bold select-none cursor-pointer">
+                            Mark as Cash Paid at Office (Tandai Pembayaran Lunas Cash di Kantor)
+                          </label>
                         </div>
                       </div>
-
-                      <div className="flex items-center gap-2.5 p-3 rounded-2xl bg-emerald-50/50 border border-emerald-100 mt-2">
-                        <input
-                          type="checkbox"
-                          id="markAsPaidVisa"
-                          checked={modalFormData.markAsPaid}
-                          onChange={(e) => setModalFormData(p => ({ ...p, markAsPaid: e.target.checked }))}
-                          className="w-4.5 h-4.5 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                        />
-                        <label htmlFor="markAsPaidVisa" className="text-xs text-emerald-800 font-bold select-none cursor-pointer">
-                          Mark as Cash Paid at Office (Tandai Pembayaran Lunas Cash di Kantor)
-                        </label>
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-
-            {/* Footer */}
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-between shrink-0">
-              {modalStep === 1 ? (
-                <>
-                  <button
-                    onClick={() => setIsAddModalOpen(false)}
-                    className="px-4 py-2 text-xs font-bold text-gray-500 hover:text-gray-700 uppercase"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    disabled={!modalFormData.serviceType}
-                    onClick={() => {
-                      if (modalFormData.serviceType === "visa_only" && visaEntryType === "visa_terbit") {
-                        setModalStep(4); // Langsung masuk quick form
-                      } else {
-                        setModalStep(2); // Pilih paket & detail
-                      }
-                    }}
-                    className="px-6 py-2.5 text-xs font-black uppercase bg-[#7a1f1f] text-white hover:bg-[#631818] rounded-xl shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Selanjutnya
-                  </button>
-                </>
-              ) : modalStep === 2 ? (
-                <>
-                  <button
-                    onClick={() => setModalStep(1)}
-                    className="px-4 py-2 text-xs font-bold text-[#7a1f1f] hover:underline uppercase"
-                  >
-                    Kembali
-                  </button>
-                  <button
-                    disabled={!modalFormData.packageId}
-                    onClick={() => setModalStep(3)}
-                    className="px-6 py-2.5 text-xs font-black uppercase tracking-wider bg-[#7a1f1f] text-white hover:bg-[#631818] rounded-xl shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Selanjutnya
-                  </button>
-                </>
-              ) : modalStep === 3 ? (
-                <>
-                  <button
-                    onClick={() => setModalStep(2)}
-                    className="px-4 py-2 text-xs font-bold text-[#7a1f1f] hover:underline uppercase"
-                  >
-                    Kembali
-                  </button>
-                  <button
-                    disabled={isSubmitting}
-                    onClick={handleSubmitModal}
-                    className="px-6 py-2.5 text-xs font-black uppercase tracking-wider bg-emerald-600 text-white hover:bg-emerald-700 rounded-xl shadow-md transition-all flex items-center gap-1.5 disabled:opacity-50"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        Memproses...
-                      </>
-                    ) : (
-                      "Simpan & Daftarkan"
                     )}
-                  </button>
-                </>
-              ) : (
-                /* Footer for Step 4 (Visa Terbit Quick Entry) */
-                <>
-                  <button
-                    onClick={() => setModalStep(1)}
-                    className="px-4 py-2 text-xs font-bold text-[#7a1f1f] hover:underline uppercase"
-                  >
-                    Kembali
-                  </button>
-                  <button
-                    disabled={isSubmitting}
-                    onClick={handleSubmitModal}
-                    className="px-6 py-2.5 text-xs font-black uppercase tracking-wider bg-emerald-600 text-white hover:bg-emerald-700 rounded-xl shadow-md transition-all flex items-center gap-1.5 disabled:opacity-50"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        Memproses...
-                      </>
-                    ) : (
-                      "Simpan & Input Manual"
-                    )}
-                  </button>
-                </>
-              )}
+                  </>
+                )}
+              </div>
+
+              {/* Footer */}
+              <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-between shrink-0">
+                {modalStep === 1 ? (
+                  <>
+                    <button
+                      onClick={() => setIsAddModalOpen(false)}
+                      className="px-4 py-2 text-xs font-bold text-gray-500 hover:text-gray-700 uppercase"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      disabled={!modalFormData.serviceType}
+                      onClick={() => {
+                        if (modalFormData.serviceType === "visa_only" && visaEntryType === "visa_terbit") {
+                          setModalStep(4); // Langsung masuk quick form
+                        } else {
+                          setModalStep(2); // Pilih paket & detail
+                        }
+                      }}
+                      className="px-6 py-2.5 text-xs font-black uppercase bg-[#7a1f1f] text-white hover:bg-[#631818] rounded-xl shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Selanjutnya
+                    </button>
+                  </>
+                ) : modalStep === 2 ? (
+                  <>
+                    <button
+                      onClick={() => setModalStep(1)}
+                      className="px-4 py-2 text-xs font-bold text-[#7a1f1f] hover:underline uppercase"
+                    >
+                      Kembali
+                    </button>
+                    <button
+                      disabled={!modalFormData.packageId}
+                      onClick={() => setModalStep(3)}
+                      className="px-6 py-2.5 text-xs font-black uppercase tracking-wider bg-[#7a1f1f] text-white hover:bg-[#631818] rounded-xl shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Selanjutnya
+                    </button>
+                  </>
+                ) : modalStep === 3 ? (
+                  <>
+                    <button
+                      onClick={() => setModalStep(2)}
+                      className="px-4 py-2 text-xs font-bold text-[#7a1f1f] hover:underline uppercase"
+                    >
+                      Kembali
+                    </button>
+                    <button
+                      disabled={isSubmitting}
+                      onClick={handleSubmitModal}
+                      className="px-6 py-2.5 text-xs font-black uppercase tracking-wider bg-emerald-600 text-white hover:bg-emerald-700 rounded-xl shadow-md transition-all flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                          Memproses...
+                        </>
+                      ) : (
+                        "Simpan & Daftarkan"
+                      )}
+                    </button>
+                  </>
+                ) : (
+                  /* Footer for Step 4 (Visa Terbit Quick Entry) */
+                  <>
+                    <button
+                      onClick={() => setModalStep(1)}
+                      className="px-4 py-2 text-xs font-bold text-[#7a1f1f] hover:underline uppercase"
+                    >
+                      Kembali
+                    </button>
+                    <button
+                      disabled={isSubmitting}
+                      onClick={handleSubmitModal}
+                      className="px-6 py-2.5 text-xs font-black uppercase tracking-wider bg-emerald-600 text-white hover:bg-emerald-700 rounded-xl shadow-md transition-all flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                          Memproses...
+                        </>
+                      ) : (
+                        "Simpan & Input Manual"
+                      )}
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
       </AdminLayout>
     </>
   );

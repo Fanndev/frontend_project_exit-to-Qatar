@@ -15,6 +15,7 @@ import {
   Search,
   X,
 } from "lucide-react";
+import PackageSearchCombobox from "./PackageSearchCombobox";
 
 type FieldValue = string | number | boolean | File | null;
 type FormValues = Record<string, FieldValue>;
@@ -33,13 +34,15 @@ export interface FormFieldConfig {
     | "date"
     | "richtext"
     | "boolean"
-    | "currency";
+    | "currency"
+    | "custom-package-search";
   placeholder?: string;
   required?: boolean;
   options?: { label: string; value: string }[];
   defaultValue?: FieldValue;
   keyUpdate?: string;
   validate?: (value: FieldValue, allValues: FormValues) => string | null;
+  serviceType?: "full_package" | "visa_only" | "";
 }
 
 interface DynamicFormProps {
@@ -417,6 +420,16 @@ export const MyForm: React.FC<DynamicFormProps> = ({
                     onBlur={() => handleBlur(field.name)}
                     required={field.required}
                     className={`${inputClass} ${errClass} min-h-28 h-auto resize-none py-2.5`}
+                  />
+                ) : field.type === "custom-package-search" ? (
+                  <PackageSearchCombobox
+                    value={formData[field.name] != null ? String(formData[field.name]) : ""}
+                    onChange={(id) => {
+                      markTouched(field.name);
+                      updateField(field.name, id);
+                    }}
+                    serviceType={field.serviceType ?? ""}
+                    placeholder={field.placeholder || "Cari nama paket atau gelombang..."}
                   />
                 ) : /* ── Searchable Select ── */
                 field.type === "select" ? (

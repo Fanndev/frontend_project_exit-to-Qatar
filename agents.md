@@ -6,6 +6,7 @@
 > - Common mistakes: `jama=jamaah_obj` should be `jamaah=jamaah_obj`
 
 > **Changelog:**
+> - 2026-07-06: Mengintegrasikan PackageSearchCombobox ke CustomerForm (MyForm) dengan tipe baru custom-package-search, mewarisi service_type untuk filter. Menerapkan debounce pada onNameChange di PaketFilterDropdown dan menambahkan debounced search input pada DepartureFilterDropdown (menampilkan tanggal dan nama paket). Memperbaiki prefix API yang tidak konsisten dengan mengubah semua path /v1/ menjadi /api/v1/ agar sesuai dengan baseURL Axios.
 > - 2026-07-05: Penyeragaman status flow Visa Only & Paket Keberangkatan. Ubah visa_status choices (form_filled, payment_confirmed, doc_verified, data_inputted, visa_processing, visa_issued). Tambah model BlacklistedIdentity. Endpoint baru: /cancel/, /blacklist/, /visa-status/, /bulk-update-visa-status/, /visa-issued/. Validasi sequential-only untuk visa_status. Auto-transition hooks (invoice_paid→payment_confirmed, passport_approved→doc_verified). bulk-update-status tolak visa_only, depart tolak visa_only. Pengecekan blacklist saat registrasi. Template WA untuk cancel + 6 tahap visa.
 > - 2026-07-05: Migrate WhatsApp notification from Fonnte to BalesOtomatis API (api.balesotomatis.id). Update settings, notifications.py, add phone validation and message truncation.
 > - 2026-07-05: Add WhatsApp notifications for all payment and status update flows: proof upload confirmation, bank transfer approved, departed notification, bulk status update notification.
