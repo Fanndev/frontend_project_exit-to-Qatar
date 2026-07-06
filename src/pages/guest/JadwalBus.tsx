@@ -54,10 +54,13 @@ interface JamaahManifestItem {
   id: number;
   jamaah_id?: number;
   jamaah_name?: string;
-  full_name: string;
+  full_name?: string;
+  passport_number?: string;
   status: string;
   invoice_status: string | null;
   seat_number?: number | null;
+  // Paginated DRF fields (when pagination is active)
+  results?: JamaahManifestItem[];
 }
 
 /** A single visa-wave timeline item (Visa Only) */
@@ -113,21 +116,25 @@ const getMonthName = (dateStr: string): string => {
   }
 };
 
-const getInitials = (name: string): string => {
+const getInitials = (name?: string): string => {
+  if (!name) return "JM";
   const parts = name.trim().split(" ");
   if (parts.length >= 2) {
     return (parts[0][0] + parts[1][0]).toUpperCase();
   }
-  return parts[0] ? parts[0][0].toUpperCase() : "P";
+  return parts[0] ? parts[0][0].toUpperCase() : "JM";
 };
 
 const translateStatus = (status: string): string => {
   const map: Record<string, string> = {
+    pending_approval: "Menunggu Verifikasi",
+    registered: "Terdaftar",
     active: "Aktif",
     departed: "Berangkat",
     returned: "Kembali",
-    registered: "Terdaftar",
     cancelled: "Dibatalkan",
+    rejected: "Ditolak",
+    switched: "Pindah Paket",
   };
   return map[status] ?? status;
 };
@@ -432,14 +439,21 @@ const JadwalBus: React.FC = () => {
     const timeoutId = setTimeout(() => controller.abort(), 12000);
 
     publicApi
-      .get(`/v1/jamaah/all-with-visa/?package_id=${pkg.id}`, { signal: controller.signal })
+      .get(`/v1/jamaah/all-with-visa/?package_id=${pkg.id}&page_size=100`, { signal: controller.signal })
       .then((res) => {
-        if (res.data?.status && Array.isArray(res.data?.data)) {
-          // Normalize: ensure jamaah_id and jamaah_name are present
-          const normalized: JamaahManifestItem[] = res.data.data.map((item: any) => ({
+        // Handle DRF paginated: { results: [...] } or envelope { data: [...] } or raw []
+        const raw = res.data;
+        const data: any[] =
+          Array.isArray(raw?.results) ? raw.results
+          : Array.isArray(raw?.data) ? raw.data
+          : Array.isArray(raw) ? raw
+          : null;
+        if (Array.isArray(data)) {
+          // Normalize: prefer full_name, fallback passport_number
+          const normalized: JamaahManifestItem[] = data.map((item: any) => ({
             ...item,
             jamaah_id: item.jamaah_id ?? item.id,
-            jamaah_name: item.jamaah_name ?? item.full_name,
+            jamaah_name: item.full_name ?? item.jamaah_name,
           }));
           setJamaahList(normalized);
         } else {
@@ -475,9 +489,15 @@ const JadwalBus: React.FC = () => {
 
     // Try to fetch visa-specific data; fall back to a summary shape
     publicApi
-      .get(`/v1/jamaah/all-with-visa/?package_id=${pkg.id}`, { signal: controller.signal })
+      .get(`/v1/jamaah/all-with-visa/?package_id=${pkg.id}&page_size=200`, { signal: controller.signal })
       .then((res) => {
-        if (res.data?.status && Array.isArray(res.data?.data)) {
+        const raw = res.data;
+        const data: any[] =
+          Array.isArray(raw?.results) ? raw.results
+          : Array.isArray(raw?.data) ? raw.data
+          : Array.isArray(raw) ? raw
+          : null;
+        if (Array.isArray(data)) {
           // KEY BARU sesuai backend VisaProgressStatus (update 2026-07-05)
           const visaStages = [
             { key: 'form_filled', label: 'Pengisian Formulir' },
@@ -489,7 +509,7 @@ const JadwalBus: React.FC = () => {
           ];
           
           let maxIndex = 0;
-          res.data.data.forEach((j: any) => {
+          data.forEach((j: any) => {
             const idx = visaStages.findIndex(s => s.key === j.visa_status);
             if (idx > maxIndex) {
               maxIndex = idx;
@@ -515,7 +535,7 @@ const JadwalBus: React.FC = () => {
           });
           setVisaDetail({
             wave_name: pkg.name,
-            total_applicants: res.data.data.length,
+            total_applicants: data.length,
             timeline,
           });
         } else {
@@ -1062,52 +1082,60 @@ const JadwalBus: React.FC = () => {
                       </div>
                     ) : (
                       <div className="space-y-3 max-h-[260px] overflow-y-auto pr-1 no-scrollbar">
-                        {jamaahList.map((jamaah) => (
-                          <div
-                            key={jamaah.jamaah_id ?? jamaah.id}
-                            className="flex items-center justify-between p-4 bg-[#FAFAFA] border border-gray-100 rounded-2xl hover:bg-white transition-all hover:shadow-sm cursor-default"
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className="w-11 h-11 rounded-full bg-[#8A1538]/10 text-[#8A1538] flex items-center justify-center font-bold text-sm shrink-0">
-                                {getInitials(jamaah.jamaah_name ?? jamaah.full_name)}
-                              </div>
-                              <div>
-                                <h4 className="text-[14px] font-bold text-[#111] leading-tight">
-                                  {jamaah.jamaah_name ?? jamaah.full_name}
-                                </h4>
-                                <div className="flex items-center gap-2 mt-0.5">
-                                  <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">
-                                    {translateStatus(jamaah.status)}
-                                  </p>
-                                  {jamaah.seat_number && (
-                                    <>
-                                      <span className="text-gray-300">•</span>
-                                      <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">
-                                        Kursi {jamaah.seat_number}
-                                      </p>
-                                    </>
-                                  )}
+                        {jamaahList.map((jamaah) => {
+                          // Prioritize full_name (now returned by backend), fallback gracefully
+                          const displayName =
+                            jamaah.full_name ||
+                            jamaah.jamaah_name ||
+                            (jamaah.passport_number ? `Jamaah (${jamaah.passport_number})` : "Jamaah");
+                          return (
+                            <div
+                              key={jamaah.jamaah_id ?? jamaah.id}
+                              className="flex items-center justify-between p-4 bg-[#FAFAFA] border border-gray-100 rounded-2xl hover:bg-white transition-all hover:shadow-sm cursor-default"
+                            >
+                              <div className="flex items-center gap-3">
+                                <div className="w-11 h-11 rounded-full bg-[#8A1538]/10 text-[#8A1538] flex items-center justify-center font-bold text-sm shrink-0">
+                                  {getInitials(displayName)}
+                                </div>
+                                <div>
+                                  <h4 className="text-[14px] font-bold text-[#111] leading-tight">
+                                    {displayName}
+                                  </h4>
+                                  <div className="flex items-center gap-2 mt-0.5">
+                                    <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">
+                                      {translateStatus(jamaah.status)}
+                                    </p>
+                                    {jamaah.seat_number && (
+                                      <>
+                                        <span className="text-gray-300">•</span>
+                                        <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">
+                                          Kursi {jamaah.seat_number}
+                                        </p>
+                                      </>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                            {jamaah.invoice_status && (
-                              <span
-                                className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0 ml-2 ${jamaah.invoice_status === "fully_paid"
-                                    ? "bg-emerald-50 text-emerald-600 border border-emerald-100"
-                                    : jamaah.invoice_status === "dp_paid"
-                                      ? "bg-amber-50 text-amber-600 border border-amber-100"
-                                      : "bg-gray-50 text-gray-400 border border-gray-100"
+                              {jamaah.invoice_status && (
+                                <span
+                                  className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0 ml-2 ${
+                                    jamaah.invoice_status === "fully_paid"
+                                      ? "bg-emerald-50 text-emerald-600 border border-emerald-100"
+                                      : jamaah.invoice_status === "dp_paid"
+                                        ? "bg-amber-50 text-amber-600 border border-amber-100"
+                                        : "bg-gray-50 text-gray-400 border border-gray-100"
                                   }`}
-                              >
-                                {jamaah.invoice_status === "fully_paid"
-                                  ? "Lunas"
-                                  : jamaah.invoice_status === "dp_paid"
-                                    ? "DP Paid"
-                                    : "Pending"}
-                              </span>
-                            )}
-                          </div>
-                        ))}
+                                >
+                                  {jamaah.invoice_status === "fully_paid"
+                                    ? "Lunas"
+                                    : jamaah.invoice_status === "dp_paid"
+                                      ? "DP Paid"
+                                      : "Pending"}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
 
