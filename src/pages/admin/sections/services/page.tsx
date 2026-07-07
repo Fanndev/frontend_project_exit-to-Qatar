@@ -40,8 +40,8 @@ import api from "../../../../services/axios";
 // ─── Filter Dropdown ─────────────────────────────────────────────────────────
 
 const STATUS_OPTIONS = [
-  { value: "all",      label: "Semua Status" },
-  { value: "active",   label: "✅ Aktif" },
+  { value: "all", label: "Semua Status" },
+  { value: "active", label: "✅ Aktif" },
   { value: "inactive", label: "❌ Tidak Aktif" },
 ];
 
@@ -113,9 +113,9 @@ function FilterDropdown({
 }
 
 const TYPE_OPTIONS = [
-  { value: "all",          label: "Semua Layanan" },
+  { value: "all", label: "Semua Layanan" },
   { value: "full_package", label: "✈️ Paket Keberangkatan" },
-  { value: "visa_only",     label: "📄 Visa Only" },
+  { value: "visa_only", label: "📄 Visa Only" },
 ];
 
 function TypeFilterDropdown({
@@ -383,13 +383,13 @@ export default function AdminServicePage() {
     useShallow((state) => ({
       services: state.services,
       isLoading: state.isLoading,
-      isError:   state.isError,
+      isError: state.isError,
       getAllData: state.getAllData,
       deleteData: state.deleteData,
     })),
   );
 
-  const [searchQuery,  setSearchQuery]  = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<"all" | "active" | "inactive">("all");
   const [filterType, setFilterType] = useState<"all" | "full_package" | "visa_only">("all");
   const [filterStage, setFilterStage] = useState<string>("all");
@@ -571,9 +571,9 @@ export default function AdminServicePage() {
         s.name?.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
-    if (filterStatus === "active")   data = data.filter((s) => s.is_active);
+    if (filterStatus === "active") data = data.filter((s) => s.is_active);
     if (filterStatus === "inactive") data = data.filter((s) => !s.is_active);
-    
+
     if (filterType === "full_package") {
       data = data.filter((s) => s.price && Number(s.price) > 0);
     } else if (filterType === "visa_only") {
@@ -609,7 +609,7 @@ export default function AdminServicePage() {
       // default: newest (by id descending)
       return b.id - a.id;
     });
-    
+
     setRenderedData(data);
   }, [services, searchQuery, filterStatus, filterType, filterStage, sortBy]);
 
@@ -638,9 +638,9 @@ export default function AdminServicePage() {
   };
 
   const myBulkActions: BulkAction<Service>[] = [
-    { label: "Set Aktif",      onAction: (items: any) => setBulkConfirm({ open: true, type: "Active",   items }) },
-    { label: "Set Non-Aktif",  onAction: (items: any) => setBulkConfirm({ open: true, type: "Inactive", items }) },
-    { label: "Hapus Permanen", onAction: (items: any) => setBulkConfirm({ open: true, type: "Delete",   items }) },
+    { label: "Set Aktif", onAction: (items: any) => setBulkConfirm({ open: true, type: "Active", items }) },
+    { label: "Set Non-Aktif", onAction: (items: any) => setBulkConfirm({ open: true, type: "Inactive", items }) },
+    { label: "Hapus Permanen", onAction: (items: any) => setBulkConfirm({ open: true, type: "Delete", items }) },
   ];
 
   // ── Columns ──
@@ -752,11 +752,10 @@ export default function AdminServicePage() {
                   await useServiceStore.getState().updateData({ ...item, is_active: !item.is_active });
                   toast.success(`Status keaktifan "${item.name}" berhasil diperbarui.`);
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border active:scale-95 ${
-                  item.is_active 
-                    ? "bg-emerald-55 border-emerald-100 text-emerald-700 hover:bg-emerald-100/50" 
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border active:scale-95 ${item.is_active
+                    ? "bg-emerald-55 border-emerald-100 text-emerald-700 hover:bg-emerald-100/50"
                     : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
-                }`}
+                  }`}
                 style={item.is_active ? { backgroundColor: '#ecfdf5', borderColor: '#a7f3d0' } : {}}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${item.is_active ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
@@ -846,93 +845,93 @@ export default function AdminServicePage() {
               </Button>
             )}
 
-          {/* Toggle Aktif/Nonaktif */}
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50"
-                title={item.is_active ? "Nonaktifkan Paket" : "Aktifkan Paket"}
-              >
-                {item.is_active
-                  ? <BadgeX className="w-4 h-4 text-orange-500" />
-                  : <BadgeCheck className="w-4 h-4 text-emerald-500" />}
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle className="text-xl font-bold">
-                  {item.is_active ? "Nonaktifkan Paket?" : "Aktifkan Paket?"}
-                </DialogTitle>
-                <DialogDescription>
-                  Apakah Anda yakin ingin{" "}
-                  {item.is_active ? "menonaktifkan" : "mengaktifkan"} paket{" "}
-                  <span className="font-semibold text-gray-700">"{item.name}"</span>?
-                  {item.is_active && (
-                    <span className="block mt-1 text-orange-600 text-xs">
-                      ⚠️ Jamaah tidak bisa mendaftar ke paket yang tidak aktif.
-                    </span>
-                  )}
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter className="border-t pt-3">
-                <DialogClose asChild>
-                  <Button variant="outline">Batal</Button>
-                </DialogClose>
-                <DialogClose asChild>
-                  <Button
-                    className={item.is_active ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-emerald-600 hover:bg-emerald-700 text-white"}
-                    onClick={async () => {
-                      await useServiceStore.getState().updateData({ ...item, is_active: !item.is_active });
-                    }}
-                  >
-                    Ya, {item.is_active ? "Nonaktifkan" : "Aktifkan"}
-                  </Button>
-                </DialogClose>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-
-          {/* Hapus */}
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-8 w-8 border border-red-200 bg-red-50 hover:bg-red-100"
-                title="Hapus Paket"
-              >
-                <Trash className="w-4 h-4 text-red-500" />
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle className="text-xl font-bold">Hapus Paket?</DialogTitle>
-                <DialogDescription>
-                  Data paket{" "}
-                  <span className="font-semibold text-gray-700">"{item.name}"</span>{" "}
-                  akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter className="border-t pt-3">
-                <DialogClose asChild>
-                  <Button variant="outline">Batal</Button>
-                </DialogClose>
+            {/* Toggle Aktif/Nonaktif */}
+            <Dialog>
+              <DialogTrigger asChild>
                 <Button
-                  variant="destructive"
-                  onClick={async () => await deleteData(item.id)}
+                  size="icon"
+                  variant="ghost"
+                  className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50"
+                  title={item.is_active ? "Nonaktifkan Paket" : "Aktifkan Paket"}
                 >
-                  Ya, Hapus
+                  {item.is_active
+                    ? <BadgeX className="w-4 h-4 text-orange-500" />
+                    : <BadgeCheck className="w-4 h-4 text-emerald-500" />}
                 </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </div>
-      );
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle className="text-xl font-bold">
+                    {item.is_active ? "Nonaktifkan Paket?" : "Aktifkan Paket?"}
+                  </DialogTitle>
+                  <DialogDescription>
+                    Apakah Anda yakin ingin{" "}
+                    {item.is_active ? "menonaktifkan" : "mengaktifkan"} paket{" "}
+                    <span className="font-semibold text-gray-700">"{item.name}"</span>?
+                    {item.is_active && (
+                      <span className="block mt-1 text-orange-600 text-xs">
+                        ⚠️ Jamaah tidak bisa mendaftar ke paket yang tidak aktif.
+                      </span>
+                    )}
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter className="border-t pt-3">
+                  <DialogClose asChild>
+                    <Button variant="outline">Batal</Button>
+                  </DialogClose>
+                  <DialogClose asChild>
+                    <Button
+                      className={item.is_active ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-emerald-600 hover:bg-emerald-700 text-white"}
+                      onClick={async () => {
+                        await useServiceStore.getState().updateData({ ...item, is_active: !item.is_active });
+                      }}
+                    >
+                      Ya, {item.is_active ? "Nonaktifkan" : "Aktifkan"}
+                    </Button>
+                  </DialogClose>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+
+            {/* Hapus */}
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-8 w-8 border border-red-200 bg-red-50 hover:bg-red-100"
+                  title="Hapus Paket"
+                >
+                  <Trash className="w-4 h-4 text-red-500" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle className="text-xl font-bold">Hapus Paket?</DialogTitle>
+                  <DialogDescription>
+                    Data paket{" "}
+                    <span className="font-semibold text-gray-700">"{item.name}"</span>{" "}
+                    akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter className="border-t pt-3">
+                  <DialogClose asChild>
+                    <Button variant="outline">Batal</Button>
+                  </DialogClose>
+                  <Button
+                    variant="destructive"
+                    onClick={async () => await deleteData(item.id)}
+                  >
+                    Ya, Hapus
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+        );
+      },
     },
-  },
-];
+  ];
 
   const activeFilterCount = [
     filterStatus !== "all" ? filterStatus : "",
@@ -1004,7 +1003,7 @@ export default function AdminServicePage() {
             Klik tombol <span className="font-semibold mx-1">Bus</span> pada setiap paket untuk melihat daftar bus yang terdaftar di paket tersebut.
           </div>
 
-           <MyTable
+          <MyTable
             columns={serviceColumn}
             data={renderedData}
             bulkActions={myBulkActions}
@@ -1063,198 +1062,196 @@ export default function AdminServicePage() {
           totalPages={pagination.totalPages}
           onNavigate={handlePagination}
         />
-      {isAddModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/20 flex items-center justify-center z-50 p-4 backdrop-blur-sm animate-in fade-in duration-200">
-          <form onSubmit={handleFormSubmit} className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col border border-slate-100 animate-in zoom-in-95 duration-200">
-            {/* Header */}
-            <div className="bg-[#8A1538] text-white px-6 py-5 flex justify-between items-center shrink-0">
-              <div>
-                <h3 className="text-lg font-bold text-white">{selectedPkgForEdit ? "Ubah Data Paket" : "Tambah Gelombang Paket Baru"}</h3>
-                <p className="text-xs text-rose-100 opacity-90">Konfigurasi paket keberangkatan atau penawaran layanan dokumen visa.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsAddModalOpen(false)}
-                className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-all"
-                title="Tutup dialog"
-              >
-                <X className="w-4 h-4 text-white" />
-              </button>
-            </div>
-
-            {/* Form Body Scrollable */}
-            <div className="p-6 space-y-4 overflow-y-auto flex-1 text-sm">
-              {/* Master Package Category Selection */}
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider">Kategori Paket / Layanan *</label>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPackageCategory("full");
-                      // Clear visa-only fields to prevent dirty state leaking into payload
-                      setFormData(prev => ({ ...prev, visa_price: '', visa_quota: 30 }));
-                    }}
-                    className={`py-3 rounded-2xl border text-center font-bold transition-all text-sm ${
-                      packageCategory === "full"
-                        ? "border-[#8A1538] bg-[#8A1538] text-white ring-2 ring-[#8A1538]/20 shadow-md"
-                        : "border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-                    }`}
-                  >
-                    ✈️ Paket Perjalanan Lengkap
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPackageCategory("visa");
-                      // Clear full-package fields to prevent dirty state leaking into payload
-                      setFormData(prev => ({ ...prev, price: '', dp: '', quota: 30, max_bus: 1 }));
-                    }}
-                    className={`py-3 rounded-2xl border text-center font-bold transition-all text-sm ${
-                      packageCategory === "visa"
-                        ? "border-[#8A1538] bg-[#8A1538] text-white ring-2 ring-[#8A1538]/20 shadow-md"
-                        : "border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-                    }`}
-                  >
-                    📄 Murni Dokumen (Visa Only)
-                  </button>
-                </div>
-              </div>
-
-              {/* Row 1 */}
-              <div className="grid grid-cols-2 gap-4">
+        {isAddModalOpen && (
+          <div className="fixed inset-0 bg-slate-900/20 flex items-center justify-center z-50 p-4 backdrop-blur-sm animate-in fade-in duration-200">
+            <form onSubmit={handleFormSubmit} className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col border border-slate-100 animate-in zoom-in-95 duration-200">
+              {/* Header */}
+              <div className="bg-[#8A1538] text-white px-6 py-5 flex justify-between items-center shrink-0">
                 <div>
-                  <label className="block font-medium text-gray-700 mb-1">Nama Paket *</label>
-                  <input type="text" name="name" value={formData.name} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538]" placeholder="e.g. Umroh Regular 2026" />
+                  <h3 className="text-lg font-bold text-white">{selectedPkgForEdit ? "Ubah Data Paket" : "Tambah Gelombang Paket Baru"}</h3>
+                  <p className="text-xs text-rose-100 opacity-90">Konfigurasi paket keberangkatan atau penawaran layanan dokumen visa.</p>
                 </div>
-                <div>
-                  <label className="block font-medium text-gray-700 mb-1">Gelombang / Grup *</label>
-                  <input type="text" name="group" value={formData.group} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538]" placeholder="e.g. Gelombang 1" />
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsAddModalOpen(false)}
+                  className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-all"
+                  title="Tutup dialog"
+                >
+                  <X className="w-4 h-4 text-white" />
+                </button>
               </div>
 
-              {/* Row 2 */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-medium text-gray-700 mb-1">Tanggal Keberangkatan *</label>
-                  <input type="date" name="departure_date" value={formData.departure_date} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2" />
-                </div>
-                <div>
-                  <label className="block font-medium text-gray-700 mb-1">Tahapan / Stage *</label>
-                  <select
-                    name="package_stage"
-                    value={formData.package_stage}
-                    onChange={handleInputChange}
-                    required
-                    className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538] bg-white font-medium text-gray-700"
-                  >
-                    {packageCategory === "visa" ? (
-                      <>
-                        <option value="visa_form">📝 Pendaftaran</option>
-                        <option value="visa_input">⌨️ Input Data ke Sistem</option>
-                        <option value="visa_processing">⚡ Proses Pengajuan Visa</option>
-                        <option value="visa_issued">✅ Visa Telah Terbit</option>
-                      </>
-                    ) : (
-                      <>
-                        <option value="pkg_registration">📝 Pendaftaran</option>
-                        <option value="pkg_preparation">🕌 Manasik & Persiapan</option>
-                        <option value="pkg_visa_flight">✈️ Proses Visa & Tiket</option>
-                        <option value="pkg_waiting">⏳ Menunggu Keberangkatan</option>
-                        <option value="pkg_departed">🚀 Jemaah Telah Berangkat</option>
-                      </>
-                    )}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-medium text-gray-700 mb-1">Deskripsi Paket</label>
-                <textarea name="description" value={formData.description} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 h-20 focus:ring-1 focus:ring-[#8A1538]" placeholder="Deskripsi mengenai rincian hotel, jadwal flight, dll..." />
-              </div>
-
-              <div>
-                <label className="block font-medium text-gray-700 mb-1">Link Grup WhatsApp Paket</label>
-                <input type="text" name="whatsapp_group" value={formData.whatsapp_group} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538]" placeholder="https://chat.whatsapp.com/..." />
-              </div>
-
-              <div>
-                <label className="block font-medium text-gray-700 mb-1">Syarat dan Ketentuan</label>
-                <textarea name="terms_and_conditions" value={formData.terms_and_conditions} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 h-24 focus:ring-1 focus:ring-[#8A1538]" placeholder="Masukkan syarat dan ketentuan paket..." />
-              </div>
-
-              <hr className="my-2" />
-
-              {/* CASE A: Paket Perjalanan Lengkap (Full Package) */}
-              {packageCategory === "full" && (
-                <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-3 animate-in fade-in duration-200">
-                  <h4 className="font-bold text-[#8A1538]">1. Pengaturan Harga Paket Keberangkatan (Full Paket)</h4>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Harga Penuh (Rupiah/Real) *</label>
-                      <input type="number" name="price" value={formData.price} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2" placeholder="e.g. 35000000" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Uang Muka / DP Paket</label>
-                      <input type="number" name="dp" value={formData.dp} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2" placeholder="e.g. 10000000" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Kuota Kursi Paket Keberangkatan *</label>
-                      <input type="number" name="quota" value={formData.quota} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2 focus:ring-[#8A1538]" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Maksimal Bus *</label>
-                      <input type="number" name="max_bus" value={formData.max_bus} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2 focus:ring-[#8A1538]" />
-                    </div>
+              {/* Form Body Scrollable */}
+              <div className="p-6 space-y-4 overflow-y-auto flex-1 text-sm">
+                {/* Master Package Category Selection */}
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider">Kategori Paket / Layanan *</label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPackageCategory("full");
+                        // Clear visa-only fields to prevent dirty state leaking into payload
+                        setFormData(prev => ({ ...prev, visa_price: '', visa_quota: 30 }));
+                      }}
+                      className={`py-3 rounded-2xl border text-center font-bold transition-all text-sm ${packageCategory === "full"
+                          ? "border-[#8A1538] bg-[#8A1538] text-white ring-2 ring-[#8A1538]/20 shadow-md"
+                          : "border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                        }`}
+                    >
+                      ✈️ Paket Perjalanan Lengkap
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPackageCategory("visa");
+                        // Clear full-package fields to prevent dirty state leaking into payload
+                        setFormData(prev => ({ ...prev, price: '', dp: '', quota: 30, max_bus: 1 }));
+                      }}
+                      className={`py-3 rounded-2xl border text-center font-bold transition-all text-sm ${packageCategory === "visa"
+                          ? "border-[#8A1538] bg-[#8A1538] text-white ring-2 ring-[#8A1538]/20 shadow-md"
+                          : "border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                        }`}
+                    >
+                      📄 Murni Dokumen (Visa Only)
+                    </button>
                   </div>
                 </div>
-              )}
 
-              {/* CASE B: Murni Dokumen (Visa Only) */}
-              {packageCategory === "visa" && (
-                <div className="bg-amber-50/50 p-4 rounded-lg border border-amber-200 space-y-3 animate-in fade-in duration-200">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-bold text-amber-800">2. Layanan Tambahan Dokumen Visa Only</h4>
-                    <span className="text-xs font-bold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-md border border-amber-200">
-                      Wajib Aktif untuk Tipe Layanan Dokumen
-                    </span>
+                {/* Row 1 */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block font-medium text-gray-700 mb-1">Nama Paket *</label>
+                    <input type="text" name="name" value={formData.name} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538]" placeholder="e.g. Umroh Regular 2026" />
                   </div>
-
-                  <div className="grid grid-cols-3 gap-4">
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Harga Dokumen Visa Only *</label>
-                      <input type="number" name="visa_price" value={formData.visa_price} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2 focus:ring-[#D4AF37]" placeholder="e.g. 5000000" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Kuota Slot Dokumen Visa Only *</label>
-                      <input type="number" name="visa_quota" value={formData.visa_quota} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2 focus:ring-[#D4AF37]" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-400 mb-1">Uang Muka / DP Visa</label>
-                      <input type="text" disabled value="Strictly No-DP (Wajib Lunas)" className="w-full bg-gray-100 border rounded-lg px-3 py-2 text-gray-400 cursor-not-allowed font-medium text-center text-xs" />
-                    </div>
+                  <div>
+                    <label className="block font-medium text-gray-700 mb-1">Gelombang / Grup *</label>
+                    <input type="text" name="group" value={formData.group} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538]" placeholder="e.g. Gelombang 1" />
                   </div>
                 </div>
-              )}
-            </div>
 
-            {/* Footer Actions */}
-            <div className="bg-gray-50 px-6 py-4 flex justify-end space-x-3 border-t shrink-0">
-              <button type="button" onClick={() => setIsAddModalOpen(false)} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">Batal</button>
-              <button type="submit" disabled={isSaving} className="px-5 py-2 bg-[#8A1538] text-white font-medium rounded-lg hover:bg-opacity-90 transition-all flex items-center gap-1.5 shadow-sm">
-                {isSaving ? (
-                  <>
-                    <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Menyimpan...
-                  </>
-                ) : (
-                  "Simpan Paket"
+                {/* Row 2 */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block font-medium text-gray-700 mb-1">Tanggal Keberangkatan *</label>
+                    <input type="date" name="departure_date" value={formData.departure_date} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2" />
+                  </div>
+                  <div>
+                    <label className="block font-medium text-gray-700 mb-1">Tahapan / Stage *</label>
+                    <select
+                      name="package_stage"
+                      value={formData.package_stage}
+                      onChange={handleInputChange}
+                      required
+                      className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538] bg-white font-medium text-gray-700"
+                    >
+                      {packageCategory === "visa" ? (
+                        <>
+                          <option value="visa_form">📝 Pendaftaran</option>
+                          <option value="visa_input">⌨️ Input Data ke Sistem</option>
+                          <option value="visa_processing">⚡ Proses Pengajuan Visa</option>
+                          <option value="visa_issued">✅ Visa Telah Terbit</option>
+                        </>
+                      ) : (
+                        <>
+                          <option value="pkg_registration">📝 Pendaftaran</option>
+                          <option value="pkg_preparation">🕌 Manasik & Persiapan</option>
+                          <option value="pkg_visa_flight">✈️ Proses Visa & Tiket</option>
+                          <option value="pkg_waiting">⏳ Menunggu Keberangkatan</option>
+                          <option value="pkg_departed">🚀 Jemaah Telah Berangkat</option>
+                        </>
+                      )}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-medium text-gray-700 mb-1">Deskripsi Paket</label>
+                  <textarea name="description" value={formData.description} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 h-20 focus:ring-1 focus:ring-[#8A1538]" placeholder="Deskripsi mengenai rincian hotel, jadwal flight, dll..." />
+                </div>
+
+                <div>
+                  <label className="block font-medium text-gray-700 mb-1">Link Grup WhatsApp Paket</label>
+                  <input type="text" name="whatsapp_group" value={formData.whatsapp_group} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538]" placeholder="https://chat.whatsapp.com/..." />
+                </div>
+
+                <div>
+                  <label className="block font-medium text-gray-700 mb-1">Syarat dan Ketentuan</label>
+                  <textarea name="terms_and_conditions" value={formData.terms_and_conditions} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 h-24 focus:ring-1 focus:ring-[#8A1538]" placeholder="Masukkan syarat dan ketentuan paket..." />
+                </div>
+
+                <hr className="my-2" />
+
+                {/* CASE A: Paket Perjalanan Lengkap (Full Package) */}
+                {packageCategory === "full" && (
+                  <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-3 animate-in fade-in duration-200">
+                    <h4 className="font-bold text-[#8A1538]">1. Pengaturan Harga Paket Keberangkatan (Full Paket)</h4>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">Harga Penuh (Rupiah/Real) *</label>
+                        <input type="number" name="price" value={formData.price} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2" placeholder="e.g. 35000000" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">Uang Muka / DP Paket</label>
+                        <input type="number" name="dp" value={formData.dp} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2" placeholder="e.g. 10000000" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">Kuota Kursi Paket Keberangkatan *</label>
+                        <input type="number" name="quota" value={formData.quota} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2 focus:ring-[#8A1538]" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">Maksimal Bus *</label>
+                        <input type="number" name="max_bus" value={formData.max_bus} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2 focus:ring-[#8A1538]" />
+                      </div>
+                    </div>
+                  </div>
                 )}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+
+                {/* CASE B: Murni Dokumen (Visa Only) */}
+                {packageCategory === "visa" && (
+                  <div className="bg-amber-50/50 p-4 rounded-lg border border-amber-200 space-y-3 animate-in fade-in duration-200">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-bold text-amber-800">2. Layanan Tambahan Dokumen Visa Only</h4>
+                      <span className="text-xs font-bold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-md border border-amber-200">
+                        Wajib Aktif untuk Tipe Layanan Dokumen
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">Harga Dokumen Visa Only *</label>
+                        <input type="number" name="visa_price" value={formData.visa_price} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2 focus:ring-[#D4AF37]" placeholder="e.g. 5000000" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">Kuota Slot Dokumen Visa Only *</label>
+                        <input type="number" name="visa_quota" value={formData.visa_quota} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2 focus:ring-[#D4AF37]" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-400 mb-1">Uang Muka / DP Visa</label>
+                        <input type="text" disabled value="Strictly No-DP (Wajib Lunas)" className="w-full bg-gray-100 border rounded-lg px-3 py-2 text-gray-400 cursor-not-allowed font-medium text-center text-xs" />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Footer Actions */}
+              <div className="bg-gray-50 px-6 py-4 flex justify-end space-x-3 border-t shrink-0">
+                <button type="button" onClick={() => setIsAddModalOpen(false)} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">Batal</button>
+                <button type="submit" disabled={isSaving} className="px-5 py-2 bg-[#8A1538] text-white font-medium rounded-lg hover:bg-opacity-90 transition-all flex items-center gap-1.5 shadow-sm">
+                  {isSaving ? (
+                    <>
+                      <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      Menyimpan...
+                    </>
+                  ) : (
+                    "Simpan Paket"
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
       </AdminLayout>
     </>
   );

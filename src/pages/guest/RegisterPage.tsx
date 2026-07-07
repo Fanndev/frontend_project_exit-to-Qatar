@@ -31,7 +31,7 @@ import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
 import { OsmAddressAutocomplete } from "../../components/guest/OsmAddressAutocomplete";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
-type PaymentMethod = "cash" | "manual_transfer" | "payment_gateway";
+type PaymentMethod = "cash" | "bank_transfer" | "payment_gateway";
 
 // State setelah registrasi berhasil
 interface PostRegisterState {
@@ -93,7 +93,7 @@ const RegisterPage: React.FC = () => {
 
   // ── STEP 3: PAYMENT SELECTION ──
   const [paymentType, setPaymentType] = useState<"dp" | "full">("dp");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("manual_transfer");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("bank_transfer");
   const [transferProof, setTransferProof] = useState<File | null>(null);
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
   const [isLoadingBankAccounts, setIsLoadingBankAccounts] = useState(false);
@@ -277,7 +277,7 @@ const RegisterPage: React.FC = () => {
   const handleFinalizeRegistration = async () => {
     setError(null);
 
-    if (paymentMethod === "manual_transfer" && !transferProof) {
+    if (paymentMethod === "bank_transfer" && !transferProof) {
       setError("Bukti transfer wajib diunggah.");
       return;
     }
@@ -331,7 +331,7 @@ const RegisterPage: React.FC = () => {
     try {
       const selectRes = await selectPaymentMethod({
         invoice_number: invoiceData.invoiceNumber,
-        payment_method: paymentMethod === "manual_transfer" ? "bank_transfer" : paymentMethod,
+        payment_method: paymentMethod,
         payment_type: paymentType,
       });
       setIsSelectingPayment(false);
@@ -348,7 +348,7 @@ const RegisterPage: React.FC = () => {
       if (paymentMethod === "payment_gateway") {
         // Tampilkan QRIS atau VA
         setScreen("payment_view");
-      } else if (paymentMethod === "manual_transfer") {
+      } else if (paymentMethod === "bank_transfer") {
         // Tampilkan form upload bukti transfer
         if (transferProof) {
           // Upload langsung karena user sudah upload di step 3
@@ -564,16 +564,16 @@ const RegisterPage: React.FC = () => {
 
         <div className="max-w-xl mx-auto px-6 mt-8 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
           {/* Bank Accounts */}
-          <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4">
-            <h4 className="text-xs font-black text-blue-900 uppercase tracking-widest mb-3">Transfer ke Rekening</h4>
+          <div className="bg-[#FAFAFA] border border-gray-100 rounded-2xl p-4">
+            <h4 className="text-xs font-black text-gray-900 uppercase tracking-widest mb-3">Transfer ke Rekening</h4>
             {isLoadingBankAccounts ? (
-              <div className="flex items-center gap-2 text-blue-600 text-sm">
+              <div className="flex items-center gap-2 text-gray-600 text-sm">
                 <Loader2 size={16} className="animate-spin" /> Memuat data rekening...
               </div>
             ) : bankAccounts.length > 0 ? (
               <div className="space-y-3">
                 {bankAccounts.map((account: any) => (
-                  <div key={account.id} className="bg-white rounded-xl p-3 shadow-sm border border-blue-50">
+                  <div key={account.id} className="bg-white rounded-xl p-3 shadow-sm border border-gray-100">
                     <p className="text-xs text-gray-500 font-bold">
                       {account.bank_name === "other" ? account.custom_bank_name : (account.display_bank_name || account.bank_name)}
                     </p>
@@ -588,7 +588,7 @@ const RegisterPage: React.FC = () => {
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-blue-600">Silakan hubungi admin untuk informasi rekening.</p>
+              <p className="text-xs text-rose-600">Silakan hubungi admin untuk informasi rekening.</p>
             )}
           </div>
 
@@ -596,12 +596,12 @@ const RegisterPage: React.FC = () => {
           <div className="space-y-3">
             <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Unggah Bukti Transfer</label>
             <div
-              className={`relative h-64 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${transferProof ? "border-emerald-500/30 bg-emerald-50/30" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"}`}
+              className={`relative h-64 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${transferProof ? "border-[#8B1E3F]/30 bg-amber-50/20 text-[#8B1E3F]" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"}`}
               onClick={() => document.getElementById("transfer_proof_upload")?.click()}
             >
               {transferProof ? (
                 <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
-                  <div className="w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center mb-4 shadow-lg shadow-emerald-500/20">
+                  <div className="w-16 h-16 rounded-full bg-[#8B1E3F] text-white flex items-center justify-center mb-4 shadow-lg shadow-rose-900/20">
                     <CheckCircle2 size={32} />
                   </div>
                   <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{transferProof.name}</span>
@@ -644,7 +644,7 @@ const RegisterPage: React.FC = () => {
   if (screen === "success") {
     const methodLabel = {
       cash: "Cash (Bayar di Kantor)",
-      manual_transfer: "Transfer Manual",
+      bank_transfer: "Transfer Manual Bank",
       payment_gateway: "Payment Gateway (Midtrans)",
     }[paymentMethod];
 
@@ -1020,12 +1020,12 @@ const RegisterPage: React.FC = () => {
               <div className="space-y-3 pt-2">
                 <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Unggah Foto Paspor</label>
                 <div
-                  className={`relative h-44 rounded-[32px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${passportPhoto ? "border-emerald-500/30 bg-emerald-50/30" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"}`}
+                  className={`relative h-44 rounded-[32px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${passportPhoto ? "border-[#8B1E3F]/30 bg-amber-50/20 text-[#8B1E3F]" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"}`}
                   onClick={() => document.getElementById("passport_photo")?.click()}
                 >
                   {passportPhoto ? (
                     <div className="flex flex-col items-center animate-in zoom-in-95 duration-300 text-center px-6">
-                      <div className="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center mb-3">
+                      <div className="w-12 h-12 rounded-full bg-[#8B1E3F] text-white flex items-center justify-center mb-3 shadow-lg shadow-rose-900/20">
                         <CheckCircle2 size={24} />
                       </div>
                       <span className="text-[11px] font-black text-emerald-800 line-clamp-1">{passportPhoto.name}</span>
@@ -1141,35 +1141,35 @@ const RegisterPage: React.FC = () => {
               {/* Manual Transfer */}
               <button
                 type="button"
-                onClick={() => setPaymentMethod("manual_transfer")}
-                className={`w-full p-5 rounded-[24px] border-2 transition-all flex items-center gap-4 text-left ${paymentMethod === "manual_transfer" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"}`}
+                onClick={() => setPaymentMethod("bank_transfer")}
+                className={`w-full p-5 rounded-[24px] border-2 transition-all flex items-center gap-4 text-left ${paymentMethod === "bank_transfer" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"}`}
               >
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${paymentMethod === "manual_transfer" ? "bg-[#8B1E3F]/15 text-[#8B1E3F]" : "bg-blue-50 text-blue-500"}`}>
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${paymentMethod === "bank_transfer" ? "bg-[#8B1E3F]/15 text-[#8B1E3F]" : "bg-blue-50 text-blue-500"}`}>
                   <Building2 size={22} />
                 </div>
                 <div>
-                  <p className={`font-black text-sm ${paymentMethod === "manual_transfer" ? "text-[#8B1E3F]" : "text-gray-900"}`}>Transfer Manual</p>
+                  <p className={`font-black text-sm ${paymentMethod === "bank_transfer" ? "text-[#8B1E3F]" : "text-gray-900"}`}>Transfer Manual Bank</p>
                   <p className="text-xs text-gray-400 font-medium">Transfer ke rekening, upload bukti</p>
                 </div>
-                {paymentMethod === "manual_transfer" && <CheckCircle2 size={20} className="text-[#8B1E3F] ml-auto shrink-0" />}
+                {paymentMethod === "bank_transfer" && <CheckCircle2 size={20} className="text-[#8B1E3F] ml-auto shrink-0" />}
               </button>
 
             </div>
 
-            {/* Transfer Manual: tampilkan info rekening + upload bukti */}
-            {paymentMethod === "manual_transfer" && (
+             {/* Transfer Manual: tampilkan info rekening + upload bukti */}
+            {paymentMethod === "bank_transfer" && (
               <div className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
                 {/* Bank Accounts */}
-                <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4">
-                  <h4 className="text-xs font-black text-blue-900 uppercase tracking-widest mb-3">Rekening Tujuan Transfer</h4>
+                <div className="bg-[#FAFAFA] border border-gray-100 rounded-2xl p-4">
+                  <h4 className="text-xs font-black text-gray-900 uppercase tracking-widest mb-3">Rekening Tujuan Transfer</h4>
                   {isLoadingBankAccounts ? (
-                    <div className="flex items-center gap-2 text-blue-600 text-sm">
+                    <div className="flex items-center gap-2 text-gray-600 text-sm">
                       <Loader2 size={16} className="animate-spin" /> Memuat data rekening...
                     </div>
                   ) : bankAccounts.length > 0 ? (
                     <div className="space-y-3">
                       {bankAccounts.map((account: any) => (
-                        <div key={account.id} className="bg-white rounded-xl p-3 shadow-sm border border-blue-50">
+                        <div key={account.id} className="bg-white rounded-xl p-3 shadow-sm border border-gray-100">
                           <p className="text-xs text-gray-500 font-bold">
                             {account.bank_name === "other" ? account.custom_bank_name : (account.display_bank_name || account.bank_name)}
                           </p>
@@ -1185,8 +1185,8 @@ const RegisterPage: React.FC = () => {
                     </div>
                   ) : (
                     <div className="flex items-center gap-2">
-                      <p className="text-xs text-blue-600">Tidak ada data rekening.</p>
-                      <button onClick={fetchBankAccounts} className="text-xs text-blue-700 font-bold flex items-center gap-1">
+                      <p className="text-xs text-rose-600">Tidak ada data rekening.</p>
+                      <button onClick={fetchBankAccounts} className="text-xs text-gray-700 font-bold flex items-center gap-1">
                         <RefreshCw size={12} /> Muat ulang
                       </button>
                     </div>
@@ -1198,16 +1198,16 @@ const RegisterPage: React.FC = () => {
                   <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Unggah Bukti Transfer (Opsional)</label>
                   <p className="text-xs text-gray-400 ml-1">Jika belum transfer, Anda bisa upload bukti setelah mendaftar.</p>
                   <div
-                    className={`relative h-52 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${transferProof ? "border-emerald-500/30 bg-emerald-50/30" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"}`}
+                    className={`relative h-52 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${transferProof ? "border-[#8B1E3F]/30 bg-amber-50/20 text-[#8B1E3F]" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"}`}
                     onClick={() => document.getElementById("transfer_proof")?.click()}
                   >
                     {transferProof ? (
                       <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
-                        <div className="w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center mb-4 shadow-lg shadow-emerald-500/20">
+                        <div className="w-16 h-16 rounded-full bg-[#8B1E3F] text-white flex items-center justify-center mb-4 shadow-lg shadow-rose-900/20">
                           <CheckCircle2 size={32} />
                         </div>
                         <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{transferProof.name}</span>
-                        <button className="mt-2 text-[10px] font-black text-emerald-600/50 uppercase hover:text-rose-500 transition-colors" onClick={(e) => { e.stopPropagation(); setTransferProof(null); }}>Ganti Foto</button>
+                        <button className="mt-2 text-[10px] font-black text-[#8B1E3F]/50 uppercase hover:text-rose-500 transition-colors" onClick={(e) => { e.stopPropagation(); setTransferProof(null); }}>Ganti Foto</button>
                       </div>
                     ) : (
                       <div className="flex flex-col items-center text-center px-6">
