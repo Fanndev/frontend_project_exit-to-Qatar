@@ -92,7 +92,8 @@ const RegisterPage: React.FC = () => {
   const [passportPhoto, setPassportPhoto] = useState<File | null>(null);
 
   // ── STEP 3: PAYMENT SELECTION ──
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("payment_gateway");
+  const [paymentType, setPaymentType] = useState<"dp" | "full">("dp");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("manual_transfer");
   const [transferProof, setTransferProof] = useState<File | null>(null);
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
   const [isLoadingBankAccounts, setIsLoadingBankAccounts] = useState(false);
@@ -106,6 +107,15 @@ const RegisterPage: React.FC = () => {
   // "upload_proof" → untuk manual_transfer: upload bukti setelah tahu invoice_number
   // "success"      → pembayaran/pendaftaran selesai
   const [screen, setScreen] = useState<"form" | "payment_view" | "upload_proof" | "success">("form");
+
+  React.useEffect(() => {
+    if (selectedPaket) {
+      const isDpAvailable = selectedPaket.dp ? parseFloat(selectedPaket.dp.toString()) > 0 : false;
+      if (!isDpAvailable) {
+        setPaymentType("full");
+      }
+    }
+  }, [selectedPaket]);
 
   if (!selectedPaket) {
     return (
@@ -322,7 +332,7 @@ const RegisterPage: React.FC = () => {
       const selectRes = await selectPaymentMethod({
         invoice_number: invoiceData.invoiceNumber,
         payment_method: paymentMethod === "manual_transfer" ? "bank_transfer" : paymentMethod,
-        payment_type: "full",
+        payment_type: paymentType,
       });
       setIsSelectingPayment(false);
 
@@ -386,7 +396,7 @@ const RegisterPage: React.FC = () => {
 
     const uploadRes = await uploadGenericProof({
       invoice_number: invNum,
-      payment_type: "full",
+      payment_type: paymentType,
       payment_method: "bank_transfer",
       photo: transferProof,
     });
@@ -987,7 +997,7 @@ const RegisterPage: React.FC = () => {
                   lat={formData.lat}
                   lng={formData.lng}
                   onChange={(address, lat, lng) =>
-                    setFormData({ ...formData, indonesia_address: address, lat, lng })
+                    setFormData((prev) => ({ ...prev, indonesia_address: address, lat, lng }))
                   }
                   placeholder="Alamat lengkap di Indonesia..."
                 />
@@ -1056,12 +1066,62 @@ const RegisterPage: React.FC = () => {
           <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
             <div className="space-y-3">
               <h2 className="text-2xl font-black text-gray-900 leading-tight">Metode Pembayaran</h2>
-              <p className="text-sm text-gray-400 font-medium">Pilih cara pembayaran DP yang paling nyaman untuk Anda.</p>
+              <p className="text-sm text-gray-400 font-medium">Tentukan tipe dan metode pembayaran paket keberangkatan Anda.</p>
+            </div>
+
+            {/* Tipe Pembayaran */}
+            <div className="space-y-2">
+              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Tipe Pembayaran</label>
+              <div className="grid grid-cols-2 gap-4">
+                {selectedPaket.dp && parseFloat(selectedPaket.dp.toString()) > 0 ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentType("dp")}
+                      className={`p-5 rounded-[28px] border text-left flex flex-col justify-between transition-all ${
+                        paymentType === "dp"
+                          ? "bg-[#8B1E3F] text-white border-[#8B1E3F] shadow-lg shadow-rose-900/15"
+                          : "bg-white text-gray-700 border-gray-100 hover:bg-gray-50"
+                      }`}
+                    >
+                      <span className="text-[10px] uppercase font-black tracking-widest opacity-85">Bayar DP</span>
+                      <span className="text-lg font-black mt-4">
+                        {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(selectedPaket.dp)}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentType("full")}
+                      className={`p-5 rounded-[28px] border text-left flex flex-col justify-between transition-all ${
+                        paymentType === "full"
+                          ? "bg-[#8B1E3F] text-white border-[#8B1E3F] shadow-lg shadow-rose-900/15"
+                          : "bg-white text-gray-700 border-gray-100 hover:bg-gray-50"
+                      }`}
+                    >
+                      <span className="text-[10px] uppercase font-black tracking-widest opacity-85">Bayar Lunas</span>
+                      <span className="text-lg font-black mt-4">
+                        {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(selectedPaket.price)}
+                      </span>
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setPaymentType("full")}
+                    className={`col-span-2 p-5 rounded-[28px] border text-left flex flex-col justify-between transition-all bg-[#8B1E3F] text-white border-[#8B1E3F] shadow-lg shadow-rose-900/15`}
+                  >
+                    <span className="text-[10px] uppercase font-black tracking-widest opacity-85">Bayar Lunas</span>
+                    <span className="text-lg font-black mt-4">
+                      {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(selectedPaket.price)}
+                    </span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Payment Method Cards */}
             <div className="space-y-3">
-              {/* Payment Gateway */}
+              {/* Payment Gateway (Temporarily disabled for verification)
               <button
                 type="button"
                 onClick={() => setPaymentMethod("payment_gateway")}
@@ -1076,6 +1136,7 @@ const RegisterPage: React.FC = () => {
                 </div>
                 {paymentMethod === "payment_gateway" && <CheckCircle2 size={20} className="text-[#8B1E3F] ml-auto shrink-0" />}
               </button>
+              */}
 
               {/* Manual Transfer */}
               <button

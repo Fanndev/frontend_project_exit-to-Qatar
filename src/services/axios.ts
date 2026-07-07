@@ -31,7 +31,7 @@ publicApi.interceptors.request.use((config) => {
 
 const api = axios.create({
   baseURL: apiURL,
-  timeout: 10000,
+  timeout: 60000,
 });
 
 api.interceptors.request.use(

@@ -327,7 +327,7 @@ export default function BankAccountForm() {
                 <Button
                   type="button"
                   onClick={() => navigate("/admin/bank-accounts")}
-                  className="border-slate-200"
+                  className="bg-slate-600 hover:bg-slate-700 text-white border border-transparent"
                 >
                   Batal
                 </Button>

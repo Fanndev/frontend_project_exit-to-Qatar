@@ -4,7 +4,7 @@ import useBusStore from "../../../../stores/busStore"; // Menggunakan busStore
 import { useShallow } from "zustand/shallow";
 import { Button } from "../../../../components/ui/button";
 import { ChevronLeft } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import useServiceStore from "../../../../stores/serviceStore";
 import api from "../../../../services/axios";
 
@@ -25,7 +25,7 @@ export default function BusForm() {
     })),
   );
 
-  const BusFormField: FormFieldConfig[] = [
+  const BusFormField = useMemo((): FormFieldConfig[] => [
     // {
     //   name: "bus_number",
     //   label: "Nomor Bus",
@@ -70,7 +70,7 @@ export default function BusForm() {
       type: "text",
       placeholder: "https://chat.whatsapp.com/...",
     },
-  ];
+  ], [services]);
 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();

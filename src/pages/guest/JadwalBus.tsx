@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useBookingStore } from "../../stores/bookingStore";
 import {
   Menu,
@@ -372,11 +372,14 @@ const BusScheduleTable: React.FC<{
 
 const JadwalBus: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { setSelectedPaket } = useBookingStore();
 
   // ── List State ──────────────────────────────────────────────────────────────
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeTab, setActiveTab] = useState<CategoryTab>("all");
+  const initialSearch = new URLSearchParams(location.search).get("search") || "";
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
+  const initialTab = (new URLSearchParams(location.search).get("tab") as CategoryTab) || "all";
+  const [activeTab, setActiveTab] = useState<CategoryTab>(initialTab);
   const [packages, setPackages] = useState<TravelPackageBackend[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -578,14 +581,7 @@ const JadwalBus: React.FC = () => {
 
   const handleRegisterClick = () => {
     if (selectedPackage) {
-      setSelectedPaket({
-        id: selectedPackage.id,
-        name: selectedPackage.name,
-        price: selectedPackage.price,
-        departure_date: selectedPackage.departure_date,
-        quota: selectedPackage.quota,
-        is_active: selectedPackage.is_active,
-      } as any);
+      setSelectedPaket(selectedPackage as any);
       navigate(selectedPackage.has_visa_only ? "/daftar-visa" : "/register");
     }
   };

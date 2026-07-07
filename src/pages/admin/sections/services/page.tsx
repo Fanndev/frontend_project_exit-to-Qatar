@@ -185,6 +185,187 @@ function TypeFilterDropdown({
   );
 }
 
+function StageFilterDropdown({
+  value,
+  onChange,
+  filterType,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  filterType: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const isActive = value !== "all";
+
+  const getStageOptions = (type: string) => {
+    if (type === "visa_only") {
+      return [
+        { value: "all", label: "Semua Tahapan" },
+        { value: "visa_form", label: "📝 Pendaftaran" },
+        { value: "visa_input", label: "⌨️ Input Data ke Sistem" },
+        { value: "visa_processing", label: "⚡ Proses Pengajuan Visa" },
+        { value: "visa_issued", label: "✅ Visa Telah Terbit" },
+      ];
+    } else if (type === "full_package") {
+      return [
+        { value: "all", label: "Semua Tahapan" },
+        { value: "pkg_registration", label: "📝 Pendaftaran" },
+        { value: "pkg_preparation", label: "🕌 Manasik & Persiapan" },
+        { value: "pkg_visa_flight", label: "✈️ Proses Visa & Tiket" },
+        { value: "pkg_waiting", label: "⏳ Menunggu Keberangkatan" },
+        { value: "pkg_departed", label: "🚀 Jemaah Telah Berangkat" },
+      ];
+    } else {
+      return [
+        { value: "all", label: "Semua Tahapan" },
+        { value: "pendaftaran", label: "📝 Pendaftaran" },
+        { value: "visa_input", label: "⌨️ Input Data ke Sistem" },
+        { value: "visa_processing", label: "⚡ Proses Pengajuan Visa" },
+        { value: "visa_issued", label: "✅ Visa Telah Terbit" },
+        { value: "pkg_preparation", label: "🕌 Manasik & Persiapan" },
+        { value: "pkg_visa_flight", label: "✈️ Proses Visa & Tiket" },
+        { value: "pkg_waiting", label: "⏳ Menunggu Keberangkatan" },
+        { value: "pkg_departed", label: "🚀 Jemaah Telah Berangkat" },
+      ];
+    }
+  };
+
+  const options = getStageOptions(filterType);
+  const selectedLabel = options.find((o) => o.value === value)?.label ?? "Tahapan";
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className={[
+          "inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-medium border transition-all select-none whitespace-nowrap",
+          isActive
+            ? "bg-[#7a1f1f] text-white border-[#7a1f1f]"
+            : "bg-white text-gray-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50",
+        ].join(" ")}
+      >
+        <span>{isActive ? selectedLabel : "Tahapan Progres"}</span>
+        {isActive ? (
+          <X
+            className="w-3.5 h-3.5 shrink-0"
+            onClick={(e) => { e.stopPropagation(); onChange("all"); setOpen(false); }}
+          />
+        ) : (
+          <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+        )}
+      </button>
+
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute top-[calc(100%+6px)] left-0 z-50 min-w-[210px] rounded-xl shadow-xl py-1.5 max-h-[300px] overflow-y-auto" style={{ background: "#fff", border: "1px solid #e2e8f0" }}>
+            {options.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => { onChange(opt.value); setOpen(false); }}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  width: "100%",
+                  textAlign: "left",
+                  padding: "8px 14px",
+                  fontSize: 14,
+                  background: opt.value === value ? "#fff1f2" : "transparent",
+                  color: opt.value === value ? "#7a1f1f" : "#374151",
+                  fontWeight: opt.value === value ? 600 : 400,
+                  transition: "background 150ms",
+                }}
+                onMouseEnter={(e) => { if (opt.value !== value) (e.currentTarget as HTMLButtonElement).style.background = "#f8fafc"; }}
+                onMouseLeave={(e) => { if (opt.value !== value) (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
+              >
+                {opt.value === value && <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#7a1f1f", display: "inline-block", flexShrink: 0 }} />}
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+const SORT_OPTIONS = [
+  { value: "newest", label: "🆕 Terbaru Dibuat" },
+  { value: "departure_asc", label: "📅 Tanggal Dekat" },
+  { value: "departure_desc", label: "📅 Tanggal Jauh" },
+  { value: "price_asc", label: "💰 Harga Terendah" },
+  { value: "price_desc", label: "💰 Harga Tertinggi" },
+];
+
+function SortFilterDropdown({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const isActive = value !== "newest";
+  const selectedLabel = SORT_OPTIONS.find((o) => o.value === value)?.label ?? "Urutkan";
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className={[
+          "inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-medium border transition-all select-none whitespace-nowrap",
+          isActive
+            ? "bg-[#7a1f1f] text-white border-[#7a1f1f]"
+            : "bg-white text-gray-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50",
+        ].join(" ")}
+      >
+        <span>{selectedLabel}</span>
+        {isActive ? (
+          <X
+            className="w-3.5 h-3.5 shrink-0"
+            onClick={(e) => { e.stopPropagation(); onChange("newest"); setOpen(false); }}
+          />
+        ) : (
+          <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+        )}
+      </button>
+
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute top-[calc(100%+6px)] left-0 z-50 min-w-[190px] rounded-xl shadow-xl py-1.5" style={{ background: "#fff", border: "1px solid #e2e8f0" }}>
+            {SORT_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => { onChange(opt.value); setOpen(false); }}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  width: "100%",
+                  textAlign: "left",
+                  padding: "8px 14px",
+                  fontSize: 14,
+                  background: opt.value === value ? "#fff1f2" : "transparent",
+                  color: opt.value === value ? "#7a1f1f" : "#374151",
+                  fontWeight: opt.value === value ? 600 : 400,
+                  transition: "background 150ms",
+                }}
+                onMouseEnter={(e) => { if (opt.value !== value) (e.currentTarget as HTMLButtonElement).style.background = "#f8fafc"; }}
+                onMouseLeave={(e) => { if (opt.value !== value) (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
+              >
+                {opt.value === value && <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#7a1f1f", display: "inline-block", flexShrink: 0 }} />}
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 // ─── Bulk status update ───────────────────────────────────────────────────────
 
 const handleBulkStatusUpdate = async (items: Service[], newStatus: string) => {
@@ -211,8 +392,14 @@ export default function AdminServicePage() {
   const [searchQuery,  setSearchQuery]  = useState("");
   const [filterStatus, setFilterStatus] = useState<"all" | "active" | "inactive">("all");
   const [filterType, setFilterType] = useState<"all" | "full_package" | "visa_only">("all");
+  const [filterStage, setFilterStage] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<string>("newest");
   const [renderedData, setRenderedData] = useState<any[]>([]);
   const [updatingStages, setUpdatingStages] = useState<Record<number, boolean>>({});
+
+  useEffect(() => {
+    setFilterStage("all");
+  }, [filterType]);
 
   const handleStageChange = async (packageId: number, newStage: string) => {
     setUpdatingStages(prev => ({ ...prev, [packageId]: true }));
@@ -392,9 +579,39 @@ export default function AdminServicePage() {
     } else if (filterType === "visa_only") {
       data = data.filter((s) => s.visa_price && Number(s.visa_price) > 0);
     }
+
+    if (filterStage !== "all") {
+      if (filterStage === "pendaftaran") {
+        data = data.filter((s) => s.package_stage === "visa_form" || s.package_stage === "pkg_registration");
+      } else {
+        data = data.filter((s) => s.package_stage === filterStage);
+      }
+    }
+
+    // Sort logic
+    data.sort((a, b) => {
+      if (sortBy === "departure_asc") {
+        return new Date(a.departure_date).getTime() - new Date(b.departure_date).getTime();
+      }
+      if (sortBy === "departure_desc") {
+        return new Date(b.departure_date).getTime() - new Date(a.departure_date).getTime();
+      }
+      if (sortBy === "price_asc") {
+        const priceA = Math.max(Number(a.price || 0), Number(a.visa_price || 0));
+        const priceB = Math.max(Number(b.price || 0), Number(b.visa_price || 0));
+        return priceA - priceB;
+      }
+      if (sortBy === "price_desc") {
+        const priceA = Math.max(Number(a.price || 0), Number(a.visa_price || 0));
+        const priceB = Math.max(Number(b.price || 0), Number(b.visa_price || 0));
+        return priceB - priceA;
+      }
+      // default: newest (by id descending)
+      return b.id - a.id;
+    });
     
     setRenderedData(data);
-  }, [services, searchQuery, filterStatus, filterType]);
+  }, [services, searchQuery, filterStatus, filterType, filterStage, sortBy]);
 
   useEffect(() => {
     if (services.length <= 0) getAllData();
@@ -529,25 +746,22 @@ export default function AdminServicePage() {
 
         if (isVisaProduct) {
           return (
-            <div className="flex items-center gap-2 min-h-[36px]">
+            <div className="flex items-center min-h-[36px]">
               <button
                 onClick={async () => {
                   await useServiceStore.getState().updateData({ ...item, is_active: !item.is_active });
                   toast.success(`Status keaktifan "${item.name}" berhasil diperbarui.`);
                 }}
-                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  item.is_active ? "bg-emerald-500" : "bg-slate-200"
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border active:scale-95 ${
+                  item.is_active 
+                    ? "bg-emerald-55 border-emerald-100 text-emerald-700 hover:bg-emerald-100/50" 
+                    : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
                 }`}
+                style={item.is_active ? { backgroundColor: '#ecfdf5', borderColor: '#a7f3d0' } : {}}
               >
-                <span
-                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                    item.is_active ? "translate-x-4" : "translate-x-0"
-                  }`}
-                />
+                <span className={`w-1.5 h-1.5 rounded-full ${item.is_active ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
+                {item.is_active ? "Aktif" : "Nonaktif"}
               </button>
-              <span className={`text-[10px] font-bold tracking-wider ${item.is_active ? "text-emerald-600" : "text-slate-400"}`}>
-                {item.is_active ? "AKTIF" : "NONAKTIF"}
-              </span>
             </div>
           );
         }
@@ -576,8 +790,7 @@ export default function AdminServicePage() {
               onChange={(e) => handleStageChange(item.id, e.target.value)}
               className={`text-xs font-semibold px-2 py-1.5 rounded-lg border focus:ring-1 outline-none transition-all cursor-pointer w-full ${getStageStyle(currentStage)}`}
             >
-              <option value="pkg_registration">📝 Pendaftaran & Berkas</option>
-              <option value="pkg_payment">💳 Pembayaran (DP/Lunas)</option>
+              <option value="pkg_registration">📝 Pendaftaran</option>
               <option value="pkg_preparation">🕌 Manasik & Persiapan</option>
               <option value="pkg_visa_flight">✈️ Proses Visa & Tiket</option>
               <option value="pkg_waiting">⏳ Menunggu Keberangkatan</option>
@@ -723,7 +936,9 @@ export default function AdminServicePage() {
 
   const activeFilterCount = [
     filterStatus !== "all" ? filterStatus : "",
-    filterType !== "all" ? filterType : ""
+    filterType !== "all" ? filterType : "",
+    filterStage !== "all" ? filterStage : "",
+    sortBy !== "newest" ? sortBy : "",
   ].filter(Boolean).length;
 
   return (
@@ -762,14 +977,15 @@ export default function AdminServicePage() {
             </div>
           </div>
 
-          {/* ─── Filter bar ─── */}
           <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-slate-100 mb-3">
             <FilterDropdown value={filterStatus} onChange={(v) => setFilterStatus(v as any)} />
             <TypeFilterDropdown value={filterType} onChange={(v) => setFilterType(v as any)} />
+            <StageFilterDropdown value={filterStage} onChange={setFilterStage} filterType={filterType} />
+            <SortFilterDropdown value={sortBy} onChange={setSortBy} />
 
             {activeFilterCount > 0 && (
               <button
-                onClick={() => { setFilterStatus("all"); setFilterType("all"); }}
+                onClick={() => { setFilterStatus("all"); setFilterType("all"); setFilterStage("all"); setSortBy("newest"); }}
                 className="flex items-center gap-1 text-sm text-[#7a1f1f] font-medium hover:underline"
               >
                 <X className="w-3.5 h-3.5" /> Reset
@@ -848,7 +1064,7 @@ export default function AdminServicePage() {
           onNavigate={handlePagination}
         />
       {isAddModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 bg-slate-900/20 flex items-center justify-center z-50 p-4 backdrop-blur-sm animate-in fade-in duration-200">
           <form onSubmit={handleFormSubmit} className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col border border-slate-100 animate-in zoom-in-95 duration-200">
             {/* Header */}
             <div className="bg-[#8A1538] text-white px-6 py-5 flex justify-between items-center shrink-0">
@@ -934,17 +1150,14 @@ export default function AdminServicePage() {
                   >
                     {packageCategory === "visa" ? (
                       <>
-                        <option value="visa_form">📄 Pengisian Formulir</option>
-                        <option value="visa_payment">💰 Konfirmasi Pembayaran</option>
-                        <option value="visa_verification">🔍 Verifikasi Dokumen</option>
+                        <option value="visa_form">📝 Pendaftaran</option>
                         <option value="visa_input">⌨️ Input Data ke Sistem</option>
                         <option value="visa_processing">⚡ Proses Pengajuan Visa</option>
                         <option value="visa_issued">✅ Visa Telah Terbit</option>
                       </>
                     ) : (
                       <>
-                        <option value="pkg_registration">📝 Pendaftaran & Berkas</option>
-                        <option value="pkg_payment">💳 Pembayaran (DP/Lunas)</option>
+                        <option value="pkg_registration">📝 Pendaftaran</option>
                         <option value="pkg_preparation">🕌 Manasik & Persiapan</option>
                         <option value="pkg_visa_flight">✈️ Proses Visa & Tiket</option>
                         <option value="pkg_waiting">⏳ Menunggu Keberangkatan</option>

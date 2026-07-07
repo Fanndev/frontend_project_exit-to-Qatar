@@ -135,7 +135,7 @@ export default function PackageSearchCombobox({
       <span>
         {parts.map((part, i) =>
           regex.test(part) ? (
-            <strong key={i} className="text-[#7a1f1f] bg-rose-50 font-semibold px-0.5 rounded">
+            <strong key={i} className="text-emerald-700 bg-emerald-50 font-semibold px-0.5 rounded">
               {part}
             </strong>
           ) : (
@@ -150,11 +150,11 @@ export default function PackageSearchCombobox({
     <div ref={ref} className="relative w-full">
       {selectedPackage ? (
         /* Selected State Chip UI */
-        <div className="flex items-center justify-between p-3.5 rounded-xl border border-[#7a1f1f] bg-[#7a1f1f]/5 transition-all animate-in fade-in duration-200">
+        <div className="flex items-center justify-between p-3.5 rounded-xl border border-emerald-500 bg-emerald-50/50 transition-all animate-in fade-in duration-200">
           <div className="flex items-center gap-3">
-            <Luggage className="w-4 h-4 text-[#7a1f1f]" />
+            <Luggage className="w-4 h-4 text-emerald-600" />
             <div>
-              <span className="font-bold text-xs text-[#7a1f1f] block uppercase tracking-wider">Paket Terpilih</span>
+              <span className="font-bold text-xs text-emerald-700 block uppercase tracking-wider">Paket Terpilih</span>
               <span className="text-sm font-semibold text-gray-900">
                 {selectedPackage.name} {selectedPackage.group ? `(${selectedPackage.group})` : ""}
               </span>
@@ -175,7 +175,7 @@ export default function PackageSearchCombobox({
               setQuery("");
               fetchPackages("");
             }}
-            className="w-7 h-7 rounded-full bg-slate-100 hover:bg-[#7a1f1f]/10 text-slate-500 hover:text-[#7a1f1f] flex items-center justify-center transition-all"
+            className="w-7 h-7 rounded-full bg-slate-100 hover:bg-emerald-100 text-slate-500 hover:text-emerald-700 flex items-center justify-center transition-all"
           >
             <X className="w-4 h-4" />
           </button>
@@ -210,7 +210,7 @@ export default function PackageSearchCombobox({
                       debouncedFetch(v);
                     }}
                     placeholder="Ketik untuk mencari paket/gelombang..."
-                    className="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-[#7a1f1f] focus:ring-2 focus:ring-[#7a1f1f]/10 bg-white"
+                    className="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 bg-white"
                   />
                 </div>
               </div>
@@ -218,7 +218,7 @@ export default function PackageSearchCombobox({
               <div className="max-h-60 overflow-y-auto divide-y divide-slate-50 py-1">
                 {loading ? (
                   <div className="text-center py-6 text-xs text-gray-400">
-                    <div className="w-5 h-5 border-2 border-[#7a1f1f]/30 border-t-[#7a1f1f] rounded-full animate-spin mx-auto mb-2" />
+                    <div className="w-5 h-5 border-2 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin mx-auto mb-2" />
                     Memuat daftar paket...
                   </div>
                 ) : filteredPackages.length === 0 ? (
@@ -240,17 +240,17 @@ export default function PackageSearchCombobox({
                           setOpen(false);
                         }}
                         className={`w-full px-4 py-3 text-left transition-colors flex items-center justify-between ${
-                          isSelected ? "bg-rose-50/60" : "hover:bg-slate-50"
+                          isSelected ? "bg-emerald-50/60" : "hover:bg-slate-50"
                         }`}
                       >
                         <div className="flex items-start gap-3">
                           <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                            isSelected ? "bg-[#7a1f1f]/10 text-[#7a1f1f]" : "bg-slate-100 text-slate-500"
+                            isSelected ? "bg-emerald-100/50 text-emerald-600" : "bg-slate-100 text-slate-500"
                           }`}>
                             <Luggage className="w-4 h-4" />
                           </div>
                           <div>
-                            <div className={`text-sm font-semibold ${isSelected ? "text-[#7a1f1f]" : "text-gray-900"}`}>
+                            <div className={`text-sm font-semibold ${isSelected ? "text-emerald-700" : "text-gray-900"}`}>
                               {renderHighlightedText(pkg.name, query)}
                               {pkg.group && (
                                 <span className="text-xs text-slate-400 font-normal ml-1.5">
@@ -275,7 +275,7 @@ export default function PackageSearchCombobox({
                             </div>
                           </div>
                         </div>
-                        {isSelected && <Check className="w-4.5 h-4.5 text-[#7a1f1f]" />}
+                        {isSelected && <Check className="w-4.5 h-4.5 text-emerald-600" />}
                       </button>
                     );
                   })

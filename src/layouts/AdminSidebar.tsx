@@ -53,10 +53,8 @@ const navGroups: NavGroup[] = [
     label: "Operasional",
     items: [
       { title: "Paket", icon: Luggage, path: "/admin/services" },
-      { title: "Gelombang", icon: CalendarDays, path: "/admin/waves" },
       { title: "Info Terkini", icon: Newspaper, path: "/admin/infoterkini" },
       { title: "Jamaah", icon: PersonStanding, path: "/admin/customers" },
-      { title: "Visa", icon: FileText, path: "/admin/visas" },
       { title: "Bus", icon: Bus, path: "/admin/buses" },
       { title: "Jadwal Keberangkatan", icon: PlaneTakeoff, path: "/admin/departures" },
     ],

@@ -13,11 +13,15 @@ interface AdminPaymentModalProps {
 }
 
 export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess }: AdminPaymentModalProps) {
-  const [paymentType, setPaymentType] = useState<"dp" | "full">(invoice?.status === "dp_paid" ? "full" : "dp");
+  const hasDp = invoice?.dp_amount && parseFloat(invoice.dp_amount.toString()) > 0;
+  const [paymentType, setPaymentType] = useState<"dp" | "full">(
+    (invoice?.status === "dp_paid" || !hasDp) ? "full" : "dp"
+  );
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "manual_transfer" | "payment_gateway">("cash");
   const [loading, setLoading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [note, setNote] = useState("");
+  const [cashAddress, setCashAddress] = useState("Kantor Pusat Exit to Qatar");
 
   const dpAmount = invoice?.dp_amount ?? 0;
   const remaining = invoice?.remaining_amount ?? 0;
@@ -29,6 +33,11 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
       return;
     }
 
+    if (paymentMethod === "cash" && !cashAddress.trim()) {
+      toast.error("Harap isi alamat penjemputan/pembayaran cash.");
+      return;
+    }
+
     setLoading(true);
     try {
       if (paymentMethod === "cash") {
@@ -37,6 +46,7 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
           payment_type: paymentType,
           amount: amountToPay,
           note: note,
+          cash_payment_address: cashAddress,
         });
         toast.success("Pembayaran tunai berhasil dicatat.");
         onSuccess();
@@ -93,7 +103,7 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
-                disabled={invoice.status === "dp_paid"}
+                disabled={invoice.status === "dp_paid" || !hasDp}
                 onClick={() => setPaymentType("dp")}
                 className={`px-3 py-2 border rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 ${
                   paymentType === "dp" ? "border-[#7a1f1f] bg-rose-50 text-[#7a1f1f]" : "border-gray-200 text-gray-600 hover:bg-gray-50"
@@ -151,17 +161,32 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
           </div>
 
           {paymentMethod === "cash" && (
-            <div>
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 block">
-                Catatan (Opsional)
-              </label>
-              <input
-                type="text"
-                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
-                placeholder="Misal: Diterima oleh Budi"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-              />
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 block">
+                  Alamat Pembayaran/Penjemputan Cash (Wajib)
+                </label>
+                <input
+                  type="text"
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                  placeholder="Misal: Kantor Exit to Qatar, Jakarta"
+                  value={cashAddress}
+                  onChange={(e) => setCashAddress(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 block">
+                  Catatan (Opsional)
+                </label>
+                <input
+                  type="text"
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                  placeholder="Misal: Diterima oleh Budi"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                />
+              </div>
             </div>
           )}
 

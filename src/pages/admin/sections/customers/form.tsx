@@ -4,7 +4,7 @@ import { useShallow } from "zustand/shallow";
 import { Button } from "../../../../components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import useCustomerStore from "../../../../stores/customerStore";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import api from "../../../../services/axios";
 
 export default function CustomerForm() {
@@ -19,7 +19,7 @@ export default function CustomerForm() {
 
   const [initialData, setInitialData] = useState<any>({});
 
-  const CustomerFormField: FormFieldConfig[] = [
+  const CustomerFormField = useMemo((): FormFieldConfig[] => [
     {
       name: "package",
       label: "Paket",
@@ -154,7 +154,7 @@ export default function CustomerForm() {
       type: "text",
       required: false,
     },
-  ];
+  ], [initialData?.service_type]);
 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();

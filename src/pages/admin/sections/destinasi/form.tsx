@@ -74,7 +74,8 @@ const DestinasiFormField: FormFieldConfig[] = [
     placeholder: "https://maps.app.goo.gl/...",
     validate: (value) => {
       if (!value || String(value).trim() === "") return null;
-      if (!String(value).includes("maps"))
+      const strVal = String(value).toLowerCase();
+      if (!strVal.includes("maps") && !strVal.includes("share.google") && !strVal.includes("google"))
         return "Link Google Maps tidak valid";
       return null;
     },

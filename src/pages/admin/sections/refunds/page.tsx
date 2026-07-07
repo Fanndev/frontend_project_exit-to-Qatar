@@ -1,5 +1,6 @@
 import AdminLayout from "../../../../layouts/AdminLayout";
 import api from "../../../../services/axios";
+import { RefundCreateDialog } from "../../../../components/RefundCreateDialog";
 import {
   Dialog,
   DialogContent,
@@ -275,20 +276,8 @@ const MOCK_REFUNDS: RefundCase[] = [
   },
 ];
 
-const MOCK_REMINDERS: ReminderItem[] = [
-  { id: 1, message: "jamaah belum dihubungi", count: 2, type: "urgent" },
-  { id: 2, message: "refund belum diproses finance", count: 1, type: "warning" },
-  { id: 3, message: "jamaah belum memilih keputusan", count: 1, type: "info" },
-  { id: 4, message: "reschedule perlu konfirmasi paket baru", count: 0, type: "info" },
-];
+// AVAILABLE_PACKAGES now dynamically passed
 
-const AVAILABLE_PACKAGES = [
-  "Umroh Reguler Mei 2026",
-  "Umroh Premium Juni 2026",
-  "Umroh Qatar VIP Juli 2026",
-  "Umroh Ekonomi Agustus 2026",
-  "Umroh Keluarga September 2026",
-];
 
 // ─── Status Config ────────────────────────────────────────────────────────────
 
@@ -614,11 +603,13 @@ function RefundDetailDialog({
   open,
   onOpenChange,
   onSuccess,
+  availablePackages,
 }: {
   refundCase: RefundCase | null;
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onSuccess: () => void;
+  availablePackages: { id: string | number; name: string }[];
 }) {
   const [localDecision, setLocalDecision] = useState<JamaahDecision>("undecided");
   const [selectedPackage, setSelectedPackage] = useState("");
@@ -637,7 +628,7 @@ function RefundDetailDialog({
     if (!refundCase) return;
     try {
       setLoading(true);
-      await api.patch(`/api/v1/admin/refunds/${refundCase.id}/status`, { status });
+      await api.patch(`/v1/admin/refunds/${refundCase.id}/status/`, { status });
       onSuccess();
       onOpenChange(false);
     } catch (error) {
@@ -652,7 +643,7 @@ function RefundDetailDialog({
     if (!refundCase) return;
     try {
       setLoading(true);
-      await api.patch(`/api/v1/admin/refunds/${refundCase.id}/details`, {
+      await api.patch(`/v1/admin/refunds/${refundCase.id}/details/`, {
         decision: localDecision,
         new_package_id: localDecision === "reschedule" ? selectedPackage : null,
         admin_notes: adminNote
@@ -809,8 +800,8 @@ function RefundDetailDialog({
                       className="w-full appearance-none border border-violet-200 rounded-lg pl-3 pr-9 py-2.5 text-sm font-medium bg-white focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-200/50 transition-all text-violet-900"
                     >
                       <option value="">— Pilih paket keberangkatan —</option>
-                      {AVAILABLE_PACKAGES.map((p) => (
-                        <option key={p} value={p}>{p}</option>
+                      {availablePackages.map((p) => (
+                        <option key={p.id} value={p.id}>{p.name}</option>
                       ))}
                     </select>
                     <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-violet-400 pointer-events-none" />
@@ -831,7 +822,7 @@ function RefundDetailDialog({
                   <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Riwayat Proses</h3>
                 </div>
                 <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-                  <Timeline items={refundCase.timeline} />
+                  <Timeline items={refundCase.timeline || []} />
                 </div>
               </div>
 
@@ -958,6 +949,24 @@ export default function AdminRefundPage() {
   // Drawer
   const [selectedCase, setSelectedCase] = useState<RefundCase | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [packages, setPackages] = useState<{ id: string | number; name: string }[]>([]);
+
+  // Fetch Packages
+  useEffect(() => {
+    const fetchPackages = async () => {
+      try {
+        const res = await api.get("/v1/paket/?is_active=true&limit=100");
+        if (res.data?.status !== false) {
+          const data = res.data?.data ?? res.data?.results ?? [];
+          setPackages(data.map((p: any) => ({ id: p.id, name: p.name })));
+        }
+      } catch (err) {
+        console.error("Failed to fetch packages", err);
+      }
+    };
+    fetchPackages();
+  }, []);
 
   // Pagination state
   const [pagination, setPagination] = useState<{
@@ -972,7 +981,7 @@ export default function AdminRefundPage() {
   const fetchRefunds = useCallback(async () => {
     setRefreshing(true);
     try {
-      const res = await api.get("/api/v1/admin/refunds/", {
+      const res = await api.get("/v1/admin/refunds/", {
         params: {
           status: filterStatus || undefined,
           decision: filterDecision || undefined,
@@ -1056,6 +1065,13 @@ export default function AdminRefundPage() {
 
   const activeFilterCount = [filterStatus, filterDecision].filter(Boolean).length;
 
+  const dynamicReminders: ReminderItem[] = [
+    { id: 1, message: "jamaah belum dihubungi", count: renderedData.filter(r => r.status === "pending_contact").length, type: "urgent" },
+    { id: 2, message: "refund menunggu diproses finance", count: renderedData.filter(r => r.status === "pending_process").length, type: "warning" },
+    { id: 3, message: "jamaah belum memilih keputusan", count: renderedData.filter(r => r.status === "waiting_decision" && r.decision === "undecided").length, type: "info" },
+    { id: 4, message: "reschedule perlu konfirmasi", count: renderedData.filter(r => r.decision === "reschedule" && !r.new_package_id).length, type: "info" },
+  ];
+
   return (
     <>
       <AdminLayout>
@@ -1073,6 +1089,7 @@ export default function AdminRefundPage() {
                 id="refund-create-btn"
                 size="sm"
                 className="gap-1.5 bg-[#7a1f1f] hover:bg-[#651818] text-white"
+                onClick={() => setCreateOpen(true)}
               >
                 <Plus className="w-4 h-4" />
                 Create Manual Refund
@@ -1262,13 +1279,13 @@ export default function AdminRefundPage() {
 
             {/* Right: Reminder Panel */}
             <div className="hidden xl:block">
-              <ReminderPanel reminders={MOCK_REMINDERS} />
+              <ReminderPanel reminders={dynamicReminders} />
             </div>
           </div>
 
           {/* Mobile Reminders */}
           <div className="xl:hidden mt-6">
-            <ReminderPanel reminders={MOCK_REMINDERS} />
+            <ReminderPanel reminders={dynamicReminders} />
           </div>
         </div>
         <MyPagination
@@ -1285,6 +1302,13 @@ export default function AdminRefundPage() {
         refundCase={selectedCase}
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
+        onSuccess={fetchRefunds}
+        availablePackages={packages}
+      />
+
+      <RefundCreateDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
         onSuccess={fetchRefunds}
       />
     </>

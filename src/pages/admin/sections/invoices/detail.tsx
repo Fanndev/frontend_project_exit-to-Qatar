@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import api from "../../../../services/axios";
 import { Button } from "../../../../components/ui/button";
 import AdminPaymentModal from "./AdminPaymentModal";
+import { RefundCreateDialog } from "../../../../components/RefundCreateDialog";
 import {
   Dialog,
   DialogClose,
@@ -154,8 +155,10 @@ export default function InvoiceDetail() {
   const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refundOpen, setRefundOpen] = useState(false);
 
-  const fetchAll = () => {
+  const fetchAll = async () => {
     setLoading(true);
     Promise.all([
       api.get(`/v1/invoice/${id}/`),
@@ -625,6 +628,15 @@ export default function InvoiceDetail() {
                 <ArrowLeft className="w-4 h-4" />
                 Kembali ke Daftar
               </Button>
+              {invoice && !["cancelled", "refunded"].includes(invoice.status) && (
+                <Button 
+                  className="flex-1 gap-2 bg-purple-700 hover:bg-purple-800 text-white"
+                  onClick={() => setRefundOpen(true)}
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  Ajukan Refund
+                </Button>
+              )}
               {isPending && (
                 <Dialog>
                   <DialogTrigger asChild>
@@ -667,6 +679,16 @@ export default function InvoiceDetail() {
           </div>
         )}
       </div>
+
+      <RefundCreateDialog
+        open={refundOpen}
+        onOpenChange={setRefundOpen}
+        onSuccess={() => {
+          fetchAll();
+          navigate("/admin/refunds");
+        }}
+        initialInvoice={invoice?.invoice_number || ""}
+      />
     </AdminLayout>
   );
 }

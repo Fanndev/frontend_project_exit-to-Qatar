@@ -11,6 +11,8 @@ export interface Paket {
   terms_and_conditions: string;
   whatsapp_group: string;
   is_active: boolean;
+  visa_price?: number;
+  visa_dp?: number;
   has_visa_only?: boolean;
   current_count?: number; 
   buses?: BusInfo[];

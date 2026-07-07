@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Calendar,
@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 import useDestinationStore from "../../stores/destinationStore";
+import { publicApi } from "../../services/axios";
 
 const renderIcon = (name: string) => {
   const props = { className: "text-[#8A1538] stroke-[1.8]", size: 24 };
@@ -38,6 +39,9 @@ const renderIcon = (name: string) => {
 const Home: React.FC = () => {
   const { destinations, getAllData, isLoading, isError } = useDestinationStore();
   const carouselRef = useRef<HTMLDivElement>(null);
+  
+  const [dateQuery, setDateQuery] = useState("");
+  const [selectedServiceType, setSelectedServiceType] = useState("all");
 
   const stats = [
     {
@@ -137,21 +141,37 @@ const Home: React.FC = () => {
               <h3 className="text-white font-bold text-xl mb-6 drop-shadow">Booking Cepat</h3>
 
               <div className="space-y-4 relative z-10">
-                <div className="bg-white/10 rounded-xl p-4 flex items-center gap-4">
-                  <Calendar className="text-[#D4AF37]" size={24} />
-                  <div className="text-left">
-                    <p className="text-white/60 text-[12px] font-semibold uppercase">Pilih Bulan</p>
-                    <p className="text-white font-bold">Agustus 2026</p>
+                <div className="bg-white/10 hover:bg-white/15 transition-colors rounded-xl p-3 flex items-center gap-4 cursor-text">
+                  <Calendar className="text-[#D4AF37] shrink-0" size={24} />
+                  <div className="text-left flex-1">
+                    <p className="text-white/60 text-[12px] font-semibold uppercase mb-1">Pilih Tanggal</p>
+                    <input 
+                      type="date" 
+                      value={dateQuery}
+                      onChange={(e) => setDateQuery(e.target.value)}
+                      className="bg-transparent border-none outline-none text-white font-bold w-full p-0 [color-scheme:dark]"
+                    />
                   </div>
                 </div>
-                <div className="bg-white/10 rounded-xl p-4 flex items-center gap-4">
-                  <MapPin className="text-[#D4AF37]" size={24} />
-                  <div className="text-left">
-                    <p className="text-white/60 text-[12px] font-semibold uppercase">Tujuan</p>
-                    <p className="text-white font-bold">Doha City Tour</p>
+                <div className="bg-white/10 hover:bg-white/15 transition-colors rounded-xl p-3 flex items-center gap-4 cursor-text">
+                  <MapPin className="text-[#D4AF37] shrink-0" size={24} />
+                  <div className="text-left flex-1">
+                    <p className="text-white/60 text-[12px] font-semibold uppercase mb-1">Pilih Layanan</p>
+                    <select
+                      value={selectedServiceType}
+                      onChange={(e) => setSelectedServiceType(e.target.value)}
+                      className="bg-transparent border-none outline-none text-white font-bold w-full p-0 focus:ring-0 [&>option]:text-gray-900"
+                    >
+                      <option value="all" className="text-gray-900">Semua Layanan</option>
+                      <option value="full_package" className="text-gray-900">Full Paket</option>
+                      <option value="visa_only" className="text-gray-900">Visa Only</option>
+                    </select>
                   </div>
                 </div>
-                <Link to="/jadwal-bus" className="w-full block text-center bg-white text-[#8A1538] font-bold py-4 rounded-xl mt-2 hover:bg-gray-100 transition-colors">
+                <Link 
+                  to={`/jadwal-bus?tab=${selectedServiceType}${dateQuery ? `&search=${encodeURIComponent(dateQuery)}` : ""}`} 
+                  className="w-full block text-center bg-white text-[#8A1538] font-bold py-4 rounded-xl mt-2 hover:bg-gray-100 transition-colors shadow-lg"
+                >
                   Cari Tiket
                 </Link>
               </div>

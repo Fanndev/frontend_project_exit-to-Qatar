@@ -27,7 +27,7 @@ export default function AdminLayout({
   return (
     <SidebarProvider>
       <AdminSidebar />
-      <main className="w-screen">
+      <main className="flex-1 min-w-0">
         <SidebarTrigger />
         <div className="p-3">{children}</div>
       </main>

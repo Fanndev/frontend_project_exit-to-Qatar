@@ -92,7 +92,7 @@ function EvaluationDialog({
     if (!note.trim()) return;
     try {
       setLoading(true);
-      await api.post(`/api/v1/admin/packages/${packageId}/evaluations/`, { note });
+      await api.post(`/v1/admin/packages/${packageId}/evaluations/`, { note });
       alert("Evaluasi disimpan!");
       onOpenChange(false);
       setNote("");
@@ -212,21 +212,21 @@ export default function AdminReportsPage() {
 
   const fetchDashboard = async () => {
     try {
-      const res = await api.get("/api/v1/admin/reports/dashboard");
+      const res = await api.get("/v1/admin/reports/dashboard");
       if (res.data.status === "success") setDashboardData(res.data.data);
     } catch (err) { console.error(err); }
   };
 
   const fetchRevenue = async (period: string) => {
     try {
-      const res = await api.get(`/api/v1/admin/reports/revenue?period=${period}`);
+      const res = await api.get(`/v1/admin/reports/revenue?period=${period}`);
       if (res.data.status === "success") setRevenueData(res.data.data);
     } catch (err) { console.error(err); }
   };
 
   const fetchPackages = async () => {
     try {
-      const res = await api.get("/api/v1/admin/reports/packages/performance");
+      const res = await api.get("/v1/admin/reports/packages/performance");
       if (res.data.status === "success") setPackagesData(res.data.data);
     } catch (err) { console.error(err); }
   };
@@ -247,7 +247,7 @@ export default function AdminReportsPage() {
   }, [revenueTab]);
 
   const handleExport = () => {
-    window.open(`${api.defaults.baseURL || ""}/api/v1/admin/reports/export?format=excel`, "_blank");
+    window.open(`${api.defaults.baseURL || ""}/admin/reports/export?format=excel`, "_blank");
   };
 
   const handleRefresh = () => {

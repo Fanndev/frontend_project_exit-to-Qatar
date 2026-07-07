@@ -242,21 +242,21 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
               filtered.map((opt) => {
                 const isSelected = opt.value === value;
                 return (
-                  <li
-                    key={opt.value}
-                    onClick={() => handleSelect(opt.value)}
-                    className={`
-                      flex items-center justify-between gap-2
-                      px-3 py-2 text-sm cursor-pointer
-                      transition-colors duration-100 mx-1 rounded-lg
-                      ${isSelected ? "bg-primary/5 text-primary font-medium" : "text-slate-700 hover:bg-slate-50"}
-                    `}
-                  >
-                    <span className="truncate">{opt.label}</span>
-                    {isSelected && (
-                      <Check className="w-3.5 h-3.5 shrink-0 text-primary" />
-                    )}
-                  </li>
+                    <li
+                      key={opt.value}
+                      onClick={() => handleSelect(opt.value)}
+                      className={`
+                        flex items-center justify-between gap-2
+                        px-3 py-2 text-sm cursor-pointer
+                        transition-colors duration-100 mx-1 rounded-lg
+                        ${isSelected ? "bg-emerald-50 text-emerald-700 font-medium" : "text-slate-700 hover:bg-slate-50"}
+                      `}
+                    >
+                      <span className="truncate">{opt.label}</span>
+                      {isSelected && (
+                        <Check className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
+                      )}
+                    </li>
                 );
               })
             )}
@@ -280,17 +280,31 @@ export const MyForm: React.FC<DynamicFormProps> = ({
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
+  const lastInitialData = useRef<FormValues | null | undefined>(undefined);
+  const lastFieldKeys = useRef<string>("");
+
   useEffect(() => {
-    const initialState: FormValues = {};
-    fields.forEach((field) => {
-      initialState[field.name] =
-        initialData?.[field.name] ??
-        field.defaultValue ??
-        (field.type === "boolean" ? false : "");
-    });
-    setFormData(initialState);
-    setErrors({});
-    setTouched({});
+    const initialDataChanged = lastInitialData.current !== initialData;
+    lastInitialData.current = initialData;
+
+    const fieldKeysStr = fields.map((f) => f.name).join(",");
+    const fieldsChanged = lastFieldKeys.current !== fieldKeysStr;
+    lastFieldKeys.current = fieldKeysStr;
+
+    const isInitialized = Object.keys(formData).length > 0;
+
+    if (!isInitialized || initialDataChanged || fieldsChanged) {
+      const initialState: FormValues = {};
+      fields.forEach((field) => {
+        initialState[field.name] =
+          initialData?.[field.name] ??
+          field.defaultValue ??
+          (field.type === "boolean" ? false : "");
+      });
+      setFormData(initialState);
+      setErrors({});
+      setTouched({});
+    }
   }, [fields, initialData]);
 
   const validateField = useCallback(
@@ -594,7 +608,7 @@ export const MyForm: React.FC<DynamicFormProps> = ({
           className={`
             w-full md:w-auto min-w-44 h-10 gap-2 text-sm font-semibold rounded-lg
             shadow-sm transition-all duration-150
-            ${isEdit ? "bg-primary hover:bg-primary/90" : "bg-emerald-500 hover:bg-emerald-600"}
+            ${isEdit ? "bg-slate-800 hover:bg-slate-900" : "bg-emerald-500 hover:bg-emerald-600"}
             disabled:opacity-60 disabled:cursor-not-allowed
           `}
         >

@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ChevronLeft,
@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Loader2,
   AlertCircle,
-  CreditCard,
   User,
   Mail,
   MapPin,
@@ -17,6 +16,7 @@ import {
   Copy,
   Building2,
   Banknote,
+  RefreshCw,
 } from "lucide-react";
 import { useJamaahStore } from "../../stores/useJamaahStore";
 import usePaymentStore from "../../stores/paymentStore";
@@ -74,7 +74,7 @@ interface PaymentSelectResult {
 
 const VisaRegistrationPage: React.FC = () => {
   const navigate = useNavigate();
-  const { preCheck, createData, isLoading } = useJamaahStore();
+  const { preCheck, createData, selectPaymentMethod, isLoading } = useJamaahStore();
   const { uploadGenericProof, isLoading: isPaymentLoading } = usePaymentStore();
 
   // ── PACKAGES STATE ──
@@ -109,17 +109,24 @@ const VisaRegistrationPage: React.FC = () => {
     lng: null as number | null,
   });
   const [passportPhoto, setPassportPhoto] = useState<File | null>(null);
-  const [busNumberInput, setBusNumberInput] = useState("");
-  const [seatNumberInput, setSeatNumberInput] = useState("");
 
   // ── STEP 3: PAYMENT SELECTION ──
   const [paymentType, setPaymentType] = useState<"dp" | "full">("dp");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("payment_gateway");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("manual_transfer");
   const [transferProof, setTransferProof] = useState<File | null>(null);
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
   const [isLoadingBankAccounts, setIsLoadingBankAccounts] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (selectedPaket) {
+      const isDpAvailable = selectedPaket.dp ? parseFloat(selectedPaket.dp.toString()) > 0 : false;
+      if (!isDpAvailable) {
+        setPaymentType("full");
+      }
+    }
+  }, [selectedPaket]);
 
   // ── SCREENS ──
   // "form"         → steps 1, 2, 3
@@ -292,9 +299,7 @@ const VisaRegistrationPage: React.FC = () => {
         place_of_birth: formData.place_of_birth || undefined,
         date_of_birth: formData.date_of_birth || undefined,
         service_type: "full_package",
-        payment_method: paymentMethod === "manual_transfer" ? "bank_transfer" : paymentMethod,
-        bus_number_input: busNumberInput || undefined,
-        seat_number_input: seatNumberInput || undefined
+        payment_method: paymentMethod === "manual_transfer" ? "bank_transfer" : paymentMethod
       });
 
       if (!regRes) {
@@ -314,7 +319,19 @@ const VisaRegistrationPage: React.FC = () => {
         paymentInfo: regRes?.data?.payment_info || regRes?.payment_info,
       });
 
-      const parsedResult = parseSelectPaymentResponse(regRes, paymentMethod);
+      // 2. Select Payment Method -> dapat info QRIS / VA / Cash instruction dari gateway
+      const selectRes = await selectPaymentMethod({
+        invoice_number: invoiceData.invoiceNumber,
+        payment_method: paymentMethod === "manual_transfer" ? "bank_transfer" : paymentMethod,
+        payment_type: paymentType, // "dp" atau "full"
+      });
+
+      if (!selectRes) {
+        setScreen("success");
+        return;
+      }
+
+      const parsedResult = parseSelectPaymentResponse(selectRes, paymentMethod);
       setPaymentResult(parsedResult);
 
       if (paymentMethod === "payment_gateway") {
@@ -428,6 +445,19 @@ const VisaRegistrationPage: React.FC = () => {
                 className="w-full bg-[#8A1538] text-white py-4 rounded-2xl font-black text-sm uppercase tracking-widest"
               >
                 Saya Sudah Transfer
+              </button>
+            </div>
+          )}
+
+          {paymentResult.method === "payment_gateway" && !paymentResult.qrString && !paymentResult.vaNumber && (
+            <div className="bg-white rounded-[32px] p-8 border border-gray-100 shadow-sm text-center space-y-4">
+              <div className="w-16 h-16 bg-orange-50 rounded-full flex items-center justify-center mx-auto text-orange-500">
+                <AlertCircle size={32} />
+              </div>
+              <h3 className="font-black text-lg text-gray-900">Permintaan Pembayaran Diterima</h3>
+              <p className="text-sm text-gray-500">Pembayaran Anda sedang diproses. Admin akan menghubungi Anda melalui WhatsApp.</p>
+              <button onClick={() => setScreen("success")} className="w-full bg-[#8A1538] text-white py-4 rounded-2xl font-black text-sm uppercase tracking-widest">
+                Lanjutkan
               </button>
             </div>
           )}
@@ -649,7 +679,7 @@ const VisaRegistrationPage: React.FC = () => {
                 </div>
                 <div className="flex justify-between items-center border-t border-gray-100 pt-3">
                   <span className="text-xs text-gray-500 font-semibold">Harga Paket</span>
-                  <span className="text-sm font-black text-[#8A1538]">{formatPrice(selectedPaket.price)}</span>
+                  <span className="text-sm font-black text-[#8A1538]">{formatPrice(selectedPaket.visa_price || selectedPaket.price)}</span>
                 </div>
                 {selectedPaket.dp && parseFloat(selectedPaket.dp.toString()) > 0 && (
                   <div className="flex justify-between items-center border-t border-gray-100 pt-3">
@@ -896,7 +926,7 @@ const VisaRegistrationPage: React.FC = () => {
                 lat={formData.lat}
                 lng={formData.lng}
                 onChange={(address, lat, lng) =>
-                  setFormData({ ...formData, indonesia_address: address, lat, lng })
+                  setFormData((prev) => ({ ...prev, indonesia_address: address, lat, lng }))
                 }
                 placeholder="Alamat lengkap di Indonesia..."
               />
@@ -911,38 +941,7 @@ const VisaRegistrationPage: React.FC = () => {
               />
             </div>
 
-            {/* Bus & Seat Selection */}
-            <div className="grid grid-cols-2 gap-4 pt-2">
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor Bus (Opsional)</label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    placeholder="Contoh: 1"
-                    className="w-full bg-white rounded-[24px] py-4 px-6 border border-gray-100 text-sm font-bold text-gray-900 focus:outline-none focus:border-[#8A1538]"
-                    value={busNumberInput}
-                    onChange={(e) => setBusNumberInput(e.target.value.replace(/\D/g, ""))}
-                  />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor Kursi (Opsional)</label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    placeholder="Contoh: 12"
-                    className="w-full bg-white rounded-[24px] py-4 px-6 border border-gray-100 text-sm font-bold text-gray-900 focus:outline-none focus:border-[#8A1538]"
-                    value={seatNumberInput}
-                    onChange={(e) => setSeatNumberInput(e.target.value.replace(/\D/g, ""))}
-                  />
-                </div>
-              </div>
-              {seatNumberInput && !busNumberInput && (
-                <div className="col-span-2 text-xs text-amber-600 font-bold bg-amber-50 rounded-xl p-3 border border-amber-100 mt-1">
-                  Info: Sistem akan melakukan auto-assign bus karena nomor bus kosong saat kursi diisi.
-                </div>
-              )}
-            </div>
+
 
             {/* Upload Paspor */}
             <div className="space-y-2">
@@ -1004,30 +1003,14 @@ const VisaRegistrationPage: React.FC = () => {
             {/* Tipe Pembayaran */}
             <div className="space-y-2">
               <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Tipe Pembayaran</label>
-              <div className="grid grid-cols-2 gap-4">
-                <button
-                  type="button"
-                  onClick={() => setPaymentType("dp")}
-                  className={`p-5 rounded-[28px] border text-left flex flex-col justify-between transition-all ${
-                    paymentType === "dp"
-                      ? "bg-[#8A1538] text-white border-[#8A1538] shadow-lg shadow-rose-900/15"
-                      : "bg-white text-gray-700 border-gray-100 hover:bg-gray-50"
-                  }`}
-                >
-                  <span className="text-[10px] uppercase font-black tracking-widest opacity-85">Bayar DP</span>
-                  <span className="text-lg font-black mt-4">{formatPrice(selectedPaket.dp)}</span>
-                </button>
+              <div className="grid grid-cols-1 gap-4">
                 <button
                   type="button"
                   onClick={() => setPaymentType("full")}
-                  className={`p-5 rounded-[28px] border text-left flex flex-col justify-between transition-all ${
-                    paymentType === "full"
-                      ? "bg-[#8A1538] text-white border-[#8A1538] shadow-lg shadow-rose-900/15"
-                      : "bg-white text-gray-700 border-gray-100 hover:bg-gray-50"
-                  }`}
+                  className={`p-5 rounded-[28px] border text-left flex flex-col justify-between transition-all bg-[#8A1538] text-white border-[#8A1538] shadow-lg shadow-rose-900/15`}
                 >
                   <span className="text-[10px] uppercase font-black tracking-widest opacity-85">Bayar Lunas</span>
-                  <span className="text-lg font-black mt-4">{formatPrice(selectedPaket.price)}</span>
+                  <span className="text-lg font-black mt-4">{formatPrice(selectedPaket.visa_price || selectedPaket.price)}</span>
                 </button>
               </div>
             </div>
@@ -1036,7 +1019,7 @@ const VisaRegistrationPage: React.FC = () => {
             <div className="space-y-3">
               <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Metode Pembayaran</label>
 
-              {/* Payment Gateway */}
+              {/* Payment Gateway (Temporarily disabled for verification)
               <div
                 onClick={() => setPaymentMethod("payment_gateway")}
                 className={`p-5 rounded-[28px] border flex items-center justify-between cursor-pointer transition-all ${
@@ -1056,10 +1039,14 @@ const VisaRegistrationPage: React.FC = () => {
                   {paymentMethod === "payment_gateway" && <div className="w-3 h-3 rounded-full bg-[#8A1538]" />}
                 </div>
               </div>
+              */}
 
               {/* Manual Transfer */}
               <div
-                onClick={() => setPaymentMethod("manual_transfer")}
+                onClick={() => {
+                  setPaymentMethod("manual_transfer");
+                  fetchBankAccounts();
+                }}
                 className={`p-5 rounded-[28px] border flex items-center justify-between cursor-pointer transition-all ${
                   paymentMethod === "manual_transfer" ? "border-[#8A1538] bg-[#8A1538]/5" : "border-gray-100 bg-white hover:bg-gray-50"
                 }`}
@@ -1079,6 +1066,76 @@ const VisaRegistrationPage: React.FC = () => {
               </div>
 
             </div>
+
+            {/* Transfer Manual: tampilkan info rekening + upload bukti */}
+            {paymentMethod === "manual_transfer" && (
+              <div className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
+                {/* Bank Accounts */}
+                <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4">
+                  <h4 className="text-xs font-black text-blue-900 uppercase tracking-widest mb-3">Rekening Tujuan Transfer</h4>
+                  {isLoadingBankAccounts ? (
+                    <div className="flex items-center gap-2 text-blue-600 text-sm">
+                      <Loader2 size={16} className="animate-spin" /> Memuat data rekening...
+                    </div>
+                  ) : bankAccounts.length > 0 ? (
+                    <div className="space-y-3">
+                      {bankAccounts.map((account: any) => (
+                        <div key={account.id} className="bg-white rounded-xl p-3 shadow-sm border border-blue-50">
+                          <p className="text-xs text-gray-500 font-bold">
+                            {account.bank_name === "other" ? account.custom_bank_name : (account.display_bank_name || account.bank_name)}
+                          </p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <p className="text-sm font-black text-gray-900 tracking-wider">{account.account_number}</p>
+                            <button onClick={() => copyToClipboard(account.account_number)} className="text-[#8A1538]">
+                              {isCopied ? <CheckCircle2 size={14} className="text-emerald-500" /> : <Copy size={14} />}
+                            </button>
+                          </div>
+                          <p className="text-[10px] text-gray-400 uppercase mt-0.5">{account.account_holder_name}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <p className="text-xs text-blue-600">Tidak ada data rekening.</p>
+                      <button onClick={fetchBankAccounts} className="text-xs text-blue-700 font-bold flex items-center gap-1">
+                        <RefreshCw size={12} /> Muat ulang
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Upload bukti */}
+                <div className="space-y-3">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Unggah Bukti Transfer (Wajib)</label>
+                  <p className="text-xs text-gray-400 ml-1">Silakan transfer dan unggah bukti pembayaran di bawah ini.</p>
+                  <div
+                    className={`relative h-52 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${transferProof ? "border-emerald-500/30 bg-emerald-50/30" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"}`}
+                    onClick={() => document.getElementById("transfer_proof")?.click()}
+                  >
+                    {transferProof ? (
+                      <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
+                        <div className="w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center mb-4 shadow-lg shadow-emerald-500/20">
+                          <CheckCircle2 size={32} />
+                        </div>
+                        <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{transferProof.name}</span>
+                        <button className="mt-2 text-[10px] font-black text-emerald-600/50 uppercase hover:text-rose-500 transition-colors" onClick={(e) => { e.stopPropagation(); setTransferProof(null); }}>Ganti Foto</button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center text-center px-6">
+                        <div className="w-16 h-16 rounded-3xl bg-white shadow-sm flex items-center justify-center text-[#8A1538] mb-4">
+                          <Upload size={28} />
+                        </div>
+                        <span className="text-[14px] font-black text-gray-900">Ketuk untuk Ambil Foto/Screenshot</span>
+                      </div>
+                    )}
+                    <input id="transfer_proof" type="file" accept="image/jpeg,image/png,image/webp,image/jpg" className="hidden" onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file && validateImage(file)) setTransferProof(file);
+                    }} />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -1110,6 +1167,7 @@ const VisaRegistrationPage: React.FC = () => {
             } else if (currentStep === 2) {
               const err = validateStep2();
               if (err) { setError(err); return; }
+              fetchBankAccounts();
               setCurrentStep(3);
               window.scrollTo(0, 0);
             } else if (currentStep === 3) {

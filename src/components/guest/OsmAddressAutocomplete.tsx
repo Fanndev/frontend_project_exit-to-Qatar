@@ -29,6 +29,11 @@ export const OsmAddressAutocomplete: React.FC<OsmAddressAutocompleteProps> = ({
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
 
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
   const [inputValue, setInputValue] = useState(value);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -99,11 +104,11 @@ export const OsmAddressAutocomplete: React.FC<OsmAddressAutocompleteProps> = ({
         );
         const data = await response.json();
         if (data && data.display_name) {
-          onChange(data.display_name, newLat, newLng);
+          onChangeRef.current(data.display_name, newLat, newLng);
           setInputValue(data.display_name);
         } else {
           const coordStr = `${newLat.toFixed(5)}, ${newLng.toFixed(5)}`;
-          onChange(coordStr, newLat, newLng);
+          onChangeRef.current(coordStr, newLat, newLng);
           setInputValue(coordStr);
         }
       } catch (err) {
