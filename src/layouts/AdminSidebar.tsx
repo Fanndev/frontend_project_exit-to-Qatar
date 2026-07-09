@@ -13,9 +13,7 @@ import {
   PlaneTakeoff,
   RotateCcw,
   BarChart3,
-  FileText,
   Newspaper,
-  CalendarDays,
 } from "lucide-react";
 import {
   Sidebar,

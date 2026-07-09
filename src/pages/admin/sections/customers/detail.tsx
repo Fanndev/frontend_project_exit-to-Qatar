@@ -25,6 +25,7 @@ import {
   QrCode,
   FileImage,
   Hash,
+  Send,
 } from "lucide-react";
 import VerifyPaymentModal from "./VerifyPaymentModal";
 
@@ -220,6 +221,32 @@ export default function CustomerDetail() {
                 </Button>
               </>
             )}
+
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1.5 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 hover:text-emerald-800"
+              onClick={async () => {
+                if (!invoice?.invoice_number) {
+                  toast.error("Invoice tidak ditemukan untuk jamaah ini.");
+                  return;
+                }
+                const message = `Halo ${customer.full_name},\n\nBerikut adalah tagihan Anda untuk pendaftaran ${pkg?.name || "Layanan Kami"}:\nTotal Tagihan: Rp ${Number(invoice.total_amount).toLocaleString('id-ID')}\nStatus: ${invoice.status.replace("_", " ").toUpperCase()}\n\nSilakan klik tautan berikut untuk melihat detail dan membayar tagihan Anda:\n${window.location.origin}/package-payment/${invoice.invoice_number}\n\nTerima kasih.`;
+                
+                try {
+                  await api.post("/v1/jamaah/broadcast-whatsapp/", {
+                    ids: [customer.id],
+                    message,
+                  });
+                  toast.success("Invoice berhasil dikirim ke WhatsApp jamaah.");
+                } catch (err: any) {
+                  toast.error(err?.response?.data?.detail ?? "Gagal mengirim invoice WhatsApp.");
+                }
+              }}
+            >
+              <Send className="w-4 h-4" />
+              Kirim Invoice WA
+            </Button>
             
             <Button
               size="sm"

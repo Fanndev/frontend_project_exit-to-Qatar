@@ -21,23 +21,23 @@ const TentangKami: React.FC = () => {
         </div>
 
         {/* Hero Image - Sitting flush at the bottom of the section */}
-        <div className="w-full">
+        <div className="w-full flex justify-center pb-12">
           <img
-            src="/images/about/about_1.png"
-            alt="Qatar Landmarks"
-            className="w-full h-auto block"
+            src="/images/logo_exit_by_misykat.png"
+            alt="Exit By Misykat Logo"
+            className="max-h-48 w-auto object-contain brightness-0 invert opacity-90"
           />
         </div>
       </section>
 
       {/* --- CONTENT SECTION --- */}
       <section className="relative w-full">
-        {/* The bottom image about_2.png as background */}
-        <div className="absolute inset-0 z-0">
+        {/* The bottom logo watermark as background */}
+        <div className="absolute inset-0 z-0 flex items-center justify-center bg-gradient-to-b from-white to-[#F5EFE6]">
           <img
-            src="/images/about/about_2.png"
-            alt="Doha Skyline"
-            className="w-full h-full object-cover object-top"
+            src="/images/logo_exit_by_misykat.png"
+            alt="Exit By Misykat Logo Background"
+            className="w-auto h-[50%] object-contain opacity-5 pointer-events-none"
           />
         </div>
 

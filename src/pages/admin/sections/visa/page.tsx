@@ -156,7 +156,7 @@ function PaymentDetailModal({ item, open, onOpenChange }: any) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[420px]">
+      <DialogContent className="sm:max-w-[420px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Detail Pembayaran Visa</DialogTitle>
           <DialogDescription>Informasi pembayaran untuk <span className="font-semibold">{item?.full_name}</span></DialogDescription>

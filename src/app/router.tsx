@@ -45,6 +45,7 @@ import {
   AdminVisa,
   AdminVisaDetail,
   AdminWavesPage,
+  PackagePaymentPage,
 } from "./pages";
 import { MyPage } from "../pages/TestComponent";
 import NotFoundPage from "../pages/error/404";
@@ -68,6 +69,7 @@ export default function Router() {
             <Route path="/refund" element={<RefundPage />} />
             <Route path="/daftar-visa" element={<RegisterPage />} />
             <Route path="/visa-payment/:id" element={<VisaPaymentPage />} />
+            <Route path="/package-payment/:invoice" element={<PackagePaymentPage />} />
             <Route path="/testc" element={<MyPage />} />
             <Route path="/admin">
               <Route path="login" element={<AdminLoginPage />} />

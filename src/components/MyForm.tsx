@@ -53,6 +53,69 @@ interface DynamicFormProps {
   submitLabel?: string;
 }
 
+// ─── File Field with Preview ──────────────────────────────────────────────────
+const FileField = ({
+  field,
+  fileValue,
+  hasError,
+  handleFileChange,
+}: {
+  field: FormFieldConfig;
+  fileValue: any;
+  hasError: boolean;
+  handleFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+}) => {
+  const [preview, setPreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (fileValue instanceof File) {
+      const url = URL.createObjectURL(fileValue);
+      setPreview(url);
+      return () => URL.revokeObjectURL(url);
+    } else if (typeof fileValue === "string" && fileValue.startsWith("http")) {
+      setPreview(fileValue);
+    } else {
+      setPreview(null);
+    }
+  }, [fileValue]);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <label
+        htmlFor={field.name}
+        className={`
+          flex items-center gap-3 px-4 h-10 w-full rounded-lg border
+          ${hasError ? "border-rose-400" : "border-slate-200"}
+          bg-white text-sm text-slate-500 cursor-pointer shadow-sm
+          hover:border-primary/40 hover:bg-primary/[0.02] transition-all duration-150
+        `}
+      >
+        <Upload className="w-4 h-4 text-slate-400 shrink-0" />
+        <span className="truncate">
+          {fileValue instanceof File
+            ? fileValue.name
+            : field.placeholder || "Pilih gambar..."}
+        </span>
+        <input
+          id={field.name}
+          name={field.name}
+          type="file"
+          onChange={handleFileChange}
+          accept="image/*"
+          // If editing and already have a string (URL), it's not strictly required again unless it's a new entry
+          required={field.required && !fileValue}
+          className="sr-only"
+        />
+      </label>
+      {preview && (
+        <div className="relative h-40 rounded-lg overflow-hidden border border-slate-200 shadow-sm w-full bg-slate-50 flex items-center justify-center">
+          <img src={preview} alt="Preview" className="w-full h-full object-contain" />
+        </div>
+      )}
+    </div>
+  );
+};
+
 // ─── Field wrapper ────────────────────────────────────────────────────────────
 
 const FieldWrapper = ({
@@ -458,39 +521,12 @@ export const MyForm: React.FC<DynamicFormProps> = ({
                   />
                 ) : /* ── File ── */
                 field.type === "file" ? (
-                  <div className="flex flex-col gap-2">
-                    <label
-                      htmlFor={field.name}
-                      className={`
-                        flex items-center gap-3 px-4 h-10 w-full rounded-lg border
-                        ${hasError ? "border-rose-400" : "border-slate-200"}
-                        bg-white text-sm text-slate-500 cursor-pointer shadow-sm
-                        hover:border-primary/40 hover:bg-primary/[0.02] transition-all duration-150
-                      `}
-                    >
-                      <Upload className="w-4 h-4 text-slate-400 shrink-0" />
-                      <span className="truncate">
-                        {formData[field.name] instanceof File
-                          ? (formData[field.name] as File).name
-                          : field.placeholder || "Pilih gambar..."}
-                      </span>
-                      <input
-                        id={field.name}
-                        name={field.name}
-                        type="file"
-                        onChange={handleFileChange}
-                        accept="image/*"
-                        required={field.required}
-                        className="sr-only"
-                      />
-                    </label>
-                    {formData[field.name] instanceof File && (
-                      <p className="text-xs text-emerald-600 font-medium flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full inline-block" />
-                        File terpilih: {(formData[field.name] as File).name}
-                      </p>
-                    )}
-                  </div>
+                  <FileField
+                    field={field}
+                    fileValue={formData[field.name]}
+                    hasError={hasError}
+                    handleFileChange={handleFileChange}
+                  />
                 ) : /* ── Boolean toggle ── */
                 field.type === "boolean" ? (
                   <div

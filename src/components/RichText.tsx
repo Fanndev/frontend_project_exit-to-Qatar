@@ -1,68 +1,47 @@
-import React, { useEffect } from "react";
+import React from "react";
+import ReactQuill from "react-quill-new";
+import "react-quill-new/dist/quill.snow.css";
+import "./RichText.css"; // We might need this for custom styles, or just use tailwind inline
 
-// Taruh di luar komponen MyForm, di atas-nya
 export const RichTextEditor: React.FC<{
   name: string;
   value: string;
   onChange: (name: string, value: string) => void;
   placeholder?: string;
 }> = ({ name, value, onChange, placeholder }) => {
-  const editorRef = React.useRef<HTMLDivElement>(null);
-
-  // Sync initial value
-  useEffect(() => {
-    if (editorRef.current && editorRef.current.innerHTML !== value) {
-      editorRef.current.innerHTML = value;
-    }
-  }, [value]);
-
-  const execFormat = (command: string) => {
-    editorRef.current?.focus();
-    document.execCommand(command, false);
+  const modules = {
+    toolbar: [
+      [{ header: [1, 2, 3, false] }],
+      ["bold", "italic", "underline", "strike", "blockquote"],
+      [{ list: "ordered" }, { list: "bullet" }],
+      ["link", "image"],
+      ["clean"],
+    ],
   };
 
-  const handleInput = () => {
-    onChange(name, editorRef.current?.innerHTML || "");
-  };
-
-  const toolbarButtons = [
-    { command: "bold", label: <strong className="text-white">B</strong> },
-    { command: "italic", label: <em className="text-white">I</em> },
-    { command: "underline", label: <u>U</u> },
-    { command: "insertUnorderedList", label: "• List" },
+  const formats = [
+    "header",
+    "bold",
+    "italic",
+    "underline",
+    "strike",
+    "blockquote",
+    "list",
+    "bullet",
+    "link",
+    "image",
   ];
 
   return (
-    <div className="border border-border rounded-md overflow-hidden">
-      {/* Toolbar */}
-      <div className="flex gap-1 p-1.5 border-b border-border bg-muted/40">
-        {toolbarButtons.map((btn) => (
-          <button
-            key={btn.command}
-            type="button"
-            onMouseDown={(e) => {
-              e.preventDefault(); // Jaga fokus editor
-              execFormat(btn.command);
-            }}
-            className="px-2.5 py-1 text-sm rounded hover:bg-accent transition-colors"
-          >
-            {btn.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Editor Area */}
-      <div
-        ref={editorRef}
-        contentEditable
-        onInput={handleInput}
-        data-placeholder={placeholder}
-        className={`
-          min-h-32 p-3 text-sm outline-none
-          empty:before:content-[attr(data-placeholder)]
-          empty:before:text-muted-foreground
-          empty:before:pointer-events-none
-        `}
+    <div className="w-full bg-white rounded-lg">
+      <ReactQuill
+        theme="snow"
+        value={value || ""}
+        onChange={(content) => onChange(name, content)}
+        placeholder={placeholder || "Masukkan konten di sini..."}
+        modules={modules}
+        formats={formats}
+        className="h-full min-h-[200px]"
       />
     </div>
   );

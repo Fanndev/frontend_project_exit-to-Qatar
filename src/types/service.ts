@@ -25,6 +25,7 @@ export interface Service {
   is_active: string | boolean;
   visa_price?: number;
   visa_dp?: number;
+  package_stage?: string;
   created_at: string | Date | undefined;
   updated_at: string | Date | undefined;
 }

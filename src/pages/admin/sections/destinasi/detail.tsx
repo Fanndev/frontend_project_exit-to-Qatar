@@ -138,9 +138,10 @@ export default function DestinasiDetail() {
               <div className="p-8 lg:p-12">
                 <SectionTitle>Deskripsi & Sejarah</SectionTitle>
                 <div className="prose prose-slate max-w-none">
-                  <p className="text-gray-600 leading-relaxed text-base font-medium whitespace-pre-line">
-                    {destination.content}
-                  </p>
+                  <div 
+                    className="text-gray-600 leading-relaxed text-base font-medium prose-p:my-2 prose-headings:my-3 prose-a:text-[#8A1538]"
+                    dangerouslySetInnerHTML={{ __html: destination.content || "" }}
+                  />
                 </div>
               </div>
             </div>

@@ -62,7 +62,7 @@ export default function PackageSearchCombobox({
       const res = await api.get(`/v1/paket/?page_size=100&search=${q}`, {
         signal: controller.signal,
       });
-      const data = res.data?.results ?? res.data?.data ?? [];
+      const data = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
       setPackages(Array.isArray(data) ? data : []);
     } catch (err: any) {
       if (err.name === "CanceledError" || err.name === "AbortError" || axios.isCancel?.(err)) {

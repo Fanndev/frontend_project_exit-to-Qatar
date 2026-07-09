@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 import useDestinationStore from "../../stores/destinationStore";
-import { publicApi } from "../../services/axios";
 
 const renderIcon = (name: string) => {
   const props = { className: "text-[#8A1538] stroke-[1.8]", size: 24 };
@@ -39,7 +38,7 @@ const renderIcon = (name: string) => {
 const Home: React.FC = () => {
   const { destinations, getAllData, isLoading, isError } = useDestinationStore();
   const carouselRef = useRef<HTMLDivElement>(null);
-  
+
   const [dateQuery, setDateQuery] = useState("");
   const [selectedServiceType, setSelectedServiceType] = useState("all");
 
@@ -102,7 +101,7 @@ const Home: React.FC = () => {
         {/* Background Image & Overlay */}
         <div className="absolute inset-0 z-0">
           <img
-            src="/images/about/about_2.png"
+            src="/images/about/about_2.PNG"
             alt="Doha Skyline"
             className="w-full h-full object-cover"
           />
@@ -111,14 +110,14 @@ const Home: React.FC = () => {
         </div>
 
         {/* Hero Content */}
-        <div className="relative z-10 w-full max-w-[1280px] mx-auto px-6 lg:px-8 mt-0 lg:mt-0 flex flex-col lg:flex-row items-center">
+        <div className="relative z-10 w-full max-w-[1280px] mx-auto px-6 lg:px-8 pt-24 lg:pt-28 flex flex-col lg:flex-row items-center">
           <div className="w-full lg:w-[60%] text-center lg:text-left">
             <span className="inline-block py-1.5 px-4 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-white text-[12px] lg:text-[14px] font-bold uppercase tracking-[0.2em] mb-6 shadow-xl">
               PREMIUM EXIT TO QATAR
             </span>
             <h1 className="text-[40px] lg:text-[72px] font-black text-white leading-[1.1] tracking-[-0.02em] mb-6 drop-shadow-2xl">
               Exit Hemat, <br className="hidden lg:block" />
-              <span className="text-transparent bg-clip-text bg-[#8A1538]">Pengalaman Hebat.</span>
+              <span className="text-[#8A1538]" style={{ textShadow: "2px 2px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 0 0 15px rgba(255,255,255,1), 0 0 20px rgba(255,255,255,0.8)" }}>Pengalaman Hebat.</span>
             </h1>
             <p className="text-white/90 text-[15px] lg:text-[20px] font-bold  leading-relaxed max-w-xl mx-auto lg:mx-0 mb-10 drop-shadow-lg">
               Perjalanan eksklusif dengan bus premium, itinerary efisien, dan fasilitator berpengalaman untuk Re-entry visa.
@@ -145,8 +144,8 @@ const Home: React.FC = () => {
                   <Calendar className="text-[#D4AF37] shrink-0" size={24} />
                   <div className="text-left flex-1">
                     <p className="text-white/60 text-[12px] font-semibold uppercase mb-1">Pilih Tanggal</p>
-                    <input 
-                      type="date" 
+                    <input
+                      type="date"
                       value={dateQuery}
                       onChange={(e) => setDateQuery(e.target.value)}
                       className="bg-transparent border-none outline-none text-white font-bold w-full p-0 [color-scheme:dark]"
@@ -168,8 +167,8 @@ const Home: React.FC = () => {
                     </select>
                   </div>
                 </div>
-                <Link 
-                  to={`/jadwal-bus?tab=${selectedServiceType}${dateQuery ? `&search=${encodeURIComponent(dateQuery)}` : ""}`} 
+                <Link
+                  to={`/jadwal-bus?tab=${selectedServiceType}${dateQuery ? `&search=${encodeURIComponent(dateQuery)}` : ""}`}
                   className="w-full block text-center bg-white text-[#8A1538] font-bold py-4 rounded-xl mt-2 hover:bg-gray-100 transition-colors shadow-lg"
                 >
                   Cari Tiket
@@ -188,11 +187,10 @@ const Home: React.FC = () => {
         <div className="max-w-[1100px] mx-auto px-6">
           <div className="bg-white rounded-[24px] shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] border-2 border-[#8A1538] p-8 grid grid-cols-2 md:grid-cols-5 gap-y-8 md:gap-y-0 md:divide-x divide-gray-100">
             {stats.map((stat, index) => (
-              <div 
-                key={stat.id} 
-                className={`text-center flex flex-col items-center justify-between min-h-[160px] px-2 ${
-                  index === 4 ? "col-span-2 md:col-span-1" : ""
-                }`}
+              <div
+                key={stat.id}
+                className={`text-center flex flex-col items-center justify-between min-h-[160px] px-2 ${index === 4 ? "col-span-2 md:col-span-1" : ""
+                  }`}
               >
                 {/* Icon Container */}
                 <div className="w-14 h-14 rounded-full bg-[#8A1538]/5 border border-[#8A1538]/10 flex items-center justify-center mb-3">
@@ -365,8 +363,8 @@ const Home: React.FC = () => {
         <div className="max-w-[1280px] mx-auto px-6 lg:px-8">
           <div className="text-center mb-16">
             <h4 className="text-[#D4AF37] font-bold tracking-widest text-[12px] lg:text-[14px] uppercase mb-2">Layanan Kami</h4>
-            <h2 className="text-[32px] lg:text-[44px] font-black text-[#111] leading-tight">Pilih Cara Perjalanan Anda</h2>
-            <p className="text-gray-500 text-[15px] lg:text-[17px] font-medium max-w-xl mx-auto mt-4">Kami menyediakan dua opsi layanan terbaik untuk memfasilitasi kebutuhan Exit Visa Anda ke Qatar.</p>
+            <h2 className="text-[5.8vw] sm:text-[32px] lg:text-[44px] font-black text-[#111] leading-tight whitespace-nowrap">Pilih Cara Perjalanan Anda</h2>
+            <p className="text-gray-500 text-[15px] lg:text-[17px] font-medium max-w-xl mx-auto mt-4">Kami menyediakan dua opsi layanan terbaik untuk memfasilitasi kebutuhan Exit Visa Anda.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-[1000px] mx-auto">
@@ -376,7 +374,7 @@ const Home: React.FC = () => {
                 <div className="w-14 h-14 rounded-2xl bg-[#8A1538]/10 text-[#8A1538] flex items-center justify-center mb-8 group-hover:scale-110 transition-transform">
                   <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
                 </div>
-                <h3 className="text-[24px] font-black text-[#111] mb-4">Full Paket (Bus & Visa)</h3>
+                <h3 className="text-[24px] font-black text-[#111] mb-4">Exit To Qatar (Bus & Visa)</h3>
                 <p className="text-gray-500 font-medium text-[15px] leading-relaxed mb-8">
                   Nikmati perjalanan Exit Qatar yang praktis dan nyaman dalam satu paket lengkap. Sudah termasuk bus premium pulang-pergi, pengurusan Visa Umroh resmi, akomodasi hotel, konsumsi makanan Indonesia, city tour Doha, serta pendampingan tim profesional dari awal hingga perjalanan selesai.
                 </p>
@@ -397,7 +395,7 @@ const Home: React.FC = () => {
                   Solusi tepat bagi Anda yang sudah memiliki tiket sendiri dan hanya membutuhkan pengurusan Visa Umroh. Proses aman, dan transparan hingga visa resmi terbit tanpa ribet.
                 </p>
               </div>
-              <Link to="/daftar-visa" className="w-full text-center block bg-[#D4AF37] hover:bg-[#c49f30] text-white font-bold py-4 rounded-full text-[15px] shadow-lg shadow-[#D4AF37]/10 active:scale-[0.98] transition-all">
+              <Link to="/jadwal-bus?tab=visa_only" className="w-full text-center block bg-[#D4AF37] hover:bg-[#c49f30] text-white font-bold py-4 rounded-full text-[15px] shadow-lg shadow-[#D4AF37]/10 active:scale-[0.98] transition-all">
                 Daftar Visa Only
               </Link>
             </div>
@@ -453,8 +451,10 @@ const Home: React.FC = () => {
       </section>
 
       {/* --- CALL TO ACTION FOOTER --- */}
-      <section className="bg-[#8A1538] py-20 lg:py-32 relative overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-full opacity-10 bg-[url('https://images.unsplash.com/photo-1626233486392-4f33fd2993cf?q=80&w=2000&auto=format&fit=crop')] bg-cover bg-center"></div>
+      <section className="bg-[#8A1538] py-20 lg:py-32 relative overflow-hidden flex items-center justify-center">
+        <div className="absolute inset-0 z-0 flex items-center justify-center opacity-10">
+          <img src="/images/logo_exit_by_misykat.png" alt="Logo Watermark" className="w-auto h-[80%] object-contain pointer-events-none" />
+        </div>
         <div className="max-w-[1280px] mx-auto px-6 relative z-10 text-center">
           <h2 className="text-white text-[36px] lg:text-[56px] font-black leading-tight mb-6">Siap Untuk Perjalanan<br />Selanjutnya?</h2>
           <p className="text-white/80 font-medium text-[16px] lg:text-[20px] max-w-xl mx-auto mb-10">Amankan kursi Anda sekarang dan nikmati layanan kelas satu bersama ExitByMisykat.</p>

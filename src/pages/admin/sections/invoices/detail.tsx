@@ -155,7 +155,6 @@ export default function InvoiceDetail() {
   const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
   const [refundOpen, setRefundOpen] = useState(false);
 
   const fetchAll = async () => {

@@ -607,7 +607,7 @@ export default function AdminServicePage() {
         return priceB - priceA;
       }
       // default: newest (by id descending)
-      return b.id - a.id;
+      return Number(b.id) - Number(a.id);
     });
 
     setRenderedData(data);

@@ -72,9 +72,15 @@ const Destinasi: React.FC = () => {
       <Navbar activeKey="info terkini" />
 
       {/* ─── HERO HEADER ─────────────────────────────────────────────────── */}
-      <section className="relative w-full pt-12 pb-20 lg:pt-36 lg:pb-28 bg-[#8A1538] rounded-b-[48px] lg:rounded-b-[64px] overflow-hidden shadow-2xl shadow-[#8A1538]/20">
+      <section className="relative w-full pt-24 pb-20 lg:pt-36 lg:pb-28 bg-[#8A1538] rounded-b-[48px] lg:rounded-b-[64px] overflow-hidden shadow-2xl shadow-[#8A1538]/20">
         {/* Texture overlay */}
-        <div className="absolute inset-0 z-0 opacity-[0.07] bg-[url('https://images.unsplash.com/photo-1626233486392-4f33fd2993cf?q=80&w=2000&auto=format&fit=crop')] bg-cover bg-center" />
+        <div className="absolute inset-0 z-0 flex items-center justify-center opacity-[0.07]">
+          <img
+            src="/images/logo_exit_by_misykat.png"
+            alt="Logo Watermark"
+            className="w-auto h-[80%] object-contain pointer-events-none"
+          />
+        </div>
         <div className="absolute inset-0 bg-gradient-to-br from-[#6b0f2a] via-[#8A1538] to-[#a31d45] z-0" />
 
         {/* Decorative blobs */}
@@ -318,9 +324,10 @@ const Destinasi: React.FC = () => {
               <h3 className="text-[#8A1538] font-black text-[14px] uppercase tracking-wider flex items-center gap-2">
                 <Newspaper size={16} className="text-[#D4AF37]" /> {selectedDest?.place_name || "Tentang Informasi Ini"}
               </h3>
-              <p className="text-gray-600 text-[14px] font-medium leading-relaxed">
-                {selectedDest?.content}
-              </p>
+              <div 
+                className="text-gray-600 text-[14px] font-medium leading-relaxed prose prose-sm max-w-none prose-p:my-2 prose-headings:my-3 prose-a:text-[#8A1538]"
+                dangerouslySetInnerHTML={{ __html: selectedDest?.content || "" }}
+              />
             </div>
 
             {/* Map — external button instead of iframe (Task 4) */}

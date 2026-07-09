@@ -549,8 +549,14 @@ const CalculatorPage: React.FC = () => {
       <Navbar activeKey="calculator" />
 
       {/* --- HEADER SECTION --- */}
-      <section className="relative w-full pt-12 pb-24 lg:pt-40 lg:pb-36 bg-[#8A1538] rounded-b-[40px] lg:rounded-b-[80px] overflow-hidden shadow-xl shadow-[#8A1538]/10 shrink-0">
-        <div className="absolute inset-0 z-0 opacity-10 bg-[url('https://images.unsplash.com/photo-1626233486392-4f33fd2993cf?q=80&w=2000&auto=format&fit=crop')] bg-cover bg-center"></div>
+      <section className="relative w-full pt-24 pb-24 lg:pt-40 lg:pb-36 bg-[#8A1538] rounded-b-[40px] lg:rounded-b-[80px] overflow-hidden shadow-xl shadow-[#8A1538]/10 shrink-0">
+        <div className="absolute inset-0 z-0 flex items-center justify-center opacity-10">
+          <img
+            src="/images/logo_exit_by_misykat.png"
+            alt="Logo Watermark"
+            className="w-auto h-[80%] object-contain pointer-events-none"
+          />
+        </div>
         <div className="absolute inset-0 bg-gradient-to-b from-[#8A1538] to-transparent z-0"></div>
 
         <div className="relative z-10 max-w-[1280px] w-full mx-auto px-6 lg:px-8 text-center">

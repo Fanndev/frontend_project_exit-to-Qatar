@@ -207,7 +207,7 @@ function PaketFilterDropdown({
       const res = await publicApi.get(`/v1/paket/?search=${q}&page_size=50`, {
         signal: controller.signal,
       });
-      const data = res.data?.results ?? res.data?.data ?? [];
+      const data = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
       setList(Array.isArray(data) ? data : []);
     } catch (err: any) {
       if (err.name === "CanceledError" || err.name === "AbortError" || axios.isCancel?.(err)) {
@@ -363,6 +363,8 @@ function UpdateStatusModal({
   const [passportIssueDate, setPassportIssueDate] = useState<string>(item.passport_issue_date ?? "");
   const [passportExpiryDate, setPassportExpiryDate] = useState<string>(item.passport_expiry_date ?? "");
   const [placeOfIssue, setPlaceOfIssue] = useState<string>(item.place_of_issue ?? "");
+  const [visaDays, setVisaDays] = useState<number>(90);
+  const [departureDate, setDepartureDate] = useState<string>(item.departure_date ?? new Date().toISOString().split('T')[0]);
   const [loading, setLoading] = useState(false);
 
   // Sync state when item changes
@@ -373,11 +375,25 @@ function UpdateStatusModal({
     setPassportIssueDate(item.passport_issue_date ?? "");
     setPassportExpiryDate(item.passport_expiry_date ?? "");
     setPlaceOfIssue(item.place_of_issue ?? "");
-  }, [item.id]);
+    setDepartureDate(item.departure_date ?? new Date().toISOString().split('T')[0]);
+    setVisaDays(90);
+  }, [item.id, item.departure_date]);
 
   const handleSubmit = async () => {
     setLoading(true);
     try {
+      if (newStatus === "departed" && item.service_type !== "visa_only") {
+        await api.patch(`/v1/jamaah/${item.id}/depart/`, {
+          visa_days: visaDays,
+          departure_date: departureDate,
+        });
+      } else if (visaStatus === "visa_issued" && item.service_type === "visa_only") {
+        await api.patch(`/v1/jamaah/${item.id}/visa-issued/`, {
+          visa_days: visaDays,
+          departure_date: departureDate,
+        });
+      }
+
       const payload: any = {
         id: item.id,
         status: newStatus,
@@ -540,6 +556,35 @@ function UpdateStatusModal({
             </div>
           </div>
         </div>
+        {/* Visa Days and Departure Date Section */}
+        {((newStatus === "departed" && item.service_type !== "visa_only") || (visaStatus === "visa_issued" && item.service_type === "visa_only")) && (
+          <div className="space-y-3 border-t border-slate-100 pt-4 animate-in fade-in duration-200">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Pengaturan Masa Aktif Visa</label>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] font-medium text-gray-400 block mb-1 font-semibold">Masa Berlaku Awal *</label>
+                <input
+                  type="date"
+                  value={departureDate}
+                  onChange={(e) => setDepartureDate(e.target.value)}
+                  className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 font-medium"
+                  required
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-medium text-gray-400 block mb-1 font-semibold">Durasi Visa (Hari) *</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={visaDays}
+                  onChange={(e) => setVisaDays(Number(e.target.value))}
+                  className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 font-medium"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+        )}
 
         <DialogFooter className="pt-2 border-t border-slate-100">
           <DialogClose asChild>
@@ -692,12 +737,82 @@ function PindahPaketModal({
   );
 }
 
+// ─── Visa Update Modal ────────────────────────────────────────────────────────
+
+function VisaUpdateDialog({
+  open, onOpenChange, onConfirm, defaultDate
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  onConfirm: (visaDays: number, depDate: string) => void;
+  defaultDate?: string;
+}) {
+  const [visaDays, setVisaDays] = useState(90);
+  const [depDate, setDepDate] = useState(defaultDate || new Date().toISOString().split('T')[0]);
+
+  useEffect(() => {
+    if (open) {
+      setVisaDays(90);
+      setDepDate(defaultDate || new Date().toISOString().split('T')[0]);
+    }
+  }, [open, defaultDate]);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[400px]">
+        <DialogHeader>
+          <DialogTitle className="text-xl font-bold tracking-tight">Update Masa Aktif Visa</DialogTitle>
+          <DialogDescription className="text-sm text-gray-500">
+            Silakan masukkan masa berlaku awal dan durasi masa aktif visa.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 py-4">
+          <div>
+            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-1">Masa Berlaku Awal *</label>
+            <input
+              type="date"
+              value={depDate}
+              onChange={(e) => setDepDate(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
+              required
+            />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-1">Durasi Visa (Hari) *</label>
+            <input
+              type="number"
+              min="1"
+              value={visaDays}
+              onChange={(e) => setVisaDays(Number(e.target.value))}
+              className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
+              required
+            />
+          </div>
+        </div>
+        <DialogFooter className="border-t pt-3 border-slate-100">
+          <DialogClose asChild>
+            <Button variant="outline">Batal</Button>
+          </DialogClose>
+          <Button
+            onClick={() => {
+              if (!depDate) { toast.warn("Tanggal keberangkatan wajib diisi."); return; }
+              onConfirm(visaDays, depDate);
+            }}
+            className="bg-[#7a1f1f] hover:bg-[#651818] text-white"
+          >
+            Lanjutkan
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // ─── Jamaah Detail Modal ─────────────────────────────────────────────────────
-function JamaahDetailModal({ item, open, onOpenChange, onRefresh }: {
+function JamaahDetailModal({ item, open, onOpenChange }: {
   item: Customer;
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  onRefresh: () => void;
 }) {
   const navigate = useNavigate();
   const [data, setData] = useState<any>(null);
@@ -959,7 +1074,7 @@ function ActionCell({
   onRefresh: () => void;
   activeService: 'paket' | 'visa-only';
   verificationStatus: boolean;
-  handleApproveJamaah: (id: number) => Promise<void>;
+  handleApproveJamaah: (id: number | string) => Promise<void>;
 }) {
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -1093,11 +1208,27 @@ function ActionCell({
             </DropdownMenuItem>
 
             <DropdownMenuItem
-              className="cursor-pointer rounded-lg"
-              onClick={() => toast.info("Kirim Invoice — Coming Soon")}
+              className="cursor-pointer rounded-lg text-[#8A1538] hover:bg-rose-50"
+              onClick={async () => {
+                if (!item.invoice?.invoice_number) {
+                  toast.error("Invoice tidak ditemukan untuk jamaah ini.");
+                  return;
+                }
+                const message = `Halo ${item.full_name},\n\nBerikut adalah tagihan Anda untuk pendaftaran ${item.package?.name || "Layanan Kami"}:\nTotal Tagihan: Rp ${Number(item.invoice.total_amount).toLocaleString('id-ID')}\nStatus: ${item.invoice.status.replace("_", " ").toUpperCase()}\n\nSilakan klik tautan berikut untuk melihat detail dan membayar tagihan Anda:\n${window.location.origin}/package-payment/${item.invoice.invoice_number}\n\nTerima kasih.`;
+                
+                try {
+                  await api.post("/v1/jamaah/broadcast-whatsapp/", {
+                    ids: [item.id],
+                    message,
+                  });
+                  toast.success("Invoice berhasil dikirim ke WhatsApp jamaah.");
+                } catch (err: any) {
+                  toast.error(err?.response?.data?.detail ?? "Gagal mengirim invoice WhatsApp.");
+                }
+              }}
             >
-              <Send className="mr-2 h-4 w-4 text-slate-400" />
-              <span className="text-gray-500 italic">Kirim Invoice (Soon)</span>
+              <Send className="mr-2 h-4 w-4 text-[#8A1538]" />
+              <span className="font-medium text-[#8A1538]">Kirim Invoice WA</span>
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />
@@ -1147,7 +1278,6 @@ function ActionCell({
         item={item}
         open={detailOpen}
         onOpenChange={setDetailOpen}
-        onRefresh={onRefresh}
       />
 
       {/* Dialogs rendered outside DropdownMenu */}
@@ -1369,6 +1499,12 @@ export default function AdminCustomerPage() {
   const [filterCheckIn, setFilterCheckIn] = useState("");
   const [filterOrdering, setFilterOrdering] = useState("");
 
+  const [bulkVisaUpdateOpen, setBulkVisaUpdateOpen] = useState(false);
+  const [bulkVisaUpdateItems, setBulkVisaUpdateItems] = useState<Customer[]>([]);
+
+  const [rowVisaUpdateOpen, setRowVisaUpdateOpen] = useState(false);
+  const [rowVisaUpdateData, setRowVisaUpdateData] = useState<{ id: number, service_type?: string, defaultDate: string, newStatus: string } | null>(null);
+
   // --- Admin Manual Jamaah Registration Modal States ---
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [modalStep, setModalStep] = useState<number>(1);
@@ -1408,7 +1544,7 @@ export default function AdminCustomerPage() {
   const fetchPackagesForModal = useCallback(async () => {
     try {
       const res = await api.get("/v1/paket/?page_size=100");
-      const data = res.data?.results ?? res.data?.data ?? [];
+      const data = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
       setPackagesList(Array.isArray(data) ? data : []);
     } catch (err: any) {
       console.error("Failed to load packages for modal:", err?.response?.status, err?.response?.data, err?.config?.url);
@@ -1488,7 +1624,10 @@ export default function AdminCustomerPage() {
       if (ordering) params.append("ordering", ordering);
       params.append("page_size", "25");
       if (opts.packageName) params.append("package_name", opts.packageName);
-      else if (paketId) params.append("package_id", paketId);
+      else if (paketId) {
+        params.append("package_id", paketId);
+        params.append("package", paketId);
+      }
 
       const url = `/v1/admin/jamaah/${service}/?${params.toString()}`;
 
@@ -1584,18 +1723,7 @@ export default function AdminCustomerPage() {
     await fetchData({ service: activeService, verified: verificationStatus, ...currentFilters() });
   }, [activeService, verificationStatus, fetchData, currentFilters]);
 
-  const handleQuickPassportUpdate = useCallback(async (jamaahId: number | string, newStatus: string) => {
-    try {
-      await api.patch('/v1/jamaah/bulk-update-status/', [{ id: jamaahId, passport_status: newStatus }]);
-      toast.success("Status verifikasi paspor berhasil diperbarui!");
-      await handleRefresh();
-    } catch (err: any) {
-      console.error("Failed to update passport status:", err);
-      toast.error("Gagal memperbarui status paspor.");
-    }
-  }, [handleRefresh]);
-
-  const handleApproveJamaah = useCallback(async (jamaahId: number) => {
+  const handleApproveJamaah = useCallback(async (jamaahId: number | string) => {
     try {
       await api.patch(`/v1/jamaah/${jamaahId}/approve/`);
       toast.success("Data jamaah berhasil diverifikasi dan dipindahkan!");
@@ -1903,6 +2031,13 @@ export default function AdminCustomerPage() {
       { label: "Assign Bus", onAction: (i: any) => handleBulkAction(i, "Assign Bus") },
       { label: "Ubah Status", onAction: (i: any) => handleBulkAction(i, "Ubah Status") },
       { label: "Kirim WhatsApp Broadcast", onAction: (i: any) => handleBulkAction(i, "Kirim WA Broadcast") },
+      {
+        label: "📅 Update Masa Aktif Visa",
+        onAction: async (items: Customer[]) => {
+          setBulkVisaUpdateItems(items);
+          setBulkVisaUpdateOpen(true);
+        }
+      },
     ];
     // Hide DP/installment action for visa-only tab (strict No-DP rule)
     if (activeService !== 'visa-only') {
@@ -2001,12 +2136,20 @@ export default function AdminCustomerPage() {
               value={currentStage}
               onChange={async (e) => {
                 const newVal = e.target.value;
+                if (newVal === "visa_issued") {
+                  setRowVisaUpdateData({
+                    id: item.id,
+                    service_type: item.service_type,
+                    defaultDate: item.package?.departure_date || new Date().toISOString().split('T')[0],
+                    newStatus: newVal
+                  });
+                  setRowVisaUpdateOpen(true);
+                  return;
+                }
+
                 try {
                   const payload: any = { visa_status: newVal };
-                  if (newVal === "visa_issued") {
-                    payload.status = "active";
-                    payload.passport_status = "approved";
-                  } else if (["visa_verification", "visa_form", "visa_payment"].includes(newVal)) {
+                  if (["visa_verification", "visa_form", "visa_payment"].includes(newVal)) {
                     payload.passport_status = "pending";
                   } else {
                     payload.passport_status = "approved";
@@ -2064,6 +2207,17 @@ export default function AdminCustomerPage() {
                 } catch (err: any) {
                   toast.error(err?.response?.data?.detail || `Gagal memproses status ${newVal}.`);
                 }
+                return;
+              }
+
+              if (newVal === "departed") {
+                setRowVisaUpdateData({
+                  id: item.id,
+                  service_type: item.service_type,
+                  defaultDate: item.package?.departure_date || new Date().toISOString().split('T')[0],
+                  newStatus: newVal
+                });
+                setRowVisaUpdateOpen(true);
                 return;
               }
 
@@ -2306,19 +2460,6 @@ export default function AdminCustomerPage() {
                   options={PASSPORT_OPTIONS}
                   onChange={(v) => { setFilterPassport(v); applyFilters({ ...currentFilters(), passport: v }); }}
                 />
-                <PaketFilterDropdown
-                  value={filterPaketId}
-                  onChange={(id) => {
-                    setFilterPaketId(id);
-                    setFilterPaketName(""); // clear free-text name when selecting from dropdown
-                    applyFilters({ ...currentFilters(), paketId: id, packageName: "" });
-                  }}
-                  onNameChange={(name) => {
-                    setFilterPaketName(name);
-                    setFilterPaketId(""); // clear ID when typing free-text
-                    debouncedApplyFilters({ ...currentFilters(), paketId: "", packageName: name });
-                  }}
-                />
               </>
             ) : (
               <>
@@ -2336,6 +2477,20 @@ export default function AdminCustomerPage() {
                 />
               </>
             )}
+
+            <PaketFilterDropdown
+              value={filterPaketId}
+              onChange={(id) => {
+                setFilterPaketId(id);
+                setFilterPaketName(""); // clear free-text name when selecting from dropdown
+                applyFilters({ ...currentFilters(), paketId: id, packageName: "" });
+              }}
+              onNameChange={(name) => {
+                setFilterPaketName(name);
+                setFilterPaketId(""); // clear ID when typing free-text
+                debouncedApplyFilters({ ...currentFilters(), paketId: "", packageName: name });
+              }}
+            />
 
             {/* Divider */}
             {activeFilterCount > 0 && <div className="w-px h-6 bg-slate-200 mx-1" />}
@@ -3120,6 +3275,65 @@ export default function AdminCustomerPage() {
             </div>
           </div>
         )}
+
+        <VisaUpdateDialog
+          open={bulkVisaUpdateOpen}
+          onOpenChange={setBulkVisaUpdateOpen}
+          onConfirm={async (visaDays, depDate) => {
+            try {
+              toast.info(`Memproses update visa untuk ${bulkVisaUpdateItems.length} jamaah...`);
+              let count = 0;
+              for (const item of bulkVisaUpdateItems) {
+                if (item.service_type === "visa_only") {
+                  await api.patch(`/v1/jamaah/${item.id}/visa-issued/`, {
+                    visa_days: visaDays,
+                    departure_date: depDate,
+                  });
+                } else {
+                  await api.patch(`/v1/jamaah/${item.id}/depart/`, {
+                    visa_days: visaDays,
+                    departure_date: depDate,
+                  });
+                }
+                count++;
+              }
+              toast.success(`Berhasil memperbarui visa untuk ${count} jamaah.`);
+              handleRefresh();
+            } catch (err: any) {
+              console.error(err);
+              toast.error("Gagal memperbarui beberapa atau semua data visa jamaah.");
+            }
+          }}
+        />
+
+        <VisaUpdateDialog
+          open={rowVisaUpdateOpen}
+          onOpenChange={setRowVisaUpdateOpen}
+          defaultDate={rowVisaUpdateData?.defaultDate}
+          onConfirm={async (visaDays, depDate) => {
+            if (!rowVisaUpdateData) return;
+            const { id, newStatus } = rowVisaUpdateData;
+            try {
+              if (newStatus === "visa_issued") {
+                await api.patch(`/v1/jamaah/${id}/visa-issued/`, {
+                  departure_date: depDate,
+                  visa_days: visaDays,
+                });
+                toast.success("Status visa berhasil diperbarui ke Visa Terbit.");
+              } else if (newStatus === "departed") {
+                await api.patch(`/v1/jamaah/${id}/depart/`, {
+                  departure_date: depDate,
+                  visa_days: visaDays,
+                });
+                toast.success("Status keberangkatan berhasil diperbarui ke Departed.");
+              }
+              handleRefresh();
+            } catch (err: any) {
+              toast.error(err?.response?.data?.detail || `Gagal memperbarui status ke ${newStatus}.`);
+            }
+          }}
+        />
+
       </AdminLayout>
     </>
   );

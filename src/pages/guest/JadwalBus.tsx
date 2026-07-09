@@ -1,8 +1,7 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useBookingStore } from "../../stores/bookingStore";
 import {
-  Menu,
   Search,
   MapPin,
   ChevronRight,
@@ -629,7 +628,7 @@ const JadwalBus: React.FC = () => {
       <Navbar activeKey="jadwal-bus" />
 
       {/* ── HERO HEADER ────────────────────────────────────────────────────── */}
-      <section className="relative w-full pt-12 pb-20 lg:pt-40 lg:pb-36 bg-[#8A1538] rounded-b-[40px] lg:rounded-b-[60px] overflow-hidden shadow-xl shadow-[#8A1538]/10">
+      <section className="relative w-full pt-24 pb-20 lg:pt-40 lg:pb-36 bg-[#8A1538] rounded-b-[40px] lg:rounded-b-[60px] overflow-hidden shadow-xl shadow-[#8A1538]/10">
         {/* Subtle texture overlay */}
         <div
           className="absolute inset-0 z-0 opacity-[0.07] bg-cover bg-center"
@@ -644,20 +643,7 @@ const JadwalBus: React.FC = () => {
         <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full border border-[#D4AF37]/10 z-0" />
         <div className="absolute -top-16 -right-16 w-64 h-64 rounded-full border border-[#D4AF37]/8 z-0" />
 
-        {/* Mobile Nav Top */}
-        <header className="relative z-10 flex lg:hidden items-center justify-between px-6 mb-8">
-          <button className="p-2 -ml-2 text-white">
-            <Menu size={28} />
-          </button>
-          <img
-            src="/images/logo_exit_by_misykat.png"
-            alt="ExitByMisykat Logo"
-            className="h-8 w-auto object-contain brightness-0 invert"
-          />
-          <div className="w-10 h-10 rounded-full border-2 border-white/20 overflow-hidden bg-gray-500 flex items-center justify-center text-white text-xs font-bold">
-            EM
-          </div>
-        </header>
+
 
         <div className="relative z-10 max-w-[1280px] w-full mx-auto px-6 lg:px-8 text-center lg:text-left flex flex-col lg:flex-row justify-between lg:items-end gap-8">
           <div>
@@ -671,7 +657,7 @@ const JadwalBus: React.FC = () => {
               Jadwal &amp; Layanan
               <br className="hidden lg:block" />
               <br></br>
-              <span className="text-[#D4AF37]">Exit to Qatar</span>
+              <span className="text-[#D4AF37]">Exit by Misykat</span>
             </h1>
             <p className="text-white/60 text-[14px] lg:text-[16px] mt-3 font-medium max-w-md">
               Bus premium &amp; pengurusan visa dokumen lengkap menuju Qatar
@@ -702,7 +688,7 @@ const JadwalBus: React.FC = () => {
               onClick={() => setActiveTab("all")}
             />
             <TabPill
-              label={`Full Package${fullPackageCount > 0 ? ` (${fullPackageCount})` : ""}`}
+              label={`Exit to Qatar${fullPackageCount > 0 ? ` (${fullPackageCount})` : ""}`}
               active={activeTab === "full_package"}
               onClick={() => setActiveTab("full_package")}
             />
@@ -737,7 +723,7 @@ const JadwalBus: React.FC = () => {
                 : activeTab === "visa_only"
                   ? "Tidak ada layanan Visa Only yang tersedia saat ini."
                   : activeTab === "full_package"
-                    ? "Tidak ada jadwal Full Package yang tersedia saat ini."
+                    ? "Tidak ada jadwal Exit to Qatar yang tersedia saat ini."
                     : "Tidak ada jadwal keberangkatan ditemukan."}
             </p>
           </div>
@@ -897,7 +883,7 @@ const JadwalBus: React.FC = () => {
                         </span>
                       ) : (
                         <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-[#8A1538]/10 text-[#8A1538] border border-[#8A1538]/15 uppercase tracking-wider">
-                          Full Package
+                          Exit to Qatar
                         </span>
                       )}
                     </div>

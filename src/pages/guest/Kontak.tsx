@@ -1,6 +1,5 @@
 import React from "react";
 import { 
-  Menu, 
   Bot,
   Send,
   PhoneCall,
@@ -14,24 +13,17 @@ const Kontak: React.FC = () => {
       <Navbar activeKey="kontak" />
 
       {/* --- HEADER SECTION --- */}
-      <section className="relative w-full pt-12 pb-24 lg:pt-40 lg:pb-36 bg-[#8A1538] rounded-b-[40px] lg:rounded-b-[80px] overflow-hidden shadow-xl shadow-[#8A1538]/10 shrink-0">
-        <div className="absolute inset-0 z-0 opacity-10 bg-[url('https://images.unsplash.com/photo-1626233486392-4f33fd2993cf?q=80&w=2000&auto=format&fit=crop')] bg-cover bg-center"></div>
+      <section className="relative w-full pt-24 pb-24 lg:pt-40 lg:pb-36 bg-[#8A1538] rounded-b-[40px] lg:rounded-b-[80px] overflow-hidden shadow-xl shadow-[#8A1538]/10 shrink-0">
+        <div className="absolute inset-0 z-0 flex items-center justify-center opacity-10">
+          <img
+            src="/images/logo_exit_by_misykat.png"
+            alt="Logo Watermark"
+            className="w-auto h-[80%] object-contain pointer-events-none"
+          />
+        </div>
         <div className="absolute inset-0 bg-gradient-to-b from-[#8A1538] to-transparent z-0"></div>
         
-        {/* Mobile Header Top */}
-        <header className="relative z-10 flex lg:hidden items-center justify-between px-6 mb-8">
-          <button className="p-2 -ml-2 text-white">
-            <Menu size={28} />
-          </button>
-          <img src="/images/logo_exit_by_misykat.png" alt="ExitByMisykat Logo" className="h-8 w-auto object-contain brightness-0 invert" />
-          <div className="w-10 h-10 rounded-full border-2 border-white/20 overflow-hidden bg-gray-500">
-            <img
-              src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=100&auto=format&fit=crop"
-              alt="User"
-              className="w-full h-full object-cover"
-            />
-          </div>
-        </header>
+
 
         <div className="relative z-10 max-w-[1280px] w-full mx-auto px-6 lg:px-8 text-center">
           <h2 className="text-[#D4AF37] font-bold tracking-widest text-[12px] lg:text-[14px] uppercase mb-2 drop-shadow-md">Layanan Pelanggan</h2>

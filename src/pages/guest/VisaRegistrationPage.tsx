@@ -275,7 +275,7 @@ const VisaRegistrationPage: React.FC = () => {
     return { method, bankAccounts: data?.bank_accounts, instruction: data?.instruction };
   };
 
-  // ── SUBMIT REGISTRATION (Step 3) ───────────────────────────────────────────
+  // ── SUBMIT REGISTRATION ───────────────────────────────────────────
   const handleRegister = async () => {
     if (!selectedPaket || !passportPhoto) return;
     setError(null);
@@ -292,7 +292,7 @@ const VisaRegistrationPage: React.FC = () => {
         profession_saudi: formData.profession_saudi,
         passport_photo: passportPhoto,
         ktp_photo: ktpPhoto || undefined,
-        payment_type: paymentType,
+        payment_type: "full", // Default, will select actual payment_type on payment page
         gender: formData.gender,
         passport_number: formData.passport_number,
         indonesia_address: formData.indonesia_address,
@@ -300,7 +300,6 @@ const VisaRegistrationPage: React.FC = () => {
         place_of_birth: formData.place_of_birth || undefined,
         date_of_birth: formData.date_of_birth || undefined,
         service_type: "full_package",
-        payment_method: paymentMethod
       });
 
       if (!regRes) {
@@ -320,35 +319,10 @@ const VisaRegistrationPage: React.FC = () => {
         paymentInfo: regRes?.data?.payment_info || regRes?.payment_info,
       });
 
-      // 2. Select Payment Method -> dapat info QRIS / VA / Cash instruction dari gateway
-      const selectRes = await selectPaymentMethod({
-        invoice_number: invoiceData.invoiceNumber,
-        payment_method: paymentMethod, // "dp" atau "full"
-      });
-
-      if (!selectRes) {
-        setScreen("success");
-        return;
-      }
-
-      const parsedResult = parseSelectPaymentResponse(selectRes, paymentMethod);
-      setPaymentResult(parsedResult);
-
-      if (paymentMethod === "payment_gateway") {
-        setScreen("payment_view");
-      } else if (paymentMethod === "bank_transfer") {
-        if (transferProof) {
-          await handleUploadProof(invoiceData.invoiceNumber);
-        } else {
-          await fetchBankAccounts();
-          setScreen("upload_proof");
-        }
-      } else if (paymentMethod === "cash") {
-        setScreen("payment_view");
-      }
+      navigate(`/package-payment/${invoiceData.invoiceNumber}`);
     } catch (err: any) {
-      // P1-3: Map error ke pesan spesifik yang user-friendly
-      setError(mapRegistrationError(err));
+      console.error(err);
+      setError(mapRegistrationError(err) || "Pendaftaran gagal. Silakan coba lagi.");
     }
   };
 
@@ -992,173 +966,11 @@ const VisaRegistrationPage: React.FC = () => {
           </div>
         )}
 
-        {/* STEP 3: TIPE & METODE PEMBAYARAN */}
-        {currentStep === 3 && selectedPaket && (
-          <div className="space-y-6 animate-in fade-in duration-300">
-            <div className="space-y-2">
-              <h2 className="text-2xl font-black text-gray-900">Pembayaran Paket</h2>
-              <p className="text-xs text-gray-400 font-medium">Tentukan tipe dan metode pembayaran paket keberangkatan Anda.</p>
-            </div>
-
-            {/* Tipe Pembayaran */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Tipe Pembayaran</label>
-              <div className={`grid ${selectedPaket.dp && parseFloat(selectedPaket.dp.toString()) > 0 ? "grid-cols-2" : "grid-cols-1"} gap-4`}>
-                {selectedPaket.dp && parseFloat(selectedPaket.dp.toString()) > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setPaymentType("dp")}
-                    className={`p-5 rounded-[28px] border text-left flex flex-col justify-between transition-all ${
-                      paymentType === "dp"
-                        ? "bg-[#8A1538] text-white border-[#8A1538] shadow-lg shadow-rose-900/15"
-                        : "bg-white text-gray-700 border-gray-100 hover:bg-gray-50"
-                    }`}
-                  >
-                    <span className={`text-[10px] uppercase font-black tracking-widest ${paymentType === "dp" ? "opacity-85" : "text-gray-400"}`}>Bayar DP</span>
-                    <span className="text-lg font-black mt-4">{formatPrice(selectedPaket.dp)}</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setPaymentType("full")}
-                  className={`p-5 rounded-[28px] border text-left flex flex-col justify-between transition-all ${
-                    paymentType === "full"
-                      ? "bg-[#8A1538] text-white border-[#8A1538] shadow-lg shadow-rose-900/15"
-                      : "bg-white text-gray-700 border-gray-100 hover:bg-gray-50"
-                  }`}
-                >
-                  <span className={`text-[10px] uppercase font-black tracking-widest ${paymentType === "full" ? "opacity-85" : "text-gray-400"}`}>Bayar Lunas</span>
-                  <span className="text-lg font-black mt-4">{formatPrice(selectedPaket.price)}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Metode Pembayaran */}
-            <div className="space-y-3">
-              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Metode Pembayaran</label>
-
-              {/* Payment Gateway */}
-              <div
-                onClick={() => setPaymentMethod("payment_gateway")}
-                className={`p-5 rounded-[28px] border flex items-center justify-between cursor-pointer transition-all ${
-                  paymentMethod === "payment_gateway" ? "border-[#8A1538] bg-[#8A1538]/5" : "border-gray-100 bg-white hover:bg-gray-50"
-                }`}
-              >
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${paymentMethod === "payment_gateway" ? "bg-[#8A1538] text-white" : "bg-gray-50 text-gray-500"}`}>
-                    <CreditCard size={20} />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-black text-gray-900">Payment Gateway</h4>
-                    <p className="text-xs text-gray-400 font-medium">Bayar instan via QRIS / VA (Midtrans)</p>
-                  </div>
-                </div>
-                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${paymentMethod === "payment_gateway" ? "border-[#8A1538]" : "border-gray-200"}`}>
-                  {paymentMethod === "payment_gateway" && <div className="w-3 h-3 rounded-full bg-[#8A1538]" />}
-                </div>
-              </div>
-
-              {/* Manual Transfer */}
-              <div
-                onClick={() => {
-                  setPaymentMethod("bank_transfer");
-                  fetchBankAccounts();
-                }}
-                className={`p-5 rounded-[28px] border flex items-center justify-between cursor-pointer transition-all ${
-                  paymentMethod === "bank_transfer" ? "border-[#8A1538] bg-[#8A1538]/5" : "border-gray-100 bg-white hover:bg-gray-50"
-                }`}
-              >
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${paymentMethod === "bank_transfer" ? "bg-[#8A1538] text-white" : "bg-gray-50 text-gray-500"}`}>
-                    <Building2 size={20} />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-black text-gray-900">Transfer Manual Bank</h4>
-                    <p className="text-xs text-gray-400 font-medium">Kirim ke rekening, upload bukti transfer</p>
-                  </div>
-                </div>
-                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${paymentMethod === "bank_transfer" ? "border-[#8A1538]" : "border-gray-200"}`}>
-                  {paymentMethod === "bank_transfer" && <div className="w-3 h-3 rounded-full bg-[#8A1538]" />}
-                </div>
-              </div>
-
-            </div>
-
-            {/* Transfer Manual: tampilkan info rekening + upload bukti */}
-            {paymentMethod === "bank_transfer" && (
-              <div className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
-                {/* Bank Accounts */}
-                <div className="bg-[#FAFAFA] border border-gray-100 rounded-2xl p-4">
-                  <h4 className="text-xs font-black text-gray-900 uppercase tracking-widest mb-3">Rekening Tujuan Transfer</h4>
-                  {isLoadingBankAccounts ? (
-                    <div className="flex items-center gap-2 text-gray-600 text-sm">
-                      <Loader2 size={16} className="animate-spin" /> Memuat data rekening...
-                    </div>
-                  ) : bankAccounts.length > 0 ? (
-                    <div className="space-y-3">
-                      {bankAccounts.map((account: any) => (
-                        <div key={account.id} className="bg-white rounded-xl p-3 shadow-sm border border-gray-100">
-                          <p className="text-xs text-gray-500 font-bold">
-                            {account.bank_name === "other" ? account.custom_bank_name : (account.display_bank_name || account.bank_name)}
-                          </p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <p className="text-sm font-black text-gray-900 tracking-wider">{account.account_number}</p>
-                            <button onClick={() => copyToClipboard(account.account_number)} className="text-[#8A1538]">
-                              {isCopied ? <CheckCircle2 size={14} className="text-emerald-500" /> : <Copy size={14} />}
-                            </button>
-                          </div>
-                          <p className="text-[10px] text-gray-400 uppercase mt-0.5">{account.account_holder_name}</p>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <p className="text-xs text-rose-600">Tidak ada data rekening.</p>
-                      <button onClick={fetchBankAccounts} className="text-xs text-gray-700 font-bold flex items-center gap-1">
-                        <RefreshCw size={12} /> Muat ulang
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Upload bukti */}
-                <div className="space-y-3">
-                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Unggah Bukti Transfer (Wajib)</label>
-                  <p className="text-xs text-gray-400 ml-1">Silakan transfer dan unggah bukti pembayaran di bawah ini.</p>
-                  <div
-                    className={`relative h-52 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${transferProof ? "border-[#8A1538]/30 bg-amber-50/20 text-[#8A1538]" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"}`}
-                    onClick={() => document.getElementById("transfer_proof")?.click()}
-                  >
-                    {transferProof ? (
-                      <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
-                        <div className="w-16 h-16 rounded-full bg-[#8A1538] text-white flex items-center justify-center mb-4 shadow-lg shadow-rose-900/20">
-                          <CheckCircle2 size={32} />
-                        </div>
-                        <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{transferProof.name}</span>
-                        <button className="mt-2 text-[10px] font-black text-emerald-600/50 uppercase hover:text-rose-500 transition-colors" onClick={(e) => { e.stopPropagation(); setTransferProof(null); }}>Ganti Foto</button>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col items-center text-center px-6">
-                        <div className="w-16 h-16 rounded-3xl bg-white shadow-sm flex items-center justify-center text-[#8A1538] mb-4">
-                          <Upload size={28} />
-                        </div>
-                        <span className="text-[14px] font-black text-gray-900">Ketuk untuk Ambil Foto/Screenshot</span>
-                      </div>
-                    )}
-                    <input id="transfer_proof" type="file" accept="image/jpeg,image/png,image/webp,image/jpg" className="hidden" onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file && validateImage(file)) setTransferProof(file);
-                    }} />
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
         )}
 
         {/* Action Buttons */}
         {error && (
-          <div className="bg-rose-50 text-rose-600 text-[11px] font-bold p-4 rounded-2xl flex items-center gap-2 border border-rose-100">
+          <div className="bg-rose-50 text-rose-600 text-[11px] font-bold p-4 rounded-2xl flex items-center gap-2 border border-rose-100 mt-4">
             <AlertCircle size={14} /> {error}
           </div>
         )}
@@ -1167,16 +979,13 @@ const VisaRegistrationPage: React.FC = () => {
           onClick={async () => {
             setError(null);
             if (currentStep === 1) {
-              // P0-1: Validasi lokal dulu
               const err = validateStep1();
               if (err) { setError(err); return; }
 
-              // P0-2: Pre-check NIK ke backend sebelum lanjut
               const checkResult = await preCheck({
                 package_id: selectedPaket!.id,
                 ktp_number: nik,
               });
-              // preCheck mengembalikan null jika gagal (error sudah di-toast oleh handleApiError)
               if (!checkResult) return;
 
               setCurrentStep(2);
@@ -1184,20 +993,17 @@ const VisaRegistrationPage: React.FC = () => {
             } else if (currentStep === 2) {
               const err = validateStep2();
               if (err) { setError(err); return; }
-              fetchBankAccounts();
-              setCurrentStep(3);
-              window.scrollTo(0, 0);
-            } else if (currentStep === 3) {
+              
               await handleRegister();
             }
           }}
           disabled={isLoading || (currentStep === 2 && formData.date_of_birth ? calculateAge(formData.date_of_birth) > 50 : false)}
-          className="w-full bg-[#8A1538] hover:bg-[#7a1a36] text-white py-5 rounded-[24px] font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 active:scale-[0.98] transition-all shadow-xl shadow-rose-900/10 disabled:bg-gray-200 disabled:shadow-none"
+          className="w-full bg-[#8A1538] hover:bg-[#7a1a36] text-white py-5 rounded-[24px] font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 active:scale-[0.98] transition-all shadow-xl shadow-rose-900/10 disabled:bg-gray-200 disabled:shadow-none mt-6"
         >
           {isLoading ? (
             <Loader2 className="animate-spin" />
-          ) : currentStep === 3 ? (
-            <>Daftar Sekarang <CheckCircle2 size={18} /></>
+          ) : currentStep === 2 ? (
+            <>Selesaikan Pendaftaran <CheckCircle2 size={18} /></>
           ) : (
             <>Lanjutkan <ChevronRight size={18} /></>
           )}

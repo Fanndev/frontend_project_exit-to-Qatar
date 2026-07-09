@@ -26,6 +26,49 @@ const VisaPaymentPage: React.FC = () => {
   const [manualAmount, setManualAmount] = useState<string>("");
   const [isCopied, setIsCopied] = useState(false);
 
+  const [dragActive, setDragActive] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (transferProof) {
+      const url = URL.createObjectURL(transferProof);
+      setPreviewUrl(url);
+      return () => URL.revokeObjectURL(url);
+    } else {
+      setPreviewUrl(null);
+    }
+  }, [transferProof]);
+
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      setTransferProof(e.dataTransfer.files[0]);
+    }
+  };
+
+  useEffect(() => {
+    const handlePaste = (e: ClipboardEvent) => {
+      if (paymentMethod !== "manual_transfer") return;
+      if (e.clipboardData && e.clipboardData.files && e.clipboardData.files.length > 0) {
+        setTransferProof(e.clipboardData.files[0]);
+      }
+    };
+    document.addEventListener("paste", handlePaste);
+    return () => document.removeEventListener("paste", handlePaste);
+  }, [paymentMethod]);
+
   useEffect(() => {
     if (id) {
       getPublicVisaDetail(id);
@@ -309,28 +352,40 @@ const VisaPaymentPage: React.FC = () => {
                 <div className="space-y-4 pt-6 border-t border-gray-100">
                   <h4 className="font-bold text-sm text-gray-700">Upload Bukti Pembayaran</h4>
                   <div 
-                    className={`h-40 rounded-3xl border-2 border-dashed flex flex-col items-center justify-center transition-all cursor-pointer ${transferProof ? "border-emerald-200 bg-emerald-50" : "border-gray-200 bg-gray-50 hover:border-[#8B1E3F]/30"}`}
+                    className={`relative h-64 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${
+                      dragActive ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : transferProof ? "border-[#8B1E3F]/30 bg-black/5 text-[#8B1E3F]" : "border-gray-200 bg-gray-50 hover:border-[#8B1E3F]/30"
+                    }`}
                     onClick={() => document.getElementById("proof")?.click()}
+                    onDragEnter={handleDrag}
+                    onDragLeave={handleDrag}
+                    onDragOver={handleDrag}
+                    onDrop={handleDrop}
                   >
-                    {transferProof ? (
-                      <>
-                        <CheckCircle2 size={32} className="text-emerald-500 mb-2" />
-                        <span className="text-xs font-bold text-emerald-700 px-4 text-center truncate w-full">{transferProof.name}</span>
-                      </>
-                    ) : (
-                      <>
-                        <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-gray-400 mb-2 shadow-sm">
-                          <Camera size={20} />
+                    {previewUrl ? (
+                      <div className="absolute inset-0 w-full h-full flex flex-col group">
+                        <img src={previewUrl} alt="Transfer Proof" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                          <span className="bg-white text-gray-900 text-[11px] font-bold px-4 py-2 rounded-full shadow-lg">Ganti Foto</span>
                         </div>
-                        <span className="text-xs font-bold text-gray-400">Klik untuk upload bukti (Wajib)</span>
-                      </>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center text-center px-6">
+                        <div className="w-16 h-16 rounded-3xl bg-white shadow-sm flex items-center justify-center text-[#8B1E3F] mb-4 group-hover:scale-110 transition-transform">
+                          <Camera size={28} />
+                        </div>
+                        <span className="text-[14px] font-black text-gray-900">Ketuk, Drag, atau Paste (Ctrl+V) Screenshot</span>
+                        <p className="text-[10px] text-gray-400 mt-2">Mendukung JPG, PNG, WEBP (Maks 5MB)</p>
+                      </div>
                     )}
                     <input 
                       id="proof" 
                       type="file" 
                       accept="image/*" 
                       className="hidden" 
-                      onChange={(e) => setTransferProof(e.target.files?.[0] || null)} 
+                      onChange={(e) => {
+                        setTransferProof(e.target.files?.[0] || null);
+                        if (e.target) e.target.value = '';
+                      }} 
                     />
                   </div>
                 </div>
