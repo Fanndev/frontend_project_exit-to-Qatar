@@ -24,7 +24,7 @@ const VisaPaymentPage: React.FC = () => {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("payment_gateway");
   const [transferProof, setTransferProof] = useState<File | null>(null);
   const [manualAmount, setManualAmount] = useState<string>("");
-  const [isCopied, setIsCopied] = useState(false);
+  const [copiedText, setCopiedText] = useState<string | null>(null);
 
   const [dragActive, setDragActive] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -132,8 +132,8 @@ const VisaPaymentPage: React.FC = () => {
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
-    setIsCopied(true);
-    setTimeout(() => setIsCopied(false), 2000);
+    setCopiedText(text);
+    setTimeout(() => setCopiedText(null), 2000);
   };
 
   const activeAmount = (paymentType === "full" || paymentType === "lunas") ? currentVisa.visa_price : currentVisa.visa_dp;
@@ -327,7 +327,7 @@ const VisaPaymentPage: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <span className="font-black text-[#111] text-lg">7123456789</span>
                         <button onClick={() => copyToClipboard("7123456789")} className="text-[#8B1E3F] p-1">
-                          {isCopied ? <CheckCircle2 size={18} className="text-emerald-500" /> : <Copy size={18} />}
+                          {copiedText === "7123456789" ? <CheckCircle2 size={18} className="text-emerald-500" /> : <Copy size={18} />}
                         </button>
                       </div>
                     </div>

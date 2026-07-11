@@ -96,13 +96,13 @@ const CheckInPage: React.FC = () => {
                    </span>
                 </div>
               </div>
-              {/* Sembunyikan nomor bus jika has_visa_only */}
-              {!isVisaOnly && (
+              {/* Sembunyikan nomor bus jika has_visa_only atau null */}
+              {!isVisaOnly && currentJamaah.bus && (
                 <div>
                   <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Nomor Bus</p>
                   <div className="flex items-center gap-2">
                      <Bus size={14} className="text-[#8B1E3F]" />
-                     <span className="text-sm font-bold text-[#111]">Bus {currentJamaah.bus?.bus_number || "TBA"}</span>
+                     <span className="text-sm font-bold text-[#111]">Bus {currentJamaah.bus.bus_number}</span>
                   </div>
                 </div>
               )}
@@ -113,13 +113,13 @@ const CheckInPage: React.FC = () => {
                    <span className="text-sm font-bold text-[#111] truncate">{selectedPaket.group}</span>
                 </div>
               </div>
-              {/* Sembunyikan nomor kursi jika has_visa_only */}
-              {!isVisaOnly && (
+              {/* Sembunyikan nomor kursi jika has_visa_only atau null */}
+              {!isVisaOnly && currentJamaah.seat_number && (
                 <div>
                   <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Kursi</p>
                   <div className="flex items-center gap-2">
                      <User size={14} className="text-[#8B1E3F]" />
-                     <span className="text-sm font-bold text-[#111]">{currentJamaah.seat_number || "TBA"}</span>
+                     <span className="text-sm font-bold text-[#111]">{currentJamaah.seat_number}</span>
                   </div>
                 </div>
               )}

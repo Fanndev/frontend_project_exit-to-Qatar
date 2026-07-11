@@ -30,10 +30,10 @@ const PackagePaymentPage: React.FC = () => {
   const [paymentType, setPaymentType] = useState<PaymentType>("dp");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("payment_gateway");
   const [transferProof, setTransferProof] = useState<File | null>(null);
-  
+
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
   const [isLoadingBankAccounts, setIsLoadingBankAccounts] = useState(false);
-  const [isCopied, setIsCopied] = useState(false);
+  const [copiedText, setCopiedText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [dragActive, setDragActive] = useState(false);
@@ -145,8 +145,8 @@ const PackagePaymentPage: React.FC = () => {
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
-    setIsCopied(true);
-    setTimeout(() => setIsCopied(false), 2000);
+    setCopiedText(text);
+    setTimeout(() => setCopiedText(null), 2000);
   };
 
   const handlePayment = async () => {
@@ -170,7 +170,7 @@ const PackagePaymentPage: React.FC = () => {
       // Step 1: Select payment method
       const selectRes = await selectPaymentMethod({
         invoice_number: invoice,
-        payment_method: paymentMethod,
+        payment_method: paymentMethod === "bank_transfer" ? "manual_transfer" : paymentMethod,
         payment_type: paymentType,
       });
 
@@ -225,7 +225,7 @@ const PackagePaymentPage: React.FC = () => {
         {/* Invoice Summary Card */}
         <div className="bg-white rounded-[32px] p-8 shadow-sm border border-gray-100 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-[#8B1E3F]/5 rounded-bl-[100px] -mr-8 -mt-8" />
-          
+
           <div className="flex justify-between items-start mb-8 relative z-10">
             <div>
               <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Total Harga Paket</p>
@@ -254,11 +254,10 @@ const PackagePaymentPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setPaymentType("dp")}
-                    className={`p-5 rounded-[28px] border-2 text-left flex flex-col justify-between transition-all ${
-                      paymentType === "dp"
+                    className={`p-5 rounded-[28px] border-2 text-left flex flex-col justify-between transition-all ${paymentType === "dp"
                         ? "bg-[#8B1E3F] text-white border-[#8B1E3F] shadow-lg shadow-rose-900/15"
                         : "bg-white text-gray-700 border-gray-100 hover:bg-gray-50"
-                    }`}
+                      }`}
                   >
                     <span className="text-[10px] uppercase font-black tracking-widest opacity-85">Bayar DP</span>
                     <span className="text-lg font-black mt-4">
@@ -268,11 +267,10 @@ const PackagePaymentPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setPaymentType("full")}
-                    className={`p-5 rounded-[28px] border-2 text-left flex flex-col justify-between transition-all ${
-                      paymentType === "full"
+                    className={`p-5 rounded-[28px] border-2 text-left flex flex-col justify-between transition-all ${paymentType === "full"
                         ? "bg-[#8B1E3F] text-white border-[#8B1E3F] shadow-lg shadow-rose-900/15"
                         : "bg-white text-gray-700 border-gray-100 hover:bg-gray-50"
-                    }`}
+                      }`}
                   >
                     <span className="text-[10px] uppercase font-black tracking-widest opacity-85">Bayar Lunas</span>
                     <span className="text-lg font-black mt-4">
@@ -304,26 +302,22 @@ const PackagePaymentPage: React.FC = () => {
               {/* Payment Gateway */}
               <div
                 onClick={() => setPaymentMethod("payment_gateway")}
-                className={`p-5 rounded-[28px] border-2 cursor-pointer transition-all flex items-center justify-between ${
-                  paymentMethod === "payment_gateway" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"
-                }`}
+                className={`p-5 rounded-[28px] border-2 cursor-pointer transition-all flex items-center justify-between ${paymentMethod === "payment_gateway" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"
+                  }`}
               >
                 <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
-                    paymentMethod === "payment_gateway" ? "bg-[#8B1E3F] text-white" : "bg-orange-50 text-orange-500"
-                  }`}>
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${paymentMethod === "payment_gateway" ? "bg-[#8B1E3F] text-white" : "bg-orange-50 text-orange-500"
+                    }`}>
                     <Receipt size={22} />
                   </div>
                   <div>
-                    <h4 className={`font-black text-sm ${
-                      paymentMethod === "payment_gateway" ? "text-[#8B1E3F]" : "text-gray-900"
-                    }`}>Payment Gateway</h4>
+                    <h4 className={`font-black text-sm ${paymentMethod === "payment_gateway" ? "text-[#8B1E3F]" : "text-gray-900"
+                      }`}>Payment Gateway</h4>
                     <p className="text-xs text-gray-400 font-medium">QRIS / VA (Midtrans)</p>
                   </div>
                 </div>
-                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                  paymentMethod === "payment_gateway" ? "border-[#8B1E3F]" : "border-gray-200"
-                }`}>
+                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${paymentMethod === "payment_gateway" ? "border-[#8B1E3F]" : "border-gray-200"
+                  }`}>
                   {paymentMethod === "payment_gateway" && <div className="w-3 h-3 rounded-full bg-[#8B1E3F]" />}
                 </div>
               </div>
@@ -331,26 +325,22 @@ const PackagePaymentPage: React.FC = () => {
               {/* Transfer Manual */}
               <div
                 onClick={() => setPaymentMethod("bank_transfer")}
-                className={`p-5 rounded-[28px] border-2 cursor-pointer transition-all flex items-center justify-between ${
-                  paymentMethod === "bank_transfer" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"
-                }`}
+                className={`p-5 rounded-[28px] border-2 cursor-pointer transition-all flex items-center justify-between ${paymentMethod === "bank_transfer" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"
+                  }`}
               >
                 <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
-                    paymentMethod === "bank_transfer" ? "bg-[#8B1E3F] text-white" : "bg-blue-50 text-blue-500"
-                  }`}>
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${paymentMethod === "bank_transfer" ? "bg-[#8B1E3F] text-white" : "bg-blue-50 text-blue-500"
+                    }`}>
                     <Building2 size={22} />
                   </div>
                   <div>
-                    <h4 className={`font-black text-sm ${
-                      paymentMethod === "bank_transfer" ? "text-[#8B1E3F]" : "text-gray-900"
-                    }`}>Transfer Manual Bank</h4>
+                    <h4 className={`font-black text-sm ${paymentMethod === "bank_transfer" ? "text-[#8B1E3F]" : "text-gray-900"
+                      }`}>Transfer Manual Bank</h4>
                     <p className="text-xs text-gray-400 font-medium">Transfer ke rekening admin</p>
                   </div>
                 </div>
-                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                  paymentMethod === "bank_transfer" ? "border-[#8B1E3F]" : "border-gray-200"
-                }`}>
+                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${paymentMethod === "bank_transfer" ? "border-[#8B1E3F]" : "border-gray-200"
+                  }`}>
                   {paymentMethod === "bank_transfer" && <div className="w-3 h-3 rounded-full bg-[#8B1E3F]" />}
                 </div>
               </div>
@@ -358,26 +348,22 @@ const PackagePaymentPage: React.FC = () => {
               {/* Cash */}
               <div
                 onClick={() => setPaymentMethod("cash")}
-                className={`p-5 rounded-[28px] border-2 cursor-pointer transition-all flex items-center justify-between ${
-                  paymentMethod === "cash" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"
-                }`}
+                className={`p-5 rounded-[28px] border-2 cursor-pointer transition-all flex items-center justify-between ${paymentMethod === "cash" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"
+                  }`}
               >
                 <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
-                    paymentMethod === "cash" ? "bg-[#8B1E3F] text-white" : "bg-emerald-50 text-emerald-500"
-                  }`}>
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${paymentMethod === "cash" ? "bg-[#8B1E3F] text-white" : "bg-emerald-50 text-emerald-500"
+                    }`}>
                     <Banknote size={22} />
                   </div>
                   <div>
-                    <h4 className={`font-black text-sm ${
-                      paymentMethod === "cash" ? "text-[#8B1E3F]" : "text-gray-900"
-                    }`}>Pembayaran Tunai</h4>
+                    <h4 className={`font-black text-sm ${paymentMethod === "cash" ? "text-[#8B1E3F]" : "text-gray-900"
+                      }`}>Pembayaran Tunai</h4>
                     <p className="text-xs text-gray-400 font-medium">Bayar di kantor</p>
                   </div>
                 </div>
-                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                  paymentMethod === "cash" ? "border-[#8B1E3F]" : "border-gray-200"
-                }`}>
+                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${paymentMethod === "cash" ? "border-[#8B1E3F]" : "border-gray-200"
+                  }`}>
                   {paymentMethod === "cash" && <div className="w-3 h-3 rounded-full bg-[#8B1E3F]" />}
                 </div>
               </div>
@@ -401,8 +387,8 @@ const PackagePaymentPage: React.FC = () => {
                           </p>
                           <div className="flex items-center gap-2 mt-1">
                             <p className="text-sm font-black text-gray-900 tracking-wider">{account.account_number}</p>
-                            <button onClick={() => copyToClipboard(account.account_number)} className="text-[#8B1E3F]">
-                              {isCopied ? <CheckCircle2 size={14} className="text-emerald-500" /> : <Copy size={14} />}
+                            <button onClick={() => copyToClipboard(account.account_number)} className="text-[#FFFFFF]">
+                              {copiedText === account.account_number ? <CheckCircle2 size={14} className="text-emerald-500" /> : <Copy size={14} />}
                             </button>
                           </div>
                           <p className="text-[10px] text-gray-400 uppercase mt-0.5">{account.account_holder_name}</p>
@@ -423,9 +409,8 @@ const PackagePaymentPage: React.FC = () => {
                   <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Unggah Bukti Transfer *</label>
                   <p className="text-xs text-gray-400 ml-1">Wajib diunggah untuk verifikasi pembayaran.</p>
                   <div
-                    className={`relative h-64 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${
-                      dragActive ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : transferProof ? "border-[#8B1E3F]/30 bg-black/5 text-[#8B1E3F]" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"
-                    }`}
+                    className={`relative h-64 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${dragActive ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : transferProof ? "border-[#8B1E3F]/30 bg-black/5 text-[#8B1E3F]" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"
+                      }`}
                     onClick={() => document.getElementById("transfer_proof")?.click()}
                     onDragEnter={handleDrag}
                     onDragLeave={handleDrag}

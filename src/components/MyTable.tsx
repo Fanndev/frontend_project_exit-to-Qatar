@@ -31,6 +31,7 @@ export function MyTable<T extends { id: string | number }>({
   detailURL,
   showAddButton = true,
   rowClassName,
+  onRowClick,
 }: DynamicTableProps<T>) {
   const navigate = useNavigate();
   const [selectedIds, setSelectedIds] = useState<(string | number)[]>([]);
@@ -160,6 +161,7 @@ export function MyTable<T extends { id: string | number }>({
               data.map((item) => (
                 <TableRow
                   key={item.id}
+                  onClick={() => onRowClick?.(item)}
                   className={`cursor-pointer transition-colors ${
                     selectedIds.includes(item.id)
                       ? "bg-primary/5"
@@ -217,9 +219,10 @@ export function MyTable<T extends { id: string | number }>({
                 {/* Header */}
                 <div
                   className="flex items-start gap-3 p-4 cursor-pointer"
-                  onClick={() =>
-                    detailURL && navigate(`${detailURL}/${item.id}`)
-                  }
+                  onClick={() => {
+                    if (onRowClick) onRowClick(item);
+                    else if (detailURL) navigate(`${detailURL}/${item.id}`);
+                  }}
                 >
                   <div
                     onClick={(e) => {

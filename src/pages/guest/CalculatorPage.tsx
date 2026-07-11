@@ -265,10 +265,10 @@ const CalculatorPage: React.FC = () => {
       return;
     }
 
-    // Passport validation (alphanumeric, length 7-9)
-    const passportRegex = /^[A-Z0-9]{7,9}$/i;
+    // Passport validation (alphanumeric, spaces, hyphens, length 5-20)
+    const passportRegex = /^[A-Z0-9\s-]{5,20}$/i;
     if (!passportRegex.test(trackerPassportNumber.trim())) {
-      setTrackerError("Format nomor paspor tidak valid. Harus alfanumerik (7-9 karakter).");
+      setTrackerError("Format nomor paspor tidak valid. Harus alfanumerik, spasi, atau tanda hubung (5-20 karakter).");
       return;
     }
 

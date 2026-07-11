@@ -138,14 +138,9 @@ export default function CustomerDetail() {
     api.get(`/v1/jamaah/${id}`)
       .then((res) => {
         setCustomer(res.data);
-        if (res.data?.invoice?.id) {
-          api.get(`/v1/payment/by-invoice/${res.data.invoice.id}/`)
-             .then(phRes => {
-                const ph = phRes.data?.data ?? phRes.data?.results ?? phRes.data;
-                setPaymentHistory(Array.isArray(ph) ? ph : []);
-             })
-             .catch(() => {});
-        }
+        const invoiceData = res.data?.invoice;
+        const rawPh = invoiceData?.payment_histories;
+        setPaymentHistory(Array.isArray(rawPh) ? rawPh : []);
       })
       .catch(() => setCustomer(null))
       .finally(() => setLoading(false));

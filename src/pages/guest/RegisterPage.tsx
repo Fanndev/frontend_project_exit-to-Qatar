@@ -29,6 +29,13 @@ import usePaymentStore from "../../stores/paymentStore";
 import api from "../../services/axios";
 import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
 import { OsmAddressAutocomplete } from "../../components/guest/OsmAddressAutocomplete";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "../../components/ui/dialog";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type PaymentMethod = "cash" | "bank_transfer" | "payment_gateway";
@@ -71,6 +78,7 @@ const RegisterPage: React.FC = () => {
 
   // ── STEP 1 DATA ──
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
   const [nik, setNik] = useState("");
   const [ktpPhoto, setKtpPhoto] = useState<File | null>(null);
 
@@ -281,7 +289,7 @@ const RegisterPage: React.FC = () => {
         ktp_photo: ktpPhoto!,
         passport_photo: passportPhoto!,
         payment_type: "full", // Will be overridden in payment page, setting default here
-        service_type: "visa_only", // The backend might use this for defaults
+        service_type: "full_package",
         ...formData,
       });
     } catch (err: any) {
@@ -550,7 +558,7 @@ const RegisterPage: React.FC = () => {
                     <CheckCircle2 size={32} />
                   </div>
                   <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{transferProof.name}</span>
-                  <button type="button" className="mt-2 px-3.5 py-1.5 bg-[#8B1E3F] text-white rounded-xl text-[10px] font-bold uppercase min-h-0 border-none hover:bg-[#72112e] transition-all active:scale-95" onClick={(e) => { e.stopPropagation(); setTransferProof(null); }}>Ganti Foto</button>
+                  <button type="button" className="mt-2 px-3.5 py-1.5 bg-[#FAFAFA] text-white rounded-xl text-[10px] font-bold uppercase min-h-0 border-none hover:bg-[#72112e] transition-all active:scale-95" onClick={(e) => { e.stopPropagation(); setTransferProof(null); }}>Ganti Foto</button>
                 </div>
               ) : (
                 <div className="flex flex-col items-center text-center px-6">
@@ -602,7 +610,9 @@ const RegisterPage: React.FC = () => {
             </div>
             <div className="space-y-2">
               <h3 className="text-2xl font-black text-gray-900">Pendaftaran Berhasil!</h3>
-              <p className="text-sm text-gray-400 font-medium">Data Anda telah kami terima dan akan segera diproses.</p>
+              <p className="text-sm text-gray-400 font-medium leading-relaxed">
+                Pendaftaran Anda sedang menunggu verifikasi admin setelah pembayaran diterima.
+              </p>
             </div>
 
             <div className="w-full bg-gray-50 rounded-3xl p-6 space-y-4 text-left border border-gray-100">
@@ -685,14 +695,14 @@ const RegisterPage: React.FC = () => {
               <div className="flex justify-between items-start">
                 <div>
                   <span className="text-[10px] font-black text-[#8B1E3F] bg-[#8B1E3F]/10 px-3 py-1 rounded-full uppercase tracking-wider">
-                    Layanan Visa Only
+                    Layanan Full Paket
                   </span>
                   <h3 className="text-lg font-extrabold text-gray-900 mt-2">{selectedPaket.name}</h3>
                   <p className="text-xs text-gray-500 mt-1">Grup/Gelombang: <span className="font-semibold text-gray-700">{selectedPaket.group}</span></p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Harga Visa</p>
-                  <p className="text-lg font-black text-[#8B1E3F] mt-1">{(selectedPaket as any).visa_price ? `Rp ${Number((selectedPaket as any).visa_price).toLocaleString("id-ID")}` : "Rp 0"}</p>
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Harga Paket</p>
+                  <p className="text-lg font-black text-[#8B1E3F] mt-1">{selectedPaket.price ? `Rp ${Number(selectedPaket.price).toLocaleString("id-ID")}` : "Rp 0"}</p>
                 </div>
               </div>
               <div className="border-t border-[#8B1E3F]/10 pt-3">
@@ -727,9 +737,75 @@ const RegisterPage: React.FC = () => {
                 className="mt-1 w-4 h-4 text-[#8B1E3F] border-gray-200 rounded focus:ring-[#8B1E3F] cursor-pointer"
               />
               <label htmlFor="terms_agree" className="text-xs text-gray-700 font-bold leading-relaxed cursor-pointer select-none">
-                Saya telah membaca, memahami, dan menyetujui semua <span className="text-[#8B1E3F]">Syarat & Ketentuan</span> yang berlaku untuk pendaftaran ini.
+                Saya telah membaca, memahami, dan menyetujui semua{" "}
+                <span
+                  className="text-[#8B1E3F] underline cursor-pointer hover:text-[#72112e]"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsTermsModalOpen(true);
+                  }}
+                >
+                  Syarat & Ketentuan
+                </span>{" "}
+                yang berlaku untuk pendaftaran ini.
               </label>
             </div>
+
+            {/* Modal Syarat & Ketentuan */}
+            <Dialog open={isTermsModalOpen} onOpenChange={setIsTermsModalOpen}>
+              <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto rounded-[32px] p-6">
+                <DialogHeader className="border-b pb-4 mb-4">
+                  <DialogTitle className="text-lg font-bold text-gray-900">Syarat & Ketentuan</DialogTitle>
+                  <DialogDescription className="text-xs text-gray-400">
+                    Harap baca dan pahami syarat & ketentuan pendaftaran di bawah ini.
+                  </DialogDescription>
+                </DialogHeader>
+
+                <div className="text-xs text-gray-700 leading-relaxed space-y-3 whitespace-pre-line font-light">
+                  {selectedPaket.terms_and_conditions ? (
+                    <div dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }} />
+                  ) : (
+                    <div className="space-y-4">
+                      <div>
+                        <p className="font-bold text-gray-900 text-sm mb-1">1. Ketentuan Umum</p>
+                        <p>Pendaftaran ini berlaku untuk paket perjalanan/layanan yang telah Anda pilih. Data yang diisi harus sah dan sesuai dengan kartu identitas resmi (KTP & Paspor).</p>
+                      </div>
+                      <div>
+                        <p className="font-bold text-gray-900 text-sm mb-1">2. Dokumen Persyaratan</p>
+                        <p>Jamaah wajib mengunggah dokumen KTP dan Paspor yang masih berlaku (minimal 6 bulan sebelum masa berlaku habis).</p>
+                      </div>
+                      <div>
+                        <p className="font-bold text-gray-900 text-sm mb-1">3. Metode & Kebijakan Pembayaran</p>
+                        <p>Pembayaran dapat diselesaikan secara lunas atau melalui pembayaran DP (Down Payment) sesuai opsi yang dipilih. Batas waktu pembayaran mengikuti tenggat invoice yang diterbitkan.</p>
+                      </div>
+                      <div>
+                        <p className="font-bold text-gray-900 text-sm mb-1">4. Pembatalan & Pengembalian Dana</p>
+                        <p>Pembatalan pendaftaran tunduk pada biaya administrasi dan kebijakan pembatalan yang ditentukan oleh pihak penyelenggara.</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-6 flex gap-3 border-t pt-4">
+                  <button
+                    onClick={() => {
+                      setAgreedToTerms(true);
+                      setIsTermsModalOpen(false);
+                    }}
+                    className="flex-1 bg-[#8B1E3F] text-white py-3 rounded-2xl text-xs font-bold uppercase tracking-wider active:scale-95 transition-all"
+                  >
+                    Setuju & Terima
+                  </button>
+                  <button
+                    onClick={() => setIsTermsModalOpen(false)}
+                    className="px-6 py-3 border border-gray-200 text-gray-600 rounded-2xl text-xs font-bold uppercase tracking-wider active:scale-95 transition-all"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </DialogContent>
+            </Dialog>
 
             {agreedToTerms ? (
               <div className="space-y-6 pt-4 animate-in fade-in slide-in-from-bottom-2 duration-300">

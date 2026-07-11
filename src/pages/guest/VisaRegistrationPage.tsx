@@ -303,7 +303,7 @@ const VisaRegistrationPage: React.FC = () => {
         place_of_birth: formData.place_of_birth || undefined,
         date_of_birth: formData.date_of_birth || undefined,
         social_media_link: formData.social_media_link || undefined,
-        service_type: "full_package",
+        service_type: "visa_only",
       });
 
       if (!regRes) {

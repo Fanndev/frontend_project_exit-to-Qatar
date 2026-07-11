@@ -17,6 +17,7 @@ import {
    ChevronRight,
    MapPin,
    Star,
+   Clock,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -35,6 +36,8 @@ export default function DashboardAdminPage() {
    }, []);
 
    const totalJamaah = customers?.length || 0;
+   const pendingApprovalCount =
+      customers?.filter((c: any) => c.status === "pending_approval")?.length || 0;
    const aktifPaket =
       services?.filter((s: any) => s.is_active || s.is_active === "true")?.length || 0;
    const totalStaff =
@@ -130,7 +133,7 @@ export default function DashboardAdminPage() {
                {/* ── Stat Cards ── */}
                <div>
                   <SectionLabel text="Ringkasan Operasional" />
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
                      <StatCard
                         colorBar="from-blue-400 to-indigo-500"
                         iconBg="bg-blue-50"
@@ -138,6 +141,14 @@ export default function DashboardAdminPage() {
                         icon={<Users size={20} />}
                         value={totalJamaah}
                         label="Total Jamaah"
+                     />
+                     <StatCard
+                        colorBar="from-orange-500 to-amber-500"
+                        iconBg="bg-orange-50"
+                        iconColor="text-orange-600"
+                        icon={<Clock size={20} />}
+                        value={pendingApprovalCount}
+                        label="Butuh Approval"
                      />
                      <StatCard
                         colorBar="from-rose-700 to-rose-400"

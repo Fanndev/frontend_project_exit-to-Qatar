@@ -35,6 +35,7 @@ import useInvoiceStore from "../../../../stores/invoiceStore";
 import api from "../../../../services/axios";
 import { toast } from "react-toastify";
 import debounce from "../../../../utils/debounce";
+import AdminInvoiceDetailModal from "./AdminInvoiceDetailModal";
 
 // ─── Status config ────────────────────────────────────────────────────────────
 
@@ -248,6 +249,8 @@ export default function AdminInvoicePage() {
   const [filterStatus, setFilterStatus] = useState<StatusKey>("all");
   const [renderedData, setRenderedData] = useState<Invoice[]>([]);
   const [refreshing,   setRefreshing]   = useState(false);
+  const [selectedInvoice, setSelectedInvoice] = useState<any | null>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
   // Pagination state
   const [pagination, setPagination] = useState<{

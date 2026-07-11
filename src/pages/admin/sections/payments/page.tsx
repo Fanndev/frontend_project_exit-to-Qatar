@@ -119,8 +119,11 @@ function TypeBadge({ type }: { type: string }) {
 // ─── Payment Method Badge ─────────────────────────────────────────────────────
 
 const METHOD_CONFIG: Record<string, { label: string; icon: React.ReactNode }> = {
-  xendit_qris: { label: "QRIS", icon: <QrCode className="w-3 h-3" /> },
-  bank_transfer: { label: "Transfer", icon: <CreditCard className="w-3 h-3" /> },
+  xendit_qris: { label: "QRIS Xendit", icon: <QrCode className="w-3 h-3" /> },
+  midtrans_qris: { label: "QRIS Midtrans", icon: <QrCode className="w-3 h-3" /> },
+  manual_qris: { label: "QRIS Manual", icon: <QrCode className="w-3 h-3" /> },
+  bank_transfer: { label: "Transfer Bank", icon: <CreditCard className="w-3 h-3" /> },
+  manual_transfer: { label: "Transfer Manual", icon: <CreditCard className="w-3 h-3" /> },
   refund: { label: "Refund", icon: <Undo2 className="w-3 h-3" /> },
 };
 
@@ -671,7 +674,15 @@ export default function AdminPaymentPage() {
     (data: any[], status: StatusKey, method: MethodKey) => {
       let filtered = [...data];
       if (status !== "all") filtered = filtered.filter((p) => p.status === status);
-      if (method !== "all") filtered = filtered.filter((p) => p.payment_method === method);
+      if (method !== "all") {
+        if (method === "bank_transfer") {
+          filtered = filtered.filter((p) => ["bank_transfer", "manual_transfer"].includes(p.payment_method));
+        } else if (method === "xendit_qris") {
+          filtered = filtered.filter((p) => ["xendit_qris", "manual_qris", "midtrans_qris"].includes(p.payment_method));
+        } else {
+          filtered = filtered.filter((p) => p.payment_method === method);
+        }
+      }
       if (invoiceParam) {
         filtered = filtered.filter((p) => String(p.invoice) === invoiceParam || String(p.invoice_number) === invoiceParam);
       }

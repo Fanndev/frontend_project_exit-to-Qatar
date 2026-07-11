@@ -5,6 +5,7 @@ import api from "../../../../services/axios";
 import { Button } from "../../../../components/ui/button";
 import AdminPaymentModal from "./AdminPaymentModal";
 import { RefundCreateDialog } from "../../../../components/RefundCreateDialog";
+import VerifyPaymentModal from "../customers/VerifyPaymentModal";
 import {
   Dialog,
   DialogClose,
@@ -156,17 +157,16 @@ export default function InvoiceDetail() {
   const [loading, setLoading] = useState(true);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [refundOpen, setRefundOpen] = useState(false);
+  const [verifyOpen, setVerifyOpen] = useState(false);
+  const [selectedPayment, setSelectedPayment] = useState<any>(null);
 
   const fetchAll = async () => {
     setLoading(true);
-    Promise.all([
-      api.get(`/v1/invoice/${id}/`),
-      api.get(`/v1/payment/by-invoice/${id}/`).catch(() => ({ data: [] })),
-    ])
-      .then(([invRes, phRes]) => {
+    api.get(`/v1/invoice/${id}/`)
+      .then((invRes) => {
         setInvoice(invRes.data);
-        const ph = phRes.data?.data ?? phRes.data?.results ?? phRes.data;
-        setPaymentHistory(Array.isArray(ph) ? ph : []);
+        const rawPh = invRes.data?.payment_histories;
+        setPaymentHistory(Array.isArray(rawPh) ? rawPh : []);
       })
       .catch(() => setInvoice(null))
       .finally(() => setLoading(false));
@@ -195,7 +195,7 @@ export default function InvoiceDetail() {
         <div className="flex items-center justify-between mb-6">
           <button
             onClick={() => navigate("/admin/invoices")}
-            className="flex items-center gap-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors"
+            className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-[#7a1f1f] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali ke Daftar Tagihan
@@ -230,6 +230,13 @@ export default function InvoiceDetail() {
           onClose={() => setIsPaymentModalOpen(false)}
           invoice={invoice}
           onSuccess={fetchAll}
+        />
+
+        <VerifyPaymentModal
+          open={verifyOpen}
+          onOpenChange={setVerifyOpen}
+          payment={selectedPayment}
+          onDone={fetchAll}
         />
 
         {/* ── States ── */}
@@ -574,14 +581,28 @@ export default function InvoiceDetail() {
                         <div className="font-semibold text-sm text-gray-800">
                           {formatRupiah(ph.amount)}
                         </div>
-                        <span
-                          className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${
-                            PAYMENT_STATUS_COLOR[ph.status] ??
-                            "text-gray-600 bg-gray-50 border-gray-200"
-                          }`}
-                        >
-                          {ph.status}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${
+                              PAYMENT_STATUS_COLOR[ph.status] ??
+                              "text-gray-600 bg-gray-50 border-gray-200"
+                            }`}
+                          >
+                            {ph.status}
+                          </span>
+                          {ph.status === "pending" && (
+                            <Button
+                              size="sm"
+                              className="h-7 text-xs bg-amber-600 hover:bg-amber-700 text-white font-semibold py-0.5 px-2.5 rounded-lg"
+                              onClick={() => {
+                                setSelectedPayment(ph);
+                                setVerifyOpen(true);
+                              }}
+                            >
+                              Verifikasi
+                            </Button>
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-center justify-between text-xs text-gray-400">
                         <span>
@@ -610,6 +631,25 @@ export default function InvoiceDetail() {
                       {ph.note && (
                         <div className="text-xs text-gray-400 mt-1 truncate">
                           {ph.note}
+                        </div>
+                      )}
+                      {ph.transfer_proof && (
+                        <div className="border-t border-slate-100 mt-2 pt-2 flex items-center justify-between gap-4">
+                          <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 rounded bg-slate-50 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+                              <img src={ph.transfer_proof} alt="Proof" className="w-full h-full object-cover" />
+                            </div>
+                            <span className="text-[10px] text-gray-500 font-medium">Bukti Pembayaran</span>
+                          </div>
+                          <a
+                            href={ph.transfer_proof}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-[#7a1f1f] hover:underline"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            Lihat Gambar
+                          </a>
                         </div>
                       )}
                     </div>

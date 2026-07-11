@@ -1093,17 +1093,32 @@ function ActionCell({
   const [rejectLoading, setRejectLoading] = useState(false);
 
   const isPending = item.status?.toLowerCase() === "pending_approval";
+  const isPaymentVerified = ["dp_paid", "fully_paid"].includes(item.invoice?.status ?? "");
 
   const handleApprove = async () => {
+    if (!isPaymentVerified) {
+      toast.warn("Pembayaran belum terverifikasi. Verifikasi pembayaran terlebih dahulu sebelum approve.");
+      return;
+    }
     setApproveLoading(true);
     try {
-      await api.patch(`/v1/jamaah/${item.id}/approve/`);
-      toast.success(`${item.full_name} berhasil di-approve! Notifikasi dikirim.`);
+      const res = await api.patch(`/v1/jamaah/${item.id}/approve/`);
+      const allocatedBus = res.data?.data?.bus?.bus_number ?? res.data?.bus?.bus_number ?? res.data?.bus_number;
+      const allocatedSeat = res.data?.data?.seat_number ?? res.data?.seat_number;
+      if (allocatedBus && allocatedSeat) {
+        toast.success(`${item.full_name} berhasil di-approve! — Bus ${allocatedBus}, Kursi ${allocatedSeat}`);
+      } else {
+        toast.success(`${item.full_name} berhasil di-approve! Notifikasi dikirim.`);
+      }
       onRefresh();
     } catch (err: any) {
       console.error("Failed to approve jamaah:", err?.response?.status, err?.response?.data, err?.config?.url);
-      const msg = err?.response?.data?.detail ?? "Gagal approve jamaah.";
-      toast.error(msg);
+      const detail = err?.response?.data?.detail ?? err?.response?.data?.message;
+      if (detail === "Kuota penuh saat approval") {
+        toast.error("Kuota penuh saat approval. Silakan pindahkan jamaah ke paket atau bus lain.");
+      } else {
+        toast.error(detail ?? "Gagal approve jamaah.");
+      }
     } finally {
       setApproveLoading(false);
     }
@@ -1136,8 +1151,13 @@ function ActionCell({
             <Button
               size="sm"
               variant="outline"
-              className="h-8 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 hover:text-emerald-800"
-              disabled={approveLoading}
+              className={`h-8 ${
+                isPaymentVerified
+                  ? "border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 hover:text-emerald-800"
+                  : "border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed opacity-60"
+              }`}
+              disabled={approveLoading || !isPaymentVerified}
+              title={!isPaymentVerified ? "Pembayaran belum terverifikasi" : "Approve data jamaah"}
               onClick={handleApprove}
             >
               <CheckCircle2 className="w-4 h-4 mr-1.5" />
@@ -1160,9 +1180,17 @@ function ActionCell({
           <Button
             size="icon"
             variant="ghost"
-            className="h-8 w-8 p-1.5 bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white border border-emerald-200 rounded-md transition-all duration-200 shadow-sm"
-            title="Approve Data Jamaah"
+            className={`h-8 w-8 p-1.5 border rounded-md transition-all duration-200 shadow-sm ${
+              isPaymentVerified
+                ? "bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white border-emerald-200"
+                : "bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed opacity-60"
+            }`}
+            title={isPaymentVerified ? "Approve Data Jamaah" : "Pembayaran belum terverifikasi"}
             onClick={async () => {
+              if (!isPaymentVerified) {
+                toast.warn("Pembayaran belum terverifikasi. Verifikasi pembayaran terlebih dahulu.");
+                return;
+              }
               if (window.confirm("Apakah Anda yakin dokumen & pembayaran jamaah ini sudah valid dan siap diverifikasi?")) {
                 await handleApproveJamaah(item.id);
               }
@@ -1725,12 +1753,23 @@ export default function AdminCustomerPage() {
 
   const handleApproveJamaah = useCallback(async (jamaahId: number | string) => {
     try {
-      await api.patch(`/v1/jamaah/${jamaahId}/approve/`);
-      toast.success("Data jamaah berhasil diverifikasi dan dipindahkan!");
+      const res = await api.patch(`/v1/jamaah/${jamaahId}/approve/`);
+      const allocatedBus = res.data?.data?.bus?.bus_number ?? res.data?.bus?.bus_number ?? res.data?.bus_number;
+      const allocatedSeat = res.data?.data?.seat_number ?? res.data?.seat_number;
+      if (allocatedBus && allocatedSeat) {
+        toast.success(`Jamaah berhasil disetujui — Bus ${allocatedBus}, Kursi ${allocatedSeat}`);
+      } else {
+        toast.success("Data jamaah berhasil diverifikasi dan dipindahkan!");
+      }
       await handleRefresh();
     } catch (err: any) {
       console.error("Failed to approve jamaah:", err);
-      toast.error("Gagal melakukan verifikasi data jamaah.");
+      const detail = err?.response?.data?.detail ?? err?.response?.data?.message;
+      if (detail === "Kuota penuh saat approval") {
+        toast.error("Kuota penuh saat approval. Silakan pindahkan jamaah ke paket atau bus lain.");
+      } else {
+        toast.error(detail ?? "Gagal melakukan verifikasi data jamaah.");
+      }
     }
   }, [handleRefresh]);
 
@@ -2100,9 +2139,15 @@ export default function AdminCustomerPage() {
           <div className="text-sm font-medium text-gray-800">{item.package?.departure_date ?? "-"}</div>
           <div className="text-xs text-gray-400 flex items-center gap-1 mt-0.5">
             <Bus className="w-3 h-3" />
-            Bus {item.bus?.bus_number ?? "TBA"}
-            {item.seat_number && <span className="text-gray-300 mx-0.5">·</span>}
-            {item.seat_number && <span>Kursi {item.seat_number}</span>}
+            {item.status === "pending_approval" ? (
+              <span className="text-amber-600 font-medium">Belum ditugaskan</span>
+            ) : (
+              <>
+                Bus {item.bus?.bus_number ?? "-"}
+                {item.seat_number && <span className="text-gray-300 mx-0.5">·</span>}
+                {item.seat_number && <span>Kursi {item.seat_number}</span>}
+              </>
+            )}
           </div>
         </div>
       ),
@@ -2179,10 +2224,14 @@ export default function AdminCustomerPage() {
         const currentStatus = item.status || "registered";
 
         let selectClass = "bg-slate-50 text-slate-700 border-slate-200"; // Initial/Muted (registered)
-        if (["departed", "returned"].includes(currentStatus)) {
-          selectClass = "bg-amber-50 text-amber-700 border-amber-200"; // Intermediate
+        if (currentStatus === "pending_approval") {
+          selectClass = "bg-amber-50 text-amber-700 border-amber-200 font-medium";
+        } else if (currentStatus === "rejected") {
+          selectClass = "bg-rose-50 text-rose-700 border-rose-200 font-medium";
+        } else if (["departed", "returned"].includes(currentStatus)) {
+          selectClass = "bg-amber-50 text-amber-700 border-amber-200";
         } else if (currentStatus === "active") {
-          selectClass = "bg-emerald-50 text-emerald-700 border-emerald-200 font-bold"; // Finalized
+          selectClass = "bg-emerald-50 text-emerald-700 border-emerald-200 font-bold";
         } else if (["cancelled", "blacklist"].includes(currentStatus)) {
           selectClass = "bg-red-50 text-red-700 border-red-200";
         }
@@ -2231,6 +2280,12 @@ export default function AdminCustomerPage() {
             }}
             className={`text-xs px-2 py-1 border rounded-lg outline-none focus:ring-1 focus:ring-[#7a1f1f] h-8 cursor-pointer max-w-[155px] ${selectClass}`}
           >
+            {currentStatus === "pending_approval" && (
+              <option value="pending_approval" disabled>⏳ Menunggu Approval</option>
+            )}
+            {currentStatus === "rejected" && (
+              <option value="rejected" disabled>🚫 Rejected</option>
+            )}
             <option value="registered">📄 Pendaftaran & Berkas</option>
             <option value="active">💰 Konfirmasi Pembayaran</option>
             <option value="departed">🚌 Sudah Berangkat</option>

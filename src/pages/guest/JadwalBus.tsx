@@ -1045,7 +1045,7 @@ const JadwalBus: React.FC = () => {
                         </p>
                       </div>
                       <div className="bg-[#8A1538]/10 text-[#8A1538] px-3 py-1 rounded-full text-[12px] font-black border border-[#8A1538]/10">
-                        Terisi {jamaahList.length} / {selectedPackage.quota}
+                        Terisi {jamaahList.filter(j => ["registered","active","departed","returned"].includes(j.status) && j.seat_number != null).length} / {selectedPackage.quota}
                       </div>
                     </div>
 
@@ -1058,13 +1058,13 @@ const JadwalBus: React.FC = () => {
                       <div className="py-6 text-center text-xs text-rose-500 font-medium bg-rose-50 rounded-2xl">
                         {jamaahError}
                       </div>
-                    ) : jamaahList.length === 0 ? (
+                    ) : jamaahList.filter(j => ["registered","active","departed","returned"].includes(j.status) && j.seat_number != null).length === 0 ? (
                       <div className="py-8 text-center text-xs text-gray-400">
                         Belum ada penumpang terdaftar di paket ini.
                       </div>
                     ) : (
                       <div className="space-y-3 max-h-[260px] overflow-y-auto pr-1 no-scrollbar">
-                        {jamaahList.map((jamaah) => {
+                        {jamaahList.filter(j => ["registered","active","departed","returned"].includes(j.status) && j.seat_number != null).map((jamaah) => {
                           // Prioritize full_name (now returned by backend), fallback gracefully
                           const displayName =
                             jamaah.full_name ||

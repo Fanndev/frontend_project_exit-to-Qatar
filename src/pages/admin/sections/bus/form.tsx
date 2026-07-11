@@ -1,125 +1,416 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { MyForm, type FormFieldConfig } from "../../../../components/MyForm";
-import useBusStore from "../../../../stores/busStore"; // Menggunakan busStore
 import { useShallow } from "zustand/shallow";
-import { Button } from "../../../../components/ui/button";
-import { ChevronLeft } from "lucide-react";
 import { useEffect, useState, useMemo } from "react";
+import { toast } from "react-toastify";
+import {
+  Bus,
+  ChevronLeft,
+  Package,
+  Users,
+  Link2,
+  CheckCircle2,
+  Loader2,
+  AlertCircle,
+  ChevronDown,
+} from "lucide-react";
+import useBusStore from "../../../../stores/busStore";
 import useServiceStore from "../../../../stores/serviceStore";
 import api from "../../../../services/axios";
 
 export default function BusForm() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const id = searchParams.get("id");
+  const preselectedPackageId = searchParams.get("package") ?? "";
+  const preselectedPackageName = searchParams.get("packageName")
+    ? decodeURIComponent(searchParams.get("packageName")!)
+    : "";
+
   const { isLoading, createData, updateData } = useBusStore(
     useShallow((state) => ({
       isLoading: state.isLoading,
-      buses: state.buses,
       createData: state.createData,
       updateData: state.updateData,
-    })),
+    }))
   );
 
   const { services, getAllServices } = useServiceStore(
     useShallow((state) => ({
       services: state.services,
       getAllServices: state.getAllData,
-    })),
+    }))
   );
 
-  const BusFormField = useMemo((): FormFieldConfig[] => [
-    // {
-    //   name: "bus_number",
-    //   label: "Nomor Bus",
-    //   type: "number",
-    //   placeholder: "Masukkan Nomor Bus",
-    //   required: true,
-    // },
-    {
-      name: "package",
-      label: "ID Paket",
-      type: "select",
-      placeholder: "Pilih Paket...",
-      required: true,
-      keyUpdate: "package_name",
-      options: services
-        .filter((value) => {
-          const now = new Date();
-          const departure_date = new Date(value.departure_date);
+  // ── Form state ──
+  const [packageId, setPackageId] = useState(preselectedPackageId);
+  const [capacity, setCapacity] = useState("");
+  const [whatsappGroup, setWhatsappGroup] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [packageDropdownOpen, setPackageDropdownOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-          return departure_date > now && value.is_active;
-        })
-        .map((value) => ({
-          label: value.name,
-          value: value.id.toString(),
-        })),
-    },
-    {
-      name: "capacity",
-      label: "Kapasitas Penumpang",
-      type: "number",
-      placeholder: "Contoh: 30",
-      required: true,
-      validate: (value: any) => {
-        if (value < 20 || value > 34)
-          return "Kapasitas harus diatas 20 dan dibawah 34";
-        return null;
-      },
-    },
-    {
-      name: "whatsapp_group",
-      label: "Link Group WhatsApp",
-      type: "text",
-      placeholder: "https://chat.whatsapp.com/...",
-    },
-  ], [services]);
+  // Active packages only
+  const activeServices = useMemo(
+    () =>
+      services.filter((s) => {
+        const now = new Date();
+        const dep = new Date(s.departure_date);
+        return dep > now && s.is_active;
+      }),
+    [services]
+  );
 
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const id = searchParams.get("id");
+  const selectedPackage = useMemo(
+    () => activeServices.find((s) => s.id.toString() === packageId) ?? null,
+    [activeServices, packageId]
+  );
 
-  // Mencari data bus berdasarkan ID dari search params
-
-  const [initData, setInitData] = useState({});
-
-  const handleCreate = async (data: any) => {
-    await createData(data);
-    navigate(-1);
-  };
-
-  const handleUpdate = async (data: any) => {
-    await updateData({ ...data, id });
-    navigate(-1);
-  };
-
+  // Load services + load existing bus if editing
   useEffect(() => {
-    if (services.length <= 0) getAllServices();
-    if (id) api.get(`/v1/bus/${id}`).then((res) => setInitData(res.data));
+    if (services.length === 0) getAllServices();
+    if (id) {
+      api.get(`/v1/bus/${id}`).then((res) => {
+        const data = res.data;
+        setPackageId(data.package?.toString() ?? data.package_id?.toString() ?? "");
+        setCapacity(data.capacity?.toString() ?? "");
+        setWhatsappGroup(data.whatsapp_group ?? "");
+      });
+    }
   }, []);
 
-  return (
-    <div className="max-w-md mx-auto flex flex-col items-center justify-center h-screen gap-3 p-5">
-      <div className="flex justify-start gap-2 items-center w-full">
-        <Button variant="ghost" onClick={() => navigate(-1)}>
-          <ChevronLeft className="mr-2 h-4 w-4" /> Kembali
-        </Button>
-        <h2 className="text-xl font-bold">
-          {id ? "Ubah Data Bus" : "Tambah Data Bus"}
-        </h2>
-      </div>
+  // ── Validation ──
+  const validate = () => {
+    const newErrors: Record<string, string> = {};
+    if (!packageId) newErrors.package = "Paket wajib dipilih.";
+    if (!capacity) {
+      newErrors.capacity = "Kapasitas wajib diisi.";
+    } else {
+      const num = parseInt(capacity, 10);
+      if (isNaN(num) || num < 20 || num > 34) {
+        newErrors.capacity = "Kapasitas harus antara 20 dan 34 penumpang.";
+      }
+    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
-      {id ? (
-        <MyForm
-          isLoading={isLoading}
-          fields={BusFormField}
-          onSubmit={handleUpdate}
-          initialData={initData}
-        />
-      ) : (
-        <MyForm
-          isLoading={isLoading}
-          fields={BusFormField}
-          onSubmit={handleCreate}
-        />
-      )}
+  // ── Submit ──
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validate()) return;
+    setIsSubmitting(true);
+    try {
+      const payload: any = {
+        package: packageId,
+        capacity: parseInt(capacity, 10),
+        whatsapp_group: whatsappGroup || undefined,
+      };
+      if (id) {
+        await updateData({ ...payload, id });
+        toast.success("Bus berhasil diperbarui.");
+      } else {
+        await createData(payload);
+        toast.success("Bus berhasil ditambahkan.");
+      }
+      navigate(-1);
+    } catch {
+      toast.error("Gagal menyimpan data bus.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const isEdit = !!id;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 flex items-center justify-center p-4">
+      <div className="w-full max-w-lg">
+        {/* ── Back button ── */}
+        <button
+          onClick={() => navigate(-1)}
+          className="flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors mb-6 group"
+        >
+          <ChevronLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
+          Kembali ke daftar bus
+        </button>
+
+        {/* ── Card ── */}
+        <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 overflow-hidden">
+          {/* Header */}
+          <div
+            className="relative px-8 pt-8 pb-10"
+            style={{ background: "linear-gradient(135deg, #7a1f1f 0%, #9a2828 100%)" }}
+          >
+            <div
+              className="absolute inset-0 opacity-10"
+              style={{
+                backgroundImage:
+                  "radial-gradient(circle at 20% 50%, white 1px, transparent 1px), radial-gradient(circle at 80% 20%, white 1px, transparent 1px)",
+                backgroundSize: "40px 40px",
+              }}
+            />
+            <div className="relative flex items-center gap-4">
+              <div
+                className="h-14 w-14 rounded-2xl flex items-center justify-center border shadow-inner"
+                style={{ background: "rgba(255,255,255,0.15)", borderColor: "rgba(255,255,255,0.2)" }}
+              >
+                <Bus className="w-7 h-7 text-white" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-widest mb-0.5" style={{ color: "rgba(255,255,255,0.7)" }}>
+                  Manajemen Bus
+                </p>
+                <h1 className="text-2xl font-bold text-white">
+                  {isEdit ? "Edit Data Bus" : "Tambah Bus Baru"}
+                </h1>
+              </div>
+            </div>
+          </div>
+
+          {/* Context badge if from package filter */}
+          {!isEdit && preselectedPackageId && (
+            <div className="mx-6 -mt-5 mb-2">
+              <div className="flex items-center gap-2.5 px-4 py-3 bg-indigo-50 border border-indigo-200 rounded-2xl shadow-sm">
+                <Package className="w-4 h-4 text-indigo-600 shrink-0" />
+                <p className="text-sm text-indigo-700">
+                  Bus akan ditambahkan untuk paket{" "}
+                  <span className="font-bold">{preselectedPackageName || `ID ${preselectedPackageId}`}</span>
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* ── Form ── */}
+          <form onSubmit={handleSubmit} className="px-8 py-8 space-y-6">
+            {/* Package selector */}
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest">
+                Paket Perjalanan <span className="text-rose-500">*</span>
+              </label>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setPackageDropdownOpen((v) => !v)}
+                  className={[
+                    "w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border-2 text-left transition-all",
+                    errors.package
+                      ? "border-rose-300 bg-rose-50"
+                      : packageId
+                      ? "border-indigo-300 bg-indigo-50/50"
+                      : "border-slate-200 bg-slate-50 hover:border-indigo-300 hover:bg-white",
+                  ].join(" ")}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${
+                        packageId ? "bg-indigo-100" : "bg-slate-100"
+                      }`}
+                    >
+                      <Package
+                        className={`w-4 h-4 ${packageId ? "text-indigo-600" : "text-slate-400"}`}
+                      />
+                    </div>
+                    <span
+                      className={`text-sm font-medium truncate ${
+                        packageId ? "text-slate-800" : "text-slate-400"
+                      }`}
+                    >
+                      {selectedPackage ? selectedPackage.name : "Pilih paket perjalanan..."}
+                    </span>
+                  </div>
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
+                      packageDropdownOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {packageDropdownOpen && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setPackageDropdownOpen(false)} />
+                    <div className="absolute top-[calc(100%+6px)] left-0 right-0 z-50 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 max-h-60 overflow-y-auto">
+                      {activeServices.length === 0 ? (
+                        <div className="px-4 py-6 text-center">
+                          <p className="text-sm text-slate-400">Tidak ada paket aktif tersedia</p>
+                        </div>
+                      ) : (
+                        activeServices.map((s) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => {
+                              setPackageId(s.id.toString());
+                              setPackageDropdownOpen(false);
+                              setErrors((prev) => ({ ...prev, package: "" }));
+                            }}
+                            className={[
+                              "w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-indigo-50 transition-colors",
+                              s.id.toString() === packageId ? "bg-indigo-50" : "",
+                            ].join(" ")}
+                          >
+                            <div
+                              className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${
+                                s.id.toString() === packageId ? "bg-indigo-200" : "bg-slate-100"
+                              }`}
+                            >
+                              <Package
+                                className={`w-3.5 h-3.5 ${
+                                  s.id.toString() === packageId ? "text-indigo-700" : "text-slate-400"
+                                }`}
+                              />
+                            </div>
+                            <div className="min-w-0">
+                              <p
+                                className={`text-sm font-semibold truncate ${
+                                  s.id.toString() === packageId ? "text-indigo-700" : "text-slate-700"
+                                }`}
+                              >
+                                {s.name}
+                              </p>
+                              <p className="text-xs text-slate-400">
+                                Keberangkatan:{" "}
+                                {new Date(s.departure_date).toLocaleDateString("id-ID", {
+                                  day: "numeric",
+                                  month: "long",
+                                  year: "numeric",
+                                })}
+                              </p>
+                            </div>
+                            {s.id.toString() === packageId && (
+                              <CheckCircle2 className="w-4 h-4 text-indigo-600 ml-auto shrink-0" />
+                            )}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+              {errors.package && (
+                <p className="flex items-center gap-1.5 text-xs text-rose-600 font-medium">
+                  <AlertCircle className="w-3.5 h-3.5" />
+                  {errors.package}
+                </p>
+              )}
+            </div>
+
+            {/* Capacity */}
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest">
+                Kapasitas Penumpang <span className="text-rose-500">*</span>
+              </label>
+              <div className="relative">
+                <div className="absolute left-4 top-1/2 -translate-y-1/2">
+                  <Users
+                    className={`w-4 h-4 ${errors.capacity ? "text-rose-400" : "text-slate-400"}`}
+                  />
+                </div>
+                <input
+                  type="number"
+                  min={20}
+                  max={34}
+                  placeholder="Contoh: 30"
+                  value={capacity}
+                  onChange={(e) => {
+                    setCapacity(e.target.value);
+                    setErrors((prev) => ({ ...prev, capacity: "" }));
+                  }}
+                  className={[
+                    "w-full pl-11 pr-4 py-3.5 rounded-2xl border-2 text-sm font-medium bg-slate-50 outline-none transition-all",
+                    errors.capacity
+                      ? "border-rose-300 bg-rose-50 text-rose-700 focus:border-rose-400"
+                      : "border-slate-200 text-slate-800 focus:border-indigo-400 focus:bg-white",
+                  ].join(" ")}
+                />
+              </div>
+              {/* Capacity guide bar */}
+              {capacity && !errors.capacity && (
+                <div className="flex items-center gap-2 pt-1">
+                  <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-indigo-400 transition-all duration-300"
+                      style={{
+                        width: `${Math.min(
+                          ((parseInt(capacity) - 20) / 14) * 100,
+                          100
+                        )}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="text-xs font-bold text-slate-400">{capacity} kursi</span>
+                </div>
+              )}
+              {errors.capacity ? (
+                <p className="flex items-center gap-1.5 text-xs text-rose-600 font-medium">
+                  <AlertCircle className="w-3.5 h-3.5" />
+                  {errors.capacity}
+                </p>
+              ) : (
+                <p className="text-xs text-slate-400">
+                  Kapasitas harus antara 20 – 34 penumpang.
+                </p>
+              )}
+            </div>
+
+            {/* WhatsApp Group */}
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest">
+                Link Group WhatsApp{" "}
+                <span className="text-slate-300 normal-case font-normal">(Opsional)</span>
+              </label>
+              <div className="relative">
+                <div className="absolute left-4 top-1/2 -translate-y-1/2">
+                  <Link2 className="w-4 h-4 text-slate-400" />
+                </div>
+                <input
+                  type="url"
+                  placeholder="https://chat.whatsapp.com/..."
+                  value={whatsappGroup}
+                  onChange={(e) => setWhatsappGroup(e.target.value)}
+                  className="w-full pl-11 pr-4 py-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 outline-none focus:border-indigo-400 focus:bg-white transition-all"
+                />
+              </div>
+              <p className="text-xs text-slate-400">
+                URL grup WhatsApp untuk komunikasi penumpang bus ini.
+              </p>
+            </div>
+
+            {/* ── Actions ── */}
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => navigate(-1)}
+                className="flex-1 py-3.5 rounded-2xl border-2 border-slate-200 text-sm font-bold text-slate-600 bg-white hover:bg-slate-50 hover:border-slate-300 transition-all active:scale-[0.98]"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting || isLoading}
+                className="flex-1 py-3.5 rounded-2xl text-sm font-bold text-white shadow-lg transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                style={{
+                  background: isSubmitting || isLoading
+                    ? "#aaa"
+                    : "linear-gradient(135deg, #7a1f1f 0%, #9a2828 100%)",
+                  boxShadow: "0 8px 24px rgba(122,31,31,0.25)",
+                }}
+              >
+                {isSubmitting || isLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Menyimpan...
+                  </>
+                ) : (
+                  <>
+                    <Bus className="w-4 h-4" />
+                    {isEdit ? "Simpan Perubahan" : "Tambah Bus"}
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
     </div>
   );
 }

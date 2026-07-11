@@ -488,7 +488,11 @@ export default function AdminBusPage() {
             columns={BusColumn}
             data={renderedData}
             bulkActions={myBulkActions}
-            formURL="/admin/buses/form"
+            formURL={
+              packageFilterId
+                ? `/admin/buses/form?package=${packageFilterId}&packageName=${encodeURIComponent(packageFilterName)}`
+                : "/admin/buses/form"
+            }
             detailURL="/admin/buses"
           />
         </div>
