@@ -109,9 +109,13 @@ const InvoiceDetailPage: React.FC = () => {
     <div className="min-h-screen bg-[#F8F9FA] pb-32">
       {/* Header */}
       <div className="bg-white px-6 pt-12 pb-6 flex items-center gap-4 sticky top-0 z-10 border-b border-gray-100 shadow-sm">
-        <button onClick={() => navigate("/jadwal-bus")} className="p-2 -ml-2 text-gray-500">
+        <span
+          role="button"
+          onClick={() => navigate("/jadwal-bus")}
+          className="p-2 -ml-2 text-gray-500 hover:bg-gray-50 rounded-full transition-colors cursor-pointer flex items-center justify-center"
+        >
           <ChevronLeft size={24} />
-        </button>
+        </span>
         <div>
           <h1 className="text-xl font-bold text-[#111]">Pembayaran</h1>
           <p className="text-xs text-gray-400 font-medium">{currentInvoice.invoice_number}</p>

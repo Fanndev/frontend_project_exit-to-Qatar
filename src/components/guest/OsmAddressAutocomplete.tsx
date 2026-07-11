@@ -198,19 +198,19 @@ export const OsmAddressAutocomplete: React.FC<OsmAddressAutocompleteProps> = ({
   return (
     <div className="space-y-3" ref={dropdownRef}>
       {/* Search Address Input bar */}
-      <div className="relative flex bg-gray-50 rounded-[22px] overflow-visible border border-gray-100 focus-within:ring-2 focus-within:ring-[#8B1E3F]/20 focus-within:border-[#8B1E3F]/40 transition-all items-center h-[56px] px-5 gap-3">
-        <MapPin size={18} className="text-gray-400 shrink-0" />
+      <div className="relative flex bg-gray-50 rounded-[22px] overflow-visible border border-gray-300 focus-within:ring-2 focus-within:ring-[#8B1E3F]/20 focus-within:border-[#8B1E3F]/40 transition-all items-center h-[56px] px-5 gap-3">
+        <MapPin size={18} className="text-gray-500 shrink-0" />
         <input
           type="text"
           placeholder={placeholder}
           value={inputValue}
           onChange={handleInputChange}
-          className="w-full bg-transparent border-none outline-none font-bold text-gray-900 placeholder:text-gray-300 text-[14px]"
+          className="w-full bg-transparent border-none outline-none font-bold text-gray-900 placeholder:text-gray-500 text-[14px]"
         />
         {loadingSuggestions ? (
           <Loader2 size={16} className="animate-spin text-[#8B1E3F] shrink-0" />
         ) : (
-          <Search size={16} className="text-gray-400 shrink-0" />
+          <Search size={16} className="text-gray-500 shrink-0" />
         )}
 
         {/* Suggestion Dropdown Panel */}
@@ -236,7 +236,7 @@ export const OsmAddressAutocomplete: React.FC<OsmAddressAutocompleteProps> = ({
           ref={mapContainerRef}
           className="w-full h-[250px] rounded-[24px] overflow-hidden border-2 border-[#8B1E3F]/10 shadow-sm relative z-0"
         />
-        <div className="flex items-center justify-between px-2 mt-1 text-[11px] font-bold text-gray-400">
+        <div className="flex items-center justify-between px-2 mt-1 text-[11px] font-bold text-gray-600">
           <span>📍 Geser pin merah untuk menandai koordinat lokasi presisi Anda</span>
           {lat && lng && (
             <span className="text-[#8B1E3F] font-mono">

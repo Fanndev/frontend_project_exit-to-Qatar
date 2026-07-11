@@ -70,10 +70,10 @@ const RegisterPage: React.FC = () => {
   const [isCopied, setIsCopied] = useState(false);
 
   // ── STEP 1 DATA ──
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [nik, setNik] = useState("");
   const [ktpPhoto, setKtpPhoto] = useState<File | null>(null);
 
-  // ── STEP 2 DATA ──
   const [formData, setFormData] = useState({
     full_name: "",
     phone: "",
@@ -86,6 +86,7 @@ const RegisterPage: React.FC = () => {
     emergency_contact_indonesia: "",
     place_of_birth: "",
     date_of_birth: "",
+    social_media_link: "",
     lat: null as number | null,
     lng: null as number | null,
   });
@@ -311,6 +312,25 @@ const RegisterPage: React.FC = () => {
     navigate(`/package-payment/${invoiceData.invoiceNumber}`);
   };
 
+  // ── UPLOAD BUKTI TRANSFER ─────────────────────────────────────────────────
+  const handleUploadProof = async (invoiceNumber?: string) => {
+    const invNum = invoiceNumber || postRegister?.invoiceNumber;
+    if (!invNum || !transferProof) return;
+
+    const uploadRes = await uploadGenericProof({
+      invoice_number: invNum,
+      payment_type: paymentType,
+      payment_method: "bank_transfer",
+      photo: transferProof,
+    });
+
+    if (uploadRes) {
+      setScreen("success");
+    } else {
+      setError("Gagal mengunggah bukti transfer. Silakan coba lagi.");
+    }
+  };
+
   // ─── Error mapping backend → pesan UI ────────────────────────────────────────
   const mapRegistrationError = (err: any): string => {
     const raw =
@@ -530,7 +550,7 @@ const RegisterPage: React.FC = () => {
                     <CheckCircle2 size={32} />
                   </div>
                   <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{transferProof.name}</span>
-                  <button className="mt-2 text-[10px] font-black text-emerald-600/50 uppercase hover:text-rose-500 transition-colors" onClick={(e) => { e.stopPropagation(); setTransferProof(null); }}>Ganti Foto</button>
+                  <button type="button" className="mt-2 px-3.5 py-1.5 bg-[#8B1E3F] text-white rounded-xl text-[10px] font-bold uppercase min-h-0 border-none hover:bg-[#72112e] transition-all active:scale-95" onClick={(e) => { e.stopPropagation(); setTransferProof(null); }}>Ganti Foto</button>
                 </div>
               ) : (
                 <div className="flex flex-col items-center text-center px-6">
@@ -697,69 +717,95 @@ const RegisterPage: React.FC = () => {
               )}
             </div>
 
-            <div className="space-y-3">
-              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Unggah Foto KTP</label>
-              <div
-                className={`relative h-56 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${ktpPhoto ? "border-emerald-500/30 bg-emerald-50/30" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"}`}
-                onClick={() => document.getElementById("ktp_photo")?.click()}
-              >
-                {ktpPhoto ? (
-                  <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
-                    <div className="w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center mb-4 shadow-lg shadow-emerald-500/20">
-                      <CheckCircle2 size={32} />
-                    </div>
-                    <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{ktpPhoto.name}</span>
-                    <button className="mt-2 text-[10px] font-black text-emerald-600/50 uppercase hover:text-rose-500 transition-colors" onClick={(e) => { e.stopPropagation(); setKtpPhoto(null); }}>Ganti Foto</button>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center text-center px-6">
-                    <div className="w-16 h-16 rounded-3xl bg-white shadow-sm flex items-center justify-center text-[#8B1E3F] mb-4">
-                      <Camera size={28} />
-                    </div>
-                    <span className="text-[14px] font-black text-gray-900">Ketuk untuk Ambil Foto KTP</span>
-                    <p className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-tighter">Pastikan data terlihat jelas</p>
-                  </div>
-                )}
-                <input id="ktp_photo" type="file" accept="image/jpeg,image/png,image/webp,image/jpg" className="hidden" onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file && validateImage(file)) setKtpPhoto(file);
-                }} />
-              </div>
+            {/* Checkbox Persetujuan Syarat & Ketentuan */}
+            <div className="flex items-start gap-3 p-5 bg-[#8B1E3F]/5 border border-[#8B1E3F]/10 rounded-[28px] mt-4">
+              <input
+                type="checkbox"
+                id="terms_agree"
+                checked={agreedToTerms}
+                onChange={(e) => setAgreedToTerms(e.target.checked)}
+                className="mt-1 w-4 h-4 text-[#8B1E3F] border-gray-200 rounded focus:ring-[#8B1E3F] cursor-pointer"
+              />
+              <label htmlFor="terms_agree" className="text-xs text-gray-700 font-bold leading-relaxed cursor-pointer select-none">
+                Saya telah membaca, memahami, dan menyetujui semua <span className="text-[#8B1E3F]">Syarat & Ketentuan</span> yang berlaku untuk pendaftaran ini.
+              </label>
             </div>
 
-            <div className="space-y-3">
-              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor KTP (NIK)</label>
-              <div className="relative">
-                <CreditCard size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="320xxxxxxxxxxxxx"
-                  className="w-full bg-gray-50 border-none rounded-[24px] py-5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
-                  value={nik}
-                  onChange={(e) => {
-                    const val = e.target.value.replace(/\D/g, "");
-                    if (val.length <= 16) setNik(val);
-                  }}
-                />
-              </div>
-            </div>
+            {agreedToTerms ? (
+              <div className="space-y-6 pt-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                {/* Upload KTP */}
+                <div className="space-y-3">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Unggah Foto KTP</label>
+                  <div
+                    className={`relative h-56 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${ktpPhoto ? "border-emerald-500/30 bg-emerald-50/30" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"}`}
+                    onClick={() => document.getElementById("ktp_photo")?.click()}
+                  >
+                    {ktpPhoto ? (
+                      <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
+                        <div className="w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center mb-4 shadow-lg shadow-emerald-500/20">
+                          <CheckCircle2 size={32} />
+                        </div>
+                        <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{ktpPhoto.name}</span>
+                        <button type="button" className="mt-2 px-3.5 py-1.5 bg-[#8B1E3F] text-white rounded-xl text-[10px] font-bold uppercase min-h-0 border-none hover:bg-[#72112e] transition-all active:scale-95" onClick={(e) => { e.stopPropagation(); setKtpPhoto(null); }}>Ganti Foto</button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center text-center px-6">
+                        <div className="w-16 h-16 rounded-3xl bg-white shadow-sm flex items-center justify-center text-[#8B1E3F] mb-4">
+                          <Camera size={28} />
+                        </div>
+                        <span className="text-[14px] font-black text-gray-900">Ketuk untuk Ambil Foto KTP</span>
+                        <p className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-tighter">Pastikan data terlihat jelas</p>
+                      </div>
+                    )}
+                    <input id="ktp_photo" type="file" accept="image/jpeg,image/png,image/webp,image/jpg" className="hidden" onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file && validateImage(file)) setKtpPhoto(file);
+                    }} />
+                  </div>
+                </div>
 
-            <div className="bg-[#F8FAFC] rounded-[28px] p-5 flex gap-4 border border-slate-100">
-              <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-sm">
-                <ShieldCheck size={20} className="text-blue-500" />
+                {/* Input NIK */}
+                <div className="space-y-3">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor KTP (NIK)</label>
+                  <div className="relative">
+                    <CreditCard size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="320xxxxxxxxxxxxx"
+                      className="w-full bg-gray-50 border-none rounded-[24px] py-5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                      value={nik}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, "");
+                        if (val.length <= 16) setNik(val);
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="bg-[#F8FAFC] rounded-[28px] p-5 flex gap-4 border border-slate-100">
+                  <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-sm">
+                    <ShieldCheck size={20} className="text-blue-500" />
+                  </div>
+                  <p className="text-[11px] text-slate-500 font-bold leading-relaxed">
+                    Pengecekan NIK diperlukan untuk memastikan Anda belum terdaftar pada paket <span className="text-gray-900">"{selectedPaket.name}"</span>.
+                  </p>
+                </div>
               </div>
-              <p className="text-[11px] text-slate-500 font-bold leading-relaxed">
-                Pengecekan NIK diperlukan untuk memastikan Anda belum terdaftar pada paket <span className="text-gray-900">"{selectedPaket.name}"</span>.
-              </p>
-            </div>
+            ) : (
+              <div className="p-6 text-center border border-dashed border-gray-200 rounded-[28px] bg-gray-50/50">
+                <ShieldCheck className="mx-auto text-gray-400 mb-2" size={32} />
+                <p className="text-xs font-bold text-gray-500">Persetujuan Diperlukan</p>
+                <p className="text-[11px] text-gray-400 mt-1">Harap centang persetujuan Syarat & Ketentuan di atas untuk mengisi formulir pendaftaran.</p>
+              </div>
+            )}
 
             {error && <div className="bg-rose-50 text-rose-600 text-[11px] font-bold p-4 rounded-2xl flex items-center gap-2 border border-rose-100">
               <AlertCircle size={14} /> {error}
             </div>}
 
             <button
-              disabled={isLoading}
+              disabled={isLoading || !agreedToTerms}
               onClick={handleNextStep}
               className="w-full bg-gray-900 text-white py-5 rounded-[24px] font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 active:scale-[0.98] transition-all shadow-xl shadow-gray-200 disabled:bg-gray-200"
             >
@@ -779,13 +825,13 @@ const RegisterPage: React.FC = () => {
             <div className="space-y-5">
               {/* Nama Lengkap */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nama Lengkap</label>
+                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Nama Lengkap</label>
                 <div className="relative">
-                  <User size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <User size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500" />
                   <input
                     type="text"
                     placeholder="Sesuai KTP / Paspor"
-                    className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                    className="w-full bg-white border border-gray-300 rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-500"
                     value={formData.full_name}
                     onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
                   />
@@ -794,7 +840,7 @@ const RegisterPage: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor WhatsApp</label>
+                  <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Nomor WhatsApp</label>
                   <InternationalPhoneInput
                     value={formData.phone}
                     onChange={(val) => setFormData({ ...formData, phone: val })}
@@ -802,13 +848,13 @@ const RegisterPage: React.FC = () => {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Email</label>
+                  <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Email</label>
                   <div className="relative">
-                    <Mail size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <Mail size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500" />
                     <input
                       type="email"
                       placeholder="email@example.com"
-                      className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                      className="w-full bg-white border border-gray-300 rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-500"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     />
@@ -818,26 +864,26 @@ const RegisterPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Kota Domisili</label>
+                  <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Kota Domisili</label>
                   <div className="relative">
-                    <MapPin size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <MapPin size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500" />
                     <input
                       type="text"
                       placeholder="Makkah"
-                      className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-4 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                      className="w-full bg-white border border-gray-300 rounded-[22px] py-4.5 pl-14 pr-4 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-500"
                       value={formData.domicile}
                       onChange={(e) => setFormData({ ...formData, domicile: e.target.value })}
                     />
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Pekerjaan</label>
+                  <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Pekerjaan</label>
                   <div className="relative">
-                    <Briefcase size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <Briefcase size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500" />
                     <input
                       type="text"
                       placeholder="Driver"
-                      className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-4 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                      className="w-full bg-white border border-gray-300 rounded-[22px] py-4.5 pl-14 pr-4 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-500"
                       value={formData.profession_saudi}
                       onChange={(e) => setFormData({ ...formData, profession_saudi: e.target.value })}
                     />
@@ -847,7 +893,7 @@ const RegisterPage: React.FC = () => {
 
               {/* Gender */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Jenis Kelamin *</label>
+                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Jenis Kelamin *</label>
                 <div className="grid grid-cols-2 gap-3">
                   {[{ value: "male", label: "Laki-laki" }, { value: "female", label: "Perempuan" }].map(opt => (
                     <button
@@ -856,7 +902,7 @@ const RegisterPage: React.FC = () => {
                       onClick={() => setFormData({ ...formData, gender: opt.value })}
                       className={`py-4 rounded-[22px] text-sm font-bold transition-all border-2 ${formData.gender === opt.value
                         ? "bg-[#8B1E3F] text-white border-[#8B1E3F]"
-                        : "bg-gray-50 text-gray-600 border-gray-100 hover:border-gray-200"
+                        : "bg-white text-gray-700 border-gray-300 hover:border-gray-400"
                         }`}
                     >
                       {opt.label}
@@ -868,25 +914,25 @@ const RegisterPage: React.FC = () => {
               {/* Birth Info */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Tempat Lahir</label>
+                  <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Tempat Lahir</label>
                   <div className="relative">
-                    <MapPin size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <MapPin size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500" />
                     <input
                       type="text"
                       placeholder="Jakarta"
-                      className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-4 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                      className="w-full bg-white border border-gray-300 rounded-[22px] py-4.5 pl-14 pr-4 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-500"
                       value={formData.place_of_birth}
                       onChange={(e) => setFormData({ ...formData, place_of_birth: e.target.value })}
                     />
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Tanggal Lahir</label>
+                  <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Tanggal Lahir</label>
                   <div className="relative">
-                    <CalendarDays size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <CalendarDays size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500" />
                     <input
                       type="date"
-                      className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-4 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                      className="w-full bg-white border border-gray-300 rounded-[22px] py-4.5 pl-14 pr-4 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-500"
                       value={formData.date_of_birth}
                       onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
                     />
@@ -901,22 +947,37 @@ const RegisterPage: React.FC = () => {
 
               {/* Passport Number */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor Paspor *</label>
+                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Nomor Paspor *</label>
                 <div className="relative">
-                  <IdCard size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <IdCard size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500" />
                   <input
                     type="text"
                     placeholder="A12345678"
-                    className="w-full bg-gray-50 border-none rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
+                    className="w-full bg-white border border-gray-300 rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-500"
                     value={formData.passport_number}
                     onChange={(e) => setFormData({ ...formData, passport_number: e.target.value })}
                   />
                 </div>
               </div>
 
+              {/* Media Sosial */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Link Media Sosial (Instagram/Facebook/dll - Opsional)</label>
+                <div className="relative">
+                  <User size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500" />
+                  <input
+                    type="text"
+                    placeholder="https://instagram.com/username"
+                    className="w-full bg-white border border-gray-300 rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-500"
+                    value={formData.social_media_link}
+                    onChange={(e) => setFormData({ ...formData, social_media_link: e.target.value })}
+                  />
+                </div>
+              </div>
+
               {/* Indonesia Address & Free OSM Map widget */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Alamat Indonesia *</label>
+                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Alamat Indonesia *</label>
                 <OsmAddressAutocomplete
                   value={formData.indonesia_address}
                   lat={formData.lat}
@@ -930,7 +991,7 @@ const RegisterPage: React.FC = () => {
 
               {/* Emergency Contact */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Kontak Darurat Indonesia *</label>
+                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Kontak Darurat Indonesia *</label>
                 <InternationalPhoneInput
                   value={formData.emergency_contact_indonesia}
                   onChange={(val) => setFormData({ ...formData, emergency_contact_indonesia: val })}
@@ -954,7 +1015,7 @@ const RegisterPage: React.FC = () => {
                         <CheckCircle2 size={24} />
                       </div>
                       <span className="text-[11px] font-black text-emerald-800 line-clamp-1">{passportPhoto.name}</span>
-                      <button className="mt-1 text-[9px] font-black text-emerald-600/50 uppercase" onClick={(e) => { e.stopPropagation(); setPassportPhoto(null); }}>Ganti Foto</button>
+                      <button type="button" className="mt-2 px-3.5 py-1.5 bg-[#8B1E3F] text-white rounded-xl text-[9px] font-bold uppercase min-h-0 border-none hover:bg-[#72112e] transition-all active:scale-95" onClick={(e) => { e.stopPropagation(); setPassportPhoto(null); }}>Ganti Foto</button>
                     </div>
                   ) : (
                     <div className="flex flex-col items-center text-center px-6">

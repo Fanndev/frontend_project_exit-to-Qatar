@@ -58,9 +58,13 @@ const CheckInPage: React.FC = () => {
     <div className="min-h-screen bg-[#8B1E3F] pb-20">
       {/* Header */}
       <div className="px-6 pt-12 pb-6 flex items-center justify-between">
-        <button onClick={() => navigate("/")} className="p-2 -ml-2 text-white/80">
+        <span
+          role="button"
+          onClick={() => navigate("/")}
+          className="p-2 -ml-2 text-white/80 hover:bg-white/10 rounded-full transition-colors cursor-pointer flex items-center justify-center"
+        >
           <ChevronLeft size={24} />
-        </button>
+        </span>
         <h1 className="text-xl font-bold text-white">E-Ticket & Check-in</h1>
         <button className="p-2 text-white/80">
           <Share2 size={20} />

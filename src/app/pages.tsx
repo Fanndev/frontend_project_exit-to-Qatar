@@ -7,6 +7,7 @@ export const NotFoundPage = lazy(() => import("./../pages/error/404"));
 export const HomePage = lazy(() => import("./../pages/guest/Home"));
 export const JadwalBusPage = lazy(() => import("./../pages/guest/JadwalBus"));
 export const DestinasiPage = lazy(() => import("./../pages/guest/Destinasi"));
+export const DestinasiDetailPage = lazy(() => import("./../pages/guest/DestinasiDetail"));
 export const CalculatorPage = lazy(() => import("./../pages/guest/CalculatorPage"));
 export const KontakPage = lazy(() => import("./../pages/guest/Kontak"));
 export const RegisterPage = lazy(() => import("./../pages/guest/RegisterPage"));

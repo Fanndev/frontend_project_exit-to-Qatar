@@ -3,8 +3,8 @@ import { useAuthStore } from "../stores/authStore";
 import decodeToken from "../utils/decodeToken";
 import { toast } from "react-toastify";
 
-// const apiURL = import.meta.env.VITE_API_URL;
-const apiURL = "/api";
+const apiURL = import.meta.env.VITE_API_URL;
+// const apiURL = "/api";
 // baseURL sudah termasuk /api — SEMUA path panggilan endpoint di seluruh project harus mulai dari /v1/... TANPA diawali /api lagi.
 
 export const publicApi = axios.create({

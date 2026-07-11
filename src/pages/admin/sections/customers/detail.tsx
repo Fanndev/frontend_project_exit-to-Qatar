@@ -26,6 +26,7 @@ import {
   FileImage,
   Hash,
   Send,
+  Globe,
 } from "lucide-react";
 import VerifyPaymentModal from "./VerifyPaymentModal";
 
@@ -353,6 +354,7 @@ export default function CustomerDetail() {
                 <InfoRow icon={<Mail className="w-4 h-4" />} label="Email" value={customer.email} />
                 <InfoRow icon={<MapPin className="w-4 h-4" />} label="Domisili" value={customer.domicile} />
                 <InfoRow icon={<Briefcase className="w-4 h-4" />} label="Profesi di Saudi" value={customer.profession_saudi} />
+                <InfoRow icon={<Globe className="w-4 h-4" />} label="Media Sosial" value={customer.social_media_link ? <a href={customer.social_media_link.startsWith("http") ? customer.social_media_link : `https://${customer.social_media_link}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">{customer.social_media_link}</a> : "—"} />
               </div>
 
               {/* Right: Passport, Visa & Document Status */}

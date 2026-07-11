@@ -30,6 +30,7 @@ import {
   AdminReports,
   JadwalBusPage,
   DestinasiPage,
+  DestinasiDetailPage,
   CalculatorPage,
   KontakPage,
   RegisterPage,
@@ -59,6 +60,7 @@ export default function Router() {
             <Route path="/" element={<HomePage />} />
             <Route path="/jadwal-bus" element={<JadwalBusPage />} />
             <Route path="/infoterkini" element={<DestinasiPage />} />
+            <Route path="/infoterkini/:id" element={<DestinasiDetailPage />} />
             <Route path="/calculator" element={<CalculatorPage />} />
             <Route path="/kontak" element={<KontakPage />} />
             <Route path="/register" element={<VisaRegistrationPage />} />

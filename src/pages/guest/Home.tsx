@@ -1,12 +1,10 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Calendar,
   MapPin,
   Star,
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
   AlertCircle,
   Users,
   Bus,
@@ -36,8 +34,8 @@ const renderIcon = (name: string) => {
 };
 
 const Home: React.FC = () => {
+  const navigate = useNavigate();
   const { destinations, getAllData, isLoading, isError } = useDestinationStore();
-  const carouselRef = useRef<HTMLDivElement>(null);
 
   const [dateQuery, setDateQuery] = useState("");
   const [selectedServiceType, setSelectedServiceType] = useState("all");
@@ -81,15 +79,6 @@ const Home: React.FC = () => {
   useEffect(() => {
     getAllData();
   }, [getAllData]);
-
-  const scroll = (direction: "left" | "right") => {
-    if (carouselRef.current) {
-      const { scrollLeft, clientWidth } = carouselRef.current;
-      const scrollAmount = clientWidth * 0.75;
-      const scrollTo = direction === "left" ? scrollLeft - scrollAmount : scrollLeft + scrollAmount;
-      carouselRef.current.scrollTo({ left: scrollTo, behavior: "smooth" });
-    }
-  };
 
   return (
     <div className="bg-[#FAFAFA] font-sans overflow-x-hidden selection:bg-[#8A1538] selection:text-white pb-24 lg:pb-0">
@@ -272,34 +261,17 @@ const Home: React.FC = () => {
               <Link to="/infoterkini" className="hidden sm:flex items-center gap-2 text-[#8A1538] font-bold hover:gap-4 transition-all mr-2">
                 Lihat Semua <ArrowRight size={20} />
               </Link>
-              {/* Carousel Nav Buttons */}
-              <div className="flex gap-2">
-                <button
-                  onClick={() => scroll("left")}
-                  className="w-11 h-11 rounded-full border border-gray-200 bg-white text-[#111] flex items-center justify-center hover:bg-[#8A1538] hover:text-white hover:border-[#8A1538] active:scale-95 transition-all shadow-sm"
-                >
-                  <ChevronLeft size={20} />
-                </button>
-                <button
-                  onClick={() => scroll("right")}
-                  className="w-11 h-11 rounded-full border border-gray-200 bg-white text-[#111] flex items-center justify-center hover:bg-[#8A1538] hover:text-white hover:border-[#8A1538] active:scale-95 transition-all shadow-sm"
-                >
-                  <ChevronRight size={20} />
-                </button>
-              </div>
             </div>
           </div>
 
-          {/* Carousel Container */}
+          {/* Grid Container */}
           <div
-            ref={carouselRef}
-            className="flex overflow-x-auto scroll-smooth snap-x snap-mandatory gap-6 pb-8 no-scrollbar"
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+            className="grid grid-cols-1 md:grid-cols-3 gap-6"
           >
             {isLoading ? (
               // Loading State (Skeletons)
               [1, 2, 3].map((i) => (
-                <div key={i} className="snap-start shrink-0 w-[85%] md:w-[45%] lg:w-[31%] aspect-[4/5] rounded-[32px] bg-gray-200/50 animate-pulse"></div>
+                <div key={i} className="w-full aspect-[4/5] rounded-[32px] bg-gray-200/50 animate-pulse"></div>
               ))
             ) : isError ? (
               // Error State
@@ -320,10 +292,11 @@ const Home: React.FC = () => {
                 </p>
               </div>
             ) : (
-              destinations.map((dest) => (
+              destinations.slice(0, 3).map((dest) => (
                 <div
                   key={dest.id}
-                  className="snap-start shrink-0 w-[85%] md:w-[45%] lg:w-[31%] aspect-[4/5] group relative rounded-[32px] overflow-hidden cursor-pointer shadow-xl transition-all duration-300 hover:shadow-2xl"
+                  onClick={() => navigate(`/infoterkini/${dest.id}`)}
+                  className="w-full aspect-[4/5] group relative rounded-[32px] overflow-hidden cursor-pointer shadow-xl transition-all duration-300 hover:shadow-2xl"
                 >
                   <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors z-10"></div>
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent z-10"></div>
@@ -390,7 +363,7 @@ const Home: React.FC = () => {
                 <div className="w-14 h-14 rounded-2xl bg-[#D4AF37]/10 text-[#D4AF37] flex items-center justify-center mb-8 group-hover:scale-110 transition-transform">
                   <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                 </div>
-                <h3 className="text-[24px] font-black text-[#111] mb-4">Pengurusan Visa Saja (Visa Only)</h3>
+                <h3 className="text-[24px] font-black text-[#111] mb-4">Pengurusan Visa Only (85 Hari)</h3>
                 <p className="text-gray-500 font-medium text-[15px] leading-relaxed mb-8">
                   Solusi tepat bagi Anda yang sudah memiliki tiket sendiri dan hanya membutuhkan pengurusan Visa Umroh. Proses aman, dan transparan hingga visa resmi terbit tanpa ribet.
                 </p>

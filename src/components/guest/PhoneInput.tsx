@@ -115,9 +115,9 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = (
 
   return (
     <div className="relative w-full" ref={dropdownRef}>
-      <div className="flex bg-gray-50 rounded-[22px] overflow-visible border border-gray-100 focus-within:ring-2 focus-within:ring-[#8B1E3F]/20 focus-within:border-[#8B1E3F]/40 transition-all items-stretch h-[56px]">
+      <div className="flex bg-gray-50 rounded-[22px] overflow-visible border border-gray-300 focus-within:ring-2 focus-within:ring-[#8B1E3F]/20 focus-within:border-[#8B1E3F]/40 transition-all items-stretch h-[56px]">
         {icon && (
-          <div className="pl-5 flex items-center justify-center text-gray-400">
+          <div className="pl-5 flex items-center justify-center text-gray-500">
             {icon}
           </div>
         )}
@@ -126,11 +126,11 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = (
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-1.5 px-4 text-gray-900 font-bold text-sm hover:bg-gray-100/50 transition-colors rounded-l-[22px] outline-none select-none shrink-0"
+          className="flex items-center gap-1.5 px-4 bg-transparent border-none min-h-0 h-full text-gray-900 font-bold text-sm hover:bg-gray-200/50 transition-colors rounded-l-[22px] outline-none select-none shrink-0"
         >
           <span className="text-[18px] leading-none mb-0.5">{selectedCountry.flag}</span>
           <span className="text-[14px] leading-none">{selectedCountry.code}</span>
-          <ChevronDown size={14} className={`text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+          <ChevronDown size={14} className={`text-gray-500 transition-transform ${isOpen ? "rotate-180" : ""}`} />
         </button>
 
         <div className="h-6 w-[1px] bg-gray-200 self-center" />
@@ -141,7 +141,7 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = (
           placeholder={placeholder}
           value={localNumber}
           onChange={handleNumberChange}
-          className="w-full bg-transparent border-none py-0 px-4 outline-none font-bold text-gray-900 placeholder:text-gray-300 text-[14px] self-stretch flex items-center"
+          className="w-full bg-transparent border-none py-0 px-4 outline-none font-bold text-gray-900 placeholder:text-gray-500 text-[14px] self-stretch flex items-center"
         />
       </div>
 
@@ -171,7 +171,7 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = (
                     key={c.code}
                     type="button"
                     onClick={() => handleCountrySelect(c)}
-                    className={`w-full flex items-center justify-between px-5 py-3 transition-colors text-left group ${
+                    className={`w-full flex items-center justify-between px-5 py-3 transition-colors text-left ${
                       isSelected
                         ? "bg-[#8A1538] text-white"
                         : "bg-white text-gray-800 hover:bg-[#8A1538] hover:text-white"
@@ -179,13 +179,9 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = (
                   >
                     <div className="flex items-center gap-3">
                       <span className="text-[20px]">{c.flag}</span>
-                      <span className={`text-sm font-bold ${
-                        isSelected ? "text-white" : "text-gray-800 group-hover:text-white"
-                      }`}>{c.name}</span>
+                      <span className="text-sm font-bold">{c.name}</span>
                     </div>
-                    <span className={`text-xs font-black ${
-                      isSelected ? "text-white/80" : "text-gray-400 group-hover:text-white/80"
-                    }`}>{c.code}</span>
+                    <span className="text-xs font-black opacity-80">{c.code}</span>
                   </button>
                 );
               })

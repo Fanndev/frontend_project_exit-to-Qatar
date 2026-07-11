@@ -15,6 +15,7 @@ import {
   Upload,
   IdCard,
   Copy,
+  ShieldCheck,
   Building2,
   Banknote,
   RefreshCw,
@@ -90,6 +91,7 @@ const VisaRegistrationPage: React.FC = () => {
   const [isCopied, setIsCopied] = useState(false);
 
   // ── STEP 1 DATA ──
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [nik, setNik] = useState("");
   const [ktpPhoto, setKtpPhoto] = useState<File | null>(null);
 
@@ -106,6 +108,7 @@ const VisaRegistrationPage: React.FC = () => {
     emergency_contact_indonesia: "",
     place_of_birth: "",
     date_of_birth: "",
+    social_media_link: "",
     lat: null as number | null,
     lng: null as number | null,
   });
@@ -299,6 +302,7 @@ const VisaRegistrationPage: React.FC = () => {
         emergency_contact_indonesia: formData.emergency_contact_indonesia,
         place_of_birth: formData.place_of_birth || undefined,
         date_of_birth: formData.date_of_birth || undefined,
+        social_media_link: formData.social_media_link || undefined,
         service_type: "full_package",
       });
 
@@ -676,70 +680,95 @@ const VisaRegistrationPage: React.FC = () => {
               </div>
             )}
 
-            {/* Input NIK */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor KTP (NIK)</label>
-              <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-400 group-focus-within:text-[#8A1538] transition-colors">
-                  <IdCard size={18} />
-                </div>
-                <input
-                  type="text"
-                  maxLength={16}
-                  placeholder="Masukkan 16 digit NIK Anda"
-                  value={nik}
-                  onChange={(e) => setNik(e.target.value.replace(/\D/g, ""))}
-                  className="w-full bg-white rounded-[24px] py-4 pl-14 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-300 border border-gray-100 focus:outline-none focus:border-[#8A1538] transition-all"
-                />
-              </div>
+            {/* Checkbox Persetujuan Syarat & Ketentuan */}
+            <div className="flex items-start gap-3 p-5 bg-[#8A1538]/5 border border-[#8A1538]/10 rounded-[28px] mt-4">
+              <input
+                type="checkbox"
+                id="terms_agree"
+                checked={agreedToTerms}
+                onChange={(e) => setAgreedToTerms(e.target.checked)}
+                className="mt-1 w-4 h-4 text-[#8A1538] border-gray-200 rounded focus:ring-[#8A1538] cursor-pointer"
+              />
+              <label htmlFor="terms_agree" className="text-xs text-gray-700 font-bold leading-relaxed cursor-pointer select-none">
+                Saya telah membaca, memahami, dan menyetujui semua <span className="text-[#8A1538]">Syarat & Ketentuan</span> yang berlaku untuk pendaftaran ini.
+              </label>
             </div>
 
-            {/* Upload KTP */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Foto KTP</label>
-              <div
-                className={`relative h-56 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${
-                  ktpPhoto ? "border-[#8A1538]/30 bg-amber-50/20 text-[#8A1538]" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"
-                }`}
-                onClick={() => document.getElementById("ktp_photo_upload")?.click()}
-              >
-                {ktpPhoto ? (
-                  <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
-                    <div className="w-14 h-14 rounded-full bg-[#8A1538] text-white flex items-center justify-center mb-3 shadow-lg shadow-rose-900/20">
-                      <CheckCircle2 size={26} />
+            {agreedToTerms ? (
+              <div className="space-y-6 pt-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                {/* Input NIK */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Nomor KTP (NIK)</label>
+                  <div className="relative group">
+                    <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-500 group-focus-within:text-[#8A1538] transition-colors">
+                      <IdCard size={18} />
                     </div>
-                    <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{ktpPhoto.name}</span>
-                    <button
-                      className="mt-1.5 text-[10px] font-black text-[#8A1538] uppercase"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setKtpPhoto(null);
+                    <input
+                      type="text"
+                      maxLength={16}
+                      placeholder="Masukkan 16 digit NIK Anda"
+                      value={nik}
+                      onChange={(e) => setNik(e.target.value.replace(/\D/g, ""))}
+                      className="w-full bg-white rounded-[24px] py-4 pl-14 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538] transition-all"
+                    />
+                  </div>
+                </div>
+
+                {/* Upload KTP */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Foto KTP</label>
+                  <div
+                    className={`relative h-56 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${
+                      ktpPhoto ? "border-[#8A1538]/30 bg-amber-50/20 text-[#8A1538]" : "border-gray-300 bg-gray-50 hover:bg-gray-100/50"
+                    }`}
+                    onClick={() => document.getElementById("ktp_photo_upload")?.click()}
+                  >
+                    {ktpPhoto ? (
+                      <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
+                        <div className="w-14 h-14 rounded-full bg-[#8A1538] text-white flex items-center justify-center mb-3 shadow-lg shadow-rose-900/20">
+                          <CheckCircle2 size={26} />
+                        </div>
+                        <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{ktpPhoto.name}</span>
+                        <button
+                          type="button"
+                          className="mt-2 px-3.5 py-1.5 bg-[#8A1538] text-white rounded-xl text-[10px] font-bold uppercase min-h-0 border-none hover:bg-[#72112e] transition-all active:scale-95"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setKtpPhoto(null);
+                          }}
+                        >
+                          Ganti Foto
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center text-center px-6">
+                        <div className="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#8A1538] mb-3">
+                          <Camera size={24} />
+                        </div>
+                        <span className="text-[13px] font-black text-gray-900">Ambil atau Unggah Foto KTP</span>
+                        <span className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-wider">Format JPG, PNG, WEBP</span>
+                      </div>
+                    )}
+                    <input
+                      id="ktp_photo_upload"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/jpg"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file && validateImage(file)) setKtpPhoto(file);
                       }}
-                    >
-                      Ganti Foto
-                    </button>
+                    />
                   </div>
-                ) : (
-                  <div className="flex flex-col items-center text-center px-6">
-                    <div className="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#8A1538] mb-3">
-                      <Camera size={24} />
-                    </div>
-                    <span className="text-[13px] font-black text-gray-900">Ambil atau Unggah Foto KTP</span>
-                    <span className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-wider">Format JPG, PNG, WEBP</span>
-                  </div>
-                )}
-                <input
-                  id="ktp_photo_upload"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/jpg"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file && validateImage(file)) setKtpPhoto(file);
-                  }}
-                />
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="p-6 text-center border border-dashed border-gray-200 rounded-[28px] bg-gray-50/50">
+                <ShieldCheck className="mx-auto text-gray-400 mb-2" size={32} />
+                <p className="text-xs font-bold text-gray-500">Persetujuan Diperlukan</p>
+                <p className="text-[11px] text-gray-400 mt-1">Harap centang persetujuan Syarat & Ketentuan di atas untuk mengisi formulir pendaftaran.</p>
+              </div>
+            )}
           </div>
         )}
 
@@ -753,9 +782,9 @@ const VisaRegistrationPage: React.FC = () => {
 
             {/* Nama Lengkap */}
             <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nama Lengkap (Sesuai Paspor)</label>
+              <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Nama Lengkap (Sesuai Paspor)</label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-400">
+                <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-500">
                   <User size={18} />
                 </div>
                 <input
@@ -763,14 +792,14 @@ const VisaRegistrationPage: React.FC = () => {
                   placeholder="Masukkan nama lengkap Anda"
                   value={formData.full_name}
                   onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                  className="w-full bg-white rounded-[24px] py-4 pl-14 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-300 border border-gray-100 focus:outline-none focus:border-[#8A1538]"
+                  className="w-full bg-white rounded-[24px] py-4 pl-14 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
                 />
               </div>
             </div>
 
             {/* Gender */}
             <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Jenis Kelamin</label>
+              <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Jenis Kelamin</label>
               <div className="grid grid-cols-2 gap-4">
                 <button
                   type="button"
@@ -778,7 +807,7 @@ const VisaRegistrationPage: React.FC = () => {
                   className={`py-4 rounded-[20px] font-bold text-sm border transition-all ${
                     formData.gender === "male"
                       ? "bg-[#8A1538] text-white border-[#8A1538] shadow-lg shadow-rose-900/15"
-                      : "bg-white text-gray-700 border-gray-100 hover:bg-gray-50"
+                      : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
                   }`}
                 >
                   Laki-laki
@@ -789,7 +818,7 @@ const VisaRegistrationPage: React.FC = () => {
                   className={`py-4 rounded-[20px] font-bold text-sm border transition-all ${
                     formData.gender === "female"
                       ? "bg-[#8A1538] text-white border-[#8A1538] shadow-lg shadow-rose-900/15"
-                      : "bg-white text-gray-700 border-gray-100 hover:bg-gray-50"
+                      : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
                   }`}
                 >
                   Perempuan
@@ -800,39 +829,39 @@ const VisaRegistrationPage: React.FC = () => {
             {/* Lahir */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Tempat Lahir</label>
+                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Tempat Lahir</label>
                 <input
                   type="text"
                   placeholder="Kota Lahir"
                   value={formData.place_of_birth}
                   onChange={(e) => setFormData({ ...formData, place_of_birth: e.target.value })}
-                  className="w-full bg-white rounded-[24px] py-4 px-6 text-sm font-bold text-gray-900 placeholder:text-gray-300 border border-gray-100 focus:outline-none focus:border-[#8A1538]"
+                  className="w-full bg-white rounded-[24px] py-4 px-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Tanggal Lahir</label>
+                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Tanggal Lahir</label>
                 <input
                   type="date"
                   value={formData.date_of_birth}
                   onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
-                  className="w-full bg-white rounded-[24px] py-4 px-6 text-sm font-bold text-gray-900 border border-gray-100 focus:outline-none focus:border-[#8A1538]"
+                  className="w-full bg-white rounded-[24px] py-4 px-6 text-sm font-bold text-gray-900 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
                 />
               </div>
             </div>
 
             {/* Kontak */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">No. WhatsApp</label>
+                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">No. WhatsApp</label>
                 <InternationalPhoneInput
                   value={formData.phone}
                   onChange={(val) => setFormData({ ...formData, phone: val })}
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Email</label>
+                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Email</label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-400">
+                  <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-500">
                     <Mail size={16} />
                   </div>
                   <input
@@ -840,7 +869,7 @@ const VisaRegistrationPage: React.FC = () => {
                     placeholder="nama@email.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full bg-white rounded-[24px] py-4 pl-12 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-300 border border-gray-100 focus:outline-none focus:border-[#8A1538]"
+                    className="w-full bg-white rounded-[24px] py-4 pl-12 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
                   />
                 </div>
               </div>
@@ -849,9 +878,9 @@ const VisaRegistrationPage: React.FC = () => {
             {/* Domisili & Pekerjaan */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Kota Domisili</label>
+                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Kota Domisili</label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-400">
+                  <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-500">
                     <MapPin size={16} />
                   </div>
                   <input
@@ -859,14 +888,14 @@ const VisaRegistrationPage: React.FC = () => {
                     placeholder="Jakarta"
                     value={formData.domicile}
                     onChange={(e) => setFormData({ ...formData, domicile: e.target.value })}
-                    className="w-full bg-white rounded-[24px] py-4 pl-12 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-300 border border-gray-100 focus:outline-none focus:border-[#8A1538]"
+                    className="w-full bg-white rounded-[24px] py-4 pl-12 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
                   />
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Pekerjaan di Arab Saudi</label>
+                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Pekerjaan di Arab Saudi</label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-400">
+                  <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-500">
                     <Briefcase size={16} />
                   </div>
                   <input
@@ -874,7 +903,7 @@ const VisaRegistrationPage: React.FC = () => {
                     placeholder="Guru"
                     value={formData.profession_saudi}
                     onChange={(e) => setFormData({ ...formData, profession_saudi: e.target.value })}
-                    className="w-full bg-white rounded-[24px] py-4 pl-12 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-300 border border-gray-100 focus:outline-none focus:border-[#8A1538]"
+                    className="w-full bg-white rounded-[24px] py-4 pl-12 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
                   />
                 </div>
               </div>
@@ -882,19 +911,31 @@ const VisaRegistrationPage: React.FC = () => {
 
             {/* Nomor Paspor */}
             <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor Paspor</label>
+              <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Nomor Paspor</label>
               <input
                 type="text"
                 placeholder="A1234567"
                 value={formData.passport_number}
                 onChange={(e) => setFormData({ ...formData, passport_number: e.target.value })}
-                className="w-full bg-white rounded-[24px] py-4 px-6 text-sm font-bold text-gray-900 placeholder:text-gray-300 border border-gray-100 focus:outline-none focus:border-[#8A1538]"
+                className="w-full bg-white rounded-[24px] py-4 px-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
+              />
+            </div>
+
+            {/* Media Sosial */}
+            <div className="space-y-2">
+              <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Link Media Sosial (Instagram/Facebook/dll - Opsional)</label>
+              <input
+                type="text"
+                placeholder="https://instagram.com/username"
+                value={formData.social_media_link}
+                onChange={(e) => setFormData({ ...formData, social_media_link: e.target.value })}
+                className="w-full bg-white rounded-[24px] py-4 px-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
               />
             </div>
 
             {/* Alamat Indonesia & Free OSM Map widget */}
             <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Alamat Lengkap di Indonesia</label>
+              <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Alamat Lengkap di Indonesia</label>
               <OsmAddressAutocomplete
                 value={formData.indonesia_address}
                 lat={formData.lat}
@@ -907,7 +948,7 @@ const VisaRegistrationPage: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">No. Kontak Darurat di Indonesia</label>
+              <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">No. Kontak Darurat di Indonesia</label>
               <InternationalPhoneInput
                 value={formData.emergency_contact_indonesia}
                 onChange={(val) => setFormData({ ...formData, emergency_contact_indonesia: val })}
@@ -933,7 +974,8 @@ const VisaRegistrationPage: React.FC = () => {
                     </div>
                     <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{passportPhoto.name}</span>
                     <button
-                      className="mt-1.5 text-[10px] font-black text-[#8A1538] uppercase"
+                      type="button"
+                      className="mt-2 px-3.5 py-1.5 bg-[#8A1538] text-white rounded-xl text-[10px] font-bold uppercase min-h-0 border-none hover:bg-[#72112e] transition-all active:scale-95"
                       onClick={(e) => {
                         e.stopPropagation();
                         setPassportPhoto(null);
@@ -966,8 +1008,6 @@ const VisaRegistrationPage: React.FC = () => {
           </div>
         )}
 
-        )}
-
         {/* Action Buttons */}
         {error && (
           <div className="bg-rose-50 text-rose-600 text-[11px] font-bold p-4 rounded-2xl flex items-center gap-2 border border-rose-100 mt-4">
@@ -997,7 +1037,7 @@ const VisaRegistrationPage: React.FC = () => {
               await handleRegister();
             }
           }}
-          disabled={isLoading || (currentStep === 2 && formData.date_of_birth ? calculateAge(formData.date_of_birth) > 50 : false)}
+          disabled={isLoading || (currentStep === 1 && !agreedToTerms) || (currentStep === 2 && formData.date_of_birth ? calculateAge(formData.date_of_birth) > 50 : false)}
           className="w-full bg-[#8A1538] hover:bg-[#7a1a36] text-white py-5 rounded-[24px] font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 active:scale-[0.98] transition-all shadow-xl shadow-rose-900/10 disabled:bg-gray-200 disabled:shadow-none mt-6"
         >
           {isLoading ? (

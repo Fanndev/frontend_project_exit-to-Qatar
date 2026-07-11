@@ -132,6 +132,7 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       }
       if (payload.bus_number_input) formData.append("bus_number_input", payload.bus_number_input);
       if (payload.seat_number_input) formData.append("seat_number_input", payload.seat_number_input);
+      if (payload.social_media_link) formData.append("social_media_link", payload.social_media_link);
       if (payload.lat !== undefined && payload.lat !== null) formData.append("lat", payload.lat.toString());
       if (payload.lng !== undefined && payload.lng !== null) formData.append("lng", payload.lng.toString());
 

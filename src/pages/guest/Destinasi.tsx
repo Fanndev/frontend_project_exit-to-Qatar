@@ -3,16 +3,14 @@ import {
   Search,
   MapPin,
   Compass,
-  Star,
   Loader2,
   AlertCircle,
-  ExternalLink,
   Tag,
   Clock,
   ArrowUpRight,
   Newspaper,
 } from "lucide-react";
-import { Sheet, SheetContent } from "../../components/ui/sheet";
+import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/guest/Navbar";
 import useDestinationStore from "../../stores/destinationStore";
 import type { Destination } from "../../types/destination";
@@ -31,16 +29,16 @@ const getCategory = (dest: Destination) => {
   return dest.category || "qatar";
 };
 
-// ─── Utility ──────────────────────────────────────────────────────────────────
-const truncate = (str: string, n: number) =>
-  str.length > n ? str.slice(0, n - 1) + "…" : str;
+const truncate = (str: string | undefined | null, n: number) => {
+  if (!str) return "";
+  return str.length > n ? str.slice(0, n - 1) + "…" : str;
+};
 
 // ─── Component ────────────────────────────────────────────────────────────────
 const Destinasi: React.FC = () => {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab]   = useState<TabKey>("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedDest, setSelectedDest] = useState<Destination | null>(null);
-  const [isDetailOpen, setIsDetailOpen] = useState(false);
 
   const { destinations, getAllData, isLoading, isError } = useDestinationStore();
 
@@ -49,8 +47,7 @@ const Destinasi: React.FC = () => {
   }, [getAllData]);
 
   const handleSelect = (dest: Destination) => {
-    setSelectedDest(dest);
-    setIsDetailOpen(true);
+    navigate(`/infoterkini/${dest.id}`);
   };
 
   // Filtered list applying tab + search
@@ -63,9 +60,7 @@ const Destinasi: React.FC = () => {
     return matchesTab && matchesSearch;
   });
 
-  // Featured = first item; rest goes to grid
-  const featured = filteredDestinations[0] ?? null;
-  const rest     = filteredDestinations.slice(1);
+
 
   return (
     <div className="min-h-[100dvh] bg-[#F5F5F7] font-sans flex flex-col pb-32 lg:pb-24 selection:bg-[#8A1538] selection:text-white">
@@ -160,214 +155,67 @@ const Destinasi: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div className="space-y-10">
-
-            {/* ── Featured Card (Hero Article) ── */}
-            {featured && (
-              <div
-                className="relative group cursor-pointer w-full rounded-[36px] overflow-hidden shadow-[0_20px_50px_-15px_rgba(0,0,0,0.18)] border border-gray-100"
-                onClick={() => handleSelect(featured)}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {filteredDestinations.map((dest) => (
+              <article
+                key={dest.id}
+                className="group bg-white rounded-[28px] overflow-hidden border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer"
+                onClick={() => handleSelect(dest)}
               >
-                <div className="w-full aspect-[21/9] md:aspect-[16/7] lg:aspect-[21/8] overflow-hidden">
+                {/* Thumbnail */}
+                <div className="w-full aspect-[4/3] overflow-hidden relative">
                   <img
-                    src={featured.image}
-                    alt={featured.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                    src={dest.image}
+                    alt={dest.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
-                </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a]/90 via-[#0a0a0a]/30 to-transparent" />
-
-                {/* Featured badge */}
-                <div className="absolute top-6 left-6 flex gap-2 flex-wrap">
-                  <span className="bg-[#D4AF37] text-white text-[11px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full flex items-center gap-1">
-                    <Star size={11} className="fill-white" /> Artikel Utama
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
+                  {/* Category pill */}
+                  <span className={`absolute top-4 left-4 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full ${
+                    dest.category === "saudi"
+                      ? "bg-amber-500 text-white"
+                      : dest.category === "terkini"
+                      ? "bg-blue-600 text-white"
+                      : "bg-[#8A1538] text-white"
+                  }`}>
+                    {dest.category_display || "Informasi"}
                   </span>
-                  <span className="bg-white/15 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
-                    {featured.category === "saudi" ? <Compass size={11} /> : featured.category === "qatar" ? <MapPin size={11} /> : <Newspaper size={11} />}
-                    {featured.category_display || "Informasi"}
-                  </span>
                 </div>
 
-                {/* Content overlay */}
-                <div className="absolute bottom-0 left-0 right-0 p-6 lg:p-10">
-                  <h2 className="text-[22px] lg:text-[34px] font-black text-white leading-tight mb-2 drop-shadow-md">
-                    {featured.title}
-                  </h2>
-                  <p className="text-white/70 text-[13px] lg:text-[15px] font-medium line-clamp-2 max-w-2xl mb-4">
-                    {featured.content}
+                {/* Body */}
+                <div className="p-5 space-y-3">
+                  <div className="flex items-center gap-1.5 text-[#8A1538]">
+                    <Clock size={12} />
+                    <span className="text-[11px] font-bold uppercase tracking-widest text-gray-400">
+                      {new Date(dest.updated_at).toLocaleDateString("id-ID", {
+                        day: "numeric", month: "short", year: "numeric"
+                      })}
+                    </span>
+                  </div>
+                  <h3 className="text-[16px] font-black text-gray-900 leading-tight group-hover:text-[#8A1538] transition-colors">
+                    {dest.title}
+                  </h3>
+                  <p className="text-[13px] text-gray-500 font-medium leading-relaxed line-clamp-3">
+                    {truncate(dest.content, 120)}
                   </p>
-                  <span className="inline-flex items-center gap-2 bg-white text-[#8A1538] font-black text-[12px] uppercase tracking-widest px-5 py-2.5 rounded-full hover:bg-[#8A1538] hover:text-white transition-all shadow-lg">
-                    Baca Selengkapnya <ArrowUpRight size={14} />
-                  </span>
-                </div>
-              </div>
-            )}
 
-            {/* ── Grid: Remaining Articles ── */}
-            {rest.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {rest.map((dest) => (
-                  <article
-                    key={dest.id}
-                    className="group bg-white rounded-[28px] overflow-hidden border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer"
-                    onClick={() => handleSelect(dest)}
-                  >
-                    {/* Thumbnail */}
-                    <div className="w-full aspect-[4/3] overflow-hidden relative">
-                      <img
-                        src={dest.image}
-                        alt={dest.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
-                      {/* Category pill */}
-                      <span className={`absolute top-4 left-4 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full ${
-                        dest.category === "saudi"
-                          ? "bg-amber-500 text-white"
-                          : dest.category === "terkini"
-                          ? "bg-blue-600 text-white"
-                          : "bg-[#8A1538] text-white"
-                      }`}>
-                        {dest.category_display || "Informasi"}
+                  <div className="flex items-center justify-between pt-2 border-t border-gray-50">
+                    <div className="flex items-center gap-1.5 text-gray-400">
+                      <MapPin size={12} />
+                      <span className="text-[11px] font-bold uppercase tracking-widest">
+                        {dest.location || (dest.category === "saudi" ? "Arab Saudi" : dest.category === "qatar" ? "Qatar" : "Berita")}
                       </span>
                     </div>
-
-                    {/* Body */}
-                    <div className="p-5 space-y-3">
-                      <div className="flex items-center gap-1.5 text-[#8A1538]">
-                        <Clock size={12} />
-                        <span className="text-[11px] font-bold uppercase tracking-widest text-gray-400">
-                          {new Date(dest.updated_at).toLocaleDateString("id-ID", {
-                            day: "numeric", month: "short", year: "numeric"
-                          })}
-                        </span>
-                      </div>
-                      <h3 className="text-[16px] font-black text-gray-900 leading-tight group-hover:text-[#8A1538] transition-colors">
-                        {dest.title}
-                      </h3>
-                      <p className="text-[13px] text-gray-500 font-medium leading-relaxed line-clamp-3">
-                        {truncate(dest.content, 120)}
-                      </p>
-
-                      <div className="flex items-center justify-between pt-2 border-t border-gray-50">
-                        <div className="flex items-center gap-1.5 text-gray-400">
-                          <MapPin size={12} />
-                          <span className="text-[11px] font-bold uppercase tracking-widest">
-                            {dest.location || (dest.category === "saudi" ? "Arab Saudi" : dest.category === "qatar" ? "Qatar" : "Berita")}
-                          </span>
-                        </div>
-                        <span className="text-[11px] font-black uppercase tracking-widest text-[#8A1538] flex items-center gap-1 group-hover:gap-2 transition-all">
-                          Baca <ArrowUpRight size={12} />
-                        </span>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
+                    <span className="text-[11px] font-black uppercase tracking-widest text-[#8A1538] flex items-center gap-1 group-hover:gap-2 transition-all">
+                      Baca <ArrowUpRight size={12} />
+                    </span>
+                  </div>
+                </div>
+              </article>
+            ))}
           </div>
         )}
       </div>
-
-      {/* ─── DETAIL SHEET ─────────────────────────────────────────────────── */}
-      <Sheet open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <SheetContent
-          side="bottom"
-          className="rounded-t-[40px] px-6 lg:px-8 pt-2 pb-10 sm:max-w-xl mx-auto border-none bg-white h-[92dvh] overflow-y-auto outline-none no-scrollbar shadow-[0_-20px_50px_rgba(0,0,0,0.15)]"
-          showCloseButton={false}
-        >
-          {/* Drag Handle */}
-          <div className="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6 mt-2" />
-
-          <div className="space-y-6">
-            {/* Header row */}
-            <div className="flex justify-between items-start">
-              <div className="flex-1 pr-4">
-                <span className={`inline-block text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full mb-2 ${
-                  selectedDest?.category === "saudi"
-                    ? "bg-amber-100 text-amber-700"
-                    : selectedDest?.category === "terkini"
-                    ? "bg-blue-50 text-blue-700"
-                    : "bg-rose-50 text-[#8A1538]"
-                }`}>
-                  {selectedDest?.category_display || "Informasi"}
-                </span>
-                <h2 className="text-[22px] font-black text-gray-900 leading-tight">{selectedDest?.title}</h2>
-              </div>
-              <button
-                onClick={() => setIsDetailOpen(false)}
-                className="bg-gray-50 border border-gray-100 text-gray-500 font-bold text-[13px] px-5 py-2.5 rounded-full hover:bg-gray-100 transition-colors shrink-0"
-              >
-                Tutup
-              </button>
-            </div>
-
-            {/* Hero image */}
-            {selectedDest && (
-              <div className="w-full h-[220px] rounded-[28px] overflow-hidden relative shadow-md">
-                <img src={selectedDest.image} alt={selectedDest.title} className="w-full h-full object-cover" />
-                <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-[#111]/70 to-transparent">
-                  <div className="flex gap-2 flex-wrap">
-                    <span className="bg-[#D4AF37] px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-wide flex items-center gap-1">
-                      <Star size={10} className="fill-white" /> Wisata Pilihan
-                    </span>
-                    <span className="bg-white/20 backdrop-blur-md border border-white/20 px-3 py-1 rounded-full text-white text-[11px] font-bold tracking-wide flex items-center gap-1">
-                      <MapPin size={10} /> {selectedDest?.location || (selectedDest?.category === "saudi" ? "Arab Saudi" : "Doha, Qatar")}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Article text */}
-            <div className="space-y-3">
-              <h3 className="text-[#8A1538] font-black text-[14px] uppercase tracking-wider flex items-center gap-2">
-                <Newspaper size={16} className="text-[#D4AF37]" /> {selectedDest?.place_name || "Tentang Informasi Ini"}
-              </h3>
-              <div 
-                className="text-gray-600 text-[14px] font-medium leading-relaxed prose prose-sm max-w-none prose-p:my-2 prose-headings:my-3 prose-a:text-[#8A1538]"
-                dangerouslySetInnerHTML={{ __html: selectedDest?.content || "" }}
-              />
-            </div>
-
-            {/* Map — external button instead of iframe (Task 4) */}
-            {selectedDest?.map_link && (
-              <div className="space-y-3">
-                <h3 className="text-[#8A1538] font-black text-[14px] uppercase tracking-wider flex items-center gap-2">
-                  <MapPin size={16} className="text-[#D4AF37]" /> Lokasi di Peta
-                </h3>
-                <a
-                  href={selectedDest.map_link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between w-full p-5 bg-gray-50 rounded-[20px] border border-gray-100 hover:border-[#8A1538]/20 hover:bg-[#8A1538]/5 transition-all group"
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="w-11 h-11 rounded-2xl bg-[#8A1538]/10 text-[#8A1538] flex items-center justify-center shrink-0">
-                      <MapPin size={20} />
-                    </div>
-                    <div>
-                      <p className="font-black text-gray-900 text-sm">Buka di Google Maps</p>
-                      <p className="text-[12px] text-gray-400 font-medium">Lihat lokasi dan petunjuk arah lengkap</p>
-                    </div>
-                  </div>
-                  <ExternalLink size={18} className="text-gray-300 group-hover:text-[#8A1538] transition-colors shrink-0" />
-                </a>
-              </div>
-            )}
-
-            {/* Close CTA */}
-            <div className="pt-2">
-              <button
-                onClick={() => setIsDetailOpen(false)}
-                className="w-full bg-[#8A1538] hover:bg-[#7a1a36] active:scale-[0.98] transition-all text-white font-bold py-4 rounded-full text-[15px] shadow-xl shadow-[#8A1538]/15"
-              >
-                Tutup Detail
-              </button>
-            </div>
-          </div>
-        </SheetContent>
-      </Sheet>
     </div>
   );
 };

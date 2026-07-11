@@ -21,6 +21,7 @@ export interface Jamaah {
   profession_saudi: string;
   passport_photo: string;
   ktp_photo?: string;
+  social_media_link?: string;
 
   // Gender
   gender?: string;
@@ -78,6 +79,7 @@ export interface JamaahRegistrationPayload {
   emergency_contact_indonesia?: string;
   place_of_birth?: string;
   date_of_birth?: string;
+  social_media_link?: string;
   service_type?: "full_package" | "visa_only";
   payment_method?: string;
   bus_number_input?: string;

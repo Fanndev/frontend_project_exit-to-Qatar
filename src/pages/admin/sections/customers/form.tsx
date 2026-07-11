@@ -154,6 +154,12 @@ export default function CustomerForm() {
       type: "text",
       required: false,
     },
+    {
+      name: "social_media_link",
+      label: "Link Media Sosial (Instagram/Facebook/dll)",
+      type: "text",
+      required: false,
+    },
   ], [initialData?.service_type]);
 
   const navigate = useNavigate();
