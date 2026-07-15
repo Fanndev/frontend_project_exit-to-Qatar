@@ -146,13 +146,32 @@ const VisaRegistrationPage: React.FC = () => {
           <AlertCircle size={40} className="text-rose-500" />
         </div>
         <h2 className="text-2xl font-black text-gray-900 mb-2">Sesi Habis</h2>
-        <p className="text-gray-500 mb-8 leading-relaxed">Silakan pilih kembali jadwal bus Anda.</p>
-        <button onClick={() => navigate("/jadwal-bus")} className="w-full max-w-xs bg-[#8A1538] text-white py-4 rounded-2xl font-bold">
-          Pilih Jadwal
+        <p className="text-gray-500 mb-8 leading-relaxed">Silakan pilih kembali layanan Anda.</p>
+        <button onClick={() => navigate("/jadwal-bus")} className="w-full max-w-xs bg-[#8B1E3F] text-white py-4 rounded-2xl font-bold">
+          Pilih Layanan
         </button>
       </div>
     );
   }
+
+  if (!selectedPaket.is_open) {
+    return (
+      <div className="min-h-screen bg-[#FDFDFD] flex items-center justify-center p-6 text-center">
+        <div className="bg-white p-8 rounded-3xl shadow-xl max-w-sm border border-rose-100">
+           <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-4" />
+           <h2 className="text-lg font-black text-gray-900 uppercase tracking-tight">Pendaftaran Ditutup</h2>
+           <p className="text-sm text-gray-500 mt-2 leading-relaxed">
+             Pendaftaran <span className="font-bold text-gray-800">Visa Only</span> untuk layanan ini telah ditutup. Silakan cek layanan lainnya.
+           </p>
+           <button onClick={() => navigate("/jadwal-bus")} className="mt-6 w-full bg-[#8B1E3F] text-white py-4 rounded-xl font-bold uppercase text-xs tracking-widest hover:bg-[#72112e] transition-colors">
+             Kembali
+           </button>
+        </div>
+      </div>
+    );
+  }
+
+
 
 
 

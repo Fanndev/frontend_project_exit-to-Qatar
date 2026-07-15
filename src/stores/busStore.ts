@@ -66,14 +66,26 @@ const useBusStore = create<BusStore>((set, get) => ({
       set({ isLoading: false });
     }
   },
-  cancelBus: async (id) => {
+  deactivateBus: async (id, reason) => {
     try {
       set({ isLoading: true });
-      await api.patch(`/v1/bus/${id}/cancel/`);
-      toast.success("Bus berhasil dibatalkan.");
+      await api.post(`/v1/bus/${id}/deactivate/`, { reason });
+      toast.success("Bus berhasil dinonaktifkan.");
       get().getAllData();
     } catch (e) {
-      handleApiError(e, "Gagal membatalkan bus");
+      handleApiError(e, "Gagal menonaktifkan bus");
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+  reactivateBus: async (id) => {
+    try {
+      set({ isLoading: true });
+      await api.post(`/v1/bus/${id}/reactivate/`);
+      toast.success("Bus berhasil diaktifkan kembali.");
+      get().getAllData();
+    } catch (e) {
+      handleApiError(e, "Gagal mengaktifkan bus");
     } finally {
       set({ isLoading: false });
     }

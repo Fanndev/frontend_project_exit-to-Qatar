@@ -296,7 +296,7 @@ export default function AdminVisaDetail() {
                   </p>
                 </div>
                 <div className="col-span-2">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Alamat Saudi</label>
+                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Alamat Kedua</label>
                   <p className="font-medium text-slate-900">{data.saudi_address || "-"}</p>
                 </div>
               </div>

@@ -33,13 +33,16 @@ import VerifyPaymentModal from "./VerifyPaymentModal";
 // ─── Badge helpers
 
 const STATUS_BADGE: Record<string, { cls: string; label: string }> = {
-  active: { cls: "bg-emerald-100 text-emerald-800 border border-emerald-300", label: "Active" },
-  registered: { cls: "bg-sky-100 text-sky-800 border border-sky-300", label: "Registered" },
-  departed: { cls: "bg-indigo-100 text-indigo-800 border border-indigo-300", label: "Departed" },
-  returned: { cls: "bg-violet-100 text-violet-800 border border-violet-300", label: "Returned" },
-  cancelled: { cls: "bg-red-100 text-red-800 border border-red-300", label: "Cancelled" },
-  blacklist: { cls: "bg-gray-900 text-white border border-gray-700", label: "Blacklist" },
-  switched: { cls: "bg-orange-100 text-orange-800 border border-orange-300", label: "Switched" },
+  active: { cls: "bg-emerald-100 text-emerald-800 border border-emerald-300", label: "Disetujui" },
+  registered: { cls: "bg-emerald-100 text-emerald-800 border border-emerald-300", label: "Disetujui" },
+  waiting_list: { cls: "bg-orange-100 text-orange-800 border border-orange-300", label: "Menunggu Persetujuan" },
+  pending_approval: { cls: "bg-amber-100 text-amber-800 border border-amber-300", label: "Menunggu Persetujuan" },
+  departed: { cls: "bg-emerald-100 text-emerald-800 border border-emerald-300", label: "Disetujui" },
+  returned: { cls: "bg-emerald-100 text-emerald-800 border border-emerald-300", label: "Disetujui" },
+  cancelled: { cls: "bg-red-100 text-red-800 border border-red-300", label: "Dibatalkan" },
+  blacklist: { cls: "bg-red-100 text-red-800 border border-red-300", label: "Dibatalkan" },
+  rejected: { cls: "bg-rose-100 text-rose-800 border border-rose-300", label: "Tidak Disetujui" },
+  switched: { cls: "bg-orange-100 text-orange-800 border border-orange-300", label: "Menunggu Persetujuan" },
 };
 
 const PAYMENT_BADGE: Record<string, { cls: string; label: string }> = {
@@ -51,14 +54,20 @@ const PAYMENT_BADGE: Record<string, { cls: string; label: string }> = {
 };
 
 const DOC_BADGE: Record<string, { cls: string; label: string; icon: React.ReactElement }> = {
-  approved: { cls: "bg-emerald-100 text-emerald-700 border border-emerald-200", label: "Approved", icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
-  pending: { cls: "bg-amber-100 text-amber-700 border border-amber-200", label: "Pending", icon: <Clock className="w-3.5 h-3.5" /> },
+  approved: { cls: "bg-emerald-100 text-emerald-700 border border-emerald-200", label: "Disetujui", icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
+  pending: { cls: "bg-amber-100 text-amber-700 border border-amber-200", label: "Menunggu", icon: <Clock className="w-3.5 h-3.5" /> },
+  visa_form: { cls: "bg-blue-100 text-blue-700 border border-blue-200", label: "Pengisian Formulir", icon: <Clock className="w-3.5 h-3.5" /> },
+  visa_payment: { cls: "bg-purple-100 text-purple-700 border border-purple-200", label: "Konfirmasi Pembayaran", icon: <Clock className="w-3.5 h-3.5" /> },
+  visa_verification: { cls: "bg-indigo-100 text-indigo-700 border border-indigo-200", label: "Verifikasi Dokumen", icon: <Clock className="w-3.5 h-3.5" /> },
+  visa_input: { cls: "bg-sky-100 text-sky-700 border border-sky-200", label: "Input Data ke Sistem", icon: <Clock className="w-3.5 h-3.5" /> },
+  visa_processing: { cls: "bg-amber-100 text-amber-700 border border-amber-200", label: "Proses Pengajuan Visa", icon: <Clock className="w-3.5 h-3.5" /> },
+  visa_issued: { cls: "bg-emerald-100 text-emerald-700 border border-emerald-200", label: "Visa Telah Terbit", icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
 };
 
-function StatusPill({ type, value }: { type: "jamaah" | "payment" | "doc"; value: string }) {
+function StatusPill({ type, value, displayValue }: { type: "jamaah" | "payment" | "doc"; value: string; displayValue?: string }) {
   const key = value?.toLowerCase() ?? "";
   if (type === "doc") {
-    const entry = DOC_BADGE[key] ?? { cls: "bg-gray-100 text-gray-600 border border-gray-200", label: value || "—", icon: <span /> };
+    const entry = DOC_BADGE[key] ?? { cls: "bg-gray-100 text-gray-600 border border-gray-200", label: displayValue || value || "—", icon: <span /> };
     return (
       <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${entry.cls}`}>
         {entry.icon}
@@ -132,6 +141,7 @@ export default function CustomerDetail() {
   const [loading, setLoading] = useState(true);
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<any>(null);
+  const [visaModalOpen, setVisaModalOpen] = useState(false);
 
   const fetchData = () => {
     setLoading(true);
@@ -298,12 +308,28 @@ export default function CustomerDetail() {
               </div>
 
               {/* Quick stats row */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-slate-100 border-t border-slate-100">
+              <div className={`grid grid-cols-2 ${customer?.service_type === "visa_only" ? "sm:grid-cols-2" : "sm:grid-cols-5"} divide-x divide-slate-100 border-t border-slate-100`}>
                 {[
                   { label: "Paket", value: pkg.name ?? customer.package_name ?? "—" },
+                  ...(customer?.service_type !== "visa_only" ? [
+                    {
+                      label: "Tahapan Paket",
+                      value: (() => {
+                        const s = pkg.package_stage ?? customer.package_stage;
+                        if (s === 'preparation') return "Persiapan";
+                        if (s === 'data_verification') return "Verifikasi Data";
+                        if (s === 'departure_preparation') return "Persiapan Keberangkatan";
+                        if (s === 'in_journey') return "Sedang Dalam Perjalanan";
+                        if (s === 'journey_completed') return "Perjalanan Telah Selesai";
+                        return s || "—";
+                      })()
+                    }
+                  ] : []),
                   { label: "No. Invoice", value: invoice.invoice_number ?? customer.invoice_number ?? "—" },
-                  { label: "Bus", value: bus.bus_number ? `Bus ${bus.bus_number}` : "—" },
-                  { label: "Kursi", value: customer.seat_number ? `Kursi ${customer.seat_number}` : "—" },
+                  ...(customer?.service_type !== "visa_only" ? [
+                    { label: "Bus", value: bus.bus_number ? `Bus ${bus.bus_number}` : "—" },
+                    { label: "Kursi", value: customer.seat_number ? `Kursi ${customer.seat_number}` : "—" },
+                  ] : []),
                 ].map((s) => (
                   <div key={s.label} className="px-4 py-3">
                     <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">{s.label}</div>
@@ -354,58 +380,60 @@ export default function CustomerDetail() {
 
               {/* Right: Passport, Visa & Document Status */}
               <div className="space-y-4">
-                {/* Passport Info */}
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                  <SectionTitle>Data Paspor</SectionTitle>
-                  <InfoRow icon={<IdCard className="w-4 h-4" />} label="No. Paspor" value={customer.passport_number} />
-                  <InfoRow icon={<CalendarDays className="w-4 h-4" />} label="Tanggal Terbit" value={customer.passport_issue_date ? new Date(customer.passport_issue_date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "—"} />
-                  <InfoRow icon={<CalendarDays className="w-4 h-4" />} label="Tanggal Kedaluwarsa" value={customer.passport_expiry_date ? new Date(customer.passport_expiry_date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "—"} />
-                  <InfoRow icon={<MapPin className="w-4 h-4" />} label="Tempat Penerbitan" value={customer.place_of_issue} />
-                </div>
+                 {/* Passport Info */}
+                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                   <SectionTitle>Data Paspor</SectionTitle>
+                   <InfoRow icon={<IdCard className="w-4 h-4" />} label="No. Paspor" value={customer.passport_number} />
+                 </div>
 
-                {/* Address & Emergency */}
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                  <SectionTitle>Alamat & Kontak Darurat</SectionTitle>
-                  <InfoRow icon={<MapPin className="w-4 h-4" />} label="Alamat Indonesia" value={customer.indonesia_address} />
-                  <InfoRow icon={<MapPin className="w-4 h-4" />} label="Alamat Saudi" value={customer.saudi_address} />
-                  <InfoRow icon={<Phone className="w-4 h-4" />} label="Kontak Darurat (Indonesia)" value={customer.emergency_contact_indonesia} />
-                  <InfoRow icon={<Phone className="w-4 h-4" />} label="Kontak Darurat (Saudi)" value={customer.emergency_contact_saudi} />
-                </div>
+                 {/* Visa Info */}
+                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                   <SectionTitle>Data Visa</SectionTitle>
+                   <div className="flex flex-col gap-3 mb-3">
+                     <div className="rounded-xl bg-slate-50 border border-slate-100 p-4 flex flex-col gap-2">
+                       <div className="flex items-center gap-2">
+                         <ShieldCheck className="w-4 h-4 text-[#7a1f1f]" />
+                         <span className="text-xs font-bold text-gray-500 uppercase tracking-wide">Status Visa</span>
+                       </div>
+                       <StatusPill type="doc" value={customer.visa_status ?? "pending"} displayValue={customer.visa_status_display} />
+                     </div>
+                   </div>
+                   {customer.visa_number && (
+                     <InfoRow icon={<IdCard className="w-4 h-4" />} label="No. Visa" value={customer.visa_number} />
+                   )}
+                   {customer.departure_date && (
+                     <InfoRow icon={<CalendarDays className="w-4 h-4" />} label="Tanggal Mulai Berlaku" value={new Date(customer.departure_date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })} />
+                   )}
+                   {customer.visa_expiry_date && (
+                     <InfoRow icon={<CalendarDays className="w-4 h-4" />} label="Visa Kedaluwarsa" value={new Date(customer.visa_expiry_date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })} />
+                   )}
+                   {customer.visa_days_remaining !== undefined && customer.visa_days_remaining !== null && (
+                     <InfoRow icon={<Clock className="w-4 h-4" />} label="Sisa Masa Visa" value={
+                       <span className={customer.visa_days_remaining <= 14 ? "text-red-600 font-bold" : customer.visa_days_remaining <= 30 ? "text-amber-600 font-bold" : "text-emerald-600 font-bold"}>
+                         {customer.visa_days_remaining} hari
+                       </span>
+                     } />
+                   )}
+                   <div className="mt-4">
+                     <Button
+                       variant="outline"
+                       size="sm"
+                       className="w-full text-xs gap-1.5 border-[#7a1f1f] text-[#7a1f1f] hover:bg-[#7a1f1f]/5"
+                       onClick={() => setVisaModalOpen(true)}
+                     >
+                       <Pencil className="w-3.5 h-3.5" />
+                       Perbarui Data Visa
+                     </Button>
+                   </div>
+                 </div>
 
-                {/* Document Status */}
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                  <SectionTitle>Status Dokumen</SectionTitle>
-                  <div className="grid grid-cols-2 gap-3">
-                    {[
-                      { label: "Paspor", value: customer.passport_status },
-                      { label: "Visa", value: customer.visa_status },
-                    ].map((d) => (
-                      <div key={d.label} className="rounded-xl bg-slate-50 border border-slate-100 p-4 flex flex-col gap-2">
-                        <div className="flex items-center gap-2">
-                          <ShieldCheck className="w-4 h-4 text-[#7a1f1f]" />
-                          <span className="text-xs font-bold text-gray-500 uppercase tracking-wide">{d.label}</span>
-                        </div>
-                        <StatusPill type="doc" value={d.value ?? "pending"} />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Departure & Visa Tracking */}
-                {(customer.departure_date || customer.visa_expiry_date) && (
-                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                    <SectionTitle>Keberangkatan & Visa</SectionTitle>
-                    <InfoRow icon={<CalendarDays className="w-4 h-4" />} label="Tanggal Keberangkatan" value={customer.departure_date ? new Date(customer.departure_date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "—"} />
-                    <InfoRow icon={<CalendarDays className="w-4 h-4" />} label="Visa Kedaluwarsa" value={customer.visa_expiry_date ? new Date(customer.visa_expiry_date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "—"} />
-                    {customer.visa_days_remaining !== undefined && customer.visa_days_remaining !== null && (
-                      <InfoRow icon={<Clock className="w-4 h-4" />} label="Sisa Masa Visa" value={
-                        <span className={customer.visa_days_remaining <= 14 ? "text-red-600 font-bold" : customer.visa_days_remaining <= 30 ? "text-amber-600 font-bold" : "text-emerald-600 font-bold"}>
-                          {customer.visa_days_remaining} hari
-                        </span>
-                      } />
-                    )}
-                  </div>
-                )}
+                 {/* Address & Emergency */}
+                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                   <SectionTitle>Alamat & Kontak Darurat</SectionTitle>
+                   <InfoRow icon={<MapPin className="w-4 h-4" />} label="Alamat Indonesia" value={customer.indonesia_address} />
+                   <InfoRow icon={<MapPin className="w-4 h-4" />} label="Alamat Kedua" value={customer.saudi_address} />
+                   <InfoRow icon={<Phone className="w-4 h-4" />} label="Kontak Darurat (Indonesia)" value={customer.emergency_contact_indonesia} />
+                 </div>
 
                 {/* Check-in status */}
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
@@ -474,48 +502,50 @@ export default function CustomerDetail() {
               </div>
 
               {/* Bus */}
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                <SectionTitle>Penugasan Bus</SectionTitle>
-                {bus.bus_number || customer.bus ? (
-                  <>
-                    <div className="flex items-start gap-3 mb-4">
-                      <div className="h-10 w-10 rounded-lg bg-indigo-100 flex items-center justify-center shrink-0">
-                        <Bus className="w-5 h-5 text-indigo-600" />
-                      </div>
-                      <div>
-                        <div className="font-semibold text-gray-800">Bus {bus.bus_number ?? "—"}</div>
-                        <div className="text-xs text-gray-400 mt-0.5">
-                          {customer.seat_number ? `Kursi ${customer.seat_number}` : "Kursi belum di-assign"}
+              {customer?.service_type !== "visa_only" && (
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                  <SectionTitle>Penugasan Bus</SectionTitle>
+                  {bus.bus_number || customer.bus ? (
+                    <>
+                      <div className="flex items-start gap-3 mb-4">
+                        <div className="h-10 w-10 rounded-lg bg-indigo-100 flex items-center justify-center shrink-0">
+                          <Bus className="w-5 h-5 text-indigo-600" />
+                        </div>
+                        <div>
+                          <div className="font-semibold text-gray-800">Bus {bus.bus_number ?? "—"}</div>
+                          <div className="text-xs text-gray-400 mt-0.5">
+                            {customer.seat_number ? `Kursi ${customer.seat_number}` : "Kursi belum di-assign"}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Hash className="w-4 h-4 text-gray-400" />
-                      <span className="text-sm text-gray-600">Nomor Kursi:
-                        <span className="font-semibold text-gray-800 ml-1">
-                          {customer.seat_number ?? "—"}
+                      <div className="flex items-center gap-2">
+                        <Hash className="w-4 h-4 text-gray-400" />
+                        <span className="text-sm text-gray-600">Nomor Kursi:
+                          <span className="font-semibold text-gray-800 ml-1">
+                            {customer.seat_number ?? "—"}
+                          </span>
                         </span>
-                      </span>
+                      </div>
+                      {(bus.id ?? customer.bus) && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="mt-4 gap-1.5 w-full"
+                          onClick={() => navigate(`/admin/buses/${bus.id ?? customer.bus}`)}
+                        >
+                          <Bus className="w-4 h-4 text-indigo-500" />
+                          Lihat Detail Bus
+                        </Button>
+                      )}
+                    </>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center py-8 text-gray-400">
+                      <Bus className="w-8 h-8 opacity-30 mb-2" />
+                      <p className="text-sm">Belum di-assign ke bus</p>
                     </div>
-                    {(bus.id ?? customer.bus) && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="mt-4 gap-1.5 w-full"
-                        onClick={() => navigate(`/admin/buses/${bus.id ?? customer.bus}`)}
-                      >
-                        <Bus className="w-4 h-4 text-indigo-500" />
-                        Lihat Detail Bus
-                      </Button>
-                    )}
-                  </>
-                ) : (
-                  <div className="flex flex-col items-center justify-center py-8 text-gray-400">
-                    <Bus className="w-8 h-8 opacity-30 mb-2" />
-                    <p className="text-sm">Belum di-assign ke bus</p>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* ── Invoice / Payment ── */}
@@ -621,7 +651,180 @@ export default function CustomerDetail() {
             fetchData();
           }}
         />
+
+        {customer && (
+          <UpdateVisaModal
+            customer={customer}
+            open={visaModalOpen}
+            onOpenChange={setVisaModalOpen}
+            onDone={fetchData}
+          />
+        )}
       </div>
     </AdminLayout>
+  );
+}
+
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "../../../../components/ui/dialog";
+
+interface UpdateVisaModalProps {
+  customer: any;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onDone: () => void;
+}
+
+function UpdateVisaModal({ customer, open, onOpenChange, onDone }: UpdateVisaModalProps) {
+  const [visaStatus, setVisaStatus] = useState<string>(customer.visa_status ?? "pending");
+  const [visaNumber, setVisaNumber] = useState<string>(customer.visa_number ?? "");
+  const [visaDays, setVisaDays] = useState<number>(90);
+  const [departureDate, setDepartureDate] = useState<string>(customer.departure_date ?? new Date().toISOString().split('T')[0]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setVisaStatus(customer.visa_status ?? "pending");
+    setVisaNumber(customer.visa_number ?? "");
+    setDepartureDate(customer.departure_date ?? new Date().toISOString().split('T')[0]);
+    if (customer.departure_date && customer.visa_expiry_date) {
+      const start = new Date(customer.departure_date);
+      const end = new Date(customer.visa_expiry_date);
+      const diffTime = Math.abs(end.getTime() - start.getTime());
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      setVisaDays(diffDays || 90);
+    } else {
+      setVisaDays(90);
+    }
+  }, [customer.id, customer.departure_date, customer.visa_expiry_date, customer.visa_number, open]);
+
+  const handleSubmit = async () => {
+    setLoading(true);
+    try {
+      const payload: any = {
+        visa_status: visaStatus,
+        visa_number: visaNumber || null,
+      };
+
+      if (departureDate) {
+        payload.departure_date = departureDate;
+        if (visaDays) {
+          const start = new Date(departureDate);
+          start.setDate(start.getDate() + Number(visaDays));
+          payload.visa_expiry_date = start.toISOString().split('T')[0];
+        }
+      }
+
+      await api.patch(`/v1/jamaah/${customer.id}/`, payload);
+      toast.success("Data visa berhasil diperbarui!");
+      onDone();
+      onOpenChange(false);
+    } catch {
+      toast.error("Gagal memperbarui data visa.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const visaStatuses = [
+    { value: "pending", label: "Menunggu", color: "bg-amber-100 text-amber-800 border-amber-300" },
+    { value: "visa_issued", label: "Sudah Terbit", color: "bg-emerald-100 text-emerald-800 border-emerald-300" },
+  ];
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[425px] bg-white rounded-2xl p-6">
+        <DialogHeader className="pb-2 border-b border-slate-100">
+          <DialogTitle className="text-lg font-bold text-slate-800">Perbarui Data Visa</DialogTitle>
+        </DialogHeader>
+        
+        <div className="space-y-4 py-4">
+          <div className="space-y-2">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Status Visa</label>
+            <div className="grid grid-cols-2 gap-2">
+              {visaStatuses.map((s) => (
+                <button
+                  key={s.value}
+                  type="button"
+                  onClick={() => setVisaStatus(s.value)}
+                  className={[
+                    "px-2 py-1.5 rounded-lg text-xs font-semibold border-2 transition-all text-left flex items-center justify-between",
+                    visaStatus === s.value
+                      ? `${s.color} border-transparent ring-2 ring-offset-1 ring-[#7a1f1f]`
+                      : "bg-gray-50 text-gray-500 border-gray-200 hover:border-gray-300",
+                  ].join(" ")}
+                >
+                  <span>{s.label}</span>
+                  {visaStatus === s.value && <ShieldCheck className="w-3 h-3 text-[#7a1f1f]" />}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Nomor Visa (Opsional)</label>
+            <input
+              type="text"
+              value={visaNumber}
+              onChange={(e) => setVisaNumber(e.target.value)}
+              placeholder="Masukkan nomor visa..."
+              className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 font-medium bg-white"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-[10px] font-medium text-gray-400 block mb-1 font-semibold">Tanggal Mulai Berlaku *</label>
+              <input
+                type="date"
+                value={departureDate}
+                onChange={(e) => setDepartureDate(e.target.value)}
+                className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 font-medium"
+                required
+              />
+            </div>
+            <div>
+              <label className="text-[10px] font-medium text-gray-400 block mb-1 font-semibold">Durasi Visa (Hari) *</label>
+              <input
+                type="number"
+                min="1"
+                value={visaDays}
+                onChange={(e) => setVisaDays(Number(e.target.value))}
+                className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 font-medium"
+                required
+              />
+            </div>
+          </div>
+          
+          {departureDate && visaDays > 0 && (
+            <div className="bg-slate-50 border border-slate-200/60 rounded-xl p-3 flex justify-between items-center">
+              <span className="text-xs font-medium text-gray-500">Tanggal Exp otomatis:</span>
+              <span className="text-xs font-bold text-gray-800">
+                {(() => {
+                  const start = new Date(departureDate);
+                  start.setDate(start.getDate() + Number(visaDays));
+                  return start.toLocaleDateString("id-ID", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric"
+                  });
+                })()}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <DialogFooter className="pt-2 border-t border-slate-100">
+          <Button variant="outline" disabled={loading} onClick={() => onOpenChange(false)}>Batal</Button>
+          <Button onClick={handleSubmit} disabled={loading} className="bg-[#7a1f1f] hover:bg-[#651818] text-white">
+            {loading ? "Menyimpan..." : "Simpan Perubahan"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -244,38 +244,23 @@ export default function BusDetail() {
                   </div>
                 </div>
 
-                {/* WhatsApp Group */}
-                {bus.whatsapp_group && (
-                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                    <SectionTitle>Grup WhatsApp Bus</SectionTitle>
-                    <div className="flex items-center justify-between gap-3 flex-wrap">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-                          <MessageSquare className="w-5 h-5 text-green-600" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="font-semibold text-gray-800 text-sm">Grup WA Bus {bus.bus_number}</div>
-                          <div className="text-xs text-gray-400 truncate max-w-xs">{bus.whatsapp_group}</div>
-                        </div>
-                      </div>
-                      <a
-                        href={bus.whatsapp_group}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-green-500 hover:bg-green-600 text-white text-sm font-semibold transition-colors shrink-0"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        Buka Grup
-                      </a>
-                    </div>
-                  </div>
-                )}
 
                 {/* Jamaah list */}
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                  <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                  <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-4 flex-wrap">
                     <SectionTitle>Daftar Jamaah di Bus Ini</SectionTitle>
-                    <span className="text-xs text-gray-400">{jamaahList.length} jamaah</span>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs text-gray-400">{jamaahList.length} jamaah</span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="text-xs gap-1.5 h-8"
+                        onClick={() => navigate(`/admin/customers?package=${bus.package}&packageName=${encodeURIComponent(bus.package_name ?? "")}&bus=${bus.id}&busNumber=${bus.bus_number}`)}
+                      >
+                        <Users className="w-3.5 h-3.5" />
+                        Kelola di Jamaah
+                      </Button>
+                    </div>
                   </div>
 
                   {jamaahList.length === 0 ? (

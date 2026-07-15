@@ -57,7 +57,7 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
         formData.append("payment_type", paymentType);
         formData.append("payment_method", "bank_transfer");
         formData.append("photo", file as File);
-        
+
         await api.post("/v1/payment/upload-proof/", formData, {
           headers: { "Content-Type": "multipart/form-data" },
         });
@@ -105,17 +105,15 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
               <button
                 disabled={invoice.status === "dp_paid" || !hasDp}
                 onClick={() => setPaymentType("dp")}
-                className={`px-3 py-2 border rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 ${
-                  paymentType === "dp" ? "border-[#7a1f1f] bg-rose-50 text-[#7a1f1f]" : "border-gray-200 text-gray-600 hover:bg-gray-50"
-                } disabled:opacity-50 disabled:cursor-not-allowed`}
+                className={`px-3 py-2 border rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 ${paymentType === "dp" ? "border-[#7a1f1f] bg-rose-50 text-[#7a1f1f]" : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
+                  } disabled:opacity-50 disabled:cursor-not-allowed`}
               >
                 {(invoice.total_amount - (invoice.remaining_amount ?? invoice.total_amount)) >= invoice.dp_amount ? "Sebagian" : "DP (Down Payment)"}
               </button>
               <button
                 onClick={() => setPaymentType("full")}
-                className={`px-3 py-2 border rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 ${
-                  paymentType === "full" ? "border-[#7a1f1f] bg-rose-50 text-[#7a1f1f]" : "border-gray-200 text-gray-600 hover:bg-gray-50"
-                }`}
+                className={`px-3 py-2 border rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 ${paymentType === "full" ? "border-[#7a1f1f] bg-rose-50 text-[#7a1f1f]" : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
+                  }`}
               >
                 Pelunasan
               </button>
@@ -132,30 +130,27 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
             <div className="grid grid-cols-3 gap-2">
               <button
                 onClick={() => setPaymentMethod("cash")}
-                className={`flex flex-col items-center justify-center gap-1.5 p-3 border rounded-lg text-sm font-medium transition-colors ${
-                  paymentMethod === "cash" ? "border-[#7a1f1f] bg-rose-50 text-[#7a1f1f]" : "border-gray-200 text-gray-600 hover:bg-gray-50"
-                }`}
+                className={`flex flex-col items-center justify-center gap-1.5 p-3 border rounded-lg text-sm font-medium transition-colors ${paymentMethod === "cash" ? "border-[#7a1f1f] bg-rose-50 text-[#7a1f1f]" : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
+                  }`}
               >
                 <Banknote className="w-5 h-5" />
                 <span className="text-xs">Cash</span>
               </button>
               <button
                 onClick={() => setPaymentMethod("manual_transfer")}
-                className={`flex flex-col items-center justify-center gap-1.5 p-3 border rounded-lg text-sm font-medium transition-colors ${
-                  paymentMethod === "manual_transfer" ? "border-[#7a1f1f] bg-rose-50 text-[#7a1f1f]" : "border-gray-200 text-gray-600 hover:bg-gray-50"
-                }`}
+                className={`flex flex-col items-center justify-center gap-1.5 p-3 border rounded-lg text-sm font-medium transition-colors ${paymentMethod === "manual_transfer" ? "border-[#7a1f1f] bg-rose-50 text-[#7a1f1f]" : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
+                  }`}
               >
                 <FileCheck2 className="w-5 h-5" />
-                <span className="text-xs text-center">Transfer<br/>Manual</span>
+                <span className="text-xs text-center">Transfer<br />Manual</span>
               </button>
               <button
                 onClick={() => setPaymentMethod("payment_gateway")}
-                className={`flex flex-col items-center justify-center gap-1.5 p-3 border rounded-lg text-sm font-medium transition-colors ${
-                  paymentMethod === "payment_gateway" ? "border-[#7a1f1f] bg-rose-50 text-[#7a1f1f]" : "border-gray-200 text-gray-600 hover:bg-gray-50"
-                }`}
+                className={`flex flex-col items-center justify-center gap-1.5 p-3 border rounded-lg text-sm font-medium transition-colors ${paymentMethod === "payment_gateway" ? "border-[#7a1f1f] bg-rose-50 text-[#7a1f1f]" : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
+                  }`}
               >
                 <CreditCard className="w-5 h-5" />
-                <span className="text-xs text-center">Payment<br/>Gateway</span>
+                <span className="text-xs text-center">Payment<br />Gateway</span>
               </button>
             </div>
           </div>
@@ -196,7 +191,7 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
                 Bukti Transfer
               </label>
               <div className="flex items-center gap-3">
-                <Button variant="outline" size="sm" className="relative cursor-pointer overflow-hidden">
+                <Button variant="outline" size="sm" className="border-[#7a1f1f] bg-rose-50 text-[#7a1f1f] relative cursor-pointer overflow-hidden">
                   <Upload className="w-4 h-4 mr-2" />
                   Pilih File
                   <input
@@ -213,7 +208,7 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={onClose} disabled={loading}>
+          <Button onClick={onClose} disabled={loading}>
             Batal
           </Button>
           <Button className="bg-[#7a1f1f] hover:bg-[#651818] text-white" onClick={handleSubmit} disabled={loading}>

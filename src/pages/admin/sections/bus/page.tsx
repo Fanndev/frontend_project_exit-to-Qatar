@@ -26,9 +26,13 @@ import {
   Users,
   ChevronDown,
   X,
+  Trash2,
+  CheckCircle2,
+  Plus,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import useBusStore from "../../../../stores/busStore";
+import useServiceStore from "../../../../stores/serviceStore";
 import type { Bus as BusType } from "../../../../types/bus";
 import api from "../../../../services/axios";
 
@@ -169,6 +173,100 @@ function StatusFilterDropdown({
   );
 }
 
+// ─── Filter Package Dropdown ───────────────────────────────────────────────────
+
+function PackageFilterDropdown({
+  services,
+  value,
+  onChange,
+}: {
+  services: any[];
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const isActive = value !== "";
+  const label =
+    services.find((s) => String(s.id) === value)?.name ?? "Paket Perjalanan";
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className={[
+          "inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-medium border transition-all whitespace-nowrap max-w-[240px] truncate",
+          isActive
+            ? "bg-[#7a1f1f] text-white border-[#7a1f1f]"
+            : "bg-white text-gray-700 border-slate-200 hover:border-slate-300",
+        ].join(" ")}
+      >
+        <span className="truncate">{isActive ? label : "Semua Paket"}</span>
+        {isActive ? (
+          <X
+            className="w-3.5 h-3.5 shrink-0"
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange("");
+              setOpen(false);
+            }}
+          />
+        ) : (
+          <ChevronDown
+            className={`w-3.5 h-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+          />
+        )}
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div
+            className="absolute top-[calc(100%+6px)] left-0 z-50 min-w-[240px] max-h-[300px] overflow-y-auto rounded-xl shadow-xl py-1.5"
+            style={{ background: "#fff", border: "1px solid #e2e8f0" }}
+          >
+            <button
+              onClick={() => {
+                onChange("");
+                setOpen(false);
+              }}
+              style={{
+                display: "flex",
+                width: "100%",
+                padding: "8px 14px",
+                fontSize: 14,
+                color: value === "" ? "#7a1f1f" : "#374151",
+                fontWeight: value === "" ? 600 : 400,
+              }}
+            >
+              Semua Paket
+            </button>
+            {services.map((svc) => (
+              <button
+                key={svc.id}
+                onClick={() => {
+                  onChange(String(svc.id));
+                  setOpen(false);
+                }}
+                style={{
+                  display: "flex",
+                  width: "100%",
+                  textAlign: "left",
+                  padding: "8px 14px",
+                  fontSize: 14,
+                  background: String(svc.id) === value ? "#fff1f2" : "transparent",
+                  color: String(svc.id) === value ? "#7a1f1f" : "#374151",
+                  fontWeight: String(svc.id) === value ? 600 : 400,
+                }}
+                className="truncate"
+              >
+                {svc.name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function AdminBusPage() {
@@ -182,18 +280,100 @@ export default function AdminBusPage() {
     ? decodeURIComponent(urlParams.get("packageName")!)
     : "";
 
-  const { buses, getAllData, cancelBus } = useBusStore(
+  const { buses, getAllData, deactivateBus, reactivateBus, deleteData } = useBusStore(
     useShallow((state) => ({
       buses: state.buses,
       getAllData: state.getAllData,
       deleteData: state.deleteData,
-      cancelBus: state.cancelBus,
+      deactivateBus: state.deactivateBus,
+      reactivateBus: state.reactivateBus,
     })),
+  );
+
+  const { services, getAllServices } = useServiceStore(
+    useShallow((state) => ({
+      services: state.services,
+      getAllServices: state.getAllData,
+    }))
   );
 
   const [renderedData, setRenderedData] = useState<BusType[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
+  const [selectedPackageId, setSelectedPackageId] = useState(packageFilterId);
+
+  useEffect(() => {
+    setSelectedPackageId(packageFilterId);
+  }, [packageFilterId]);
+
+  const handlePackageChange = (id: string) => {
+    setSelectedPackageId(id);
+    const params = new URLSearchParams(location.search);
+    if (id) {
+      params.set("package", id);
+      const svc = services.find((s) => String(s.id) === id);
+      if (svc) {
+        params.set("packageName", encodeURIComponent(svc.name));
+      }
+    } else {
+      params.delete("package");
+      params.delete("packageName");
+    }
+    navigate(`${location.pathname}?${params.toString()}`, { replace: true });
+  };
+
+  // Bulk Create Modal State
+  const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
+  const [bulkPackageId, setBulkPackageId] = useState("");
+  const [bulkCount, setBulkCount] = useState(1);
+  const [bulkCapacity, setBulkCapacity] = useState(48);
+
+  const [isBulkSaving, setIsBulkSaving] = useState(false);
+
+  useEffect(() => {
+    getAllServices();
+  }, [getAllServices]);
+
+  useEffect(() => {
+    const isBulkAdd = urlParams.get("bulkAdd") === "true";
+    if (isBulkAdd) {
+      if (packageFilterId) {
+        setBulkPackageId(packageFilterId);
+      }
+      setIsBulkModalOpen(true);
+      // clean url parameter without reload
+      const newUrl = window.location.pathname + (packageFilterId ? `?package=${packageFilterId}&packageName=${encodeURIComponent(packageFilterName)}` : "");
+      window.history.replaceState({ path: newUrl }, "", newUrl);
+    }
+  }, [packageFilterId]);
+
+  const handleBulkSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isBulkSaving) return;
+    setIsBulkSaving(true);
+
+    try {
+      const res = await api.post("/v1/bus/bulk-create/", {
+        package: Number(bulkPackageId),
+        count: Number(bulkCount),
+        capacity: Number(bulkCapacity),
+      });
+
+      toast.success(res.data?.message || "Banyak Bus sukses ditambahkan!");
+      setIsBulkModalOpen(false);
+      // Reset form
+      setBulkCount(1);
+      setBulkCapacity(48);
+      // Refresh
+      getAllData();
+      fetchBuses(selectedPackageId, filterStatus, searchQuery);
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err?.response?.data?.count?.[0] || err?.response?.data?.package?.[0] || err?.response?.data?.capacity?.[0] || "Gagal menambahkan banyak bus.");
+    } finally {
+      setIsBulkSaving(false);
+    }
+  };
 
   // Pagination state
   const [pagination, setPagination] = useState<{
@@ -239,16 +419,15 @@ export default function AdminBusPage() {
 
   // Initial load: if package filter in URL, fetch immediately
   useEffect(() => {
-    if (buses.length <= 0) getAllData();
+    getAllData();
   }, []);
 
   useEffect(() => {
-    fetchBuses(packageFilterId, filterStatus, searchQuery);
-  }, [buses, packageFilterId, filterStatus]);
+    fetchBuses(selectedPackageId, filterStatus, searchQuery);
+  }, [buses, selectedPackageId, filterStatus, searchQuery]);
 
   const handleClearPackageFilter = () => {
-    navigate("/admin/buses", { replace: true });
-    setRenderedData(buses);
+    handlePackageChange("");
   };
 
   // Pagination navigation
@@ -285,11 +464,11 @@ export default function AdminBusPage() {
   const myBulkActions: BulkAction<BusType>[] = [
     {
       label: "Set Aktif",
-      onAction: (_items: any) => toast.info("Bulk aktif — coming soon"),
+      onAction: (_items: any) => { toast.info("Bulk aktif — coming soon"); },
     },
     {
       label: "Set Non-Aktif",
-      onAction: (_items: any) => toast.info("Bulk non-aktif — coming soon"),
+      onAction: (_items: any) => { toast.info("Bulk non-aktif — coming soon"); },
     },
   ];
 
@@ -358,37 +537,96 @@ export default function AdminBusPage() {
             <Pencil className="w-4 h-4 text-blue-600" />
           </Button>
 
-          {/* Cancel bus dialog */}
+          {/* Toggle status (deactivate/reactivate) */}
+          {item.is_active ? (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-8 w-8 border border-red-200 bg-red-50 hover:bg-red-100"
+                  title="Matikan Bus"
+                >
+                  <CircleX className="w-4 h-4 text-red-500" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle className="text-xl font-bold">
+                    Matikan Bus?
+                  </DialogTitle>
+                  <DialogDescription>
+                    Bus nomor{" "}
+                    <span className="font-semibold text-gray-700">
+                      {item.bus_number}
+                    </span>{" "}
+                    pada paket{" "}
+                    <span className="font-semibold text-gray-700">
+                      "{item.package_name}"
+                    </span>{" "}
+                    akan dinonaktifkan.
+                    <span className="text-amber-600 text-xs block mt-1">
+                      ⚠️ Jamaah yang terdaftar di bus ini tidak dibatalkan, namun akan ditandai perlu perhatian (Needs Attention) untuk dipindahkan ke bus lain.
+                    </span>
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter className="border-t pt-3">
+                  <DialogClose asChild>
+                    <Button variant="outline">Batal</Button>
+                  </DialogClose>
+                  <Button
+                    variant="destructive"
+                    onClick={async () => {
+                      await deactivateBus(item.id, "");
+                    }}
+                  >
+                    Ya, Matikan Bus
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          ) : (
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8 border border-emerald-200 bg-emerald-50 hover:bg-emerald-100"
+              title="Aktifkan Bus"
+              onClick={async () => {
+                await reactivateBus(item.id);
+              }}
+            >
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            </Button>
+          )}
+
+          {/* Delete Bus Dialog */}
           <Dialog>
             <DialogTrigger asChild>
               <Button
                 size="icon"
                 variant="ghost"
-                className="h-8 w-8 border border-red-200 bg-red-50 hover:bg-red-100"
-                title="Batalkan Bus"
-                disabled={item.status === "cancelled"}
+                className="h-8 w-8 border border-slate-200 bg-white hover:bg-red-50"
+                title="Hapus Bus"
               >
-                <CircleX className="w-4 h-4 text-red-500" />
+                <Trash2 className="w-4 h-4 text-red-500" />
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
                 <DialogTitle className="text-xl font-bold">
-                  Batalkan Bus?
+                  Hapus Bus?
                 </DialogTitle>
                 <DialogDescription>
-                  Bus nomor{" "}
+                  Apakah Anda yakin ingin menghapus Bus nomor{" "}
                   <span className="font-semibold text-gray-700">
                     {item.bus_number}
                   </span>{" "}
-                  pada paket{" "}
-                  <span className="font-semibold text-gray-700">
-                    "{item.package_name}"
-                  </span>{" "}
-                  akan dibatalkan.{" "}
-                  <span className="text-red-600 text-xs block mt-1">
-                    ⚠️ Semua jamaah di bus ini akan ikut dibatalkan.
-                  </span>
+                  secara permanen?
+                  {item.current_count > 0 && (
+                    <span className="text-red-600 text-xs block mt-2 font-bold">
+                      ⚠️ Tidak dapat menghapus karena ada {item.current_count} jamaah di dalam bus ini. Pindahkan jamaah terlebih dahulu.
+                    </span>
+                  )}
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter className="border-t pt-3">
@@ -397,11 +635,12 @@ export default function AdminBusPage() {
                 </DialogClose>
                 <Button
                   variant="destructive"
+                  disabled={item.current_count > 0}
                   onClick={async () => {
-                    await cancelBus(item.id);
+                    await deleteData(item.id);
                   }}
                 >
-                  Ya, Batalkan Bus
+                  Hapus Permanen
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -435,7 +674,7 @@ export default function AdminBusPage() {
               </div>
               <button
                 onClick={handleClearPackageFilter}
-                className="flex items-center gap-1 text-sm text-indigo-600 font-medium hover:underline shrink-0"
+                className="flex items-center gap-1 text-sm text-white font-medium hover:underline shrink-0"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Tampilkan semua bus
@@ -452,10 +691,23 @@ export default function AdminBusPage() {
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
-                  fetchBuses(packageFilterId, filterStatus, e.target.value);
                 }}
                 placeholder="Cari nama paket atau nomor bus..."
               />
+            </div>
+            <div className="flex gap-2 w-full md:w-auto shrink-0 justify-end">
+              <Button
+                onClick={() => navigate(packageFilterId ? `/admin/buses/form?package=${packageFilterId}&packageName=${encodeURIComponent(packageFilterName)}` : "/admin/buses/form")}
+                className="bg-[#7a1f1f] hover:bg-[#631818] text-white font-bold"
+              >
+                <Plus className="w-4 h-4 mr-1.5" /> Tambah Bus
+              </Button>
+              <Button
+                onClick={() => setIsBulkModalOpen(true)}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+              >
+                <Plus className="w-4 h-4 mr-1.5" /> Tambah Banyak Bus
+              </Button>
             </div>
           </div>
 
@@ -465,22 +717,26 @@ export default function AdminBusPage() {
               value={filterStatus}
               onChange={(v) => {
                 setFilterStatus(v);
-                fetchBuses(packageFilterId, v, searchQuery);
               }}
             />
-            {filterStatus && (
+            <PackageFilterDropdown
+              services={services}
+              value={selectedPackageId}
+              onChange={handlePackageChange}
+            />
+            {(filterStatus || selectedPackageId) && (
               <button
                 onClick={() => {
                   setFilterStatus("");
-                  fetchBuses(packageFilterId, "", searchQuery);
+                  handlePackageChange("");
                 }}
                 className="flex items-center gap-1 text-sm text-[#7a1f1f] font-medium hover:underline"
               >
-                <X className="w-3.5 h-3.5" /> Reset
+                <X className="w-3.5 h-3.5" /> Reset Semua Filter
               </button>
             )}
             <span className="ml-auto text-xs text-gray-400">
-              {renderedData.length} bus ditampilkan
+              {renderedData.length} bus displayed
             </span>
           </div>
 
@@ -488,11 +744,7 @@ export default function AdminBusPage() {
             columns={BusColumn}
             data={renderedData}
             bulkActions={myBulkActions}
-            formURL={
-              packageFilterId
-                ? `/admin/buses/form?package=${packageFilterId}&packageName=${encodeURIComponent(packageFilterName)}`
-                : "/admin/buses/form"
-            }
+            showAddButton={false}
             detailURL="/admin/buses"
           />
         </div>
@@ -503,6 +755,78 @@ export default function AdminBusPage() {
           totalPages={pagination.totalPages}
           onNavigate={handlePagination}
         />
+
+        {/* ─── BULK CREATE BUS MODAL ─── */}
+        <Dialog open={isBulkModalOpen} onOpenChange={setIsBulkModalOpen}>
+          <DialogContent className="max-w-md bg-white">
+            <DialogHeader>
+              <DialogTitle className="text-xl font-bold">Tambah Banyak Bus</DialogTitle>
+              <DialogDescription>
+                Buat beberapa unit bus sekaligus untuk paket perjalanan tertentu.
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleBulkSubmit} className="space-y-4 pt-3">
+              <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1">Paket Perjalanan *</label>
+                <select
+                  value={bulkPackageId}
+                  onChange={(e) => setBulkPackageId(e.target.value)}
+                  required
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#7a1f1f] bg-white text-gray-700"
+                >
+                  <option value="">-- Pilih Paket --</option>
+                  {services
+                    .filter((p) => !p.has_visa_only) // Hanya untuk full package
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.bus_count} Bus)
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">Jumlah Bus *</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="10"
+                    required
+                    value={bulkCount}
+                    onChange={(e) => setBulkCount(Number(e.target.value))}
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#7a1f1f]"
+                    placeholder="e.g. 2"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">Kapasitas Kursi (per Bus)</label>
+                  <input
+                    type="number"
+                    min="20"
+                    max="60"
+                    required
+                    value={bulkCapacity}
+                    onChange={(e) => setBulkCapacity(Number(e.target.value))}
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#7a1f1f]"
+                    placeholder="e.g. 48"
+                  />
+                </div>
+              </div>
+
+
+
+              <DialogFooter className="border-t pt-4 mt-6">
+                <Button type="button" variant="outline" onClick={() => setIsBulkModalOpen(false)}>
+                  Batal
+                </Button>
+                <Button type="submit" disabled={isBulkSaving} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                  {isBulkSaving ? "Menyimpan..." : "Simpan Massal"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
       </AdminLayout>
     </>
   );

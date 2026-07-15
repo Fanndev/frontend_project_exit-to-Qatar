@@ -56,7 +56,7 @@ const DestinasiFormField: FormFieldConfig[] = [
   {
     name: "content",
     label: "Konten",
-    type: "text",
+    type: "richtext",
     placeholder: "Masukkan konten atau sejarah tempat ini...",
     required: true,
     validate: (value) => {

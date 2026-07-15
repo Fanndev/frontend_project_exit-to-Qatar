@@ -248,7 +248,7 @@ export default function AdminStaffPage() {
   }, [staffs, searchQuery, filterStatus]);
 
   useEffect(() => {
-    if (staffs.length <= 0) getAllData();
+    getAllData();
   }, []);
 
   const handleRefresh = async () => {

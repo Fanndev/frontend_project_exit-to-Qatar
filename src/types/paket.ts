@@ -13,7 +13,13 @@ export interface Paket {
   is_active: boolean;
   visa_price?: number;
   visa_dp?: number;
+  package_type?: 'full_package' | 'visa_only';
+  has_full_package?: boolean;
   has_visa_only?: boolean;
+  package_stage?: string;
+  is_registration_closed?: boolean;
+  registration_closed_reason?: string;
+  is_open?: boolean;
   current_count?: number; 
   buses?: BusInfo[];
 }

@@ -7,7 +7,7 @@ import useServiceStore from "../../../../stores/serviceStore";
 import { useEffect, useState } from "react";
 import api from "../../../../services/axios";
 
-const ServiceFormField: FormFieldConfig[] = [
+const FullPackageFields: FormFieldConfig[] = [
   {
     name: "name",
     label: "Nama Paket",
@@ -26,7 +26,7 @@ const ServiceFormField: FormFieldConfig[] = [
     name: "group",
     label: "Grup Perjalanan (Gelombang)",
     type: "text",
-    placeholder: "Contoh: Gelombang 1 atau VISA-A...",
+    placeholder: "Contoh: Gelombang 1...",
     required: true,
     validate: (value) => {
       if (!value || String(value).trim() === "")
@@ -37,7 +37,7 @@ const ServiceFormField: FormFieldConfig[] = [
   {
     name: "description",
     label: "Deskripsi",
-    type: "text",
+    type: "textarea",
     placeholder: "Masukkan deskripsi paket...",
     validate: (value) => {
       if (!value || String(value).trim() === "") return null;
@@ -48,7 +48,7 @@ const ServiceFormField: FormFieldConfig[] = [
   },
   {
     name: "price",
-    label: "Harga Paket Keberangkatan",
+    label: "Harga Full Paket",
     type: "currency",
     placeholder: "Masukkan harga paket...",
     required: true,
@@ -61,7 +61,7 @@ const ServiceFormField: FormFieldConfig[] = [
   },
   {
     name: "dp",
-    label: "DP Paket Keberangkatan",
+    label: "DP Full Paket",
     type: "currency",
     placeholder: "Masukkan DP paket...",
     validate: (value, allValues) => {
@@ -74,28 +74,6 @@ const ServiceFormField: FormFieldConfig[] = [
       ) {
         return `DP (Rp ${Number(value).toLocaleString("id-ID")}) harus lebih kecil dari harga paket (Rp ${Number(allValues.price).toLocaleString("id-ID")})`;
       }
-      return null;
-    },
-  },
-  {
-    name: "visa_price",
-    label: "Harga Visa Only",
-    type: "currency",
-    placeholder: "Masukkan harga untuk layanan Visa Only...",
-    validate: (value) => {
-      if (value === "" || value === null || value === undefined) return null;
-      if (Number(value) <= 0) return "Harga Visa Only harus lebih dari 0";
-      return null;
-    },
-  },
-  {
-    name: "visa_dp",
-    label: "DP Visa Only (Deprecated)",
-    type: "currency",
-    placeholder: "Layanan Visa Only wajib lunas, diisi jika diperlukan...",
-    validate: (value) => {
-      if (value === "" || value === null || value === undefined) return null;
-      if (Number(value) <= 0) return "DP Visa Only harus lebih dari 0";
       return null;
     },
   },
@@ -130,18 +108,91 @@ const ServiceFormField: FormFieldConfig[] = [
     },
   },
   {
-    name: "max_bus",
-    label: "Jumlah Maksimal Bus",
-    type: "number",
-    placeholder: "Default: 3",
-    defaultValue: 3,
+    name: "whatsapp_group",
+    label: "Link Grup WhatsApp Paket",
+    type: "text",
+    placeholder: "https://chat.whatsapp.com/...",
+  },
+
+  {
+    name: "terms_and_conditions",
+    label: "Syarat dan Ketentuan",
+    type: "richtext",
+    placeholder: "Masukkan syarat dan ketentuan...",
     validate: (value) => {
-      // Default ke 3 jika kosong — valid
-      if (value === "" || value === null || value === undefined) return null;
-      if (!Number.isInteger(Number(value)))
-        return "Jumlah bus harus bilangan bulat";
-      if (Number(value) < 1) return "Jumlah bus minimal 1";
-      if (Number(value) > 20) return "Jumlah bus maksimal 20";
+      if (
+        !value ||
+        String(value)
+          .replace(/<[^>]*>/g, "")
+          .trim() === ""
+      ) {
+        return "Syarat dan ketentuan wajib diisi";
+      }
+      return null;
+    },
+  },
+  {
+    name: "is_active",
+    label: "Status Keaktifan",
+    type: "boolean",
+    placeholder: "Masukkan status keaktifan paket...",
+  },
+  {
+    name: "is_registration_closed",
+    label: "Tutup Pendaftaran (Manual)?",
+    type: "boolean",
+  },
+];
+
+const VisaOnlyFields: FormFieldConfig[] = [
+  {
+    name: "name",
+    label: "Nama Paket",
+    type: "text",
+    placeholder: "Masukkan nama paket...",
+    required: true,
+    validate: (value) => {
+      if (!value || String(value).trim() === "")
+        return "Nama paket wajib diisi";
+      if (String(value).trim().length < 3)
+        return "Nama paket minimal 3 karakter";
+      return null;
+    },
+  },
+  {
+    name: "group",
+    label: "Grup Perjalanan (Gelombang)",
+    type: "text",
+    placeholder: "Contoh: VISA-A...",
+    required: true,
+    validate: (value) => {
+      if (!value || String(value).trim() === "")
+        return "Grup perjalanan/gelombang wajib diisi";
+      return null;
+    },
+  },
+  {
+    name: "description",
+    label: "Deskripsi",
+    type: "textarea",
+    placeholder: "Masukkan deskripsi paket...",
+    validate: (value) => {
+      if (!value || String(value).trim() === "") return null;
+      if (String(value).trim().length < 10)
+        return "Deskripsi minimal 10 karakter";
+      return null;
+    },
+  },
+  {
+    name: "visa_price",
+    label: "Harga Layanan (Visa Only - Pembayaran Langsung Full tanpa DP)",
+    type: "currency",
+    placeholder: "Masukkan harga layanan...",
+    required: true,
+    validate: (value) => {
+      if (value === "" || value === null || value === undefined)
+        return "Harga wajib diisi";
+      if (Number(value) <= 0) return "Harga harus lebih dari 0";
       return null;
     },
   },
@@ -163,23 +214,15 @@ const ServiceFormField: FormFieldConfig[] = [
     },
   },
   {
-    name: "whatsapp_group",
-    label: "Link Group WhatsApp",
-    type: "text",
-    placeholder: "Contoh: https://chat.whatsapp.com/Gj3...",
-    validate: (value) => {
-      if (!value || String(value).trim() === "") return null;
-      const isValidLink = String(value).startsWith("https://chat.whatsapp.com/");
-      if (!isValidLink) return "Link WhatsApp Group harus valid (https://chat.whatsapp.com/...)";
-      return null;
-    },
-  },
-  {
     name: "is_active",
     label: "Status Keaktifan",
     type: "boolean",
     placeholder: "Masukkan status keaktifan paket...",
-    // Tidak ada validasi khusus — nilai boolean selalu valid
+  },
+  {
+    name: "is_registration_closed",
+    label: "Tutup Pendaftaran (Manual)?",
+    type: "boolean",
   },
 ];
 
@@ -187,7 +230,6 @@ export default function ServiceForm() {
   const { isLoading, createData, updateData } = useServiceStore(
     useShallow((state) => ({
       isLoading: state.isLoading,
-      services: state.services,
       createData: state.createData,
       updateData: state.updateData,
     })),
@@ -197,58 +239,114 @@ export default function ServiceForm() {
   const [searchParams] = useSearchParams();
   const id = searchParams.get("id");
 
-  const [initData, setInitData] = useState({});
+  const [packageType, setPackageType] = useState<"full_package" | "visa_only">("full_package");
+  const [initData, setInitData] = useState<any>({});
+
+  useEffect(() => {
+    if (id) {
+      api.get(`/v1/paket/${id}`).then((res) => {
+        setInitData(res.data);
+        if (res.data.visa_price && parseFloat(res.data.visa_price) > 0) {
+          setPackageType("visa_only");
+        } else {
+          setPackageType("full_package");
+        }
+      });
+    }
+  }, [id]);
+
+  const cleanPayload = (data: any) => {
+    const todayStr = new Date().toISOString().split("T")[0];
+    const payload = {
+      ...data,
+      is_active: data.is_active !== undefined ? data.is_active : true,
+      is_registration_closed: data.is_registration_closed !== undefined ? data.is_registration_closed : false,
+    };
+
+    if (packageType === "visa_only") {
+      payload.price = 0;
+      payload.dp = null;
+      payload.visa_dp = null;
+      payload.departure_date = todayStr; // Auto-set today to satisfy DB constraint
+    } else {
+      payload.visa_price = null;
+      payload.visa_dp = null;
+    }
+    return payload;
+  };
+
 
   const handleCreate = async (data: any) => {
-    // Paket tidak aktif tidak bisa didaftarkan (guard layer kedua selain UI)
     if (data.is_active === false) {
       alert("Paket tidak aktif tidak bisa didaftarkan.");
       return;
     }
-    // Terapkan default max_bus = 3 jika tidak diisi
-    const payload = {
-      ...data,
-      max_bus:
-        data.max_bus !== "" && data.max_bus !== null ? Number(data.max_bus) : 3,
-    };
+    const payload = cleanPayload(data);
     const result = await createData(payload);
     if (result) navigate(-1);
   };
 
   const handleUpdate = async (data: any) => {
     const payload = {
-      ...data,
+      ...cleanPayload(data),
       id,
-      max_bus:
-        data.max_bus !== "" && data.max_bus !== null ? Number(data.max_bus) : 3,
     };
     const result = await updateData(payload);
     if (result) navigate(-1);
   };
 
-  useEffect(() => {
-    api.get(`/v1/paket/${id}`).then((res) => setInitData(res.data));
-  }, [id]);
-
   return (
     <div className="max-w-2xl mx-auto flex flex-col gap-3 p-5">
-      <div className="flex justify-start gap-2 items-center w-full">
-        <Button onClick={() => navigate(-1)}>
-          <ChevronLeft /> Kembali
+      <div className="flex justify-start gap-2 items-center w-full mb-4">
+        <Button onClick={() => navigate(-1)} variant="outline">
+          <ChevronLeft className="w-4 h-4 mr-1" /> Kembali
         </Button>
-        <h2>{id ? "Ubah Data Paket" : "Tambah Data Paket"}</h2>
+        <h2 className="text-xl font-bold">{id ? "Ubah Data Paket" : "Tambah Data Paket"}</h2>
       </div>
+
+      {/* Package Type Selector */}
+      {!id && (
+        <div className="flex bg-slate-100 p-1.5 rounded-2xl w-full max-w-md mx-auto mb-6">
+          <button
+            type="button"
+            onClick={() => {
+              setPackageType("full_package");
+            }}
+            className={`flex-1 py-2.5 text-sm font-bold rounded-xl transition-all ${
+              packageType === "full_package"
+                ? "bg-white text-gray-900 shadow-md"
+                : "text-gray-500 hover:text-gray-900"
+            }`}
+          >
+            Full Paket
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPackageType("visa_only");
+            }}
+            className={`flex-1 py-2.5 text-sm font-bold rounded-xl transition-all ${
+              packageType === "visa_only"
+                ? "bg-white text-gray-900 shadow-md"
+                : "text-gray-500 hover:text-gray-900"
+            }`}
+          >
+            Visa Only
+          </button>
+        </div>
+      )}
+
       {id ? (
         <MyForm
           isLoading={isLoading}
-          fields={ServiceFormField}
+          fields={packageType === "visa_only" ? VisaOnlyFields : FullPackageFields}
           onSubmit={handleUpdate}
           initialData={initData}
         />
       ) : (
         <MyForm
           isLoading={isLoading}
-          fields={ServiceFormField}
+          fields={packageType === "visa_only" ? VisaOnlyFields : FullPackageFields}
           onSubmit={handleCreate}
         />
       )}

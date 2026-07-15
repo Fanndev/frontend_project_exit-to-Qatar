@@ -305,7 +305,7 @@ export default function AdminInvoicePage() {
   }, [invoices]);
 
   useEffect(() => {
-    if (invoices.length <= 0) getAllData();
+    getAllData();
   }, []);
 
   const handleRefresh = async () => {

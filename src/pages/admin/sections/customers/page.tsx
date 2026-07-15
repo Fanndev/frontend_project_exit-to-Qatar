@@ -1,6 +1,7 @@
 import React from "react";
 import axios from "axios";
 import AdminLayout from "../../../../layouts/AdminLayout";
+import { CustomSelect } from "../../../../components/ui/custom-select";
 import {
   Dialog,
   DialogClose,
@@ -48,12 +49,14 @@ import {
   AlertTriangle,
   Plus,
   Calendar,
+  Loader2,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import useCustomerStore from "../../../../stores/customerStore";
 import type { Customer } from "../../../../types/customer";
 import debounce from "../../../../utils/debounce";
 import api, { publicApi } from "../../../../services/axios";
+import PindahKursiModal from "./PindahKursiModal";
 
 // ─── Media URL helper ────────────────────────────────────────────────────────
 // Converts a relative Django media path like /media/image/... to a full URL
@@ -175,14 +178,15 @@ function PaketFilterDropdown({
 }: {
   value: string;
   label?: string;
-  onChange: (id: string, name: string) => void;
+  onChange: (id: string, name: string, paketObj?: any) => void;
   onNameChange?: (name: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [list, setList] = useState<{ id: number; name: string; group?: string; departure_date?: string }[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [list, setList] = useState<{ id: number; name: string; group?: string; departure_date?: string; package_stage?: string }[]>([]);
   const ref = useRef<HTMLDivElement>(null);
+  const loading = false; // Simulating no loading spinner inside standard list after API fetch
+  const [fetching, setFetching] = useState(false);
   const isActive = value !== "";
 
   useEffect(() => {
@@ -202,7 +206,7 @@ function PaketFilterDropdown({
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
-    setLoading(true);
+    setFetching(true);
     try {
       const res = await publicApi.get(`/v1/paket/?search=${q}&page_size=50`, {
         signal: controller.signal,
@@ -217,7 +221,7 @@ function PaketFilterDropdown({
       setList([]);
     } finally {
       if (abortControllerRef.current === controller) {
-        setLoading(false);
+        setFetching(false);
       }
     }
   }, []);
@@ -253,7 +257,7 @@ function PaketFilterDropdown({
         {isActive ? (
           <X
             className="w-3.5 h-3.5 shrink-0 opacity-80"
-            onClick={(e) => { e.stopPropagation(); onChange("", "Paket"); setDisplayLabel("Paket"); setOpen(false); }}
+            onClick={(e) => { e.stopPropagation(); onChange("", "Paket", null); setDisplayLabel("Paket"); setOpen(false); }}
           />
         ) : (
           <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
@@ -272,7 +276,6 @@ function PaketFilterDropdown({
                   const v = e.target.value;
                   setQuery(v);
                   debouncedFetchPaket(v);
-                  // Also pass typed text for free-text package name search
                   if (onNameChange) onNameChange(v);
                 }}
                 placeholder="Cari nama paket..."
@@ -281,7 +284,7 @@ function PaketFilterDropdown({
             </div>
           </div>
           <div className="max-h-60 overflow-y-auto py-1.5">
-            {loading ? (
+            {fetching ? (
               <p className="text-xs text-gray-400 text-center py-4">Memuat...</p>
             ) : list.length === 0 ? (
               <p className="text-xs text-gray-400 text-center py-4">Tidak ada data</p>
@@ -296,7 +299,7 @@ function PaketFilterDropdown({
               return (
                 <button
                   key={p.id}
-                  onClick={() => { onChange(String(p.id), p.name); setDisplayLabel(p.name); setOpen(false); }}
+                  onClick={() => { onChange(String(p.id), p.name, p); setDisplayLabel(p.name); setOpen(false); }}
                   className={[
                     "flex flex-col gap-1 w-full text-left px-3.5 py-2.5 text-xs transition-colors border-b border-slate-50 last:border-0",
                     isSelected ? "bg-rose-50/50" : "hover:bg-slate-50",
@@ -331,24 +334,27 @@ function PaketFilterDropdown({
 
 // ─── Update Status Modal ─────────────────────────────────────────────────────
 
-const JAMAAH_STATUSES = [
-  { value: "pending_approval", label: "Pending Approval", color: "bg-amber-100 text-amber-800 border border-amber-300" },
-  { value: "registered", label: "Registered", color: "bg-sky-100 text-sky-800 border border-sky-300" },
-  { value: "active", label: "Active", color: "bg-emerald-100 text-emerald-800 border border-emerald-300" },
-  { value: "departed", label: "Departed", color: "bg-indigo-100 text-indigo-800 border border-indigo-300" },
-  { value: "returned", label: "Returned", color: "bg-violet-100 text-violet-800 border border-violet-300" },
-  { value: "cancelled", label: "Cancelled", color: "bg-red-100 text-red-800 border border-red-300" },
-  { value: "blacklist", label: "Blacklist", color: "bg-gray-900 text-white border border-gray-700" },
-  { value: "rejected", label: "Rejected", color: "bg-red-200 text-red-900 border border-red-400" },
+// Status Paket untuk Visa Only: Aktif / Tidak Aktif (maps to jamaah.status)
+const VISA_ONLY_PACKAGE_STATUSES = [
+  { value: "active", label: "Aktif", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  { value: "inactive", label: "Tidak Aktif", color: "bg-gray-100 text-gray-600 border-gray-300" },
 ];
 
-const DOC_STATUSES = [
-  { value: "pending", label: "Pending", color: "bg-amber-100 text-amber-800" },
-  { value: "approved", label: "Approved", color: "bg-emerald-100 text-emerald-800" },
+// Status Jamaah untuk Visa Only: 3 tahap alur visa (maps to jamaah.visa_status)
+const VISA_ONLY_JAMAAH_STATUSES = [
+  { value: "data_inputted", label: "Input Data ke Sistem", step: 1, color: "bg-blue-50 text-blue-700 border-blue-200", dot: "bg-blue-500" },
+  { value: "visa_processing", label: "Pengajuan Visa", step: 2, color: "bg-amber-50 text-amber-700 border-amber-200", dot: "bg-amber-500" },
+  { value: "visa_issued", label: "Visa Telah Terbit", step: 3, color: "bg-emerald-50 text-emerald-700 border-emerald-200", dot: "bg-emerald-500" },
 ];
 
-// UpdateStatusModal — standalone dialog controlled from outside the DropdownMenu
-// to avoid the Radix UI issue where DialogTrigger inside DropdownMenuItem closes both.
+// Status Jamaah untuk Full Package: hanya 3 pilihan (maps to jamaah.status)
+const FULL_PACKAGE_JAMAAH_STATUSES = [
+  { value: "pending_approval", label: "Menunggu Persetujuan", color: "bg-amber-50 text-amber-700 border-amber-200" },
+  { value: "registered", label: "Disetujui", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  { value: "cancelled", label: "Dibatalkan", color: "bg-red-50 text-red-700 border-red-200" },
+];
+
+// UpdateStatusModal — status-only dialog
 function UpdateStatusModal({
   item, open, onOpenChange, onDone,
 }: {
@@ -357,55 +363,28 @@ function UpdateStatusModal({
   onOpenChange: (v: boolean) => void;
   onDone: () => void;
 }) {
-  const [newStatus, setNewStatus] = useState<string>(item.status ?? "registered");
-  const [passportStatus, setPassportStatus] = useState<string>(item.passport_status ?? "pending");
-  const [visaStatus, setVisaStatus] = useState<string>(item.visa_status ?? "pending");
-  const [passportIssueDate, setPassportIssueDate] = useState<string>(item.passport_issue_date ?? "");
-  const [passportExpiryDate, setPassportExpiryDate] = useState<string>(item.passport_expiry_date ?? "");
-  const [placeOfIssue, setPlaceOfIssue] = useState<string>(item.place_of_issue ?? "");
-  const [visaDays, setVisaDays] = useState<number>(90);
-  const [departureDate, setDepartureDate] = useState<string>(item.departure_date ?? new Date().toISOString().split('T')[0]);
+  const [newStatus, setNewStatus] = useState<string>(item.status ?? "active");
   const [loading, setLoading] = useState(false);
 
   // Sync state when item changes
   useEffect(() => {
-    setNewStatus(item.status ?? "registered");
-    setPassportStatus(item.passport_status ?? "pending");
-    setVisaStatus(item.visa_status ?? "pending");
-    setPassportIssueDate(item.passport_issue_date ?? "");
-    setPassportExpiryDate(item.passport_expiry_date ?? "");
-    setPlaceOfIssue(item.place_of_issue ?? "");
-    setDepartureDate(item.departure_date ?? new Date().toISOString().split('T')[0]);
-    setVisaDays(90);
-  }, [item.id, item.departure_date]);
+    setNewStatus(item.status ?? "active");
+  }, [item.id, item.status]);
 
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      if (newStatus === "departed" && item.service_type !== "visa_only") {
-        await api.patch(`/v1/jamaah/${item.id}/depart/`, {
-          visa_days: visaDays,
-          departure_date: departureDate,
-        });
-      } else if (visaStatus === "visa_issued" && item.service_type === "visa_only") {
-        await api.patch(`/v1/jamaah/${item.id}/visa-issued/`, {
-          visa_days: visaDays,
-          departure_date: departureDate,
-        });
-      }
-
       const payload: any = {
         id: item.id,
         status: newStatus,
-        passport_status: passportStatus,
-        visa_status: visaStatus,
       };
-      if (passportIssueDate) payload.passport_issue_date = passportIssueDate;
-      if (passportExpiryDate) payload.passport_expiry_date = passportExpiryDate;
-      if (placeOfIssue) payload.place_of_issue = placeOfIssue;
 
-      await api.patch("/v1/jamaah/bulk-update-status/", [payload]);
-      toast.success(`Status jamaah ${item.full_name} berhasil diperbarui!`);
+      if (item.service_type === "visa_only") {
+        await api.patch(`/v1/jamaah/${item.id}/`, payload);
+      } else {
+        await api.patch("/v1/jamaah/bulk-update-status/", [payload]);
+      }
+      toast.success(`Status ${item.full_name} berhasil diperbarui!`);
       onDone();
       onOpenChange(false);
     } catch {
@@ -417,152 +396,225 @@ function UpdateStatusModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[460px]">
+      <DialogContent
+        className="sm:max-w-[420px]"
+        onPointerDownOutside={(e) => e.preventDefault()}
+        onClick={(e) => e.stopPropagation()}
+      >
         <DialogHeader>
-          <DialogTitle className="text-xl font-bold tracking-tight">Update Status Jamaah</DialogTitle>
+          <DialogTitle className="text-xl font-bold tracking-tight">
+            {item.service_type === "visa_only" ? "Update Status Paket" : "Update Status Jamaah"}
+          </DialogTitle>
           <DialogDescription className="text-sm text-gray-500">
-            Perbarui status operasional dan dokumen untuk{" "}
+            {item.service_type === "visa_only"
+              ? "Perbarui status aktif/tidak aktif paket untuk "
+              : "Perbarui status jamaah untuk "}
             <span className="font-semibold text-gray-700">{item.full_name}</span>
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 py-2">
-          <div>
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">Status Jamaah</label>
-            <div className="grid grid-cols-3 gap-2">
-              {JAMAAH_STATUSES.map((s) => (
-                <button
-                  key={s.value}
-                  onClick={() => setNewStatus(s.value)}
-                  className={[
-                    "px-2 py-1.5 rounded-lg text-xs font-semibold border-2 transition-all",
-                    newStatus === s.value
-                      ? `${s.color} ring-2 ring-offset-1 ring-[#7a1f1f] scale-105`
-                      : "bg-gray-50 text-gray-500 border-gray-200 hover:border-gray-300",
-                  ].join(" ")}
-                >
-                  {newStatus === s.value && <Check className="inline w-3 h-3 mr-1" />}
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-4 py-2">
+          {/* ── VISA ONLY: Status Paket ─── */}
+          {item.service_type === "visa_only" && (
             <div>
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">Passport</label>
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">Status Paket</label>
               <div className="flex gap-2">
-                {DOC_STATUSES.map((s) => (
+                {VISA_ONLY_PACKAGE_STATUSES.map((s) => (
                   <button
                     key={s.value}
-                    onClick={() => setPassportStatus(s.value)}
+                    type="button"
+                    onClick={() => setNewStatus(s.value)}
                     className={[
-                      "flex-1 px-2 py-1.5 rounded-lg text-xs font-semibold border-2 transition-all",
-                      passportStatus === s.value
-                        ? `${s.color} border-transparent ring-2 ring-offset-1 ring-[#7a1f1f]`
+                      "flex-1 px-3 py-2.5 rounded-lg text-xs font-semibold border-2 transition-all",
+                      newStatus === s.value
+                        ? `${s.color} border-transparent ring-2 ring-offset-1 ring-[#7a1f1f] scale-105`
                         : "bg-gray-50 text-gray-500 border-gray-200 hover:border-gray-300",
                     ].join(" ")}
                   >
-                    {passportStatus === s.value && <Check className="inline w-3 h-3 mr-1" />}
+                    {newStatus === s.value && <Check className="inline w-3 h-3 mr-1" />}
                     {s.label}
                   </button>
                 ))}
               </div>
             </div>
+          )}
+
+          {/* ── FULL PACKAGE ──────────────────────────────── */}
+          {item.service_type !== "visa_only" && (
             <div>
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">Visa</label>
-              {item.service_type === "visa_only" ? (
-                (() => {
-                  const stages = [
-                    { value: "visa_form", label: "📄 Pengisian Formulir" },
-                    { value: "visa_payment", label: "💰 Konfirmasi Pembayaran" },
-                    { value: "visa_verification", label: "🔍 Verifikasi Dokumen" },
-                    { value: "visa_input", label: "⌨️ Input Data ke Sistem" },
-                    { value: "visa_processing", label: "⚡ Proses Pengajuan Visa" },
-                    { value: "visa_issued", label: "✅ Visa Telah Terbit" },
-                  ];
-                  const initialIndex = stages.findIndex(s => s.value === (item.visa_status || "visa_form"));
-                  return (
-                    <select
-                      value={visaStatus}
-                      onChange={(e) => setVisaStatus(e.target.value)}
-                      className="w-full border rounded-lg px-3 py-2 text-xs font-semibold bg-white text-gray-700 outline-none focus:ring-1 focus:ring-[#7a1f1f] h-9"
-                    >
-                      {stages.map((stage, idx) => {
-                        const isDisabled = idx < initialIndex || idx > initialIndex + 1;
-                        return (
-                          <option key={stage.value} value={stage.value} disabled={isDisabled}>
-                            {stage.label}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  );
-                })()
-              ) : (
-                <div className="flex gap-2">
-                  {DOC_STATUSES.map((s) => (
-                    <button
-                      key={s.value}
-                      onClick={() => setVisaStatus(s.value)}
-                      className={[
-                        "flex-1 px-2 py-1.5 rounded-lg text-xs font-semibold border-2 transition-all",
-                        visaStatus === s.value
-                          ? `${s.color} border-transparent ring-2 ring-offset-1 ring-[#7a1f1f]`
-                          : "bg-gray-50 text-gray-500 border-gray-200 hover:border-gray-300",
-                      ].join(" ")}
-                    >
-                      {visaStatus === s.value && <Check className="inline w-3 h-3 mr-1" />}
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">Status Jamaah</label>
+              <div className="flex flex-col gap-2">
+                {FULL_PACKAGE_JAMAAH_STATUSES.map((s) => (
+                  <button
+                    key={s.value}
+                    type="button"
+                    onClick={() => setNewStatus(s.value)}
+                    className={[
+                      "w-full px-3 py-2 rounded-lg text-xs font-semibold border-2 transition-all text-left",
+                      newStatus === s.value
+                        ? `${s.color} ring-2 ring-offset-1 ring-[#7a1f1f] scale-[1.02]`
+                        : "bg-gray-50 text-gray-500 border-gray-200 hover:border-gray-300",
+                    ].join(" ")}
+                  >
+                    {newStatus === s.value && <Check className="inline w-3 h-3 mr-1" />}
+                    {s.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
-        {/* Passport Date Fields */}
-        <div className="space-y-3 border-t border-slate-100 pt-4">
-          <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Data Paspor</label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="text-[10px] font-medium text-gray-400 block mb-1">Tanggal Terbit</label>
-              <input
-                type="date"
-                value={passportIssueDate}
-                onChange={(e) => setPassportIssueDate(e.target.value)}
-                className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20"
-              />
-            </div>
-            <div>
-              <label className="text-[10px] font-medium text-gray-400 block mb-1">Tanggal Kedaluwarsa</label>
-              <input
-                type="date"
-                value={passportExpiryDate}
-                onChange={(e) => setPassportExpiryDate(e.target.value)}
-                className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20"
-              />
-            </div>
-            <div>
-              <label className="text-[10px] font-medium text-gray-400 block mb-1">Tempat Penerbitan</label>
-              <input
-                type="text"
-                placeholder="e.g. Jakarta"
-                value={placeOfIssue}
-                onChange={(e) => setPlaceOfIssue(e.target.value)}
-                className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20"
-              />
+        <DialogFooter className="pt-2 border-t border-slate-100">
+          <DialogClose asChild>
+            <Button variant="outline" disabled={loading}>Batal</Button>
+          </DialogClose>
+          <Button onClick={handleSubmit} disabled={loading} className="bg-[#7a1f1f] hover:bg-[#651818] text-white">
+            {loading ? "Menyimpan..." : "Simpan Perubahan"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// UpdateVisaStatusModal — dialog to update visa status & settings specifically
+function UpdateVisaStatusModal({
+  item, open, onOpenChange, onDone,
+}: {
+  item: Customer;
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  onDone: () => void;
+}) {
+  const [visaStatus, setVisaStatus] = useState<string>(item.visa_status ?? "data_inputted");
+  const [visaNumber, setVisaNumber] = useState<string>(item.visa_number ?? "");
+  const [visaDays, setVisaDays] = useState<number>(90);
+  const [departureDate, setDepartureDate] = useState<string>(item.departure_date ?? new Date().toISOString().split('T')[0]);
+  const [loading, setLoading] = useState(false);
+
+  // Sync state when item changes
+  useEffect(() => {
+    setVisaStatus(item.visa_status ?? "data_inputted");
+    setVisaNumber(item.visa_number ?? "");
+    setDepartureDate(item.departure_date ?? new Date().toISOString().split('T')[0]);
+    if (item.departure_date && item.visa_expiry_date) {
+      const start = new Date(item.departure_date);
+      const end = new Date(item.visa_expiry_date);
+      const diffTime = Math.abs(end.getTime() - start.getTime());
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      setVisaDays(diffDays || 90);
+    } else {
+      setVisaDays(90);
+    }
+  }, [item.id, item.departure_date, item.visa_expiry_date, item.visa_number]);
+
+  const handleSubmit = async () => {
+    setLoading(true);
+    try {
+      // Jika visa sudah terbit, panggil endpoint khusus visa-issued
+      if (visaStatus === "visa_issued") {
+        await api.patch(`/v1/jamaah/${item.id}/visa-issued/`, {
+          visa_days: visaDays,
+          departure_date: departureDate,
+        });
+      }
+
+      const payload: any = {
+        id: item.id,
+        visa_status: visaStatus,
+        visa_number: visaNumber || null,
+      };
+
+      if (departureDate) {
+        payload.departure_date = departureDate;
+        if (visaDays) {
+          const start = new Date(departureDate);
+          start.setDate(start.getDate() + Number(visaDays));
+          payload.visa_expiry_date = start.toISOString().split('T')[0];
+        }
+      }
+
+      await api.patch(`/v1/jamaah/${item.id}/`, payload);
+      toast.success(`Tahapan visa ${item.full_name} berhasil diperbarui!`);
+      onDone();
+      onOpenChange(false);
+    } catch {
+      toast.error("Gagal memperbarui tahapan visa.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className="sm:max-w-[480px]"
+        onPointerDownOutside={(e) => e.preventDefault()}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <DialogHeader>
+          <DialogTitle className="text-xl font-bold tracking-tight">Update Tahapan Visa</DialogTitle>
+          <DialogDescription className="text-sm text-gray-500">
+            Perbarui tahapan status visa dan pengaturan untuk <span className="font-semibold text-gray-700">{item.full_name}</span>
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 py-2">
+          {/* Status Jamaah: 3 Tahap Alur Visa */}
+          <div>
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">Tahapan Status Jamaah</label>
+            <div className="flex flex-col gap-1.5">
+              {VISA_ONLY_JAMAAH_STATUSES.map((s, idx) => {
+                const currentIdx = VISA_ONLY_JAMAAH_STATUSES.findIndex(x => x.value === visaStatus);
+                const isPast = idx < currentIdx;
+                const isActive = s.value === visaStatus;
+                return (
+                  <button
+                    key={s.value}
+                    type="button"
+                    onClick={() => setVisaStatus(s.value)}
+                    className={[
+                      "w-full px-3 py-2.5 rounded-lg text-xs font-semibold border-2 transition-all text-left flex items-center gap-2.5",
+                      isActive
+                        ? `${s.color} ring-2 ring-offset-1 ring-[#7a1f1f] scale-[1.02]`
+                        : isPast
+                          ? "bg-gray-50 text-gray-400 border-gray-200 line-through"
+                          : "bg-gray-50 text-gray-500 border-gray-200 hover:border-gray-300",
+                    ].join(" ")}
+                  >
+                    <span className={[
+                      "flex-none w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold",
+                      isActive ? s.dot + " text-white" : isPast ? "bg-gray-300 text-white" : "bg-gray-200 text-gray-500"
+                    ].join(" ")}>
+                      {isPast ? "✓" : s.step}
+                    </span>
+                    {s.label}
+                    {isActive && <Check className="ml-auto w-3.5 h-3.5 text-current" />}
+                  </button>
+                );
+              })}
             </div>
           </div>
-        </div>
-        {/* Visa Days and Departure Date Section */}
-        {((newStatus === "departed" && item.service_type !== "visa_only") || (visaStatus === "visa_issued" && item.service_type === "visa_only")) && (
-          <div className="space-y-3 border-t border-slate-100 pt-4 animate-in fade-in duration-200">
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Pengaturan Masa Aktif Visa</label>
+
+          {/* Visa Settings */}
+          <div className="space-y-3 border-t border-slate-100 pt-4">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Pengaturan Visa</label>
+            
+            <div>
+              <label className="text-[10px] font-medium text-gray-400 block mb-1 font-semibold">Nomor Visa (Opsional)</label>
+              <input
+                type="text"
+                value={visaNumber}
+                onChange={(e) => setVisaNumber(e.target.value)}
+                placeholder="Masukkan nomor visa..."
+                className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 font-medium bg-white"
+              />
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-medium text-gray-400 block mb-1 font-semibold">Masa Berlaku Awal *</label>
+                <label className="text-[10px] font-medium text-gray-400 block mb-1 font-semibold">Tanggal Mulai Berlaku *</label>
                 <input
                   type="date"
                   value={departureDate}
@@ -583,8 +635,25 @@ function UpdateStatusModal({
                 />
               </div>
             </div>
+            
+            {departureDate && visaDays > 0 && (
+              <div className="bg-slate-50 border border-slate-200/60 rounded-xl p-3 flex justify-between items-center animate-in fade-in duration-200">
+                <span className="text-xs font-medium text-gray-500">Tanggal Exp otomatis:</span>
+                <span className="text-xs font-bold text-gray-850">
+                  {(() => {
+                    const start = new Date(departureDate);
+                    start.setDate(start.getDate() + Number(visaDays));
+                    return start.toLocaleDateString("id-ID", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric"
+                    });
+                  })()}
+                </span>
+              </div>
+            )}
           </div>
-        )}
+        </div>
 
         <DialogFooter className="pt-2 border-t border-slate-100">
           <DialogClose asChild>
@@ -652,7 +721,11 @@ function PindahPaketModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent
+        className="sm:max-w-[480px]"
+        onPointerDownOutside={(e) => e.preventDefault()}
+        onClick={(e) => e.stopPropagation()}
+      >
         <DialogHeader>
           <DialogTitle className="text-xl font-bold tracking-tight">Pindah Paket</DialogTitle>
           <DialogDescription className="text-sm text-gray-500">
@@ -978,7 +1051,7 @@ function JamaahDetailModal({ item, open, onOpenChange }: {
               {/* ── Alamat & Kontak ── */}
               <Section title="Alamat & Kontak Darurat">
                 <Row label="Alamat Indonesia" value={d.indonesia_address} />
-                <Row label="Alamat Saudi" value={d.saudi_address} />
+                <Row label="Alamat Kedua" value={d.saudi_address} />
                 <Row label="Kontak Darurat (ID)" value={d.emergency_contact_indonesia} />
                 <Row label="Kontak Darurat (SA)" value={d.emergency_contact_saudi} />
               </Section>
@@ -1068,19 +1141,21 @@ function JamaahDetailModal({ item, open, onOpenChange }: {
 // This component keeps dropdown and dialog state isolated per row,
 // preventing the Radix UI conflict between DropdownMenu and Dialog.
 function ActionCell({
-  item, onRefresh, activeService, verificationStatus, handleApproveJamaah
+  item, onRefresh, activeService, verificationStatus, handleApproveJamaah, approvingId
 }: {
   item: Customer;
   onRefresh: () => void;
   activeService: 'paket' | 'visa-only';
-  verificationStatus: boolean;
+  verificationStatus: "pending" | "verified" | "cancelled";
   handleApproveJamaah: (id: number | string) => Promise<void>;
+  approvingId: string | number | null;
 }) {
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [updateStatusOpen, setUpdateStatusOpen] = useState(false);
   const [pindahPaketOpen, setPindahPaketOpen] = useState(false);
+  const [pindahKursiOpen, setPindahKursiOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [cancelLoading, setCancelLoading] = useState(false);
@@ -1089,40 +1164,11 @@ function ActionCell({
   const [blacklistLoading, setBlacklistLoading] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
-  const [approveLoading, setApproveLoading] = useState(false);
   const [rejectLoading, setRejectLoading] = useState(false);
 
   const isPending = item.status?.toLowerCase() === "pending_approval";
   const isPaymentVerified = ["dp_paid", "fully_paid"].includes(item.invoice?.status ?? "");
-
-  const handleApprove = async () => {
-    if (!isPaymentVerified) {
-      toast.warn("Pembayaran belum terverifikasi. Verifikasi pembayaran terlebih dahulu sebelum approve.");
-      return;
-    }
-    setApproveLoading(true);
-    try {
-      const res = await api.patch(`/v1/jamaah/${item.id}/approve/`);
-      const allocatedBus = res.data?.data?.bus?.bus_number ?? res.data?.bus?.bus_number ?? res.data?.bus_number;
-      const allocatedSeat = res.data?.data?.seat_number ?? res.data?.seat_number;
-      if (allocatedBus && allocatedSeat) {
-        toast.success(`${item.full_name} berhasil di-approve! — Bus ${allocatedBus}, Kursi ${allocatedSeat}`);
-      } else {
-        toast.success(`${item.full_name} berhasil di-approve! Notifikasi dikirim.`);
-      }
-      onRefresh();
-    } catch (err: any) {
-      console.error("Failed to approve jamaah:", err?.response?.status, err?.response?.data, err?.config?.url);
-      const detail = err?.response?.data?.detail ?? err?.response?.data?.message;
-      if (detail === "Kuota penuh saat approval") {
-        toast.error("Kuota penuh saat approval. Silakan pindahkan jamaah ke paket atau bus lain.");
-      } else {
-        toast.error(detail ?? "Gagal approve jamaah.");
-      }
-    } finally {
-      setApproveLoading(false);
-    }
-  };
+  const isThisApproveLoading = approvingId === item.id;
 
   const handleReject = async () => {
     if (!rejectReason.trim()) { toast.warn("Alasan penolakan wajib diisi."); return; }
@@ -1144,7 +1190,7 @@ function ActionCell({
 
   return (
     <>
-      <div className="flex gap-1.5 items-center">
+      <div className="flex gap-1.5 items-center" onClick={(e) => e.stopPropagation()}>
         {/* Approve / Reject quick buttons for pending items */}
         {isPending && (
           <>
@@ -1156,11 +1202,15 @@ function ActionCell({
                   ? "border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 hover:text-emerald-800"
                   : "border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed opacity-60"
               }`}
-              disabled={approveLoading || !isPaymentVerified}
+              disabled={isThisApproveLoading || !isPaymentVerified}
               title={!isPaymentVerified ? "Pembayaran belum terverifikasi" : "Approve data jamaah"}
-              onClick={handleApprove}
+              onClick={() => handleApproveJamaah(item.id)}
             >
-              <CheckCircle2 className="w-4 h-4 mr-1.5" />
+              {isThisApproveLoading ? (
+                <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 mr-1.5" />
+              )}
               Approve
             </Button>
             <Button
@@ -1168,36 +1218,16 @@ function ActionCell({
               variant="outline"
               className="h-8 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 hover:text-red-800"
               onClick={() => setRejectOpen(true)}
+              disabled={isThisApproveLoading || rejectLoading}
             >
-              <XCircle className="w-4 h-4 mr-1.5" />
+              {rejectLoading ? (
+                <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+              ) : (
+                <XCircle className="w-4 h-4 mr-1.5" />
+              )}
               Reject
             </Button>
           </>
-        )}
-
-        {/* Approve button for unverified queue (Antrean Baru) */}
-        {!verificationStatus && (
-          <Button
-            size="icon"
-            variant="ghost"
-            className={`h-8 w-8 p-1.5 border rounded-md transition-all duration-200 shadow-sm ${
-              isPaymentVerified
-                ? "bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white border-emerald-200"
-                : "bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed opacity-60"
-            }`}
-            title={isPaymentVerified ? "Approve Data Jamaah" : "Pembayaran belum terverifikasi"}
-            onClick={async () => {
-              if (!isPaymentVerified) {
-                toast.warn("Pembayaran belum terverifikasi. Verifikasi pembayaran terlebih dahulu.");
-                return;
-              }
-              if (window.confirm("Apakah Anda yakin dokumen & pembayaran jamaah ini sudah valid dan siap diverifikasi?")) {
-                await handleApproveJamaah(item.id);
-              }
-            }}
-          >
-            <Check className="w-4 h-4" />
-          </Button>
         )}
 
         <Button
@@ -1205,7 +1235,7 @@ function ActionCell({
           variant="ghost"
           className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300"
           title="Lihat Detail Jamaah"
-          onClick={() => setDetailOpen(true)}
+          onClick={() => navigate(`/admin/customers/${item.id}`)}
         >
           <Eye className="w-4 h-4 text-emerald-600" />
         </Button>
@@ -1242,7 +1272,7 @@ function ActionCell({
                   toast.error("Invoice tidak ditemukan untuk jamaah ini.");
                   return;
                 }
-                const message = `Halo ${item.full_name},\n\nBerikut adalah tagihan Anda untuk pendaftaran ${item.package?.name || "Layanan Kami"}:\nTotal Tagihan: Rp ${Number(item.invoice.total_amount).toLocaleString('id-ID')}\nStatus: ${item.invoice.status.replace("_", " ").toUpperCase()}\n\nSilakan klik tautan berikut untuk melihat detail dan membayar tagihan Anda:\n${window.location.origin}/package-payment/${item.invoice.invoice_number}\n\nTerima kasih.`;
+                const message = `Halo ${item.full_name},\n\nBerikut adalah tagihan Anda untuk pendaftaran ${item.package?.name || "Layanan Kami"}:\nTotal Tagihan: Rp ${Number(item.invoice.total_amount).toLocaleString('id-ID')}\nStatus: ${(item.invoice.status || "pending").replace("_", " ").toUpperCase()}\n\nSilakan klik tautan berikut untuk melihat detail dan membayar tagihan Anda:\n${window.location.origin}/package-payment/${item.invoice.invoice_number}\n\nTerima kasih.`;
                 
                 try {
                   await api.post("/v1/jamaah/broadcast-whatsapp/", {
@@ -1279,34 +1309,41 @@ function ActionCell({
               Pindah Paket
             </DropdownMenuItem>
 
-            <DropdownMenuSeparator />
-
-            <DropdownMenuItem
-              className="text-red-600 hover:bg-red-50 focus:bg-red-50 cursor-pointer rounded-lg"
-              onSelect={() => { setDropdownOpen(false); setTimeout(() => setCancelOpen(true), 80); }}
-            >
-              <Ban className="mr-2 h-4 w-4" /> Batalkan Keberangkatan
-            </DropdownMenuItem>
-
             {activeService === 'paket' && (
               <DropdownMenuItem
-                className="text-red-800 hover:bg-red-50 focus:bg-red-50 cursor-pointer rounded-lg"
-                onSelect={() => { setDropdownOpen(false); setTimeout(() => setBlacklistOpen(true), 80); }}
+                className="cursor-pointer rounded-lg"
+                onSelect={() => { setDropdownOpen(false); setTimeout(() => setPindahKursiOpen(true), 80); }}
               >
-                <AlertTriangle className="mr-2 h-4 w-4 text-red-700" /> Blacklist Jamaah
+                <Bus className="mr-2 h-4 w-4 text-emerald-500" />
+                Pindah Bus & Kursi
               </DropdownMenuItem>
+            )}
+
+            <DropdownMenuSeparator />
+
+            {verificationStatus === "verified" && (
+              <>
+                <DropdownMenuItem
+                  className="text-red-600 hover:bg-red-50 focus:bg-red-50 cursor-pointer rounded-lg"
+                  onSelect={() => { setDropdownOpen(false); setTimeout(() => setCancelOpen(true), 80); }}
+                >
+                  <Ban className="mr-2 h-4 w-4" /> Batalkan Keberangkatan
+                </DropdownMenuItem>
+
+                {activeService === 'paket' && (
+                  <DropdownMenuItem
+                    className="text-red-800 hover:bg-red-50 focus:bg-red-50 cursor-pointer rounded-lg"
+                    onSelect={() => { setDropdownOpen(false); setTimeout(() => setBlacklistOpen(true), 80); }}
+                  >
+                    <AlertTriangle className="mr-2 h-4 w-4 text-red-700" /> Blacklist Jamaah
+                  </DropdownMenuItem>
+                )}
+              </>
             )}
 
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-
-      {/* Detail slide-over */}
-      <JamaahDetailModal
-        item={item}
-        open={detailOpen}
-        onOpenChange={setDetailOpen}
-      />
 
       {/* Dialogs rendered outside DropdownMenu */}
       <UpdateStatusModal
@@ -1321,6 +1358,18 @@ function ActionCell({
         onOpenChange={setPindahPaketOpen}
         onDone={onRefresh}
       />
+      {pindahKursiOpen && (
+        <PindahKursiModal
+          isOpen={pindahKursiOpen}
+          onClose={() => setPindahKursiOpen(false)}
+          jamaahId={Number(item.id)}
+          jamaahName={item.full_name}
+          packageId={typeof item.package === "object" && item.package ? (item.package as any).id : Number(item.package) || 0}
+          currentBusId={item.bus?.id || null}
+          currentSeatNumber={item.seat_number ? Number(item.seat_number) : null}
+          onSuccess={onRefresh}
+        />
+      )}
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <DialogContent className="sm:max-w-[440px]">
           <DialogHeader>
@@ -1456,40 +1505,59 @@ function ActionCell({
 
 const STATUS_OPTIONS: FilterOption[] = [
   { value: "", label: "Semua Status" },
-  { value: "pending_approval", label: "⏳ Pending Approval" },
-  { value: "registered", label: "Registered" },
-  { value: "active", label: "Active" },
-  { value: "departed", label: "Departed" },
-  { value: "returned", label: "Returned" },
-  { value: "cancelled", label: "Cancelled" },
-  { value: "blacklist", label: "Blacklist" },
-  { value: "switched", label: "Switched" },
-  { value: "rejected", label: "❌ Rejected" },
+  { value: "pending_approval", label: "⏳ Menunggu Persetujuan" },
+  { value: "registered", label: "✅ Disetujui" },
+  { value: "active", label: "🟢 Aktif" },
+  { value: "departed", label: "✈️ Sudah Berangkat" },
+  { value: "returned", label: "🏠 Sudah Pulang" },
+  { value: "cancelled", label: "❌ Dibatalkan" },
+  { value: "blacklist", label: "🚫 Blacklist" },
+  { value: "rejected", label: "❌ Ditolak" },
+];
+
+const GENDER_OPTIONS: FilterOption[] = [
+  { value: "", label: "Semua Gender" },
+  { value: "male", label: "♂️ Laki-laki" },
+  { value: "female", label: "♀️ Perempuan" },
 ];
 
 const PASSPORT_OPTIONS: FilterOption[] = [
   { value: "", label: "Semua Passport" },
-  { value: "approved", label: "✅ Approved" },
+  { value: "approved", label: "✅ Disetujui" },
+  { value: "pending", label: "⏳ Menunggu" },
+  { value: "submitted", label: "📤 Submitted" },
+  { value: "received", label: "📥 Diterima" },
+];
+
+const PAYMENT_OPTIONS: FilterOption[] = [
+  { value: "", label: "Semua Pembayaran" },
+  { value: "fully_paid", label: "💰 Lunas" },
+  { value: "dp_paid", label: "💳 DP Dibayar" },
   { value: "pending", label: "⏳ Pending" },
+  { value: "cancelled", label: "❌ Dibatalkan" },
+];
+
+const CHECKIN_OPTIONS: FilterOption[] = [
+  { value: "", label: "Semua Check-in" },
+  { value: "true", label: "✅ Sudah Check-in" },
+  { value: "false", label: "⏳ Belum Check-in" },
 ];
 
 const VISA_OPTIONS: FilterOption[] = [
   { value: "", label: "Semua Status Visa" },
-  { value: "visa_form", label: "📄 Pengisian Formulir" },
-  { value: "visa_payment", label: "💰 Konfirmasi Pembayaran" },
-  { value: "visa_verification", label: "🔍 Verifikasi Dokumen" },
-  { value: "visa_input", label: "⌨️ Input Data ke Sistem" },
+  { value: "form_filled", label: "📄 Pengisian Formulir" },
+  { value: "payment_confirmed", label: "💰 Konfirmasi Pembayaran" },
+  { value: "doc_verified", label: "🔍 Verifikasi Dokumen" },
+  { value: "data_inputted", label: "⌨️ Input Data ke Sistem" },
   { value: "visa_processing", label: "⚡ Proses Pengajuan Visa" },
   { value: "visa_issued", label: "✅ Visa Telah Terbit" },
 ];
 
 const VISA_PAYMENT_OPTIONS: FilterOption[] = [
   { value: "", label: "Semua Pembayaran" },
-  { value: "fully_paid", label: "Fully Paid" },
-  { value: "pending", label: "Pending" },
+  { value: "fully_paid", label: "💰 Lunas" },
+  { value: "pending", label: "⏳ Pending" },
 ];
-
-
 
 const ORDERING_OPTIONS: FilterOption[] = [
   { value: "", label: "Default" },
@@ -1497,12 +1565,83 @@ const ORDERING_OPTIONS: FilterOption[] = [
   { value: "created_at", label: "Terlama" },
   { value: "full_name", label: "Nama A-Z" },
   { value: "-full_name", label: "Nama Z-A" },
+  { value: "invoice__status", label: "Status Bayar A-Z" },
+  { value: "-invoice__status", label: "Status Bayar Z-A" },
 ];
+
+
+
+// ─── Action Reason Modal ─────────────────────────────────────────────────────
+
+function ActionReasonModal({
+  open, onOpenChange, data, onConfirm, isSubmitting
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  data: { id: number, name: string, action: string } | null;
+  onConfirm: (reason: string) => Promise<void>;
+  isSubmitting: boolean;
+}) {
+  const [reason, setReason] = useState("");
+
+  useEffect(() => {
+    if (open) setReason("");
+  }, [open]);
+
+  if (!data) return null;
+
+  const actionLabels: Record<string, string> = {
+    cancelled: "Pembatalan",
+    blacklist: "Blacklist",
+    rejected: "Penolakan",
+  };
+  const title = actionLabels[data.action] || data.action;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle className="text-xl font-bold tracking-tight">Konfirmasi {title}</DialogTitle>
+          <DialogDescription>
+            Masukkan alasan {title.toLowerCase()} untuk jamaah <span className="font-semibold text-slate-800">{data.name}</span>.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="py-4">
+          <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">Alasan</label>
+          <textarea
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            className="w-full rounded-xl border border-gray-300 p-3 text-sm focus:ring-2 focus:ring-[#7a1f1f]/20 focus:border-[#7a1f1f] outline-none transition-all min-h-[100px] resize-none"
+            placeholder={`Ketik alasan ${title.toLowerCase()}...`}
+          />
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+            Batal
+          </Button>
+          <Button 
+            className="bg-[#7a1f1f] hover:bg-[#5c1717] text-white" 
+            onClick={() => onConfirm(reason)} 
+            disabled={!reason.trim() || isSubmitting}
+          >
+            {isSubmitting ? (
+              <span className="flex items-center gap-2">
+                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                Memproses...
+              </span>
+            ) : "Konfirmasi"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 // ─── Main Page ───────────────────────────────────────────────────────────────
 
 export default function AdminCustomerPage() {
   const location = useLocation();
+  const navigate = useNavigate();
 
   const { customers } = useCustomerStore(
     useShallow((state) => ({
@@ -1514,24 +1653,42 @@ export default function AdminCustomerPage() {
     }))
   );
 
+  const queryParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const initialBusId = queryParams.get("bus") || "";
+  const initialBusNumber = queryParams.get("busNumber") || "";
+  const initialPackageId = queryParams.get("package") || "";
+  const initialPackageName = queryParams.get("packageName") || "";
+
   const [renderedData, setRenderedData] = useState<Customer[]>(customers);
   const [activeService, setActiveService] = useState<'paket' | 'visa-only'>('paket');
-  const [verificationStatus, setVerificationStatus] = useState<boolean>(true);
+  const [verificationStatus, setVerificationStatus] = useState<"pending" | "verified" | "cancelled">("verified");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [filterPassport, setFilterPassport] = useState("");
   const [filterVisa, setFilterVisa] = useState("");
   const [filterPayment, setFilterPayment] = useState("");
-  const [filterPaketId, setFilterPaketId] = useState("");
-  const [filterPaketName, setFilterPaketName] = useState("");
+  const [filterGender, setFilterGender] = useState("");
+  const [filterPaketPayment, setFilterPaketPayment] = useState("");
+  const [filterPaketCheckIn, setFilterPaketCheckIn] = useState("");
+  const [filterPaketId, setFilterPaketId] = useState(initialPackageId);
+  const [filterPaketName, setFilterPaketName] = useState(initialPackageName);
+  const [filterBusId, setFilterBusId] = useState(initialBusId);
+  const [filterBusNumber, setFilterBusNumber] = useState(initialBusNumber);
   const [filterCheckIn, setFilterCheckIn] = useState("");
   const [filterOrdering, setFilterOrdering] = useState("");
+  const [approvingId, setApprovingId] = useState<string | number | null>(null);
 
   const [bulkVisaUpdateOpen, setBulkVisaUpdateOpen] = useState(false);
   const [bulkVisaUpdateItems, setBulkVisaUpdateItems] = useState<Customer[]>([]);
 
   const [rowVisaUpdateOpen, setRowVisaUpdateOpen] = useState(false);
   const [rowVisaUpdateData, setRowVisaUpdateData] = useState<{ id: number, service_type?: string, defaultDate: string, newStatus: string } | null>(null);
+  const [updatingStatusIds, setUpdatingStatusIds] = useState<Record<number, boolean>>({});
+  
+  // --- Action Reason Modal State ---
+  const [reasonModalOpen, setReasonModalOpen] = useState(false);
+  const [reasonModalData, setReasonModalData] = useState<{ id: number, name: string, action: string } | null>(null);
+  const [isSubmittingReason, setIsSubmittingReason] = useState(false);
 
   // --- Admin Manual Jamaah Registration Modal States ---
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -1628,28 +1785,37 @@ export default function AdminCustomerPage() {
     count: number;
   }>({ nextUrl: null, prevUrl: null, currentPage: 1, totalPages: 1, count: 0 });
 
-  const activeFilterCount = [filterStatus, filterPassport, filterVisa, filterPayment, filterPaketId, filterPaketName, filterCheckIn].filter(Boolean).length;
+  const activeFilterCount = [filterStatus, filterPassport, filterVisa, filterPayment, filterGender, filterPaketPayment, filterPaketCheckIn, filterPaketId, filterPaketName, filterCheckIn, filterBusId].filter(Boolean).length;
 
   const fetchData = useCallback(
     async (opts: {
       service: 'paket' | 'visa-only';
-      verified: boolean;
+      verified: "pending" | "verified" | "cancelled";
       status?: string; passport?: string; visa?: string; payment?: string;
+      gender?: string; paketPayment?: string; paketCheckIn?: string;
       paketId?: string; packageName?: string; checkIn?: string;
-      ordering?: string; search?: string;
+      ordering?: string; search?: string; busId?: string;
     }) => {
       const { service, verified, status = "", passport = "", visa = "", payment = "",
-        paketId = "", checkIn = "", ordering = "", search = "" } = opts;
+        gender = "", paketPayment = "", paketCheckIn = "",
+        paketId = "", checkIn = "", ordering = "", search = "", busId = "" } = opts;
 
       const params = new URLSearchParams();
-      params.append("verified", verified ? "true" : "false");
+      // Translate the Tab state to the API's query parameter
+      if (verified === "pending") params.append("verified", "false");
+      else if (verified === "cancelled") params.append("verified", "cancelled");
+      else params.append("verified", "true");
       if (search) params.append("search", search);
       if (status) params.append("status", status);
       if (passport) params.append("passport_status", passport);
       if (visa) params.append("visa_status", visa);
       if (payment) params.append("invoice__status", payment);
+      if (gender) params.append("gender", gender);
+      if (paketPayment) params.append("invoice__status", paketPayment);
+      if (paketCheckIn) params.append("is_checked_in", paketCheckIn);
       if (checkIn) params.append("is_checked_in", checkIn);
       if (ordering) params.append("ordering", ordering);
+      if (busId) params.append("bus", busId);
       params.append("page_size", "25");
       if (opts.packageName) params.append("package_name", opts.packageName);
       else if (paketId) {
@@ -1682,12 +1848,14 @@ export default function AdminCustomerPage() {
   // Keep a stable ref to current secondary filter values
   const currentFiltersRef = useRef({
     filterStatus, filterPassport, filterVisa, filterPayment,
-    filterPaketId, filterPaketName, filterCheckIn, filterOrdering, searchQuery
+    filterGender, filterPaketPayment, filterPaketCheckIn,
+    filterPaketId, filterPaketName, filterCheckIn, filterOrdering, searchQuery, filterBusId
   });
   useEffect(() => {
     currentFiltersRef.current = {
       filterStatus, filterPassport, filterVisa, filterPayment,
-      filterPaketId, filterPaketName, filterCheckIn, filterOrdering, searchQuery
+      filterGender, filterPaketPayment, filterPaketCheckIn,
+      filterPaketId, filterPaketName, filterCheckIn, filterOrdering, searchQuery, filterBusId
     };
   });
 
@@ -1698,9 +1866,11 @@ export default function AdminCustomerPage() {
       service: activeService,
       verified: verificationStatus,
       status: f.filterStatus, passport: f.filterPassport, visa: f.filterVisa,
-      payment: f.filterPayment, paketId: f.filterPaketId, packageName: f.filterPaketName,
+      payment: f.filterPayment, gender: f.filterGender,
+      paketPayment: f.filterPaketPayment, paketCheckIn: f.filterPaketCheckIn,
+      paketId: f.filterPaketId, packageName: f.filterPaketName,
       checkIn: f.filterCheckIn,
-      ordering: f.filterOrdering, search: f.searchQuery,
+      ordering: f.filterOrdering, search: f.searchQuery, busId: f.filterBusId,
     });
   }, [activeService, verificationStatus, fetchData]);
 
@@ -1708,8 +1878,9 @@ export default function AdminCustomerPage() {
   const applyFilters = useCallback(
     (opts: {
       status?: string; passport?: string; visa?: string; payment?: string;
+      gender?: string; paketPayment?: string; paketCheckIn?: string;
       paketId?: string; packageName?: string; checkIn?: string;
-      ordering?: string; search?: string;
+      ordering?: string; search?: string; busId?: string;
     }) => {
       fetchData({ service: activeService, verified: verificationStatus, ...opts });
     },
@@ -1718,18 +1889,22 @@ export default function AdminCustomerPage() {
 
   const currentFilters = useCallback(() => ({
     status: filterStatus, passport: filterPassport, visa: filterVisa,
-    payment: filterPayment, paketId: filterPaketId, packageName: filterPaketName, checkIn: filterCheckIn,
-    ordering: filterOrdering, search: searchQuery,
-  }), [filterStatus, filterPassport, filterVisa, filterPayment, filterPaketId, filterPaketName, filterCheckIn, filterOrdering, searchQuery]);
+    payment: filterPayment, gender: filterGender,
+    paketPayment: filterPaketPayment, paketCheckIn: filterPaketCheckIn,
+    paketId: filterPaketId, packageName: filterPaketName, checkIn: filterCheckIn,
+    ordering: filterOrdering, search: searchQuery, busId: filterBusId,
+  }), [filterStatus, filterPassport, filterVisa, filterPayment, filterGender, filterPaketPayment, filterPaketCheckIn, filterPaketId, filterPaketName, filterCheckIn, filterOrdering, searchQuery, filterBusId]);
 
   const debouncedApplyFilters = useMemo(
     () => debounce((opts: Parameters<typeof applyFilters>[0]) => applyFilters(opts), 500),
     [applyFilters]
   );
 
-  const handleResetAll = () => {
+   const handleResetAll = () => {
     setFilterStatus(""); setFilterPassport(""); setFilterVisa(""); setFilterPayment("");
+    setFilterGender(""); setFilterPaketPayment(""); setFilterPaketCheckIn("");
     setFilterPaketId(""); setFilterPaketName(""); setFilterCheckIn(""); setFilterOrdering("");
+    setFilterBusId(""); setFilterBusNumber("");
     setSearchQuery("");
     fetchData({ service: activeService, verified: verificationStatus });
   };
@@ -1739,8 +1914,13 @@ export default function AdminCustomerPage() {
     setFilterPassport("");
     setFilterVisa("");
     setFilterPayment("");
+    setFilterGender("");
+    setFilterPaketPayment("");
+    setFilterPaketCheckIn("");
     setFilterPaketId("");
     setFilterPaketName("");
+    setFilterBusId("");
+    setFilterBusNumber("");
     setFilterCheckIn("");
     setFilterOrdering("");
     setSearchQuery("");
@@ -1752,6 +1932,7 @@ export default function AdminCustomerPage() {
   }, [activeService, verificationStatus, fetchData, currentFilters]);
 
   const handleApproveJamaah = useCallback(async (jamaahId: number | string) => {
+    setApprovingId(jamaahId);
     try {
       const res = await api.patch(`/v1/jamaah/${jamaahId}/approve/`);
       const allocatedBus = res.data?.data?.bus?.bus_number ?? res.data?.bus?.bus_number ?? res.data?.bus_number;
@@ -1770,8 +1951,118 @@ export default function AdminCustomerPage() {
       } else {
         toast.error(detail ?? "Gagal melakukan verifikasi data jamaah.");
       }
+    } finally {
+      setApprovingId(null);
     }
   }, [handleRefresh]);
+
+  const handleConfirmReason = async (reason: string) => {
+    if (!reasonModalData) return;
+    const { id, action } = reasonModalData;
+    
+    setIsSubmittingReason(true);
+    setUpdatingStatusIds(prev => ({ ...prev, [id]: true }));
+    try {
+      const endpointMap: Record<string, string> = {
+        cancelled: "cancel",
+        blacklist: "blacklist",
+        rejected: "reject",
+      };
+      const endpoint = endpointMap[action] || action;
+      
+      await api.patch(`/v1/jamaah/${id}/${endpoint}/`, { reason });
+      const successMsg: Record<string, string> = {
+        cancelled: "Jamaah berhasil dibatalkan.",
+        blacklist: "Jamaah berhasil di-blacklist.",
+        rejected: "Jamaah berhasil ditolak.",
+      };
+      toast.success(successMsg[action] || "Status berhasil diperbarui.");
+      await handleRefresh();
+      setReasonModalOpen(false);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || `Gagal memproses status ${action}.`);
+    } finally {
+      setIsSubmittingReason(false);
+      setUpdatingStatusIds(prev => ({ ...prev, [id]: false }));
+    }
+  };
+
+  const handleJamaahStatusChange = async (item: Customer, newStatus: string) => {
+    // Status yang butuh alasan
+    if (newStatus === "cancelled" || newStatus === "blacklist" || newStatus === "rejected") {
+      setReasonModalData({ id: Number(item.id), name: item.full_name || "Jamaah", action: newStatus });
+      setReasonModalOpen(true);
+      return;
+    }
+
+    // Status "registered" = Approve → gunakan endpoint /approve/ agar bus & kursi teralokasi
+    if (newStatus === "registered") {
+      setUpdatingStatusIds(prev => ({ ...prev, [Number(item.id)]: true }));
+      try {
+        await api.patch(`/v1/jamaah/${item.id}/approve/`);
+        toast.success(`Jamaah ${item.full_name} berhasil disetujui!`);
+        await handleRefresh();
+      } catch (err: any) {
+        toast.error(err?.response?.data?.detail || "Gagal menyetujui jamaah. Pastikan pembayaran dan data sudah lengkap.");
+      } finally {
+        setUpdatingStatusIds(prev => ({ ...prev, [Number(item.id)]: false }));
+      }
+      return;
+    }
+
+    // Status "departed" → buka modal tanggal keberangkatan
+    if (newStatus === "departed") {
+      setRowVisaUpdateData({
+        id: Number(item.id),
+        service_type: item.service_type,
+        defaultDate: item.package?.departure_date || new Date().toISOString().split('T')[0],
+        newStatus: newStatus
+      });
+      setRowVisaUpdateOpen(true);
+      return;
+    }
+
+    // Status lainnya (active/inactive untuk visa_only, dll.) → PATCH langsung
+    setUpdatingStatusIds(prev => ({ ...prev, [Number(item.id)]: true }));
+    try {
+      const payload: any = { status: newStatus };
+      if (item.service_type === "visa_only") {
+        await api.patch(`/v1/jamaah/${item.id}/`, payload);
+      } else {
+        await api.patch("/v1/jamaah/bulk-update-status/", [{ id: Number(item.id), status: newStatus }]);
+      }
+      toast.success("Status berhasil diperbarui!");
+      await handleRefresh();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || "Gagal memperbarui status.");
+    } finally {
+      setUpdatingStatusIds(prev => ({ ...prev, [Number(item.id)]: false }));
+    }
+  };
+
+  const handleJamaahVisaStatusChange = async (item: Customer, newVisaStatus: string) => {
+    if (newVisaStatus === "visa_issued") {
+      setRowVisaUpdateData({
+        id: Number(item.id),
+        defaultDate: item.departure_date || new Date().toISOString().split('T')[0],
+        newStatus: "visa_issued"
+      });
+      setRowVisaUpdateOpen(true);
+    } else {
+      setUpdatingStatusIds(prev => ({ ...prev, [Number(item.id)]: true }));
+      try {
+        await api.patch(`/v1/jamaah/${item.id}/`, {
+          visa_status: newVisaStatus
+        });
+        toast.success("Tahapan visa berhasil diperbarui!");
+        await handleRefresh();
+      } catch {
+        toast.error("Gagal memperbarui tahapan visa.");
+      } finally {
+        setUpdatingStatusIds(prev => ({ ...prev, [Number(item.id)]: false }));
+      }
+    }
+  };
 
   const handleSubmitModal = async () => {
     // Validation for Visa Terbit (Quick Manual Entry)
@@ -1970,7 +2261,7 @@ export default function AdminCustomerPage() {
   const displayedData = renderedData;
 
   const getRowClassName = (item: Customer) => {
-    if (!verificationStatus) {
+    if (verificationStatus === "pending") {
       const isMissingPassport = !item.passport_number || item.passport_number.trim() === "";
       const isMissingKtp = !item.ktp_photo;
       if (isMissingPassport || isMissingKtp) {
@@ -2030,13 +2321,11 @@ export default function AdminCustomerPage() {
 
   const myBulkActions = useMemo<BulkAction<Customer>[]>(() => {
     // Unverified queue: only spam cleanup
-    if (!verificationStatus) {
+    if (verificationStatus === "pending") {
       return [
         {
           label: "🗑️ Bersihkan Spam Massal",
           onAction: async (items: Customer[]) => {
-            const confirmDelete = window.confirm(`Apakah Anda yakin ingin menghapus ${items.length} pendaftaran terindikasi spam secara massal?`);
-            if (!confirmDelete) return;
             try {
               const ids = items.map(item => item.id);
               await api.post("/v1/admin/jamaah/bulk-clear-spam/", { ids });
@@ -2086,7 +2375,7 @@ export default function AdminCustomerPage() {
   }, [verificationStatus, activeService, handleRefresh]);
 
   // ── columns ──
-  const CustomerColumn: ColumnConfig<any>[] = [
+  const rawColumns: ColumnConfig<any>[] = [
     {
       key: "full_name", label: "Nama Jamaah",
       render: (item) => (
@@ -2103,12 +2392,28 @@ export default function AdminCustomerPage() {
     },
     {
       key: "package", label: "Paket",
-      render: (item) => (
-        <div>
-          <div className="text-sm font-semibold text-gray-800">{item.package?.name ?? item.package_name ?? "-"}</div>
-          <div className="text-xs text-gray-400">{item.package_group ?? item.package?.group ?? "Reguler"}</div>
-        </div>
-      ),
+      render: (item) => {
+        const getStageLabel = (s: string) => {
+          if (s === 'preparation') return "Persiapan";
+          if (s === 'data_verification') return "Verifikasi Data";
+          if (s === 'departure_preparation') return "Persiapan Keberangkatan";
+          if (s === 'in_journey') return "Sedang Dalam Perjalanan";
+          if (s === 'journey_completed') return "Perjalanan Telah Selesai";
+          return s || "-";
+        };
+        const stage = item.package?.package_stage || item.package_stage;
+        
+        return (
+          <div>
+            <div className="text-sm font-semibold text-gray-800">{item.package?.name ?? item.package_name ?? "-"}</div>
+            <div className="text-xs text-gray-400">
+              {activeService === 'paket'
+                ? `Tahapan: ${getStageLabel(stage || 'preparation')}`
+                : (item.package_group ?? item.package?.group ?? "Reguler")}
+            </div>
+          </div>
+        );
+      },
     },
 
     {
@@ -2133,166 +2438,150 @@ export default function AdminCustomerPage() {
       },
     },
     {
-      key: "keberangkatan", label: "Keberangkatan",
-      render: (item) => (
-        <div>
-          <div className="text-sm font-medium text-gray-800">{item.package?.departure_date ?? "-"}</div>
-          <div className="text-xs text-gray-400 flex items-center gap-1 mt-0.5">
-            <Bus className="w-3 h-3" />
-            {item.status === "pending_approval" ? (
-              <span className="text-amber-600 font-medium">Belum ditugaskan</span>
-            ) : (
-              <>
-                Bus {item.bus?.bus_number ?? "-"}
-                {item.seat_number && <span className="text-gray-300 mx-0.5">·</span>}
-                {item.seat_number && <span>Kursi {item.seat_number}</span>}
-              </>
-            )}
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: "status", label: "Status / Tahapan",
+      key: "bus_kursi", label: "Bus & Kursi",
       render: (item) => {
-        if (activeService === 'visa-only') {
-          const currentStage = item.visa_status || "visa_form";
+        const hasBus = item.bus?.id || item.bus?.bus_number || item.bus_number;
+        const hasSeat = item.seat_number;
+        const isFullPackage = item.service_type === "full_package";
 
-          // Premium Color-Coded badge options based on current selection stage
-          let selectClass = "bg-slate-50 text-slate-700 border-slate-200"; // Initial/Muted
-          if (["visa_verification", "visa_input", "visa_processing"].includes(currentStage)) {
-            selectClass = "bg-amber-50 text-amber-700 border-amber-200"; // Intermediate
-          } else if (currentStage === "visa_issued") {
-            selectClass = "bg-emerald-50 text-emerald-700 border-emerald-200 font-bold"; // Finalized
-          }
-
-          const stages = [
-            { value: "visa_form", label: "📄 Pengisian Formulir" },
-            { value: "visa_payment", label: "💰 Konfirmasi Pembayaran" },
-            { value: "visa_verification", label: "🔍 Verifikasi Dokumen" },
-            { value: "visa_input", label: "⌨️ Input Data ke Sistem" },
-            { value: "visa_processing", label: "⚡ Proses Pengajuan Visa" },
-            { value: "visa_issued", label: "✅ Visa Telah Terbit" },
-          ];
-          const currentIndex = stages.findIndex(s => s.value === currentStage);
-
-          return (
-            <select
-              value={currentStage}
-              onChange={async (e) => {
-                const newVal = e.target.value;
-                if (newVal === "visa_issued") {
-                  setRowVisaUpdateData({
-                    id: item.id,
-                    service_type: item.service_type,
-                    defaultDate: item.package?.departure_date || new Date().toISOString().split('T')[0],
-                    newStatus: newVal
-                  });
-                  setRowVisaUpdateOpen(true);
-                  return;
-                }
-
-                try {
-                  const payload: any = { visa_status: newVal };
-                  if (["visa_verification", "visa_form", "visa_payment"].includes(newVal)) {
-                    payload.passport_status = "pending";
-                  } else {
-                    payload.passport_status = "approved";
-                  }
-                  await api.patch(`/v1/jamaah/${item.id}/`, payload);
-                  toast.success("Status visa berhasil diperbarui.");
-                  handleRefresh();
-                } catch {
-                  toast.error("Gagal memperbarui status visa.");
-                }
-              }}
-              className={`text-xs px-2 py-1 border rounded-lg outline-none focus:ring-1 focus:ring-[#7a1f1f] h-8 cursor-pointer max-w-[155px] ${selectClass}`}
-            >
-              {stages.map((stage, idx) => {
-                const isDisabled = idx < currentIndex || idx > currentIndex + 1;
-                return (
-                  <option key={stage.value} value={stage.value} disabled={isDisabled}>
-                    {stage.label}
-                  </option>
-                );
-              })}
-            </select>
-          );
-        }
-
-        // activeService === 'paket'
-        const currentStatus = item.status || "registered";
-
-        let selectClass = "bg-slate-50 text-slate-700 border-slate-200"; // Initial/Muted (registered)
-        if (currentStatus === "pending_approval") {
-          selectClass = "bg-amber-50 text-amber-700 border-amber-200 font-medium";
-        } else if (currentStatus === "rejected") {
-          selectClass = "bg-rose-50 text-rose-700 border-rose-200 font-medium";
-        } else if (["departed", "returned"].includes(currentStatus)) {
-          selectClass = "bg-amber-50 text-amber-700 border-amber-200";
-        } else if (currentStatus === "active") {
-          selectClass = "bg-emerald-50 text-emerald-700 border-emerald-200 font-bold";
-        } else if (["cancelled", "blacklist"].includes(currentStatus)) {
-          selectClass = "bg-red-50 text-red-700 border-red-200";
+        if (!isFullPackage) {
+          return null;
         }
 
         return (
-          <select
-            value={currentStatus}
-            onChange={async (e) => {
-              const newVal = e.target.value;
-              if (newVal === "cancelled" || newVal === "blacklist") {
-                const actionName = newVal === "cancelled" ? "pembatalan" : "blacklist";
-                const reason = window.prompt(`Masukkan alasan ${actionName} untuk ${item.full_name}:`);
-                if (reason === null) return; // User cancelled prompt
-                if (!reason.trim()) {
-                  toast.warn(`Alasan ${actionName} wajib diisi.`);
-                  return;
-                }
-                try {
-                  await api.patch(`/v1/jamaah/${item.id}/${newVal}/`, { reason });
-                  toast.success(`Jamaah berhasil di-${newVal === "cancelled" ? "cancel" : "blacklist"}.`);
-                  handleRefresh();
-                } catch (err: any) {
-                  toast.error(err?.response?.data?.detail || `Gagal memproses status ${newVal}.`);
-                }
-                return;
-              }
-
-              if (newVal === "departed") {
-                setRowVisaUpdateData({
-                  id: item.id,
-                  service_type: item.service_type,
-                  defaultDate: item.package?.departure_date || new Date().toISOString().split('T')[0],
-                  newStatus: newVal
-                });
-                setRowVisaUpdateOpen(true);
-                return;
-              }
-
-              try {
-                await api.patch(`/v1/jamaah/${item.id}/`, { status: newVal });
-                toast.success("Status keberangkatan berhasil diperbarui.");
-                handleRefresh();
-              } catch {
-                toast.error("Gagal memperbarui status keberangkatan.");
-              }
-            }}
-            className={`text-xs px-2 py-1 border rounded-lg outline-none focus:ring-1 focus:ring-[#7a1f1f] h-8 cursor-pointer max-w-[155px] ${selectClass}`}
-          >
-            {currentStatus === "pending_approval" && (
-              <option value="pending_approval" disabled>⏳ Menunggu Approval</option>
+          <div className="flex items-center gap-1.5 text-xs">
+            <Bus className="w-3.5 h-3.5 text-slate-400" />
+            {!hasBus ? (
+              <span className="text-rose-600 font-bold flex items-center gap-1">
+                ⚠️ Belum masuk Bus
+              </span>
+            ) : !hasSeat ? (
+              <span className="text-rose-600 font-bold flex items-center gap-1">
+                ⚠️ Belum ada Kursi
+              </span>
+            ) : (
+              <span className="text-slate-700 font-semibold">
+                Bus {item.bus?.bus_number ?? item.bus_number ?? "-"}
+                {hasSeat && <span className="text-gray-300 mx-1.5">·</span>}
+                {hasSeat && <span>Kursi {hasSeat}</span>}
+              </span>
             )}
-            {currentStatus === "rejected" && (
-              <option value="rejected" disabled>🚫 Rejected</option>
+          </div>
+        );
+      },
+    },
+    {
+      key: "visa_progress", label: "Tahapan Visa",
+      render: (item) => {
+        const currentVisaStatus = item.visa_status || "form_filled";
+        const isLoading = !!updatingStatusIds[Number(item.id)];
+        
+        const getBadgeClass = (val: string) => {
+          if (val === "form_filled" || val === "payment_confirmed" || val === "doc_verified" || val === "data_inputted") return "bg-blue-50 text-blue-700 border-blue-200";
+          if (val === "visa_processing") return "bg-amber-50 text-amber-700 border-amber-200";
+          if (val === "visa_issued") return "bg-emerald-50 text-emerald-700 border-emerald-200";
+          return "bg-slate-50 text-slate-700 border-slate-200";
+        };
+
+        const visaOptions = [
+          { value: "form_filled", label: "📄 Pengisian Formulir", dotColor: "bg-blue-400" },
+          { value: "payment_confirmed", label: "💰 Konfirmasi Pembayaran", dotColor: "bg-blue-500" },
+          { value: "doc_verified", label: "🔍 Verifikasi Dokumen", dotColor: "bg-blue-600" },
+          { value: "data_inputted", label: "⌨️ Input Data ke Sistem", dotColor: "bg-indigo-500" },
+          { value: "visa_processing", label: "⚡ Proses Pengajuan Visa", dotColor: "bg-amber-500" },
+          { value: "visa_issued", label: "✅ Visa Telah Terbit", dotColor: "bg-emerald-500" },
+        ];
+
+        return (
+          <div className="flex items-center gap-1.5 min-w-[160px]" onClick={(e) => e.stopPropagation()}>
+            {isLoading ? (
+              <span className="w-4 h-4 border-2 border-[#7a1f1f]/30 border-t-[#7a1f1f] rounded-full animate-spin shrink-0" />
+            ) : (
+              <span className="text-xs shrink-0">📄</span>
             )}
-            <option value="registered">📄 Pendaftaran & Berkas</option>
-            <option value="active">💰 Konfirmasi Pembayaran</option>
-            <option value="departed">🚌 Sudah Berangkat</option>
-            <option value="returned">🏡 Sudah Pulang</option>
-            <option value="cancelled">❌ Batal Keberangkatan</option>
-            <option value="blacklist">🚫 Blacklist</option>
-          </select>
+            <CustomSelect
+              value={currentVisaStatus}
+              options={visaOptions}
+              disabled={isLoading}
+              onChange={(val) => handleJamaahVisaStatusChange(item, val)}
+              getBadgeClass={getBadgeClass}
+            />
+          </div>
+        );
+      }
+    },
+    {
+      key: "status", label: "Status",
+      render: (item) => {
+        const currentStatus = item.status || "registered";
+        const isLoading = !!updatingStatusIds[Number(item.id)];
+        
+        const getBadgeClass = (val: string) => {
+          if (val === "pending_approval") return "bg-amber-50 text-amber-700 border-amber-200 focus:ring-amber-100";
+          if (val === "rejected") return "bg-rose-50 text-rose-700 border-rose-200 focus:ring-rose-100";
+          if (val === "cancelled") return "bg-red-50 text-red-700 border-red-200 focus:ring-red-100";
+          if (val === "registered") return "bg-blue-50 text-blue-700 border-blue-200 focus:ring-blue-100";
+          if (val === "active") return "bg-emerald-50 text-emerald-700 border-emerald-200 focus:ring-emerald-100";
+          if (val === "inactive") return "bg-slate-100 text-slate-600 border-slate-300 focus:ring-slate-100";
+          return "bg-slate-50 text-slate-700 border-slate-200 focus:ring-slate-100";
+        };
+
+        // Opsi dropdown status
+        let statusOptions: { value: string; label: string; dotColor: string; disabled?: boolean }[] = [];
+
+        if (item.service_type === "visa_only") {
+          // Visa Only: hanya aktif ↔ tidak aktif
+          // Status terminal (pending/rejected/cancelled) tampil sebagai info saja
+          if (currentStatus === "pending_approval") {
+            statusOptions = [
+              { value: "pending_approval", label: "⏳ Menunggu Persetujuan", dotColor: "bg-amber-500", disabled: true },
+            ];
+          } else if (currentStatus === "rejected") {
+            statusOptions = [
+              { value: "rejected", label: "🚫 Tidak Disetujui", dotColor: "bg-rose-500", disabled: true },
+            ];
+          } else if (currentStatus === "cancelled") {
+            statusOptions = [
+              { value: "cancelled", label: "❌ Dibatalkan", dotColor: "bg-red-500", disabled: true },
+            ];
+          } else {
+            statusOptions = [
+              { value: "active", label: "Aktif", dotColor: "bg-emerald-500" },
+              { value: "inactive", label: "Tidak Aktif", dotColor: "bg-slate-400" },
+            ];
+          }
+        } else {
+          // Full Package: selalu tampilkan 4 status yang mungkin
+          statusOptions = [
+            { value: "pending_approval", label: "⏳ Menunggu Persetujuan", dotColor: "bg-amber-500" },
+            { value: "registered",       label: "✅ Disetujui",           dotColor: "bg-blue-500" },
+            { value: "rejected",         label: "🚫 Tidak Disetujui",     dotColor: "bg-rose-500" },
+            { value: "cancelled",        label: "❌ Dibatalkan",           dotColor: "bg-red-500" },
+          ];
+        }
+
+        const flatStatusOptions = statusOptions.map(o => ({
+          value: o.value,
+          label: o.label,
+          dotColor: o.dotColor,
+          disabled: o.disabled,
+        }));
+
+        return (
+          <div className="flex items-center gap-1.5 min-w-[160px]" onClick={(e) => e.stopPropagation()}>
+            {isLoading ? (
+              <span className="w-4 h-4 border-2 border-[#7a1f1f]/30 border-t-[#7a1f1f] rounded-full animate-spin shrink-0" />
+            ) : (
+              <span className="text-xs shrink-0">🟢</span>
+            )}
+            <CustomSelect
+              value={currentStatus}
+              options={flatStatusOptions}
+              disabled={isLoading}
+              onChange={(val) => handleJamaahStatusChange(item, val)}
+              getBadgeClass={getBadgeClass}
+            />
+          </div>
         );
       },
     },
@@ -2305,10 +2594,37 @@ export default function AdminCustomerPage() {
           activeService={activeService}
           verificationStatus={verificationStatus}
           handleApproveJamaah={handleApproveJamaah}
+          approvingId={approvingId}
         />
       ),
     },
   ];
+
+  const CustomerColumn = rawColumns.filter(col => {
+    if (activeService === 'visa-only') {
+      return col.key !== 'bus_kursi';
+    } else {
+      // Hide visa_progress and status for full package
+      return col.key !== 'visa_progress' && col.key !== 'status';
+    }
+  });
+
+
+  const [selectedPackageDetails, setSelectedPackageDetails] = useState<any>(null);
+
+  useEffect(() => {
+    if (filterPaketId) {
+      api.get(`/v1/paket/${filterPaketId}/`)
+        .then(res => {
+          setSelectedPackageDetails(res.data);
+        })
+        .catch(err => {
+          console.error("Failed to load selected package details:", err);
+        });
+    } else {
+      setSelectedPackageDetails(null);
+    }
+  }, [filterPaketId]);
 
   return (
     <>
@@ -2319,6 +2635,48 @@ export default function AdminCustomerPage() {
             {location.pathname.split("/")[2].charAt(0).toUpperCase() +
               location.pathname.split("/")[2].slice(1)}
           </h1>
+
+          {/* ── Active Package Banner ── */}
+          {selectedPackageDetails && (
+            <div className="mt-4 p-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in duration-200">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#7a1f1f]/5 flex items-center justify-center text-[#7a1f1f] shrink-0">
+                  <Bus className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-[#7a1f1f] uppercase tracking-wider block">Paket Terpilih</span>
+                  <span className="font-bold text-slate-900 text-sm">{selectedPackageDetails.name}</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-gray-500 font-medium">Tahapan Saat Ini:</span>
+                {(() => {
+                  const stage = selectedPackageDetails.package_stage;
+                  const getStageLabel = (s: string) => {
+                    if (s === 'preparation') return "Persiapan";
+                    if (s === 'data_verification') return "Verifikasi Data";
+                    if (s === 'departure_preparation') return "Persiapan Keberangkatan";
+                    if (s === 'in_journey') return "Sedang Dalam Perjalanan";
+                    if (s === 'journey_completed') return "Perjalanan Telah Selesai";
+                    return s || "Persiapan";
+                  };
+                  const getStageStyle = (s: string) => {
+                    if (s === 'preparation') return "bg-slate-50 text-slate-700 border-slate-200";
+                    if (s === 'data_verification') return "bg-amber-50 text-amber-700 border-amber-200";
+                    if (s === 'departure_preparation') return "bg-indigo-50 text-indigo-700 border-indigo-200";
+                    if (s === 'in_journey') return "bg-sky-50 text-sky-700 border-sky-200";
+                    if (s === 'journey_completed') return "bg-emerald-50 text-emerald-700 border-emerald-200";
+                    return "bg-slate-50 text-slate-700 border-slate-200";
+                  };
+                  return (
+                    <span className={`px-3 py-1 rounded-full text-xs font-bold border ${getStageStyle(stage)}`}>
+                      {getStageLabel(stage)}
+                    </span>
+                  );
+                })()}
+              </div>
+            </div>
+          )}
 
           {/* ── High-Level Service Tabs ── */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 mt-4">
@@ -2335,7 +2693,7 @@ export default function AdminCustomerPage() {
                   <Bus className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="font-bold text-slate-900 block">Paket Keberangkatan</span>
+                  <span className="font-bold text-slate-900 block">Full Paket</span>
                   <span className="text-xs text-gray-500">Manajemen jamaah full travel package</span>
                 </div>
               </div>
@@ -2369,32 +2727,43 @@ export default function AdminCustomerPage() {
 
           {/* ── Verification Sub-Tabs ── */}
           <div className="flex flex-col gap-1.5 mb-6">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 overflow-x-auto pb-2">
               <div className="flex gap-2">
                 <button
-                  onClick={() => setVerificationStatus(false)}
-                  className={`px-5 py-2 rounded-full text-xs font-bold transition-all border ${!verificationStatus
+                  onClick={() => setVerificationStatus("pending")}
+                  className={`px-5 py-2 rounded-full text-xs font-bold transition-all border whitespace-nowrap ${verificationStatus === "pending"
                       ? "bg-[#7a1f1f] text-white border-[#7a1f1f] shadow-md shadow-rose-950/10"
                       : "bg-white text-gray-500 border-slate-200 hover:bg-slate-50"
                     }`}
                 >
-                  Antrean Baru
+                  Menunggu Antrean
                 </button>
                 <button
-                  onClick={() => setVerificationStatus(true)}
-                  className={`px-5 py-2 rounded-full text-xs font-bold transition-all border ${verificationStatus
+                  onClick={() => setVerificationStatus("verified")}
+                  className={`px-5 py-2 rounded-full text-xs font-bold transition-all border whitespace-nowrap ${verificationStatus === "verified"
                       ? "bg-[#7a1f1f] text-white border-[#7a1f1f] shadow-md shadow-rose-950/10"
                       : "bg-white text-gray-500 border-slate-200 hover:bg-slate-50"
                     }`}
                 >
-                  Jemaah Terverifikasi
+                  Jamaah Terverifikasi
+                </button>
+                <button
+                  onClick={() => setVerificationStatus("cancelled")}
+                  className={`px-5 py-2 rounded-full text-xs font-bold transition-all border whitespace-nowrap ${verificationStatus === "cancelled"
+                      ? "bg-[#7a1f1f] text-white border-[#7a1f1f] shadow-md shadow-rose-950/10"
+                      : "bg-white text-gray-500 border-slate-200 hover:bg-slate-50"
+                    }`}
+                >
+                  Jamaah Dibatalkan
                 </button>
               </div>
             </div>
             <span className="text-[10px] text-gray-400 ml-1">
-              {!verificationStatus
+              {verificationStatus === "pending"
                 ? "* Antrean pendaftaran unverified (spam filter aktif)"
-                : "* Data jemaah resmi yang telah terverifikasi sistem"}
+                : verificationStatus === "verified"
+                  ? "* Data jemaah resmi yang telah terverifikasi sistem"
+                  : "* Data jemaah yang keberangkatannya dibatalkan"}
             </span>
           </div>
 
@@ -2504,16 +2873,34 @@ export default function AdminCustomerPage() {
             {activeService === 'paket' ? (
               <>
                 <FilterDropdown
-                  label="Status Perjalanan"
+                  label="Status"
                   value={filterStatus}
                   options={STATUS_OPTIONS}
                   onChange={(v) => { setFilterStatus(v); applyFilters({ ...currentFilters(), status: v }); }}
                 />
                 <FilterDropdown
-                  label="Verifikasi Paspor"
+                  label="Paspor"
                   value={filterPassport}
                   options={PASSPORT_OPTIONS}
                   onChange={(v) => { setFilterPassport(v); applyFilters({ ...currentFilters(), passport: v }); }}
+                />
+                <FilterDropdown
+                  label="Pembayaran"
+                  value={filterPaketPayment}
+                  options={PAYMENT_OPTIONS}
+                  onChange={(v) => { setFilterPaketPayment(v); applyFilters({ ...currentFilters(), paketPayment: v }); }}
+                />
+                <FilterDropdown
+                  label="Gender"
+                  value={filterGender}
+                  options={GENDER_OPTIONS}
+                  onChange={(v) => { setFilterGender(v); applyFilters({ ...currentFilters(), gender: v }); }}
+                />
+                <FilterDropdown
+                  label="Check-in"
+                  value={filterPaketCheckIn}
+                  options={CHECKIN_OPTIONS}
+                  onChange={(v) => { setFilterPaketCheckIn(v); applyFilters({ ...currentFilters(), paketCheckIn: v }); }}
                 />
               </>
             ) : (
@@ -2530,13 +2917,20 @@ export default function AdminCustomerPage() {
                   options={VISA_PAYMENT_OPTIONS}
                   onChange={(v) => { setFilterPayment(v); applyFilters({ ...currentFilters(), payment: v }); }}
                 />
+                <FilterDropdown
+                  label="Gender"
+                  value={filterGender}
+                  options={GENDER_OPTIONS}
+                  onChange={(v) => { setFilterGender(v); applyFilters({ ...currentFilters(), gender: v }); }}
+                />
               </>
             )}
 
-            <PaketFilterDropdown
+             <PaketFilterDropdown
               value={filterPaketId}
-              onChange={(id) => {
+              onChange={(id, name, paketObj) => {
                 setFilterPaketId(id);
+                setSelectedPackageDetails(paketObj);
                 setFilterPaketName(""); // clear free-text name when selecting from dropdown
                 applyFilters({ ...currentFilters(), paketId: id, packageName: "" });
               }}
@@ -2556,6 +2950,22 @@ export default function AdminCustomerPage() {
               options={ORDERING_OPTIONS}
               onChange={(v) => { setFilterOrdering(v); applyFilters({ ...currentFilters(), ordering: v }); }}
             />
+
+            {filterBusId && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-semibold">
+                <span>Bus: {filterBusNumber ? `Bus ${filterBusNumber}` : `ID ${filterBusId}`}</span>
+                <button
+                  onClick={() => {
+                    setFilterBusId("");
+                    setFilterBusNumber("");
+                    applyFilters({ ...currentFilters(), busId: "" });
+                  }}
+                  className="hover:bg-indigo-100 p-0.5 rounded text-indigo-500 hover:text-[#7a1f1f] transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            )}
 
             {/* Reset indicator */}
             {activeFilterCount > 0 && (
@@ -2581,6 +2991,7 @@ export default function AdminCustomerPage() {
             showAddButton={false}
             detailURL="/admin/customers"
             rowClassName={getRowClassName}
+            onRowClick={(item) => navigate(`/admin/customers/${item.id}`)}
           />
         </div>
         <MyPagination
@@ -3387,6 +3798,14 @@ export default function AdminCustomerPage() {
               toast.error(err?.response?.data?.detail || `Gagal memperbarui status ke ${newStatus}.`);
             }
           }}
+        />
+
+        <ActionReasonModal 
+          open={reasonModalOpen}
+          onOpenChange={setReasonModalOpen}
+          data={reasonModalData}
+          onConfirm={handleConfirmReason}
+          isSubmitting={isSubmittingReason}
         />
 
       </AdminLayout>

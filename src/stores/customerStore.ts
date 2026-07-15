@@ -56,10 +56,23 @@ const useCustomerStore = create<CustomerStore>((set, get) => ({
       const formData = new FormData();
       const id = data.id;
 
+      // Fields that are photos/files — skip if they're still an unchanged URL
+      const photoFields = ["passport_photo", "ktp_photo"];
+
       Object.entries(data).forEach(([key, value]) => {
         if (key === "id") return;
-        if (typeof value === "string" && value.startsWith("http")) return;
-        if (value === null || value === undefined || value === "") return;
+
+        // Skip photo fields that are unchanged URLs (server-side URLs starting with http)
+        if (photoFields.includes(key)) {
+          if (typeof value === "string" && value.startsWith("http")) return; // unchanged
+          if (value instanceof File || value instanceof Blob) {
+            formData.append(key, value); // new file uploaded
+          }
+          return;
+        }
+
+        // For all other fields, skip only null/undefined — allow "" to clear a field
+        if (value === null || value === undefined) return;
 
         if (value instanceof File || value instanceof Blob) {
           formData.append(key, value);

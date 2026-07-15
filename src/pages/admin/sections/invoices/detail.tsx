@@ -195,7 +195,7 @@ export default function InvoiceDetail() {
         <div className="flex items-center justify-between mb-6">
           <button
             onClick={() => navigate("/admin/invoices")}
-            className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-[#7a1f1f] transition-colors"
+            className="flex items-center gap-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali ke Daftar Tagihan
@@ -260,17 +260,16 @@ export default function InvoiceDetail() {
             {/* ── Hero Card ── */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <div
-                className={`px-6 py-6 ${
-                  isFullyPaid
+                className={`px-6 py-6 ${isFullyPaid
                     ? "bg-gradient-to-r from-emerald-600 to-emerald-800"
                     : isPending
-                    ? "bg-gradient-to-r from-amber-500 to-amber-700"
-                    : status === "cancelled"
-                    ? "bg-gradient-to-r from-red-600 to-red-800"
-                    : status === "refunded"
-                    ? "bg-gradient-to-r from-purple-600 to-purple-800"
-                    : "bg-gradient-to-r from-blue-600 to-blue-800"
-                }`}
+                      ? "bg-gradient-to-r from-amber-500 to-amber-700"
+                      : status === "cancelled"
+                        ? "bg-gradient-to-r from-red-600 to-red-800"
+                        : status === "refunded"
+                          ? "bg-gradient-to-r from-purple-600 to-purple-800"
+                          : "bg-gradient-to-r from-blue-600 to-blue-800"
+                  }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
@@ -291,11 +290,10 @@ export default function InvoiceDetail() {
                   </div>
                   <div className="shrink-0">
                     <span
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold border ${
-                        cfg
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold border ${cfg
                           ? "bg-white/10 text-white border-white/20"
                           : "bg-gray-100 text-gray-700 border-gray-200"
-                      }`}
+                        }`}
                     >
                       {cfg?.icon}
                       {cfg?.label ?? status}
@@ -386,10 +384,10 @@ export default function InvoiceDetail() {
                   value={
                     invoice.due_date
                       ? new Date(invoice.due_date).toLocaleDateString("id-ID", {
-                          day: "2-digit",
-                          month: "long",
-                          year: "numeric",
-                        })
+                        day: "2-digit",
+                        month: "long",
+                        year: "numeric",
+                      })
                       : "—"
                   }
                 />
@@ -400,22 +398,19 @@ export default function InvoiceDetail() {
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                   <SectionTitle>Status Tagihan</SectionTitle>
                   <div
-                    className={`flex items-start gap-3 p-4 rounded-xl border ${
-                      cfg?.bg ?? "bg-gray-50"
-                    } ${cfg?.border ?? "border-gray-200"}`}
+                    className={`flex items-start gap-3 p-4 rounded-xl border ${cfg?.bg ?? "bg-gray-50"
+                      } ${cfg?.border ?? "border-gray-200"}`}
                   >
                     <span
-                      className={`${
-                        cfg?.color ?? "text-gray-600"
-                      } mt-0.5 shrink-0`}
+                      className={`${cfg?.color ?? "text-gray-600"
+                        } mt-0.5 shrink-0`}
                     >
                       {cfg?.icon}
                     </span>
                     <div>
                       <div
-                        className={`font-semibold text-sm ${
-                          cfg?.color ?? "text-gray-700"
-                        }`}
+                        className={`font-semibold text-sm ${cfg?.color ?? "text-gray-700"
+                          }`}
                       >
                         {cfg?.label ?? status}
                       </div>
@@ -457,13 +452,13 @@ export default function InvoiceDetail() {
                     value={
                       invoice.created_at
                         ? new Date(invoice.created_at).toLocaleDateString(
-                            "id-ID",
-                            {
-                              day: "2-digit",
-                              month: "long",
-                              year: "numeric",
-                            }
-                          )
+                          "id-ID",
+                          {
+                            day: "2-digit",
+                            month: "long",
+                            year: "numeric",
+                          }
+                        )
                         : "—"
                     }
                   />
@@ -511,9 +506,8 @@ export default function InvoiceDetail() {
                     label="Sisa Tagihan"
                     value={
                       <span
-                        className={`font-bold ${
-                          remaining === 0 ? "text-emerald-600" : "text-red-500"
-                        }`}
+                        className={`font-bold ${remaining === 0 ? "text-emerald-600" : "text-red-500"
+                          }`}
                       >
                         {formatRupiah(remaining)}
                       </span>
@@ -583,10 +577,9 @@ export default function InvoiceDetail() {
                         </div>
                         <div className="flex items-center gap-2">
                           <span
-                            className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${
-                              PAYMENT_STATUS_COLOR[ph.status] ??
+                            className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${PAYMENT_STATUS_COLOR[ph.status] ??
                               "text-gray-600 bg-gray-50 border-gray-200"
-                            }`}
+                              }`}
                           >
                             {ph.status}
                           </span>
@@ -612,8 +605,8 @@ export default function InvoiceDetail() {
                           {ph.payment_type === "dp"
                             ? "DP"
                             : ph.payment_type === "full"
-                            ? "Lunas"
-                            : ph.payment_type}
+                              ? "Lunas"
+                              : ph.payment_type}
                         </span>
                         {ph.created_at && (
                           <span>
@@ -668,7 +661,7 @@ export default function InvoiceDetail() {
                 Kembali ke Daftar
               </Button>
               {invoice && !["cancelled", "refunded"].includes(invoice.status) && (
-                <Button 
+                <Button
                   className="flex-1 gap-2 bg-purple-700 hover:bg-purple-800 text-white"
                   onClick={() => setRefundOpen(true)}
                 >

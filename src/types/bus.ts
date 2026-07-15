@@ -3,19 +3,11 @@ export interface BusStore {
   isError: boolean;
   buses: Bus[];
   getAllData: () => Promise<void>;
-  createData: (data: {
-    username: string;
-    email: string;
-    password: string;
-  }) => Promise<void>;
-  updateData: (data: {
-    id: string | null;
-    username: string;
-    email: string;
-    is_active: boolean;
-  }) => Promise<void>;
+  createData: (data: any) => Promise<void>;
+  updateData: (data: any) => Promise<void>;
   deleteData: (id: string | number) => Promise<void>;
-  cancelBus: (id: string | number) => Promise<void>;
+  deactivateBus: (id: string | number, reason?: string) => Promise<void>;
+  reactivateBus: (id: string | number) => Promise<void>;
   bulkUpdateData: (payload: any[]) => Promise<void>;
 }
 

@@ -5,6 +5,8 @@ import { formatRupiah } from "../../../../utils/formatRupiah";
 import { formatDate } from "../../../../utils/formatDate";
 import api from "../../../../services/axios";
 import { Button } from "../../../../components/ui/button";
+import { toast } from "react-toastify";
+import { Switch } from "../../../../components/ui/switch";
 import {
   ArrowLeft,
   Pencil,
@@ -19,6 +21,7 @@ import {
   FileText,
   Layers,
   ExternalLink,
+  Plus,
 } from "lucide-react";
 
 // ─── Sub-components ──────────────────────────────────────────────────────────
@@ -67,6 +70,8 @@ export default function ServiceDetail() {
       .finally(() => setLoading(false));
   }, [id]);
 
+
+
   const isPastDeparture = service?.departure_date && new Date(service.departure_date) < new Date();
   const isVisaOnly = !service?.price || Number(service?.price) === 0;
 
@@ -86,13 +91,22 @@ export default function ServiceDetail() {
 
           <div className="flex gap-2">
             {!isVisaOnly && (
-              <Button
-                className="flex items-center gap-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors"
-                onClick={() => navigate(`/admin/buses?package=${id}&packageName=${encodeURIComponent(service?.name ?? "")}`)}
-              >
-                <Bus className="w-4 h-4 text-indigo-500" />
-                Lihat Bus
-              </Button>
+              <>
+                <Button
+                  className="flex items-center gap-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors"
+                  onClick={() => navigate(`/admin/buses?package=${id}&packageName=${encodeURIComponent(service?.name ?? "")}`)}
+                >
+                  <Bus className="w-4 h-4 text-indigo-500" />
+                  Lihat Bus
+                </Button>
+                <Button
+                  className="flex items-center gap-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors bg-emerald-600 hover:bg-emerald-700"
+                  onClick={() => navigate(`/admin/buses?package=${id}&packageName=${encodeURIComponent(service?.name ?? "")}&bulkAdd=true`)}
+                >
+                  <Plus className="w-4 h-4 text-white" />
+                  Tambah Banyak Bus
+                </Button>
+              </>
             )}
             <Button
               size="sm"
@@ -122,7 +136,12 @@ export default function ServiceDetail() {
                     </div>
                     <h1 className="text-2xl md:text-3xl font-bold text-white">{service.name}</h1>
                   </div>
-                  <div className="shrink-0">
+                  <div className="shrink-0 flex items-center gap-2">
+                    {!isVisaOnly && (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 text-white border border-white/20 text-sm font-semibold capitalize">
+                        {service.package_stage?.replace('_', ' ')}
+                      </span>
+                    )}
                     {service.is_active ? (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30 text-sm font-semibold">
                         <BadgeCheck className="w-4 h-4" /> Aktif
@@ -142,7 +161,7 @@ export default function ServiceDetail() {
                   [
                     { label: "Harga Visa Only", value: formatRupiah(service.visa_price) },
                     { label: "Uang Muka / DP", value: "Strictly No-DP" },
-                    { label: "Kuota Slot", value: `${service.quota} Slot` },
+                    { label: "Kuota Slot", value: service.quota ? `${service.quota} Slot` : "Tanpa Batas" },
                     { label: "Tipe Layanan", value: "Visa Only Supported" },
                   ].map((s) => (
                     <div key={s.label} className="px-5 py-4">
@@ -155,7 +174,7 @@ export default function ServiceDetail() {
                     { label: "Harga Penuh", value: formatRupiah(service.price) },
                     { label: "Down Payment", value: service.dp ? formatRupiah(service.dp) : "—" },
                     { label: "Kuota Kursi Paket", value: `${service.quota} orang` },
-                    { label: "Max Bus", value: `${service.max_bus} bus` },
+                    { label: "Jumlah Bus", value: `${service.bus_count} bus` },
                   ].map((s) => (
                     <div key={s.label} className="px-5 py-4">
                       <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">{s.label}</div>
@@ -188,7 +207,7 @@ export default function ServiceDetail() {
                     <InfoCard
                       icon={<Users className="w-4 h-4" />}
                       label="Kapasitas Visa"
-                      value={`${service.quota} Slot`}
+                      value={service.quota ? `${service.quota} Slot` : "Tanpa Batas"}
                       sub="Bebas dari Kuota Bus & Kursi"
                     />
                   </>
@@ -204,10 +223,26 @@ export default function ServiceDetail() {
                       icon={<Users className="w-4 h-4" />}
                       label="Kapasitas"
                       value={`${service.quota} Jamaah`}
-                      sub={`Maks. ${service.max_bus} bus`}
+                      sub={`Total ${service.bus_count} bus`}
                     />
                   </>
                 )}
+                <InfoCard
+                  icon={<Users className="w-4 h-4" />}
+                  label="Ringkasan Jamaah"
+                  value={
+                    service.jamaah_summary && Object.keys(service.jamaah_summary).length > 0
+                      ? `${Object.values(service.jamaah_summary).reduce((a: any, b: any) => a + b, 0)} Total`
+                      : "0 Total"
+                  }
+                  sub={
+                    service.jamaah_summary && Object.keys(service.jamaah_summary).length > 0
+                      ? Object.entries(service.jamaah_summary)
+                        .map(([status, count]) => `${count} ${status}`)
+                        .join(', ')
+                      : "Belum ada jamaah"
+                  }
+                />
               </div>
             </div>
 
@@ -259,8 +294,8 @@ export default function ServiceDetail() {
               </div>
             </div>
 
-            {/* ── Whatsapp Group ── */}
-            {service.whatsapp_group && (
+            {/* ── Whatsapp Group (Full Paket only) ── */}
+            {!isVisaOnly && service.whatsapp_group && (
               <div>
                 <SectionTitle>Komunikasi</SectionTitle>
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
@@ -297,9 +332,10 @@ export default function ServiceDetail() {
                     <FileText className="w-4 h-4" />
                     <span className="text-xs font-bold uppercase tracking-widest">Terms & Conditions</span>
                   </div>
-                  <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">
-                    {service.terms_and_conditions}
-                  </p>
+                  <div 
+                    className="text-sm text-gray-600 leading-relaxed max-w-none [&>ul]:list-disc [&>ul]:pl-5 [&>ol]:list-decimal [&>ol]:pl-5 [&>p]:mb-2"
+                    dangerouslySetInnerHTML={{ __html: service.terms_and_conditions }}
+                  />
                 </div>
               </div>
             )}

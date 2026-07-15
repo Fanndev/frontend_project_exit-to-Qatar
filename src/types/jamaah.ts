@@ -82,8 +82,7 @@ export interface JamaahRegistrationPayload {
   social_media_link?: string;
   service_type?: "full_package" | "visa_only";
   payment_method?: string;
-  bus_number_input?: string;
-  seat_number_input?: string;
+
   lat?: number | null;
   lng?: number | null;
 }

@@ -36,9 +36,10 @@ interface TravelPackageBackend {
   departure_date: string;
   quota: number;
   is_active: boolean;
-  /** Signals this package is a Visa-Only service */
+  has_full_package?: boolean;
   has_visa_only?: boolean;
-  package_stage?: string;
+  full_package_stage?: string;
+  visa_only_stage?: string;
   current_count?: number;
 }
 
@@ -809,7 +810,7 @@ const JadwalBus: React.FC = () => {
                               className={`text-[30px] font-black leading-none mb-1 drop-shadow-sm ${isVisaOnly ? "text-[#D4AF37]" : "text-[#8A1538]"
                                 }`}
                             >
-                              {item.quota}
+                              {isVisaOnly ? "∞" : item.quota}
                             </div>
                             <p className="text-[10px] text-gray-400 font-extrabold uppercase tracking-widest leading-tight max-w-[80px] text-right">
                               {isVisaOnly ? "Kuota Dokumen / Slot Visa" : "Total Kuota"}

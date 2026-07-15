@@ -725,7 +725,7 @@ export default function AdminPaymentPage() {
   }, [payments, filterStatus, filterMethod]);
 
   useEffect(() => {
-    if (payments.length <= 0) getAllData();
+    getAllData();
   }, []);
 
   const handleRefresh = async () => {

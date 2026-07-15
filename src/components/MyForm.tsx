@@ -594,17 +594,14 @@ export const MyForm: React.FC<DynamicFormProps> = ({
                   </div>
                 ) : field.type === "currency" ? (
                   <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-medium pointer-events-none">
-                      Rp
-                    </span>
                     <Input
                       id={field.name}
                       name={field.name}
                       type="text"
                       placeholder={field.placeholder}
                       value={
-                        formData[field.name] != null
-                          ? Number(formData[field.name]).toLocaleString("id-ID")
+                        formData[field.name] != null && formData[field.name] !== ""
+                          ? `Rp ${Number(formData[field.name]).toLocaleString("id-ID")}`
                           : ""
                       }
                       onChange={(e) => {
@@ -613,7 +610,7 @@ export const MyForm: React.FC<DynamicFormProps> = ({
                       }}
                       onBlur={() => handleBlur(field.name)}
                       required={field.required}
-                      className={`${inputClass} ${errClass} pl-10`}
+                      className={`${inputClass} ${errClass}`}
                     />
                   </div>
                 ) : (

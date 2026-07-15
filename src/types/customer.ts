@@ -53,6 +53,7 @@ export interface Customer {
   };
   invoice?: {
     id: number;
+    invoice_number?: string;
     status?: string;
     total_amount?: number;
   };
@@ -105,6 +106,8 @@ export interface Customer {
   departure_date?: string;
   visa_expiry_date?: string;
   visa_days_remaining?: number;
+  visa_number?: string;
+  visa_status_display?: string;
 
   // — Invoice (flat fields for backward compat)
   invoice_number?: string;

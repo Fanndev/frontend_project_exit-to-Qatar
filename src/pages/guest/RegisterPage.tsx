@@ -141,6 +141,23 @@ const RegisterPage: React.FC = () => {
     );
   }
 
+  if (!selectedPaket.is_open) {
+    return (
+      <div className="min-h-screen bg-[#FDFDFD] flex items-center justify-center p-6 text-center">
+        <div className="bg-white p-8 rounded-3xl shadow-xl max-w-sm border border-rose-100">
+           <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-4" />
+           <h2 className="text-lg font-black text-gray-900 uppercase tracking-tight">Pendaftaran Ditutup</h2>
+           <p className="text-sm text-gray-500 mt-2 leading-relaxed">
+             Pendaftaran <span className="font-bold text-gray-800">Full Package</span> untuk paket ini telah ditutup. Silakan pilih paket keberangkatan lain.
+           </p>
+           <button onClick={() => navigate("/jadwal-bus")} className="mt-6 w-full bg-[#8B1E3F] text-white py-4 rounded-xl font-bold uppercase text-xs tracking-widest hover:bg-[#72112e] transition-colors">
+             Kembali ke Jadwal
+           </button>
+        </div>
+      </div>
+    );
+  }
+
   // ── Helpers ──────────────────────────────────────────────────────────────────
   const validateImage = (file: File) => {
     const validTypes = ["image/jpeg", "image/png", "image/webp", "image/jpg"];

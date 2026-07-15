@@ -22,6 +22,8 @@ export interface DynamicTableProps<T> {
 }
 export interface BulkAction<T> {
   label: string;
-  onAction: (selectedItems: T[]) => void;
+  onAction: (selectedItems: T[], clearSelection?: () => void) => boolean | void | Promise<boolean | void>;
   variant?: "default" | "outline" | "secondary";
+  icon?: React.ReactNode;
 }
+

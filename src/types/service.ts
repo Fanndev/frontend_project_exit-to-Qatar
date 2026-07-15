@@ -25,7 +25,14 @@ export interface Service {
   is_active: string | boolean;
   visa_price?: number;
   visa_dp?: number;
+  package_type?: 'full_package' | 'visa_only';
+  has_visa_only?: boolean;
+  has_full_package?: boolean;
   package_stage?: string;
+  is_registration_closed?: boolean;
+  registration_closed_reason?: string;
+  is_open?: boolean;
   created_at: string | Date | undefined;
   updated_at: string | Date | undefined;
+  bus_count?: number;
 }

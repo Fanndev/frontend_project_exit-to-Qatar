@@ -43,8 +43,8 @@ export default function BusForm() {
 
   // ── Form state ──
   const [packageId, setPackageId] = useState(preselectedPackageId);
+  const [busNumber, setBusNumber] = useState("");
   const [capacity, setCapacity] = useState("");
-  const [whatsappGroup, setWhatsappGroup] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [packageDropdownOpen, setPackageDropdownOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -67,29 +67,39 @@ export default function BusForm() {
 
   // Load services + load existing bus if editing
   useEffect(() => {
-    if (services.length === 0) getAllServices();
+    getAllServices();
     if (id) {
-      api.get(`/v1/bus/${id}`).then((res) => {
-        const data = res.data;
+      api.get(`/v1/bus/${id}/`).then(res => {
+        const data = res.data?.data || res.data;
         setPackageId(data.package?.toString() ?? data.package_id?.toString() ?? "");
+        setBusNumber(data.bus_number?.toString() ?? "");
         setCapacity(data.capacity?.toString() ?? "");
-        setWhatsappGroup(data.whatsapp_group ?? "");
+      }).catch(err => {
+        console.error(err);
+        toast.error("Gagal memuat data bus.");
       });
     }
-  }, []);
+  }, [id, getAllServices]);
 
   // ── Validation ──
   const validate = () => {
     const newErrors: Record<string, string> = {};
     if (!packageId) newErrors.package = "Paket wajib dipilih.";
+    if (busNumber) {
+      const num = parseInt(busNumber, 10);
+      if (isNaN(num) || num < 1) {
+        newErrors.busNumber = "Nomor bus harus lebih dari 0.";
+      }
+    }
     if (!capacity) {
       newErrors.capacity = "Kapasitas wajib diisi.";
     } else {
       const num = parseInt(capacity, 10);
-      if (isNaN(num) || num < 20 || num > 34) {
-        newErrors.capacity = "Kapasitas harus antara 20 dan 34 penumpang.";
+      if (isNaN(num) || num < 1) {
+        newErrors.capacity = "Kapasitas harus lebih dari 0.";
       }
     }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -102,8 +112,8 @@ export default function BusForm() {
     try {
       const payload: any = {
         package: packageId,
+        bus_number: busNumber ? parseInt(busNumber, 10) : undefined,
         capacity: parseInt(capacity, 10),
-        whatsapp_group: whatsappGroup || undefined,
       };
       if (id) {
         await updateData({ ...payload, id });
@@ -294,6 +304,46 @@ export default function BusForm() {
               )}
             </div>
 
+            {/* Bus Number */}
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest">
+                Nomor Bus <span className="text-slate-300 normal-case font-normal">(Auto-generated jika dikosongkan)</span>
+              </label>
+              <div className="relative">
+                <div className="absolute left-4 top-1/2 -translate-y-1/2">
+                  <Bus
+                    className={`w-4 h-4 ${errors.busNumber ? "text-rose-400" : "text-slate-400"}`}
+                  />
+                </div>
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="Contoh: 1"
+                  value={busNumber}
+                  onChange={(e) => {
+                    setBusNumber(e.target.value);
+                    setErrors((prev) => ({ ...prev, busNumber: "" }));
+                  }}
+                  className={[
+                    "w-full pl-11 pr-4 py-3.5 rounded-2xl border-2 text-sm font-medium bg-slate-50 outline-none transition-all",
+                    errors.busNumber
+                      ? "border-rose-300 bg-rose-50 text-rose-700 focus:border-rose-400"
+                      : "border-slate-200 text-slate-800 focus:border-indigo-400 focus:bg-white",
+                  ].join(" ")}
+                />
+              </div>
+              {errors.busNumber ? (
+                <p className="flex items-center gap-1.5 text-xs text-rose-600 font-medium">
+                  <AlertCircle className="w-3.5 h-3.5" />
+                  {errors.busNumber}
+                </p>
+              ) : (
+                <p className="text-xs text-slate-400">
+                  Masukkan nomor urut bus. Jika dikosongkan saat tambah baru, sistem akan otomatis menggunakan nomor urut berikutnya.
+                </p>
+              )}
+            </div>
+
             {/* Capacity */}
             <div className="space-y-2">
               <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest">
@@ -307,8 +357,7 @@ export default function BusForm() {
                 </div>
                 <input
                   type="number"
-                  min={20}
-                  max={34}
+                  min={1}
                   placeholder="Contoh: 30"
                   value={capacity}
                   onChange={(e) => {
@@ -326,17 +375,6 @@ export default function BusForm() {
               {/* Capacity guide bar */}
               {capacity && !errors.capacity && (
                 <div className="flex items-center gap-2 pt-1">
-                  <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-indigo-400 transition-all duration-300"
-                      style={{
-                        width: `${Math.min(
-                          ((parseInt(capacity) - 20) / 14) * 100,
-                          100
-                        )}%`,
-                      }}
-                    />
-                  </div>
                   <span className="text-xs font-bold text-slate-400">{capacity} kursi</span>
                 </div>
               )}
@@ -347,32 +385,9 @@ export default function BusForm() {
                 </p>
               ) : (
                 <p className="text-xs text-slate-400">
-                  Kapasitas harus antara 20 – 34 penumpang.
+                  Masukkan jumlah kapasitas penumpang.
                 </p>
               )}
-            </div>
-
-            {/* WhatsApp Group */}
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest">
-                Link Group WhatsApp{" "}
-                <span className="text-slate-300 normal-case font-normal">(Opsional)</span>
-              </label>
-              <div className="relative">
-                <div className="absolute left-4 top-1/2 -translate-y-1/2">
-                  <Link2 className="w-4 h-4 text-slate-400" />
-                </div>
-                <input
-                  type="url"
-                  placeholder="https://chat.whatsapp.com/..."
-                  value={whatsappGroup}
-                  onChange={(e) => setWhatsappGroup(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 outline-none focus:border-indigo-400 focus:bg-white transition-all"
-                />
-              </div>
-              <p className="text-xs text-slate-400">
-                URL grup WhatsApp untuk komunikasi penumpang bus ini.
-              </p>
             </div>
 
             {/* ── Actions ── */}

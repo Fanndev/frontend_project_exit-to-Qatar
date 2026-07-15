@@ -421,7 +421,7 @@ function CreateVisaModal({ open, onOpenChange, onDone }: any) {
               <input type="text" value={data.accommodation_type} onChange={e => setData({...data, accommodation_type: e.target.value})} className="w-full px-3 py-2 border rounded-lg text-sm" />
             </div>
             <div>
-              <label className="text-sm block mb-1">Alamat Saudi</label>
+              <label className="text-sm block mb-1">Alamat Kedua (Opsional)</label>
               <input type="text" value={data.saudi_address} onChange={e => setData({...data, saudi_address: e.target.value})} className="w-full px-3 py-2 border rounded-lg text-sm" />
             </div>
             <div>

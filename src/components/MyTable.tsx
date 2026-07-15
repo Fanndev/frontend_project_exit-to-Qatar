@@ -74,16 +74,16 @@ export function MyTable<T extends { id: string | number }>({
 
       {/* ── Bulk Action Bar ───────────────────────────────────────────────── */}
       {selectedIds.length > 0 && (
-        <div className="flex items-center justify-between p-3 bg-primary/5 border border-primary/20 rounded-xl">
-          <div className="flex items-center gap-2.5">
-            <span className="text-sm font-semibold text-primary">
-              {selectedIds.length} item terpilih
+        <div className="flex items-center justify-between p-3.5 bg-rose-50/60 border border-[#7a1f1f]/20 rounded-2xl shadow-sm backdrop-blur-sm animate-in slide-in-from-top-4 duration-200">
+          <div className="flex items-center gap-3">
+            <span className="text-sm font-bold text-[#7a1f1f]">
+              {selectedIds.length} jamaah terpilih
             </span>
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
               onClick={clearSelection}
-              className="text-xs h-7 px-2"
+              className="text-xs h-7 px-3 border-[#7a1f1f]/20 text-gray-600 hover:bg-[#7a1f1f]/5 hover:text-[#7a1f1f] rounded-lg"
             >
               Batal
             </Button>
@@ -92,19 +92,23 @@ export function MyTable<T extends { id: string | number }>({
           {bulkActions && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" className="gap-1.5 h-8">
-                  Aksi Masal <ChevronDown className="w-3.5 h-3.5" />
+                <Button size="sm" className="gap-1.5 h-8.5 bg-[#7a1f1f] hover:bg-[#631818] text-white shadow-sm font-bold rounded-lg px-4 transition-all">
+                  Aksi Massal <ChevronDown className="w-3.5 h-3.5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="w-56 rounded-xl shadow-xl border-slate-100 p-1 bg-white">
                 {bulkActions.map((action, idx) => (
                   <DropdownMenuItem
                     key={idx}
-                    onClick={() => {
-                      action.onAction(selectedItems);
-                      clearSelection();
+                    className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-slate-50 hover:text-slate-900 transition-colors flex items-center gap-2"
+                    onClick={async () => {
+                      const res = await action.onAction(selectedItems, clearSelection);
+                      if (res !== false) {
+                        clearSelection();
+                      }
                     }}
                   >
+                    {action.icon && <span className="w-4 h-4 shrink-0 text-slate-500">{action.icon}</span>}
                     {action.label}
                   </DropdownMenuItem>
                 ))}

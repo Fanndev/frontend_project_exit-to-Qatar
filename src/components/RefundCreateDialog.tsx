@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./ui/dialog";
 import { Button } from "./ui/button";
 import api from "../services/axios";
+import { toast } from "react-toastify";
 
 export function RefundCreateDialog({
   open,
@@ -37,10 +38,10 @@ export function RefundCreateDialog({
       onSuccess();
       onOpenChange(false);
       setFormData({ invoice: "", reason_type: "changed_mind", reason: "", refund_method: "bank_transfer", bank_account_info: "" });
-      alert("Pengajuan refund berhasil dibuat");
+      toast.success("Pengajuan refund berhasil dibuat");
     } catch (error: any) {
       console.error(error);
-      alert(error.response?.data?.message || "Gagal membuat pengajuan refund");
+      toast.error(error.response?.data?.message || "Gagal membuat pengajuan refund");
     } finally {
       setLoading(false);
     }
