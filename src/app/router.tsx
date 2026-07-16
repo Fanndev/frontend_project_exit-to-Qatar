@@ -17,6 +17,7 @@ import {
   AdminInvoiceForm,
   AdminCustomer,
   AdminCustomerForm,
+  AdminAddJamaah,
   AdminStaffDetail,
   AdminCustomerDetail,
   AdminBus,
@@ -94,6 +95,7 @@ export default function Router() {
               <Route path="invoices/:id" element={<AdminInvoiceDetail />} />
               {/* CUSTOMER ROUTES */}
               <Route path="customers" element={<AdminCustomer />} />
+              <Route path="customers/add" element={<AdminAddJamaah />} />
               <Route path="customers/form" element={<AdminCustomerForm />} />
               <Route path="customers/:id" element={<AdminCustomerDetail />} />
               {/* PAYMENT ROUTES */}

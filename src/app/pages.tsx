@@ -81,6 +81,9 @@ export const AdminCustomer = lazy(
 export const AdminCustomerForm = lazy(
   () => import("../pages/admin/sections/customers/form"),
 );
+export const AdminAddJamaah = lazy(
+  () => import("../pages/admin/sections/customers/AddJamaahPage"),
+);
 export const AdminCustomerDetail = lazy(
   () => import("../pages/admin/sections/customers/detail"),
 );

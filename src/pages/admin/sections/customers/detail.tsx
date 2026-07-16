@@ -27,6 +27,9 @@ import {
   Hash,
   Send,
   Globe,
+  Eye,
+  Download,
+  X
 } from "lucide-react";
 import VerifyPaymentModal from "./VerifyPaymentModal";
 
@@ -111,7 +114,7 @@ function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string;
 
 // ─── Photo card
 
-function PhotoCard({ src, label }: { src?: string; label: string }) {
+function PhotoCard({ src, label, onPreview, onDownload }: { src?: string; label: string; onPreview: (src: string, label: string) => void; onDownload: (src: string, label: string) => void }) {
   if (!src) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 h-40 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 text-gray-400">
@@ -124,8 +127,26 @@ function PhotoCard({ src, label }: { src?: string; label: string }) {
     ? src
     : `${(import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api").replace(/\/api\/?$/, "")}${src.startsWith("/") ? "" : "/"}${src}`;
   return (
-    <div className="rounded-xl overflow-hidden border border-slate-200 shadow-sm">
-      <img src={fullSrc} alt={label} className="w-full h-44 object-cover" />
+    <div className="rounded-xl overflow-hidden border border-slate-200 shadow-sm relative group bg-slate-900">
+      <img src={fullSrc} alt={label} className="w-full h-44 object-cover group-hover:opacity-75 transition-opacity" />
+      <div className="absolute inset-0 flex items-center justify-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
+        <button
+          type="button"
+          onClick={() => onPreview(fullSrc, label)}
+          className="p-2 bg-white rounded-full text-slate-800 hover:bg-slate-100 transition-colors shadow-lg"
+          title="Lihat Detail"
+        >
+          <Eye className="w-4.5 h-4.5 text-blue-600" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onDownload(fullSrc, label)}
+          className="p-2 bg-white rounded-full text-slate-800 hover:bg-slate-100 transition-colors shadow-lg"
+          title="Download Gambar"
+        >
+          <Download className="w-4.5 h-4.5 text-emerald-600" />
+        </button>
+      </div>
       <div className="text-xs text-center py-2 text-gray-500 bg-slate-50">{label}</div>
     </div>
   );
@@ -142,6 +163,27 @@ export default function CustomerDetail() {
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<any>(null);
   const [visaModalOpen, setVisaModalOpen] = useState(false);
+  const [previewImg, setPreviewImg] = useState<{ src: string; label: string } | null>(null);
+
+  const downloadFile = async (url: string, label: string) => {
+    try {
+      const res = await api.get(url, { responseType: "blob" });
+      const blob = new Blob([res.data]);
+      const href = window.URL.createObjectURL(blob);
+      
+      const fileExtension = url.split("?")[0].split(".").pop() || "jpg";
+      const filename = `${label.replace(/\s+/g, "_")}_${customer?.full_name?.replace(/\s+/g, "_") || "jamaah"}.${fileExtension}`;
+      
+      const a = Object.assign(document.createElement("a"), { href, download: filename });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(href);
+      toast.success(`${label} berhasil didownload!`);
+    } catch {
+      toast.error("Gagal mendownload file");
+    }
+  };
 
   const fetchData = () => {
     setLoading(true);
@@ -376,6 +418,9 @@ export default function CustomerDetail() {
                 <InfoRow icon={<MapPin className="w-4 h-4" />} label="Domisili" value={customer.domicile} />
                 <InfoRow icon={<Briefcase className="w-4 h-4" />} label="Profesi di Saudi" value={customer.profession_saudi} />
                 <InfoRow icon={<Globe className="w-4 h-4" />} label="Media Sosial" value={customer.social_media_link ? <a href={customer.social_media_link.startsWith("http") ? customer.social_media_link : `https://${customer.social_media_link}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">{customer.social_media_link}</a> : "—"} />
+                {customer.can_edit_data && (
+                  <InfoRow icon={<ShieldCheck className="w-4 h-4" />} label="Akses Edit Mandiri" value={<span className="text-emerald-600 font-bold">🔓 Diizinkan (Open)</span>} />
+                )}
               </div>
 
               {/* Right: Passport, Visa & Document Status */}
@@ -611,16 +656,16 @@ export default function CustomerDetail() {
               )}
             </div>
 
-            {/* ── Identity Photos ── */}
-            {(customer.ktp_photo || customer.passport_photo) && (
-              <div>
-                <SectionTitle>Foto Dokumen Identitas</SectionTitle>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <PhotoCard src={customer.ktp_photo} label="Foto KTP" />
-                  <PhotoCard src={customer.passport_photo} label="Foto Paspor" />
-                </div>
-              </div>
-            )}
+             {/* ── Identity Photos ── */}
+             {(customer.ktp_photo || customer.passport_photo) && (
+               <div>
+                 <SectionTitle>Foto Dokumen Identitas</SectionTitle>
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                   <PhotoCard src={customer.ktp_photo} label="Foto KTP" onPreview={(src, label) => setPreviewImg({ src, label })} onDownload={(src, label) => downloadFile(src, label)} />
+                   <PhotoCard src={customer.passport_photo} label="Foto Paspor" onPreview={(src, label) => setPreviewImg({ src, label })} onDownload={(src, label) => downloadFile(src, label)} />
+                 </div>
+               </div>
+             )}
 
             {/* ── Footer ── */}
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
@@ -659,6 +704,43 @@ export default function CustomerDetail() {
             onOpenChange={setVisaModalOpen}
             onDone={fetchData}
           />
+        )}
+
+        {/* Fullscreen Image Preview Lightbox */}
+        {previewImg && (
+          <div
+            className="fixed inset-0 z-[100] bg-black/90 flex flex-col items-center justify-center p-4"
+            onClick={() => setPreviewImg(null)}
+          >
+            <div className="relative flex flex-col items-center gap-3 max-w-[92vw] max-h-[92vh]" onClick={e => e.stopPropagation()}>
+              <div className="flex items-center justify-between w-full border-b border-white/10 pb-2">
+                <span className="text-white/80 text-xs font-bold uppercase tracking-widest">{previewImg.label} — {customer?.full_name}</span>
+                <div className="flex items-center gap-2 ml-4">
+                  <button
+                    type="button"
+                    onClick={() => downloadFile(previewImg.src, previewImg.label)}
+                    className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all"
+                    title="Download Gambar"
+                  >
+                    <Download className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewImg(null)}
+                    className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all"
+                    title="Tutup"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+              <img
+                src={previewImg.src}
+                alt={previewImg.label}
+                className="max-w-full max-h-[80vh] object-contain rounded-xl shadow-2xl"
+              />
+            </div>
+          </div>
         )}
       </div>
     </AdminLayout>

@@ -413,7 +413,14 @@ const JadwalBus: React.FC = () => {
       .then((res) => {
         const payload = res.data?.results ?? res.data?.data ?? res.data;
         if (Array.isArray(payload)) {
-          setPackages(payload.filter((p: TravelPackageBackend) => p.is_active));
+          setPackages(payload.filter((p: TravelPackageBackend) => {
+            if (!p.is_active) return false;
+            // Filter full package: only show if stage is 'preparation'
+            if (p.has_full_package && p.full_package_stage !== 'preparation') {
+              return false;
+            }
+            return true;
+          }));
         } else {
           setError("Gagal memuat jadwal keberangkatan.");
         }

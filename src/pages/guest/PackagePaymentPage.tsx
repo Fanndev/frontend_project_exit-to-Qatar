@@ -17,7 +17,7 @@ import { useJamaahStore } from "../../stores/useJamaahStore";
 import usePaymentStore from "../../stores/paymentStore";
 import api from "../../services/axios";
 
-type PaymentMethodType = "cash" | "bank_transfer" | "payment_gateway";
+type PaymentMethodType = "bank_transfer";
 type PaymentType = "dp" | "full";
 
 const PackagePaymentPage: React.FC = () => {
@@ -28,7 +28,8 @@ const PackagePaymentPage: React.FC = () => {
   const { uploadGenericProof, isLoading: isPaymentLoading } = usePaymentStore();
 
   const [paymentType, setPaymentType] = useState<PaymentType>("dp");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("payment_gateway");
+  // Guest page: only bank_transfer allowed. Cash is admin-only.
+  const [paymentMethod] = useState<PaymentMethodType>("bank_transfer");
   const [transferProof, setTransferProof] = useState<File | null>(null);
 
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
@@ -153,45 +154,30 @@ const PackagePaymentPage: React.FC = () => {
     setError(null);
     if (!invoice) return;
 
-    if (paymentMethod === "bank_transfer" && !transferProof) {
-      setError("Bukti transfer wajib diunggah.");
+    if (!transferProof) {
+      setError("Bukti transfer wajib diunggah sebelum melanjutkan.");
       return;
     }
 
-    if (paymentMethod === "payment_gateway") {
-      const activeAmount = parseFloat(paymentType === "dp" ? (selectedPaket.dp?.toString() || "0") : (selectedPaket.price?.toString() || "0"));
-      if (activeAmount < 10000) {
-        setError("Nominal pembayaran melalui Payment Gateway minimal harus Rp 10.000.");
-        return;
-      }
-    }
-
     try {
-      // Step 1: Select payment method
-      const selectRes = await selectPaymentMethod({
+      // Step 1: Select payment method (always manual_transfer from guest)
+      await selectPaymentMethod({
         invoice_number: invoice,
-        payment_method: paymentMethod === "bank_transfer" ? "manual_transfer" : paymentMethod,
+        payment_method: "manual_transfer",
         payment_type: paymentType,
       });
 
-      if (paymentMethod === "payment_gateway" && selectRes && selectRes.data && selectRes.data.redirect_url) {
-        window.location.href = selectRes.data.redirect_url;
+      // Step 2: Upload proof
+      const uploadRes = await uploadGenericProof({
+        invoice_number: invoice,
+        payment_type: paymentType,
+        payment_method: "bank_transfer",
+        photo: transferProof,
+      });
+
+      if (!uploadRes) {
+        setError("Gagal mengunggah bukti transfer. Silakan coba lagi.");
         return;
-      }
-
-      // Step 2: Upload proof if manual transfer
-      if (paymentMethod === "bank_transfer" && transferProof) {
-        const uploadRes = await uploadGenericProof({
-          invoice_number: invoice,
-          payment_type: paymentType,
-          payment_method: "bank_transfer",
-          photo: transferProof,
-        });
-
-        if (!uploadRes) {
-          setError("Gagal mengunggah bukti transfer. Silakan coba lagi.");
-          return;
-        }
       }
 
       // Done
@@ -255,8 +241,8 @@ const PackagePaymentPage: React.FC = () => {
                     type="button"
                     onClick={() => setPaymentType("dp")}
                     className={`p-5 rounded-[28px] border-2 text-left flex flex-col justify-between transition-all ${paymentType === "dp"
-                        ? "bg-[#8B1E3F] text-white border-[#8B1E3F] shadow-lg shadow-rose-900/15"
-                        : "bg-white text-gray-700 border-gray-100 hover:bg-gray-50"
+                      ? "bg-[#8B1E3F] text-white border-[#8B1E3F] shadow-lg shadow-rose-900/15"
+                      : "bg-white text-gray-700 border-gray-100 hover:bg-gray-50"
                       }`}
                   >
                     <span className="text-[10px] uppercase font-black tracking-widest opacity-85">Bayar DP</span>
@@ -268,8 +254,8 @@ const PackagePaymentPage: React.FC = () => {
                     type="button"
                     onClick={() => setPaymentType("full")}
                     className={`p-5 rounded-[28px] border-2 text-left flex flex-col justify-between transition-all ${paymentType === "full"
-                        ? "bg-[#8B1E3F] text-white border-[#8B1E3F] shadow-lg shadow-rose-900/15"
-                        : "bg-white text-gray-700 border-gray-100 hover:bg-gray-50"
+                      ? "bg-[#8B1E3F] text-white border-[#8B1E3F] shadow-lg shadow-rose-900/15"
+                      : "bg-white text-gray-700 border-gray-100 hover:bg-gray-50"
                       }`}
                   >
                     <span className="text-[10px] uppercase font-black tracking-widest opacity-85">Bayar Lunas</span>
@@ -293,183 +279,156 @@ const PackagePaymentPage: React.FC = () => {
             </div>
           </div>
 
-          {/* 2. Payment Method Selection */}
+          {/* 2. Metode Pembayaran — Transfer Manual (satu-satunya opsi untuk guest) */}
           <div className="space-y-4">
             <div>
-              <h3 className="text-lg font-bold text-[#111] px-1">2. Pilih Metode Pembayaran</h3>
+              <h3 className="text-lg font-bold text-[#111] px-1">2. Metode Pembayaran</h3>
+              <p className="text-xs text-gray-400 px-1 mt-1">Upload bukti transfer ke rekening kami di bawah ini.</p>
             </div>
-            <div className="space-y-3">
-              {/* Payment Gateway */}
-              <div
-                onClick={() => setPaymentMethod("payment_gateway")}
-                className={`p-5 rounded-[28px] border-2 cursor-pointer transition-all flex items-center justify-between ${paymentMethod === "payment_gateway" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"
-                  }`}
-              >
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${paymentMethod === "payment_gateway" ? "bg-[#8B1E3F] text-white" : "bg-orange-50 text-orange-500"
-                    }`}>
-                    <Receipt size={22} />
-                  </div>
-                  <div>
-                    <h4 className={`font-black text-sm ${paymentMethod === "payment_gateway" ? "text-[#8B1E3F]" : "text-gray-900"
-                      }`}>Payment Gateway</h4>
-                    <p className="text-xs text-gray-400 font-medium">QRIS / VA (Midtrans)</p>
-                  </div>
+
+            {/* Active: Transfer Manual */}
+            <div className="p-5 rounded-[28px] border-2 border-[#8B1E3F] bg-[#8B1E3F]/5 flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-2xl flex items-center justify-center bg-[#8B1E3F] text-white">
+                  <Building2 size={22} />
                 </div>
-                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${paymentMethod === "payment_gateway" ? "border-[#8B1E3F]" : "border-gray-200"
-                  }`}>
-                  {paymentMethod === "payment_gateway" && <div className="w-3 h-3 rounded-full bg-[#8B1E3F]" />}
+                <div>
+                  <h4 className="font-black text-sm text-[#8B1E3F]">Transfer Manual Bank</h4>
+                  <p className="text-xs text-gray-400 font-medium">Transfer ke rekening admin, lalu upload bukti</p>
                 </div>
               </div>
-
-              {/* Transfer Manual */}
-              <div
-                onClick={() => setPaymentMethod("bank_transfer")}
-                className={`p-5 rounded-[28px] border-2 cursor-pointer transition-all flex items-center justify-between ${paymentMethod === "bank_transfer" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"
-                  }`}
-              >
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${paymentMethod === "bank_transfer" ? "bg-[#8B1E3F] text-white" : "bg-blue-50 text-blue-500"
-                    }`}>
-                    <Building2 size={22} />
-                  </div>
-                  <div>
-                    <h4 className={`font-black text-sm ${paymentMethod === "bank_transfer" ? "text-[#8B1E3F]" : "text-gray-900"
-                      }`}>Transfer Manual Bank</h4>
-                    <p className="text-xs text-gray-400 font-medium">Transfer ke rekening admin</p>
-                  </div>
-                </div>
-                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${paymentMethod === "bank_transfer" ? "border-[#8B1E3F]" : "border-gray-200"
-                  }`}>
-                  {paymentMethod === "bank_transfer" && <div className="w-3 h-3 rounded-full bg-[#8B1E3F]" />}
-                </div>
-              </div>
-
-              {/* Cash */}
-              <div
-                onClick={() => setPaymentMethod("cash")}
-                className={`p-5 rounded-[28px] border-2 cursor-pointer transition-all flex items-center justify-between ${paymentMethod === "cash" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white hover:border-gray-200"
-                  }`}
-              >
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${paymentMethod === "cash" ? "bg-[#8B1E3F] text-white" : "bg-emerald-50 text-emerald-500"
-                    }`}>
-                    <Banknote size={22} />
-                  </div>
-                  <div>
-                    <h4 className={`font-black text-sm ${paymentMethod === "cash" ? "text-[#8B1E3F]" : "text-gray-900"
-                      }`}>Pembayaran Tunai</h4>
-                    <p className="text-xs text-gray-400 font-medium">Bayar di kantor</p>
-                  </div>
-                </div>
-                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${paymentMethod === "cash" ? "border-[#8B1E3F]" : "border-gray-200"
-                  }`}>
-                  {paymentMethod === "cash" && <div className="w-3 h-3 rounded-full bg-[#8B1E3F]" />}
-                </div>
+              <div className="w-6 h-6 rounded-full border-2 border-[#8B1E3F] flex items-center justify-center shrink-0">
+                <div className="w-3 h-3 rounded-full bg-[#8B1E3F]" />
               </div>
             </div>
 
-            {/* Bank Transfer Details Section */}
-            {paymentMethod === "bank_transfer" && (
-              <div className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300 bg-white p-6 rounded-[28px] border border-gray-100 mt-4">
-                <div className="bg-[#FAFAFA] border border-gray-100 rounded-2xl p-4">
-                  <h4 className="text-xs font-black text-gray-900 uppercase tracking-widest mb-3">Rekening Tujuan Transfer</h4>
-                  {isLoadingBankAccounts ? (
-                    <div className="flex items-center gap-2 text-gray-600 text-sm">
-                      <Loader2 size={16} className="animate-spin" /> Memuat data rekening...
-                    </div>
-                  ) : bankAccounts.length > 0 ? (
-                    <div className="space-y-3">
-                      {bankAccounts.map((account: any) => (
-                        <div key={account.id} className="bg-white rounded-xl p-3 shadow-sm border border-gray-100">
-                          <p className="text-xs text-gray-500 font-bold">
-                            {account.bank_name === "other" ? account.custom_bank_name : (account.display_bank_name || account.bank_name)}
-                          </p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <p className="text-sm font-black text-gray-900 tracking-wider">{account.account_number}</p>
-                            <button onClick={() => copyToClipboard(account.account_number)} className="text-[#FFFFFF]">
-                              {copiedText === account.account_number ? <CheckCircle2 size={14} className="text-emerald-500" /> : <Copy size={14} />}
-                            </button>
-                          </div>
-                          <p className="text-[10px] text-gray-400 uppercase mt-0.5">{account.account_holder_name}</p>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <p className="text-xs text-rose-600">Tidak ada data rekening.</p>
-                      <button onClick={fetchBankAccounts} className="text-xs text-gray-700 font-bold flex items-center gap-1">
-                        <RefreshCw size={12} /> Muat ulang
-                      </button>
-                    </div>
-                  )}
+            {/* Info: Cash only in-office */}
+            {paymentType === "full" && (
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex items-start gap-3">
+                <Banknote size={18} className="text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-xs font-black text-amber-700">Ingin bayar tunai?</p>
+                  <p className="text-xs text-amber-600 leading-relaxed mt-0.5">
+                    Pembayaran lunas secara tunai (cash) bisa dilakukan langsung di kantor Exit to Qatar. Hubungi admin via WhatsApp untuk info lokasi &amp; jadwal.
+                  </p>
                 </div>
+              </div>
+            )}
 
-                <div className="space-y-3">
-                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Unggah Bukti Transfer *</label>
-                  <p className="text-xs text-gray-400 ml-1">Wajib diunggah untuk verifikasi pembayaran.</p>
-                  <div
-                    className={`relative h-64 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${dragActive ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : transferProof ? "border-[#8B1E3F]/30 bg-black/5 text-[#8B1E3F]" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"
-                      }`}
-                    onClick={() => document.getElementById("transfer_proof")?.click()}
-                    onDragEnter={handleDrag}
-                    onDragLeave={handleDrag}
-                    onDragOver={handleDrag}
-                    onDrop={handleDrop}
-                  >
-                    {previewUrl ? (
-                      <div className="absolute inset-0 w-full h-full flex flex-col group">
-                        <img src={previewUrl} alt="Transfer Proof" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                          <span className="bg-white text-gray-900 text-[11px] font-bold px-4 py-2 rounded-full shadow-lg">Ganti Foto</span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col items-center text-center px-6">
-                        <div className="w-16 h-16 rounded-3xl bg-white shadow-sm flex items-center justify-center text-[#8B1E3F] mb-4 group-hover:scale-110 transition-transform">
-                          <Upload size={28} />
-                        </div>
-                        <span className="text-[14px] font-black text-gray-900">Ketuk, Drag, atau Paste (Ctrl+V) Screenshot</span>
-                        <p className="text-[10px] text-gray-400 mt-2">Mendukung JPG, PNG, WEBP (Maks 5MB)</p>
-                      </div>
-                    )}
-                    <input id="transfer_proof" type="file" accept="image/jpeg,image/png,image/webp,image/jpg" className="hidden" onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file && validateImage(file)) setTransferProof(file);
-                      if (e.target) e.target.value = '';
-                    }} />
-                  </div>
+            {paymentType === "dp" && (
+              <div className="bg-blue-50 border border-blue-200 rounded-2xl px-4 py-3 flex items-start gap-3">
+                <AlertCircle size={18} className="text-blue-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-xs font-black text-blue-700">Pembayaran DP</p>
+                  <p className="text-xs text-blue-600 leading-relaxed mt-0.5">
+                    Pembayaran DP hanya bisa melalui Transfer Manual. Setelah transfer, upload bukti di bawah ini untuk diverifikasi admin.
+                  </p>
                 </div>
               </div>
             )}
           </div>
 
-          {error && (
-            <div className="bg-rose-50 text-rose-600 text-[11px] font-bold p-4 rounded-2xl flex items-center gap-2 border border-rose-100">
-              <AlertCircle size={14} /> {error}
+          {/* Bank Transfer Details Section */}
+          {paymentMethod === "bank_transfer" && (
+            <div className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300 bg-white p-6 rounded-[28px] border border-gray-100 mt-4">
+              <div className="bg-[#FAFAFA] border border-gray-100 rounded-2xl p-4">
+                <h4 className="text-xs font-black text-gray-900 uppercase tracking-widest mb-3">Rekening Tujuan Transfer</h4>
+                {isLoadingBankAccounts ? (
+                  <div className="flex items-center gap-2 text-gray-600 text-sm">
+                    <Loader2 size={16} className="animate-spin" /> Memuat data rekening...
+                  </div>
+                ) : bankAccounts.length > 0 ? (
+                  <div className="space-y-3">
+                    {bankAccounts.map((account: any) => (
+                      <div key={account.id} className="bg-white rounded-xl p-3 shadow-sm border border-gray-100">
+                        <p className="text-xs text-gray-500 font-bold">
+                          {account.bank_name === "other" ? account.custom_bank_name : (account.display_bank_name || account.bank_name)}
+                        </p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <p className="text-sm font-black text-gray-900 tracking-wider">{account.account_number}</p>
+                          <button onClick={() => copyToClipboard(account.account_number)} className="text-[#FFFFFF]">
+                            {copiedText === account.account_number ? <CheckCircle2 size={14} className="text-emerald-500" /> : <Copy size={14} />}
+                          </button>
+                        </div>
+                        <p className="text-[10px] text-gray-400 uppercase mt-0.5">{account.account_holder_name}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs text-rose-600">Tidak ada data rekening.</p>
+                    <button onClick={fetchBankAccounts} className="text-xs text-gray-700 font-bold flex items-center gap-1">
+                      <RefreshCw size={12} /> Muat ulang
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-3">
+                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Unggah Bukti Transfer *</label>
+                <p className="text-xs text-gray-400 ml-1">Wajib diunggah untuk verifikasi pembayaran.</p>
+                <div
+                  className={`relative h-64 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${dragActive ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : transferProof ? "border-[#8B1E3F]/30 bg-black/5 text-[#8B1E3F]" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"
+                    }`}
+                  onClick={() => document.getElementById("transfer_proof")?.click()}
+                  onDragEnter={handleDrag}
+                  onDragLeave={handleDrag}
+                  onDragOver={handleDrag}
+                  onDrop={handleDrop}
+                >
+                  {previewUrl ? (
+                    <div className="absolute inset-0 w-full h-full flex flex-col group">
+                      <img src={previewUrl} alt="Transfer Proof" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                        <span className="bg-white text-gray-900 text-[11px] font-bold px-4 py-2 rounded-full shadow-lg">Ganti Foto</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center text-center px-6">
+                      <div className="w-16 h-16 rounded-3xl bg-white shadow-sm flex items-center justify-center text-[#8B1E3F] mb-4 group-hover:scale-110 transition-transform">
+                        <Upload size={28} />
+                      </div>
+                      <span className="text-[14px] font-black text-gray-900">Ketuk, Drag, atau Paste (Ctrl+V) Screenshot</span>
+                      <p className="text-[10px] text-gray-400 mt-2">Mendukung JPG, PNG, WEBP (Maks 5MB)</p>
+                    </div>
+                  )}
+                  <input id="transfer_proof" type="file" accept="image/jpeg,image/png,image/webp,image/jpg" className="hidden" onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file && validateImage(file)) setTransferProof(file);
+                    if (e.target) e.target.value = '';
+                  }} />
+                </div>
+              </div>
             </div>
           )}
-
-          {/* Action Area */}
-          <div className="pt-6">
-            <button
-              onClick={handlePayment}
-              disabled={isLoading || isPaymentLoading}
-              className="w-full bg-[#8B1E3F] hover:bg-[#7A1A37] text-white font-black py-5 rounded-[28px] transition-all shadow-xl shadow-rose-900/20 active:scale-95 flex items-center justify-center gap-3 disabled:opacity-70 disabled:active:scale-100"
-            >
-              {isLoading || isPaymentLoading ? (
-                <>
-                  <Loader2 className="animate-spin" size={24} />
-                  <span>Memproses Pembayaran...</span>
-                </>
-              ) : (
-                <span>Selesaikan Pembayaran</span>
-              )}
-            </button>
-          </div>
         </div>
       </div>
+
+      {error && (
+        <div className="bg-rose-50 text-rose-600 text-[11px] font-bold p-4 rounded-2xl flex items-center gap-2 border border-rose-100">
+          <AlertCircle size={14} /> {error}
+        </div>
+      )}
+
+      {/* Action Area */}
+      <div className="pt-6">
+        <button
+          onClick={handlePayment}
+          disabled={isLoading || isPaymentLoading}
+          className="w-full bg-[#8B1E3F] hover:bg-[#7A1A37] text-white font-black py-5 rounded-[28px] transition-all shadow-xl shadow-rose-900/20 active:scale-95 flex items-center justify-center gap-3 disabled:opacity-70 disabled:active:scale-100"
+        >
+          {isLoading || isPaymentLoading ? (
+            <>
+              <Loader2 className="animate-spin" size={24} />
+              <span>Memproses Pembayaran...</span>
+            </>
+          ) : (
+            <span>Selesaikan Pembayaran</span>
+          )}
+        </button>
+      </div>
     </div>
+
   );
 };
 

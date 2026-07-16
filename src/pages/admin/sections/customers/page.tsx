@@ -50,6 +50,7 @@ import {
   Plus,
   Calendar,
   Loader2,
+  Download,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import useCustomerStore from "../../../../stores/customerStore";
@@ -1289,6 +1290,40 @@ function ActionCell({
               <span className="font-medium text-[#8A1538]">Kirim Invoice WA</span>
             </DropdownMenuItem>
 
+            <DropdownMenuItem
+              className={`cursor-pointer rounded-lg ${
+                (item as any).can_edit_data 
+                  ? "text-rose-600 hover:bg-rose-50" 
+                  : "text-emerald-600 hover:bg-emerald-50"
+              }`}
+              onClick={async () => {
+                const currentStatus = (item as any).can_edit_data;
+                const newStatus = !currentStatus;
+                
+                try {
+                  await api.patch(`/v1/jamaah/${item.id}/`, {
+                    can_edit_data: newStatus
+                  });
+                  toast.success(newStatus ? "Akses ubah data diaktifkan." : "Akses ubah data dinonaktifkan.");
+                  onRefresh();
+                } catch (err: any) {
+                  toast.error("Gagal mengubah akses data.");
+                }
+              }}
+            >
+              {(item as any).can_edit_data ? (
+                <>
+                  <Ban className="mr-2 h-4 w-4 text-rose-600" />
+                  <span className="font-medium text-rose-600">Tutup Akses Edit (Close Edit)</span>
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="mr-2 h-4 w-4 text-emerald-600" />
+                  <span className="font-medium text-emerald-600">Buka Akses Edit (Open Edit)</span>
+                </>
+              )}
+            </DropdownMenuItem>
+
             <DropdownMenuSeparator />
 
             {activeService === 'visa-only' && (
@@ -1507,12 +1542,14 @@ const STATUS_OPTIONS: FilterOption[] = [
   { value: "", label: "Semua Status" },
   { value: "pending_approval", label: "⏳ Menunggu Persetujuan" },
   { value: "registered", label: "✅ Disetujui" },
-  { value: "active", label: "🟢 Aktif" },
-  { value: "departed", label: "✈️ Sudah Berangkat" },
-  { value: "returned", label: "🏠 Sudah Pulang" },
   { value: "cancelled", label: "❌ Dibatalkan" },
-  { value: "blacklist", label: "🚫 Blacklist" },
-  { value: "rejected", label: "❌ Ditolak" },
+  { value: "rejected", label: "🚫 Ditolak" },
+];
+
+const CAN_EDIT_OPTIONS: FilterOption[] = [
+  { value: "", label: "Semua Akses Edit" },
+  { value: "true", label: "🔓 Diizinkan Edit" },
+  { value: "false", label: "🔒 Tidak Diizinkan" },
 ];
 
 const GENDER_OPTIONS: FilterOption[] = [
@@ -1675,11 +1712,23 @@ export default function AdminCustomerPage() {
   const [filterBusId, setFilterBusId] = useState(initialBusId);
   const [filterBusNumber, setFilterBusNumber] = useState(initialBusNumber);
   const [filterCheckIn, setFilterCheckIn] = useState("");
+  const [filterCanEdit, setFilterCanEdit] = useState("");
   const [filterOrdering, setFilterOrdering] = useState("");
   const [approvingId, setApprovingId] = useState<string | number | null>(null);
 
   const [bulkVisaUpdateOpen, setBulkVisaUpdateOpen] = useState(false);
   const [bulkVisaUpdateItems, setBulkVisaUpdateItems] = useState<Customer[]>([]);
+
+  const [bulkTransferOpen, setBulkTransferOpen] = useState(false);
+  const [bulkTransferItems, setBulkTransferItems] = useState<Customer[]>([]);
+  const [bulkTransferTargetPackageId, setBulkTransferTargetPackageId] = useState("");
+  const [isSubmittingBulkTransfer, setIsSubmittingBulkTransfer] = useState(false);
+
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [exportType, setExportType] = useState<"excel" | "csv">("excel");
+  const [exportLimitType, setExportLimitType] = useState<"current_page" | "all" | "custom">("all");
+  const [exportCustomLimit, setExportCustomLimit] = useState("");
+  const [addJamaahModalOpen, setAddJamaahModalOpen] = useState(false);
 
   const [rowVisaUpdateOpen, setRowVisaUpdateOpen] = useState(false);
   const [rowVisaUpdateData, setRowVisaUpdateData] = useState<{ id: number, service_type?: string, defaultDate: string, newStatus: string } | null>(null);
@@ -1785,7 +1834,7 @@ export default function AdminCustomerPage() {
     count: number;
   }>({ nextUrl: null, prevUrl: null, currentPage: 1, totalPages: 1, count: 0 });
 
-  const activeFilterCount = [filterStatus, filterPassport, filterVisa, filterPayment, filterGender, filterPaketPayment, filterPaketCheckIn, filterPaketId, filterPaketName, filterCheckIn, filterBusId].filter(Boolean).length;
+  const activeFilterCount = [filterStatus, filterPassport, filterVisa, filterPayment, filterGender, filterPaketPayment, filterPaketCheckIn, filterPaketId, filterPaketName, filterCheckIn, filterBusId, filterCanEdit].filter(Boolean).length;
 
   const fetchData = useCallback(
     async (opts: {
@@ -1794,11 +1843,11 @@ export default function AdminCustomerPage() {
       status?: string; passport?: string; visa?: string; payment?: string;
       gender?: string; paketPayment?: string; paketCheckIn?: string;
       paketId?: string; packageName?: string; checkIn?: string;
-      ordering?: string; search?: string; busId?: string;
+      ordering?: string; search?: string; busId?: string; canEdit?: string;
     }) => {
       const { service, verified, status = "", passport = "", visa = "", payment = "",
         gender = "", paketPayment = "", paketCheckIn = "",
-        paketId = "", checkIn = "", ordering = "", search = "", busId = "" } = opts;
+        paketId = "", checkIn = "", ordering = "", search = "", busId = "", canEdit = "" } = opts;
 
       const params = new URLSearchParams();
       // Translate the Tab state to the API's query parameter
@@ -1816,6 +1865,7 @@ export default function AdminCustomerPage() {
       if (checkIn) params.append("is_checked_in", checkIn);
       if (ordering) params.append("ordering", ordering);
       if (busId) params.append("bus", busId);
+      if (canEdit) params.append("can_edit_data", canEdit);
       params.append("page_size", "25");
       if (opts.packageName) params.append("package_name", opts.packageName);
       else if (paketId) {
@@ -1849,13 +1899,13 @@ export default function AdminCustomerPage() {
   const currentFiltersRef = useRef({
     filterStatus, filterPassport, filterVisa, filterPayment,
     filterGender, filterPaketPayment, filterPaketCheckIn,
-    filterPaketId, filterPaketName, filterCheckIn, filterOrdering, searchQuery, filterBusId
+    filterPaketId, filterPaketName, filterCheckIn, filterOrdering, searchQuery, filterBusId, filterCanEdit
   });
   useEffect(() => {
     currentFiltersRef.current = {
       filterStatus, filterPassport, filterVisa, filterPayment,
       filterGender, filterPaketPayment, filterPaketCheckIn,
-      filterPaketId, filterPaketName, filterCheckIn, filterOrdering, searchQuery, filterBusId
+      filterPaketId, filterPaketName, filterCheckIn, filterOrdering, searchQuery, filterBusId, filterCanEdit
     };
   });
 
@@ -1871,6 +1921,7 @@ export default function AdminCustomerPage() {
       paketId: f.filterPaketId, packageName: f.filterPaketName,
       checkIn: f.filterCheckIn,
       ordering: f.filterOrdering, search: f.searchQuery, busId: f.filterBusId,
+      canEdit: f.filterCanEdit,
     });
   }, [activeService, verificationStatus, fetchData]);
 
@@ -1880,7 +1931,7 @@ export default function AdminCustomerPage() {
       status?: string; passport?: string; visa?: string; payment?: string;
       gender?: string; paketPayment?: string; paketCheckIn?: string;
       paketId?: string; packageName?: string; checkIn?: string;
-      ordering?: string; search?: string; busId?: string;
+      ordering?: string; search?: string; busId?: string; canEdit?: string;
     }) => {
       fetchData({ service: activeService, verified: verificationStatus, ...opts });
     },
@@ -1892,8 +1943,8 @@ export default function AdminCustomerPage() {
     payment: filterPayment, gender: filterGender,
     paketPayment: filterPaketPayment, paketCheckIn: filterPaketCheckIn,
     paketId: filterPaketId, packageName: filterPaketName, checkIn: filterCheckIn,
-    ordering: filterOrdering, search: searchQuery, busId: filterBusId,
-  }), [filterStatus, filterPassport, filterVisa, filterPayment, filterGender, filterPaketPayment, filterPaketCheckIn, filterPaketId, filterPaketName, filterCheckIn, filterOrdering, searchQuery, filterBusId]);
+    ordering: filterOrdering, search: searchQuery, busId: filterBusId, canEdit: filterCanEdit,
+  }), [filterStatus, filterPassport, filterVisa, filterPayment, filterGender, filterPaketPayment, filterPaketCheckIn, filterPaketId, filterPaketName, filterCheckIn, filterOrdering, searchQuery, filterBusId, filterCanEdit]);
 
   const debouncedApplyFilters = useMemo(
     () => debounce((opts: Parameters<typeof applyFilters>[0]) => applyFilters(opts), 500),
@@ -1904,7 +1955,7 @@ export default function AdminCustomerPage() {
     setFilterStatus(""); setFilterPassport(""); setFilterVisa(""); setFilterPayment("");
     setFilterGender(""); setFilterPaketPayment(""); setFilterPaketCheckIn("");
     setFilterPaketId(""); setFilterPaketName(""); setFilterCheckIn(""); setFilterOrdering("");
-    setFilterBusId(""); setFilterBusNumber("");
+    setFilterBusId(""); setFilterBusNumber(""); setFilterCanEdit("");
     setSearchQuery("");
     fetchData({ service: activeService, verified: verificationStatus });
   };
@@ -1922,6 +1973,7 @@ export default function AdminCustomerPage() {
     setFilterBusId("");
     setFilterBusNumber("");
     setFilterCheckIn("");
+    setFilterCanEdit("");
     setFilterOrdering("");
     setSearchQuery("");
     setActiveService(service);
@@ -2313,6 +2365,34 @@ export default function AdminCustomerPage() {
     } catch { toast.error("Gagal mengekspor file"); }
   };
 
+  const handlePerformExport = () => {
+    const params = new URLSearchParams();
+    if (searchQuery) params.append("search", searchQuery);
+    if (filterStatus) params.append("status", filterStatus);
+    if (filterPassport) params.append("passport_status", filterPassport);
+    if (filterVisa) params.append("visa_status", filterVisa);
+    if (filterPayment) params.append("invoice__status", filterPayment);
+    if (filterCheckIn) params.append("is_checked_in", filterCheckIn);
+    if (filterOrdering) params.append("ordering", filterOrdering);
+    const effectivePackage = filterPaketId;
+    if (effectivePackage) params.append("package", effectivePackage);
+    
+    if (exportLimitType === "current_page") {
+      params.append("limit", renderedData.length.toString());
+    } else if (exportLimitType === "custom") {
+      if (exportCustomLimit) {
+        params.append("limit", exportCustomLimit);
+      }
+    }
+    
+    const qs = params.toString() ? `?${params.toString()}` : "";
+    const endpoint = exportType === "excel" ? "export-excel" : "export-csv";
+    const extension = exportType === "excel" ? "xlsx" : "csv";
+    
+    downloadFile(`/v1/jamaah/${endpoint}/${qs}`, `jamaah_export.${extension}`);
+    setExportModalOpen(false);
+  };
+
   // ── bulk actions ──
   const handleBulkAction = async (items: Customer[], action: string) => {
     if (action === "tandai_lunas") { toast.info("Fitur ini membutuhkan update API khusus."); return; }
@@ -2356,9 +2436,33 @@ export default function AdminCustomerPage() {
           }
         }
       },
-      { label: "Assign Bus", onAction: (i: any) => handleBulkAction(i, "Assign Bus") },
-      { label: "Ubah Status", onAction: (i: any) => handleBulkAction(i, "Ubah Status") },
-      { label: "Kirim WhatsApp Broadcast", onAction: (i: any) => handleBulkAction(i, "Kirim WA Broadcast") },
+      {
+        label: "🚌 Assign Bus Otomatis",
+        onAction: async (items: Customer[]) => {
+          const fullPackageItems = items.filter(i => i.service_type !== 'visa_only');
+          if (fullPackageItems.length === 0) {
+            toast.warn("Tidak ada jamaah Full Paket yang dipilih.");
+            return;
+          }
+          try {
+            const ids = fullPackageItems.map(i => i.id);
+            const res = await api.patch("/v1/jamaah/bulk-auto-assign-bus/", { ids });
+            toast.success(res.data.message || "Berhasil mengalokasikan bus secara otomatis.");
+            handleRefresh();
+          } catch (err: any) {
+            toast.error(err?.response?.data?.detail || err?.response?.data?.message || "Gagal mengalokasikan bus secara otomatis.");
+          }
+        }
+      },
+      {
+        label: "🔄 Pindah Paket Massal",
+        onAction: async (items: Customer[]) => {
+          setBulkTransferItems(items);
+          setBulkTransferTargetPackageId("");
+          fetchPackagesForModal();
+          setBulkTransferOpen(true);
+        }
+      },
       {
         label: "📅 Update Masa Aktif Visa",
         onAction: async (items: Customer[]) => {
@@ -2366,11 +2470,33 @@ export default function AdminCustomerPage() {
           setBulkVisaUpdateOpen(true);
         }
       },
+      {
+        label: "🔓 Buka Akses Edit Massal",
+        onAction: async (items: Customer[]) => {
+          try {
+            const ids = items.map(i => i.id);
+            const res = await api.patch("/v1/jamaah/bulk-set-can-edit/", { ids, can_edit: true });
+            toast.success(res.data.message || "Berhasil membuka akses edit.");
+            handleRefresh();
+          } catch (err: any) {
+            toast.error(err?.response?.data?.detail || err?.response?.data?.message || "Gagal membuka akses edit.");
+          }
+        }
+      },
+      {
+        label: "🔒 Tutup Akses Edit Massal",
+        onAction: async (items: Customer[]) => {
+          try {
+            const ids = items.map(i => i.id);
+            const res = await api.patch("/v1/jamaah/bulk-set-can-edit/", { ids, can_edit: false });
+            toast.success(res.data.message || "Berhasil menutup akses edit.");
+            handleRefresh();
+          } catch (err: any) {
+            toast.error(err?.response?.data?.detail || err?.response?.data?.message || "Gagal menutup akses edit.");
+          }
+        }
+      },
     ];
-    // Hide DP/installment action for visa-only tab (strict No-DP rule)
-    if (activeService !== 'visa-only') {
-      baseActions.push({ label: "Tandai Lunas", onAction: (i: any) => handleBulkAction(i, "tandai_lunas") });
-    }
     return baseActions;
   }, [verificationStatus, activeService, handleRefresh]);
 
@@ -2384,8 +2510,15 @@ export default function AdminCustomerPage() {
             {item.full_name?.charAt(0) ?? "?"}
           </div>
           <div>
-            <div className="font-semibold text-gray-900 text-sm leading-tight">{item.full_name}</div>
-            <div className="text-xs text-gray-400 mt-0.5">{item.phone || "-"}</div>
+            <div className="font-semibold text-gray-900 text-sm leading-tight max-w-[220px] break-words whitespace-normal">{item.full_name}</div>
+            <div className="flex items-center gap-2 mt-1">
+              <span className="text-xs text-gray-400">{item.phone || "-"}</span>
+              {item.can_edit_data && (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-black tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  🔓 OPEN
+                </span>
+              )}
+            </div>
           </div>
         </div>
       ),
@@ -2404,7 +2537,7 @@ export default function AdminCustomerPage() {
         const stage = item.package?.package_stage || item.package_stage;
         
         return (
-          <div>
+          <div className="max-w-[220px] break-words whitespace-normal">
             <div className="text-sm font-semibold text-gray-800">{item.package?.name ?? item.package_name ?? "-"}</div>
             <div className="text-xs text-gray-400">
               {activeService === 'paket'
@@ -2817,54 +2950,49 @@ export default function AdminCustomerPage() {
 
             {/* Export + Add */}
             <div className="flex gap-2 items-center shrink-0">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-semibold border border-slate-300 bg-white text-gray-700 hover:bg-slate-50 hover:border-slate-400 transition-all cursor-pointer">
+                    <Download className="w-4 h-4 text-gray-500" />
+                    Export Data
+                    <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-44 rounded-xl shadow-xl border-slate-200 p-1 bg-white z-50">
+                  <DropdownMenuItem
+                    className="cursor-pointer rounded-lg flex items-center gap-2 px-3 py-2 text-sm font-semibold hover:bg-slate-50"
+                    onClick={() => {
+                      setExportType("excel");
+                      setExportLimitType("all");
+                      setExportCustomLimit("");
+                      setExportModalOpen(true);
+                    }}
+                  >
+                    <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+                    <span className="text-gray-700">Export Excel</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="cursor-pointer rounded-lg flex items-center gap-2 px-3 py-2 text-sm font-semibold hover:bg-slate-50"
+                    onClick={() => {
+                      setExportType("csv");
+                      setExportLimitType("all");
+                      setExportCustomLimit("");
+                      setExportModalOpen(true);
+                    }}
+                  >
+                    <FileText className="w-4 h-4 text-blue-600" />
+                    <span className="text-gray-700">Export CSV</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
               <button
-                onClick={() => {
-                  const params = new URLSearchParams();
-                  if (searchQuery) params.append("search", searchQuery);
-                  if (filterStatus) params.append("status", filterStatus);
-                  if (filterPassport) params.append("passport_status", filterPassport);
-                  if (filterVisa) params.append("visa_status", filterVisa);
-                  if (filterPayment) params.append("invoice__status", filterPayment);
-                  if (filterCheckIn) params.append("is_checked_in", filterCheckIn);
-                  if (filterOrdering) params.append("ordering", filterOrdering);
-                  const effectivePackage = filterPaketId;
-                  if (effectivePackage) params.append("package", effectivePackage);
-                  const qs = params.toString() ? `?${params.toString()}` : "";
-                  downloadFile(`/v1/jamaah/export-csv/${qs}`, "jamaah_export.csv");
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-medium border border-slate-300 bg-white text-gray-700 hover:bg-slate-50 hover:border-slate-400 transition-all"
-              >
-                <FileText className="w-4 h-4 text-gray-500" />
-                Export CSV
-              </button>
-              <button
-                onClick={() => {
-                  const params = new URLSearchParams();
-                  if (searchQuery) params.append("search", searchQuery);
-                  if (filterStatus) params.append("status", filterStatus);
-                  if (filterPassport) params.append("passport_status", filterPassport);
-                  if (filterVisa) params.append("visa_status", filterVisa);
-                  if (filterPayment) params.append("invoice__status", filterPayment);
-                  if (filterCheckIn) params.append("is_checked_in", filterCheckIn);
-                  if (filterOrdering) params.append("ordering", filterOrdering);
-                  const effectivePackage = filterPaketId;
-                  if (effectivePackage) params.append("package", effectivePackage);
-                  const qs = params.toString() ? `?${params.toString()}` : "";
-                  downloadFile(`/v1/jamaah/export-excel/${qs}`, "jamaah_export.xlsx");
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-medium border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-all"
-              >
-                <FileSpreadsheet className="w-4 h-4" />
-                Export Excel
-              </button>
-              <button
-                onClick={() => setIsAddModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-bold bg-[#7a1f1f] text-white hover:bg-[#631818] transition-all shadow-sm"
+                onClick={() => setAddJamaahModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-bold bg-[#7a1f1f] text-white hover:bg-[#631818] transition-all shadow-sm cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Tambah Data
               </button>
-
             </div>
           </div>
 
@@ -2902,6 +3030,12 @@ export default function AdminCustomerPage() {
                   options={CHECKIN_OPTIONS}
                   onChange={(v) => { setFilterPaketCheckIn(v); applyFilters({ ...currentFilters(), paketCheckIn: v }); }}
                 />
+                <FilterDropdown
+                  label="Akses Edit"
+                  value={filterCanEdit}
+                  options={CAN_EDIT_OPTIONS}
+                  onChange={(v) => { setFilterCanEdit(v); applyFilters({ ...currentFilters(), canEdit: v }); }}
+                />
               </>
             ) : (
               <>
@@ -2922,6 +3056,12 @@ export default function AdminCustomerPage() {
                   value={filterGender}
                   options={GENDER_OPTIONS}
                   onChange={(v) => { setFilterGender(v); applyFilters({ ...currentFilters(), gender: v }); }}
+                />
+                <FilterDropdown
+                  label="Akses Edit"
+                  value={filterCanEdit}
+                  options={CAN_EDIT_OPTIONS}
+                  onChange={(v) => { setFilterCanEdit(v); applyFilters({ ...currentFilters(), canEdit: v }); }}
                 />
               </>
             )}
@@ -3800,6 +3940,192 @@ export default function AdminCustomerPage() {
           }}
         />
 
+        {/* Modal Pindah Paket Massal */}
+        {bulkTransferOpen && (
+          <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-all duration-300">
+            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md border border-slate-100 overflow-hidden scale-in-center">
+              <div className="p-6 pb-4">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-black text-gray-900 flex items-center gap-2">
+                    <span className="w-2.5 h-6 bg-[#7a1f1f] rounded-full inline-block"></span>
+                    Pindah Paket Massal
+                  </h3>
+                  <button 
+                    onClick={() => setBulkTransferOpen(false)}
+                    className="p-1 rounded-full text-gray-400 hover:bg-slate-100 hover:text-gray-600 transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+                
+                <p className="text-xs text-gray-500 font-medium leading-relaxed mb-5">
+                  Anda akan memindahkan <strong>{bulkTransferItems.length}</strong> jamaah yang dipilih ke paket lain secara massal. Sistem akan mengalokasikan bus dan kursi baru secara otomatis pada paket tujuan.
+                </p>
+
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">Pilih Paket Tujuan</label>
+                  <select
+                    value={bulkTransferTargetPackageId}
+                    onChange={(e) => setBulkTransferTargetPackageId(e.target.value)}
+                    className="w-full px-3.5 py-3 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7a1f1f]/20 focus:border-[#7a1f1f] text-sm font-semibold text-gray-800 bg-white"
+                  >
+                    <option value="">-- Pilih Paket --</option>
+                    {packagesList.map((pkg) => (
+                      <option key={pkg.id} value={pkg.id}>
+                        {pkg.name} ({pkg.departure_date ? new Date(pkg.departure_date).toLocaleDateString('id-ID', {day: 'numeric', month: 'short', year: 'numeric'}) : '-'})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="px-6 py-4 bg-slate-50 flex items-center justify-end gap-3 border-t border-slate-100">
+                <button
+                  onClick={() => setBulkTransferOpen(false)}
+                  className="px-4 py-2.5 text-xs font-bold text-gray-500 hover:text-gray-700 uppercase transition-colors"
+                >
+                  Batal
+                </button>
+                <button
+                  disabled={isSubmittingBulkTransfer || !bulkTransferTargetPackageId}
+                  onClick={async () => {
+                    setIsSubmittingBulkTransfer(true);
+                    try {
+                      const ids = bulkTransferItems.map(i => i.id);
+                      const res = await api.patch("/v1/jamaah/bulk-pindah-paket/", {
+                        ids,
+                        package_id: bulkTransferTargetPackageId
+                      });
+                      toast.success(res.data.message || "Berhasil memindahkan jamaah.");
+                      setBulkTransferOpen(false);
+                      handleRefresh();
+                    } catch (err: any) {
+                      toast.error(err?.response?.data?.detail || err?.response?.data?.message || "Gagal memindahkan paket.");
+                    } finally {
+                      setIsSubmittingBulkTransfer(false);
+                    }
+                  }}
+                  className="px-6 py-2.5 text-xs font-black uppercase tracking-wider bg-[#7a1f1f] hover:bg-[#631818] text-white rounded-xl shadow-md transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isSubmittingBulkTransfer ? (
+                    <>
+                      <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      Memproses...
+                    </>
+                  ) : (
+                    "Pindahkan Paket"
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal Ekspor Data */}
+        {exportModalOpen && (
+          <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-all duration-300">
+            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md border border-slate-100 overflow-hidden scale-in-center">
+              <div className="p-6 pb-4">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-black text-gray-900 flex items-center gap-2">
+                    <span className="w-2.5 h-6 bg-[#7a1f1f] rounded-full inline-block"></span>
+                    Ekspor Data ({exportType === "excel" ? "Excel" : "CSV"})
+                  </h3>
+                  <button 
+                    onClick={() => setExportModalOpen(false)}
+                    className="p-1 rounded-full text-gray-400 hover:bg-slate-100 hover:text-gray-600 transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+                
+                <p className="text-xs text-gray-500 font-medium leading-relaxed mb-5">
+                  Tentukan jumlah data yang ingin Anda ekspor dari sistem. Data akan disaring berdasarkan filter pencarian yang saat ini aktif.
+                </p>
+
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">Opsi Jumlah Data</label>
+                    <div className="grid grid-cols-1 gap-2.5">
+                      <label className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition-all">
+                        <input 
+                          type="radio" 
+                          name="exportLimitType" 
+                          checked={exportLimitType === "all"}
+                          onChange={() => setExportLimitType("all")}
+                          className="text-[#7a1f1f] focus:ring-[#7a1f1f]" 
+                        />
+                        <div>
+                          <div className="text-xs font-bold text-gray-800">Ekspor Semua Data</div>
+                          <div className="text-[10px] text-gray-400">Unduh seluruh {pagination.count} data jamaah yang terfilter</div>
+                        </div>
+                      </label>
+
+                      <label className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition-all">
+                        <input 
+                          type="radio" 
+                          name="exportLimitType" 
+                          checked={exportLimitType === "current_page"}
+                          onChange={() => setExportLimitType("current_page")}
+                          className="text-[#7a1f1f] focus:ring-[#7a1f1f]" 
+                        />
+                        <div>
+                          <div className="text-xs font-bold text-gray-800">Ekspor Halaman Ini Saja</div>
+                          <div className="text-[10px] text-gray-400">Unduh {renderedData.length} data yang tampil saat ini</div>
+                        </div>
+                      </label>
+
+                      <label className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition-all">
+                        <input 
+                          type="radio" 
+                          name="exportLimitType" 
+                          checked={exportLimitType === "custom"}
+                          onChange={() => setExportLimitType("custom")}
+                          className="text-[#7a1f1f] focus:ring-[#7a1f1f]" 
+                        />
+                        <div>
+                          <div className="text-xs font-bold text-gray-800">Custom Jumlah Baris</div>
+                          <div className="text-[10px] text-gray-400">Tentukan sendiri jumlah baris data yang ingin diekspor</div>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
+
+                  {exportLimitType === "custom" && (
+                    <div className="space-y-1.5 animate-in fade-in duration-200">
+                      <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">Jumlah Baris</label>
+                      <input 
+                        type="number" 
+                        min="1"
+                        placeholder="Contoh: 100"
+                        value={exportCustomLimit}
+                        onChange={(e) => setExportCustomLimit(e.target.value.replace(/\D/g, ""))}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#7a1f1f]/20 focus:border-[#7a1f1f]"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="px-6 py-4 bg-slate-50 flex items-center justify-end gap-3 border-t border-slate-100">
+                <button
+                  onClick={() => setExportModalOpen(false)}
+                  className="px-4 py-2.5 text-xs font-bold text-gray-500 hover:text-gray-700 uppercase transition-colors"
+                >
+                  Batal
+                </button>
+                <button
+                  disabled={exportLimitType === "custom" && !exportCustomLimit}
+                  onClick={handlePerformExport}
+                  className="px-6 py-2.5 text-xs font-black uppercase tracking-wider bg-[#7a1f1f] hover:bg-[#631818] text-white rounded-xl shadow-md transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Unduh File
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         <ActionReasonModal 
           open={reasonModalOpen}
           onOpenChange={setReasonModalOpen}
@@ -3807,6 +4133,75 @@ export default function AdminCustomerPage() {
           onConfirm={handleConfirmReason}
           isSubmitting={isSubmittingReason}
         />
+
+        {/* Add Jamaah Selection Modal */}
+        {addJamaahModalOpen && (
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 z-[9999] animate-in fade-in duration-300 whitespace-normal">
+            <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-[500px] w-full overflow-hidden animate-in zoom-in-95 duration-200">
+              <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-extrabold text-slate-800">Tambah Data Jamaah</h3>
+                  <p className="text-xs text-gray-500 mt-0.5">Pilih jalur penginputan data jamaah</p>
+                </div>
+                <button 
+                  onClick={() => setAddJamaahModalOpen(false)}
+                  className="p-1.5 rounded-lg hover:bg-slate-100 text-gray-400 hover:text-gray-600 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-4">
+                {/* Jalur Jamaah Baru */}
+                <button
+                  onClick={() => {
+                    setAddJamaahModalOpen(false);
+                    navigate("/admin/customers/add?type=new");
+                  }}
+                  className="w-full flex items-start gap-4 p-4 rounded-2xl border border-slate-200 bg-white hover:border-emerald-500 hover:bg-emerald-50/10 text-left transition-all group whitespace-normal"
+                >
+                  <div className="p-3 rounded-xl bg-emerald-50 text-emerald-600 shrink-0 group-hover:bg-emerald-100 transition-colors">
+                    <Plus className="w-6 h-6" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h4 className="text-sm font-bold text-slate-800">Jamaah Baru</h4>
+                    <p className="text-xs text-gray-500 mt-1 leading-relaxed break-words">
+                      Pendaftaran normal. Data berstatus <strong>Menunggu Persetujuan</strong>, invoice dibuat otomatis, dan memerlukan proses verifikasi/approval.
+                    </p>
+                  </div>
+                </button>
+
+                {/* Jalur Jamaah Lama */}
+                <button
+                  onClick={() => {
+                    setAddJamaahModalOpen(false);
+                    navigate("/admin/customers/add?type=historical");
+                  }}
+                  className="w-full flex items-start gap-4 p-4 rounded-2xl border border-slate-200 bg-white hover:border-amber-500 hover:bg-amber-50/10 text-left transition-all group whitespace-normal"
+                >
+                  <div className="p-3 rounded-xl bg-amber-50 text-amber-600 shrink-0 group-hover:bg-amber-100 transition-colors">
+                    <Clock className="w-6 h-6" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h4 className="text-sm font-bold text-slate-800">Jamaah Lama (Data Historis)</h4>
+                    <p className="text-xs text-gray-500 mt-1 leading-relaxed break-words">
+                      Input data lama/migrasi. Bebas isi semua field secara manual (Status, Visa, Kursi, Invoice). Data langsung bersifat final.
+                    </p>
+                  </div>
+                </button>
+              </div>
+
+              <div className="px-6 py-4 bg-slate-50 flex items-center justify-end border-t border-slate-100">
+                <button
+                  onClick={() => setAddJamaahModalOpen(false)}
+                  className="px-5 py-2 rounded-xl text-xs font-bold text-gray-500 hover:text-gray-700 bg-white border border-slate-200 hover:bg-slate-50 transition-all"
+                >
+                  Batal
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
       </AdminLayout>
     </>

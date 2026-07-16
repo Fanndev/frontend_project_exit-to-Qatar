@@ -77,6 +77,8 @@ export default function CustomerForm() {
     emergency_contact_indonesia: "",
     social_media_link: "",
     seat_number: "",
+    status: "",
+    can_edit_data: false,
   });
 
   const [passportPhotoFile, setPassportPhotoFile] = useState<File | null>(null);
@@ -123,6 +125,8 @@ export default function CustomerForm() {
           emergency_contact_indonesia: raw.emergency_contact_indonesia ?? "",
           social_media_link: raw.social_media_link ?? "",
           seat_number: raw.seat_number ? String(raw.seat_number) : "",
+          status: raw.status ?? "",
+          can_edit_data: raw.can_edit_data ?? false,
         });
         if (raw.passport_photo) setExistingPassportUrl(raw.passport_photo);
         if (raw.ktp_photo) setExistingKtpUrl(raw.ktp_photo);
@@ -146,7 +150,7 @@ export default function CustomerForm() {
     try {
       const fd = new FormData();
       Object.entries(formData).forEach(([k, v]) => {
-        if (v !== "" && v !== null && v !== undefined) fd.append(k, v);
+        if (v !== "" && v !== null && v !== undefined) fd.append(k, v as string);
       });
       if (passportPhotoFile) fd.append("passport_photo", passportPhotoFile);
       if (ktpPhotoFile) fd.append("ktp_photo", ktpPhotoFile);
@@ -296,6 +300,49 @@ export default function CustomerForm() {
                 value={formData.profession_saudi}
                 onChange={e => set("profession_saudi", e.target.value)}
               />
+            </FormField>
+            {id && (
+              <FormField label="Status Keberangkatan / Approval">
+                <select
+                  className={selectCls}
+                  value={formData.status}
+                  onChange={e => set("status", e.target.value)}
+                >
+                  {formData.service_type === "full_package" ? (
+                    <>
+                      <option value="pending_approval">Menunggu Persetujuan</option>
+                      <option value="registered">Disetujui (Approve)</option>
+                      <option value="rejected">Ditolak (Reject)</option>
+                      <option value="cancelled">Batal Keberangkatan</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="pending_approval">Menunggu Persetujuan</option>
+                      <option value="registered">Disetujui (Approve)</option>
+                      <option value="manasik">Manasik</option>
+                      <option value="active">Aktif</option>
+                      <option value="inactive">Tidak Aktif</option>
+                      <option value="departed">Sudah Berangkat</option>
+                      <option value="returned">Sudah Pulang</option>
+                      <option value="cancelled">Batal Keberangkatan</option>
+                      <option value="blacklist">Blacklist</option>
+                      <option value="switched">Switched</option>
+                      <option value="rejected">Ditolak (Reject)</option>
+                    </>
+                  )}
+                </select>
+              </FormField>
+            )}
+            <FormField label="Akses Ubah Data di Tracker">
+              <label className="flex items-center gap-2 cursor-pointer mt-2">
+                <input
+                  type="checkbox"
+                  className="w-4 h-4 text-[#7a1f1f] rounded border-gray-300 focus:ring-[#7a1f1f]"
+                  checked={formData.can_edit_data}
+                  onChange={(e) => setFormData(prev => ({ ...prev, can_edit_data: e.target.checked as any }))}
+                />
+                <span className="text-sm text-gray-700">Izinkan jamaah mengubah data mereka sendiri</span>
+              </label>
             </FormField>
           </FormSection>
 
