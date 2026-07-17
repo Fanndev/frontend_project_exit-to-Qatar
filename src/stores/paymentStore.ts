@@ -23,7 +23,7 @@ interface PaymentStore {
   bulkUpdateData: (payload: any[]) => Promise<void>;
 
   // Guest — QRIS & Bank Transfer
-  createQRIS: (invoiceId: number, type: "dp" | "full") => Promise<QRISCreateResponse["data"] | null>;
+  createQRIS: (invoiceId: number, type: "dp" | "full" | "installment", amount?: number) => Promise<QRISCreateResponse["data"] | null>;
   getQRISStatus: (phId: number) => Promise<QRISStatusResponse["data"] | null>;
   uploadBankTransfer: (payload: BankTransferUploadPayload) => Promise<any>;
   uploadGenericProof: (payload: GenericPaymentProofPayload) => Promise<any>;
@@ -106,13 +106,16 @@ const usePaymentStore = create<PaymentStore>((set, get) => ({
   },
 
   // ── Guest — QRIS ──────────────────────────────────────────────────────────────
-  createQRIS: async (invoiceId, type) => {
+  createQRIS: async (invoiceId, type, amount) => {
     try {
       set({ isLoading: true, isError: false });
-      const response = await publicApi.post<QRISCreateResponse>("/v1/payment/qris/create/", {
+      const body: any = {
         invoice_id: invoiceId,
         payment_type: type,
-      });
+      };
+      if (amount !== undefined) body.amount = amount;
+
+      const response = await publicApi.post<QRISCreateResponse>("/v1/payment/qris/create/", body);
       return response.data.data;
     } catch (e) {
       handleApiError(e, "Gagal membuat QRIS");
@@ -140,9 +143,13 @@ const usePaymentStore = create<PaymentStore>((set, get) => ({
       set({ isLoading: true, isError: false });
       const formData = new FormData();
       formData.append("invoice_id", payload.invoice_id.toString());
+      if (payload.invoice_number) {
+        formData.append("invoice_number", payload.invoice_number);
+      }
       formData.append("payment_type", payload.payment_type);
       formData.append("transfer_proof", payload.transfer_proof);
       if (payload.note) formData.append("note", payload.note);
+      if (payload.amount) formData.append("amount", payload.amount.toString());
 
       const response = await publicApi.post("/v1/payment/bank-transfer/upload/", formData);
       toast.success("Bukti transfer berhasil diunggah.");

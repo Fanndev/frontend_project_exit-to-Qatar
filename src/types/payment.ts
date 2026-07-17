@@ -2,7 +2,7 @@ export interface PaymentHistory {
   id: number;
   invoice: number;
   amount: number;
-  payment_type: "dp" | "full" | "refund";
+  payment_type: "dp" | "full" | "installment" | "refund";
   payment_method: "xendit_qris" | "manual_qris" | "manual_transfer" | "bank_transfer" | "refund";
   status: "pending" | "success" | "failed" | "expired" | "refunded";
   reference?: string;
@@ -25,14 +25,16 @@ export interface QRISCreateResponse {
 
 export interface BankTransferUploadPayload {
   invoice_id: number;
-  payment_type: "dp" | "full";
+  invoice_number?: string;
+  payment_type: "dp" | "full" | "installment";
   transfer_proof: File;
   note?: string;
+  amount?: number;
 }
 
 export interface GenericPaymentProofPayload {
   invoice_number: string;
-  payment_type: "dp" | "full";
+  payment_type: "dp" | "full" | "installment";
   payment_method: "manual_qris" | "manual_transfer" | "bank_transfer";
   photo: File;
   amount?: number;

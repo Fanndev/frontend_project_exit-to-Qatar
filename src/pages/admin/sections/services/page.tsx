@@ -753,7 +753,7 @@ export default function AdminServicePage() {
       key: "package_stage", label: "Tahapan / Status",
       render: (item) => {
         const isLoading = !!updatingStages[item.id];
-        
+
         const getStageStyle = (stage: string) => {
           if (!stage) return "bg-slate-50 text-slate-700 border-slate-200 focus:ring-slate-100";
           if (stage === 'preparation') {
@@ -816,8 +816,8 @@ export default function AdminServicePage() {
                   options={activeOptions}
                   disabled={isLoading}
                   onChange={(val) => handleActiveStatusChange(item.id, val === "active")}
-                  getBadgeClass={(val) => 
-                    val === "active" 
+                  getBadgeClass={(val) =>
+                    val === "active"
                       ? "bg-emerald-50 text-emerald-700 border-emerald-200 focus:ring-emerald-100"
                       : "bg-rose-50 text-rose-700 border-rose-200 focus:ring-rose-100"
                   }
@@ -911,7 +911,7 @@ export default function AdminServicePage() {
                 </DialogHeader>
                 <DialogFooter className="border-t pt-3">
                   <DialogClose asChild>
-                    <Button variant="outline">Batal</Button>
+                    <Button>Batal</Button>
                   </DialogClose>
                   <DialogClose asChild>
                     <Button
@@ -950,7 +950,7 @@ export default function AdminServicePage() {
                 </DialogHeader>
                 <DialogFooter className="border-t pt-3">
                   <DialogClose asChild>
-                    <Button variant="outline">Batal</Button>
+                    <Button>Batal</Button>
                   </DialogClose>
                   <Button
                     variant="destructive"
@@ -1079,7 +1079,7 @@ export default function AdminServicePage() {
                 onClick={() => setBulkConfirm({ open: false, type: null, items: [] })}
                 asChild
               >
-                <Button variant="outline">Batal</Button>
+                <Button>Batal</Button>
               </DialogClose>
               <Button
                 className={bulkConfirm.type === "Delete" ? "bg-red-500 hover:bg-red-600 text-white" : ""}
@@ -1125,8 +1125,8 @@ export default function AdminServicePage() {
                     <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider">Jenis Layanan yang Disediakan *</label>
                     <div className="grid grid-cols-2 gap-3">
                       <label className={`flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all ${packageType === 'full_package' ? "border-[#8A1538] bg-rose-50" : "border-slate-200 hover:bg-slate-50"}`}>
-                        <input 
-                          type="radio" 
+                        <input
+                          type="radio"
                           name="package_type"
                           value="full_package"
                           disabled={!!selectedPkgForEdit && selectedPkgForEdit.confirmed_count > 0}
@@ -1137,8 +1137,8 @@ export default function AdminServicePage() {
                         <span className="font-bold text-sm text-slate-800">✈️ Full Paket</span>
                       </label>
                       <label className={`flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all ${packageType === 'visa_only' ? "border-amber-500 bg-amber-50" : "border-slate-200 hover:bg-slate-50"}`}>
-                        <input 
-                          type="radio" 
+                        <input
+                          type="radio"
                           name="package_type"
                           value="visa_only"
                           disabled={!!selectedPkgForEdit && selectedPkgForEdit.confirmed_count > 0}
@@ -1169,38 +1169,38 @@ export default function AdminServicePage() {
                   </div>
                 </div>
 
-                 {/* Row 2 */}
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                   {packageType === 'full_package' && (
-                     <div>
-                       <label className="block font-medium text-gray-700 mb-1">Tanggal Keberangkatan *</label>
-                       <input type="date" name="departure_date" value={formData.departure_date} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2" />
-                     </div>
-                   )}
-                   {packageType === 'full_package' && (
-                     <div>
-                       <label className="block font-medium text-gray-700 mb-1">Link Grup WhatsApp Paket</label>
-                       <input type="text" name="whatsapp_group" value={formData.whatsapp_group} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538]" placeholder="https://chat.whatsapp.com/..." />
-                     </div>
-                   )}
-                 </div>
- 
-                 <div>
-                   <label className="block font-medium text-gray-700 mb-1">Deskripsi Paket</label>
-                   <textarea name="description" value={formData.description} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 h-20 focus:ring-1 focus:ring-[#8A1538]" placeholder="Deskripsi mengenai rincian hotel, jadwal flight, dll..." />
-                 </div>
+                {/* Row 2 */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {packageType === 'full_package' && (
+                    <div>
+                      <label className="block font-medium text-gray-700 mb-1">Tanggal Keberangkatan *</label>
+                      <input type="date" name="departure_date" value={formData.departure_date} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2" />
+                    </div>
+                  )}
+                  {packageType === 'full_package' && (
+                    <div>
+                      <label className="block font-medium text-gray-700 mb-1">Link Grup WhatsApp Paket</label>
+                      <input type="text" name="whatsapp_group" value={formData.whatsapp_group} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538]" placeholder="https://chat.whatsapp.com/..." />
+                    </div>
+                  )}
+                </div>
 
-                 <div>
-                   <label className="block font-medium text-gray-700 mb-1">Syarat dan Ketentuan</label>
-                   <div className="rounded-lg border bg-white shadow-sm overflow-hidden focus-within:ring-2 focus-within:ring-[#8A1538]/10 transition-all border-slate-200 focus-within:border-[#8A1538]">
-                     <RichTextEditor
-                       name="terms_and_conditions"
-                       value={formData.terms_and_conditions || ""}
-                       onChange={(name, val) => setFormData(prev => ({ ...prev, terms_and_conditions: val as string }))}
-                       placeholder="Masukkan syarat dan ketentuan paket..."
-                     />
-                   </div>
-                 </div>
+                <div>
+                  <label className="block font-medium text-gray-700 mb-1">Deskripsi Paket</label>
+                  <textarea name="description" value={formData.description} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 h-20 focus:ring-1 focus:ring-[#8A1538]" placeholder="Deskripsi mengenai rincian hotel, jadwal flight, dll..." />
+                </div>
+
+                <div>
+                  <label className="block font-medium text-gray-700 mb-1">Syarat dan Ketentuan</label>
+                  <div className="rounded-lg border bg-white shadow-sm overflow-hidden focus-within:ring-2 focus-within:ring-[#8A1538]/10 transition-all border-slate-200 focus-within:border-[#8A1538]">
+                    <RichTextEditor
+                      name="terms_and_conditions"
+                      value={formData.terms_and_conditions || ""}
+                      onChange={(name, val) => setFormData(prev => ({ ...prev, terms_and_conditions: val as string }))}
+                      placeholder="Masukkan syarat dan ketentuan paket..."
+                    />
+                  </div>
+                </div>
 
                 <hr className="my-2" />
 
@@ -1253,7 +1253,7 @@ export default function AdminServicePage() {
                         <label className="block text-xs font-medium text-gray-600 mb-1">Harga Dokumen Visa Only *</label>
                         <input type="text" name="visa_price" value={formatCurrency(formData.visa_price)} onChange={handleInputChange} required={packageType === 'visa_only'} className="w-full border rounded-lg px-3 py-2 focus:ring-[#D4AF37]" placeholder="e.g. 5000000" />
                       </div>
-                      
+
                       <div>
                         <label className="block text-xs font-medium text-gray-400 mb-1">Uang Muka / DP</label>
                         <input type="text" disabled value="Strictly No-DP" className="w-full bg-gray-100 border rounded-lg px-3 py-2 text-gray-400 cursor-not-allowed font-medium text-center text-xs" />
@@ -1265,7 +1265,7 @@ export default function AdminServicePage() {
 
               {/* Footer Actions */}
               <div className="bg-gray-50 px-6 py-4 flex justify-end space-x-3 border-t shrink-0">
-                <button type="button" onClick={() => setIsAddModalOpen(false)} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">Batal</button>
+                <button type="button" onClick={() => setIsAddModalOpen(false)} className="px-4 py-2 text-white hover:bg-gray-100 rounded-lg transition-colors">Batal</button>
                 <button type="submit" disabled={isSaving} className="px-5 py-2 bg-[#8A1538] text-white font-medium rounded-lg hover:bg-opacity-90 transition-all flex items-center gap-1.5 shadow-sm">
                   {isSaving ? (
                     <>

@@ -138,7 +138,7 @@ export default function BusForm() {
         {/* ── Back button ── */}
         <button
           onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors mb-6 group"
+          className="flex items-center gap-2 text-sm font-medium text-white hover:text-slate-800 transition-colors mb-6 group"
         >
           <ChevronLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
           Kembali ke daftar bus
@@ -206,32 +206,29 @@ export default function BusForm() {
                     errors.package
                       ? "border-rose-300 bg-rose-50"
                       : packageId
-                      ? "border-indigo-300 bg-indigo-50/50"
-                      : "border-slate-200 bg-slate-50 hover:border-indigo-300 hover:bg-white",
+                        ? "border-indigo-300 bg-indigo-50/50"
+                        : "border-slate-200 bg-slate-50 hover:border-indigo-300 hover:bg-white",
                   ].join(" ")}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${
-                        packageId ? "bg-indigo-100" : "bg-slate-100"
-                      }`}
+                      className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${packageId ? "bg-indigo-100" : "bg-slate-100"
+                        }`}
                     >
                       <Package
                         className={`w-4 h-4 ${packageId ? "text-indigo-600" : "text-slate-400"}`}
                       />
                     </div>
                     <span
-                      className={`text-sm font-medium truncate ${
-                        packageId ? "text-slate-800" : "text-slate-400"
-                      }`}
+                      className={`text-sm font-medium truncate ${packageId ? "text-slate-800" : "text-slate-400"
+                        }`}
                     >
                       {selectedPackage ? selectedPackage.name : "Pilih paket perjalanan..."}
                     </span>
                   </div>
                   <ChevronDown
-                    className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
-                      packageDropdownOpen ? "rotate-180" : ""
-                    }`}
+                    className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${packageDropdownOpen ? "rotate-180" : ""
+                      }`}
                   />
                 </button>
 
@@ -259,21 +256,18 @@ export default function BusForm() {
                             ].join(" ")}
                           >
                             <div
-                              className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${
-                                s.id.toString() === packageId ? "bg-indigo-200" : "bg-slate-100"
-                              }`}
+                              className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${s.id.toString() === packageId ? "bg-indigo-200" : "bg-slate-100"
+                                }`}
                             >
                               <Package
-                                className={`w-3.5 h-3.5 ${
-                                  s.id.toString() === packageId ? "text-indigo-700" : "text-slate-400"
-                                }`}
+                                className={`w-3.5 h-3.5 ${s.id.toString() === packageId ? "text-indigo-700" : "text-slate-400"
+                                  }`}
                               />
                             </div>
                             <div className="min-w-0">
                               <p
-                                className={`text-sm font-semibold truncate ${
-                                  s.id.toString() === packageId ? "text-indigo-700" : "text-slate-700"
-                                }`}
+                                className={`text-sm font-semibold truncate ${s.id.toString() === packageId ? "text-indigo-700" : "text-slate-700"
+                                  }`}
                               >
                                 {s.name}
                               </p>

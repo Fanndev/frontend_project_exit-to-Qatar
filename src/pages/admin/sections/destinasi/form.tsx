@@ -141,9 +141,9 @@ export default function DestinasiForm() {
   return (
     <div className="max-w-2xl mx-auto flex flex-col gap-6 p-5">
       <div className="flex justify-start gap-4 items-center w-full">
-        <Button 
+        <Button
           variant="outline"
-          className="rounded-xl border-slate-200"
+          className="rounded-xl border-white text-white bg-[#8B1E3F]"
           onClick={() => navigate(-1)}
         >
           <ChevronLeft className="w-4 h-4 mr-1" /> Kembali

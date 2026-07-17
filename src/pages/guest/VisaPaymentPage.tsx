@@ -257,8 +257,6 @@ const VisaPaymentPage: React.FC = () => {
                   </div>
                 </div>
               </div>
-            </div>v>
-              </div>
             </div>
 
             {/* 3. Instruction & Upload Area */}

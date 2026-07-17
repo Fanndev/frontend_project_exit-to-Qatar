@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 import useServiceStore from "../../stores/serviceStore";
-import api from "../../services/axios";
+import api, { publicApi } from "../../services/axios";
 import { usePayment } from "../../hooks/usePayment";
 import { toast } from "react-toastify";
 
@@ -82,6 +82,7 @@ const CalculatorPage: React.FC = () => {
   const [isLoadingTracker, setIsLoadingTracker] = useState<boolean>(false);
   const [trackerError, setTrackerError] = useState<string | null>(null);
   const [showEditModal, setShowEditModal] = useState<boolean>(false);
+  const [showPhotoModal, setShowPhotoModal] = useState<boolean>(false);
   const [isSavingEdit, setIsSavingEdit] = useState<boolean>(false);
   const [editFormData, setEditFormData] = useState<any>({});
   const [editPassportPhoto, setEditPassportPhoto] = useState<File | null>(null);
@@ -90,15 +91,41 @@ const CalculatorPage: React.FC = () => {
   // --- Payment Form State ---
   const { uploadProof, loading: isUploadingPayment } = usePayment();
   const [showPaymentForm, setShowPaymentForm] = useState<boolean>(false);
-  const [paymentType, setPaymentType] = useState<"dp" | "full">("full");
+  const [paymentType, setPaymentType] = useState<"dp" | "full" | "installment">("full");
+  const [customInstallmentAmount, setCustomInstallmentAmount] = useState<string>("");
+  const [paymentHistories, setPaymentHistories] = useState<any[]>([]);
+  const [isLoadingHistories, setIsLoadingHistories] = useState<boolean>(false);
   const [transferProof, setTransferProof] = useState<File | null>(null);
   const [bankAccounts, setBankAccounts] = useState<Record<string, any>[]>([]);
   const [isLoadingBanks, setIsLoadingBanks] = useState<boolean>(false);
 
+  const fetchPaymentHistories = async (invoiceId: number) => {
+    setIsLoadingHistories(true);
+    try {
+      let dobForBackend = trackerDob.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dobForBackend)) {
+        const [yyyy, mm, dd] = dobForBackend.split("-");
+        dobForBackend = `${dd}${mm}${yyyy}`;
+      }
+      const response = await publicApi.post(`/v1/guest/payment-history/`, {
+        passport_number: trackerPassportNumber.trim(),
+        dob: dobForBackend,
+      });
+      const data = response.data?.results ?? response.data?.data ?? (Array.isArray(response.data) ? response.data : []);
+      setPaymentHistories(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("Failed to fetch payment histories", err);
+    } finally {
+      setIsLoadingHistories(false);
+    }
+  };
+
+
+
   const fetchBankAccounts = async () => {
     setIsLoadingBanks(true);
     try {
-      const response = await api.get("/v1/payment/bank-accounts/");
+      const response = await publicApi.get("/v1/payment/bank-accounts/");
       const data = response.data?.data ?? response.data?.results ?? (Array.isArray(response.data) ? response.data : []);
       setBankAccounts(Array.isArray(data) ? data : []);
     } catch {
@@ -119,18 +146,38 @@ const CalculatorPage: React.FC = () => {
       return;
     }
 
+    // Validasi amount untuk cicilan
+    let parsedAmount: number | undefined;
+    if (paymentType === "installment") {
+      const rawAmount = parseFloat(customInstallmentAmount.replace(/[^0-9.]/g, ""));
+      if (!customInstallmentAmount || isNaN(rawAmount) || rawAmount <= 0) {
+        toast.error("Masukkan nominal cicilan yang valid.");
+        return;
+      }
+      if (trackerData.remaining_amount && rawAmount > parseFloat(String(trackerData.remaining_amount))) {
+        toast.error("Nominal cicilan melebihi sisa tagihan.");
+        return;
+      }
+      parsedAmount = rawAmount;
+    }
+
     try {
       await uploadProof({
         invoice_id: trackerData.invoice_id,
+        invoice_number: trackerData.invoice_number,
         payment_type: paymentType,
         transfer_proof: transferProof,
+        ...(parsedAmount !== undefined && { amount: parsedAmount }),
       });
       // Sembunyikan form dan kosongkan input setelah berhasil
       setShowPaymentForm(false);
       setTransferProof(null);
-      // Optional: Refresh detail jamaah untuk melihat update status jika perlu
-      // Namun status biasanya hanya berubah jika admin sudah approve.
+      setCustomInstallmentAmount("");
       toast.info("Pembayaran sedang diproses dan menunggu verifikasi admin.");
+      // Refresh riwayat pembayaran
+      if (trackerData.invoice_id) {
+        fetchPaymentHistories(trackerData.invoice_id);
+      }
     } catch {
       // Error handled by usePayment / paymentStore
     }
@@ -163,7 +210,7 @@ const CalculatorPage: React.FC = () => {
     if (activeTab === "package" && selectedPackageId) {
       setIsLoadingCountdown(true);
       setCountdownError(null);
-      api.get(`/v1/paket/${selectedPackageId}/countdown/`)
+      publicApi.get(`/v1/paket/${selectedPackageId}/countdown/`)
         .then((res) => {
           if (res.data?.status && res.data?.data) {
             setPackageCountdown(res.data.data);
@@ -349,9 +396,11 @@ const CalculatorPage: React.FC = () => {
       return;
     }
 
-    if (!/^\d{8}$/.test(trackerDob)) {
-      setTrackerError("Format tanggal lahir harus 8 digit angka (DDMMYYYY).");
-      return;
+    // Convert YYYY-MM-DD (from date picker) → DDMMYYYY (backend format)
+    let dobForBackend = trackerDob.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dobForBackend)) {
+      const [yyyy, mm, dd] = dobForBackend.split("-");
+      dobForBackend = `${dd}${mm}${yyyy}`;
     }
 
     setIsLoadingTracker(true);
@@ -359,17 +408,22 @@ const CalculatorPage: React.FC = () => {
     setTrackerData(null);
 
     try {
-      const response = await api.post(`/v1/guest/jamaah-detail/`, {
+      const response = await publicApi.post(`/v1/guest/jamaah-detail/`, {
         passport_number: trackerPassportNumber.trim(),
-        dob: trackerDob.trim()
+        dob: dobForBackend
       });
 
       if (response.data?.type && response.data?.data) {
+        const data = response.data.data;
         setTrackerData({
-          ...response.data.data,
+          ...data,
           type: response.data.type
         });
-        setEditFormData(response.data.data);
+        setEditFormData(data);
+        // Muat riwayat pembayaran jika invoice_id tersedia
+        if (data.invoice_id) {
+          fetchPaymentHistories(data.invoice_id);
+        }
       } else {
         setTrackerError(response.data?.message || "Gagal memuat data tracker.");
       }
@@ -397,7 +451,13 @@ const CalculatorPage: React.FC = () => {
     try {
       const formData = new FormData();
       formData.append("auth_passport_number", trackerPassportNumber);
-      formData.append("auth_dob", trackerDob);
+      // Convert YYYY-MM-DD → DDMMYYYY for auth
+      let authDob = trackerDob.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(authDob)) {
+        const [yyyy, mm, dd] = authDob.split("-");
+        authDob = `${dd}${mm}${yyyy}`;
+      }
+      formData.append("auth_dob", authDob);
 
       // Append fields
       Object.keys(editFormData).forEach((key) => {
@@ -414,7 +474,7 @@ const CalculatorPage: React.FC = () => {
         formData.append("ktp_photo", editKtpPhoto);
       }
 
-      const response = await api.patch("/v1/form/guest/jamaah-detail/", formData, {
+      const response = await api.patch("/v1/guest/jamaah-detail/", formData, {
         headers: { "Content-Type": "multipart/form-data" }
       });
 
@@ -428,14 +488,11 @@ const CalculatorPage: React.FC = () => {
         setEditPassportPhoto(null);
         setEditKtpPhoto(null);
 
-        // If passport or DOB changed, update the auth state so they don't lose session
-        if (editFormData.passport_number) setTrackerPassportNumber(editFormData.passport_number);
+        // If passport or DOB changed, sync state so auth stays valid
+        if (editFormData.passport_number) setTrackerPassportNumber(editFormData.passport_number.toUpperCase());
         if (editFormData.date_of_birth) {
-          // dob in DB is YYYY-MM-DD, tracker uses DDMMYYYY or YYYYMMDD
-          const parts = editFormData.date_of_birth.split('-');
-          if (parts.length === 3) {
-            setTrackerDob(`${parts[2]}${parts[1]}${parts[0]}`);
-          }
+          // DB returns YYYY-MM-DD — store as-is for date picker compatibility
+          setTrackerDob(editFormData.date_of_birth);
         }
         toast.success(message || "Data berhasil diperbarui.");
         setShowEditModal(false);
@@ -744,8 +801,8 @@ const CalculatorPage: React.FC = () => {
             Misykat Utility
           </h2>
           <h1 className="text-[32px] lg:text-[56px] font-black text-white leading-[1.1]">
-            {activeTab === "tracker" ? "Tracker Visa Mandiri" : "Kalkulator & Countdown"} <br />
-            <span className="text-[#D4AF37]">Masa Aktif</span>
+            {activeTab === "tracker" ? "Lacak Pendaftaran & Visa" : "Kalkulator & Countdown"} <br />
+            <span className="text-[#D4AF37]">{activeTab === "tracker" ? "Status & Countdown Resmi" : "Masa Aktif"}</span>
           </h1>
         </div>
       </section>
@@ -763,10 +820,10 @@ const CalculatorPage: React.FC = () => {
               }}
               className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all ${activeTab === "tracker"
                 ? "bg-[#8A1538] text-white shadow-sm"
-                : "text-gray-500 hover:text-[#8A1538]"
+                : "text-gray-300 hover:text-[#8A1538]"
                 }`}
             >
-              Tracker Visa Mandiri
+              Lacak Pendaftaran & Visa
             </button>
             <button
               onClick={() => {
@@ -775,7 +832,7 @@ const CalculatorPage: React.FC = () => {
               }}
               className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all ${activeTab === "manual"
                 ? "bg-[#8A1538] text-white shadow-sm"
-                : "text-gray-500 hover:text-[#8A1538]"
+                : "text-gray-300 hover:text-[#8A1538]"
                 }`}
             >
               Hitung Mandiri (Visa)
@@ -784,7 +841,7 @@ const CalculatorPage: React.FC = () => {
               onClick={() => setActiveTab("package")}
               className={`px-5 py-2.5 rounded-full text-xs font-bold transition-all ${activeTab === "package"
                 ? "bg-[#8A1538] text-white shadow-sm"
-                : "text-gray-500 hover:text-[#8A1538]"
+                : "text-gray-300 hover:text-[#8A1538]"
                 }`}
             >
               Keberangkatan Paket
@@ -802,9 +859,9 @@ const CalculatorPage: React.FC = () => {
                   <div className="w-14 h-14 bg-[#8A1538]/5 rounded-2xl flex items-center justify-center mx-auto text-[#8A1538]">
                     <Search size={26} strokeWidth={2} />
                   </div>
-                  <h2 className="text-xl font-bold text-gray-900">Masukkan Nomor Paspor Anda</h2>
+                  <h2 className="text-xl font-bold text-gray-900">Lacak Pendaftaran & Visa Anda</h2>
                   <p className="text-xs text-gray-500 max-w-sm mx-auto font-light leading-relaxed">
-                    Sistem akan melacak data pendaftaran dan status pembayaran Anda berdasarkan nomor paspor.
+                    Masukkan nomor paspor dan tanggal lahir untuk melihat status pembayaran, keberangkatan, dan masa aktif visa Anda.
                   </p>
                 </div>
 
@@ -814,31 +871,28 @@ const CalculatorPage: React.FC = () => {
                     <input
                       type="text"
                       placeholder="Nomor Paspor (Contoh: A1234567)"
-                      className="w-full bg-gray-50 border border-gray-200/60 rounded-2xl py-4 pl-12 pr-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 focus:border-[#8A1538] text-sm font-semibold tracking-wide text-gray-900 transition-all placeholder:text-gray-400"
+                      className="w-full bg-gray-50 border border-gray-200/60 rounded-2xl py-4 pl-12 pr-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 focus:border-[#8A1538] text-sm font-semibold tracking-wide text-gray-900 transition-all placeholder:text-gray-400 uppercase"
                       value={trackerPassportNumber}
                       onChange={(e) => {
-                        setTrackerPassportNumber(e.target.value);
+                        setTrackerPassportNumber(e.target.value.toUpperCase());
                         if (trackerError) setTrackerError(null);
                       }}
                     />
                   </div>
 
                   <div className="relative">
-                    <Calendar size={18} className="absolute left-4 top-[22px] -translate-y-1/2 text-gray-400" />
+                    <Calendar size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none z-10" />
                     <input
-                      type="text"
-                      maxLength={8}
-                      placeholder="Tanggal Lahir (DDMMYYYY)"
-                      className="w-full bg-gray-50 border border-gray-200/60 rounded-2xl py-4 pl-12 pr-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 focus:border-[#8A1538] text-sm font-semibold tracking-wide text-gray-900 transition-all placeholder:text-gray-400"
+                      type="date"
+                      max={new Date().toISOString().split('T')[0]}
+                      className="w-full bg-gray-50 border border-gray-200/60 rounded-2xl py-4 pl-12 pr-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 focus:border-[#8A1538] text-sm font-semibold text-gray-900 transition-all cursor-pointer"
                       value={trackerDob}
                       onChange={(e) => {
-                        // Only allow numbers
-                        const val = e.target.value.replace(/\D/g, '');
-                        setTrackerDob(val);
+                        setTrackerDob(e.target.value);
                         if (trackerError) setTrackerError(null);
                       }}
                     />
-                    <p className="text-[10px] text-gray-400 mt-1.5 ml-2 font-medium">Format: DDMMYYYY, contoh 17081995 untuk 17 Agustus 1995</p>
+                    <p className="text-[10px] text-gray-400 mt-1.5 ml-2 font-medium">Tanggal lahir sesuai data yang didaftarkan</p>
                   </div>
 
                   {trackerError && (
@@ -878,48 +932,95 @@ const CalculatorPage: React.FC = () => {
             {/* SUCCESS STATE - DETAIL JAMAAH */}
             {trackerData && !isLoadingTracker && (
               <div className="space-y-8 animate-in fade-in zoom-in-95 duration-300">
-                {/* Visa Countdown Banner */}
-                {trackerData.visa_expiry_date && (
-                  <div className={`rounded-3xl p-5 border flex flex-col md:flex-row items-center justify-between gap-4 mb-6 shadow-sm transition-all ${(trackerData.visa_days_remaining !== undefined && trackerData.visa_days_remaining !== null && trackerData.visa_days_remaining <= 0)
-                      ? "bg-rose-50 border-rose-100 text-rose-800"
-                      : (trackerData.visa_days_remaining !== null && trackerData.visa_days_remaining !== undefined && trackerData.visa_days_remaining <= 15)
-                        ? "bg-amber-50 border-amber-100 text-amber-800"
-                        : "bg-emerald-50 border-emerald-100 text-emerald-800"
-                    }`}>
-                    <div className="flex items-center gap-3.5">
-                      <div className={`p-3 rounded-2xl shrink-0 ${(trackerData.visa_days_remaining !== undefined && trackerData.visa_days_remaining !== null && trackerData.visa_days_remaining <= 0)
-                          ? "bg-rose-100/80 text-rose-600"
-                          : (trackerData.visa_days_remaining !== null && trackerData.visa_days_remaining !== undefined && trackerData.visa_days_remaining <= 15)
-                            ? "bg-amber-100/80 text-amber-600"
-                            : "bg-emerald-100/80 text-emerald-600"
-                        }`}>
-                        <Timer size={24} />
-                      </div>
-                      <div>
-                        <h4 className="text-sm font-black uppercase tracking-wider">Hitung Mundur Masa Aktif Visa</h4>
-                        <p className="text-xs font-semibold opacity-85 mt-0.5">
-                          {(trackerData.visa_days_remaining !== undefined && trackerData.visa_days_remaining !== null && trackerData.visa_days_remaining <= 0)
-                            ? `Visa Anda telah kedaluwarsa pada ${new Date(trackerData.visa_expiry_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`
-                            : `Masa berlaku visa hingga ${new Date(trackerData.visa_expiry_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`
-                          }
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="text-center md:text-right">
-                      {(trackerData.visa_days_remaining !== undefined && trackerData.visa_days_remaining !== null && trackerData.visa_days_remaining <= 0) ? (
-                        <span className="inline-flex px-4 py-2 bg-rose-600 text-white rounded-2xl text-xs font-black uppercase tracking-wider shadow-sm">
-                          Kedaluwarsa (Overstay!)
-                        </span>
-                      ) : (
-                        <div className="flex flex-col items-center md:items-end">
-                          <span className="text-3xl font-black tracking-tight">{trackerData.visa_days_remaining}</span>
-                          <span className="text-[10px] font-bold uppercase tracking-wider">Hari Tersisa</span>
+                {/* ── Countdown Banner ── */}
+                {(() => {
+                  // CASE 1: Sudah berangkat — tampilkan countdown masa aktif visa
+                  if (trackerData.visa_expiry_date) {
+                    const isExpired = trackerData.visa_days_remaining !== undefined && trackerData.visa_days_remaining !== null && trackerData.visa_days_remaining <= 0;
+                    const isWarning = !isExpired && trackerData.visa_days_remaining !== null && trackerData.visa_days_remaining !== undefined && trackerData.visa_days_remaining <= 15;
+                    const colorSet = isExpired
+                      ? { wrap: "bg-rose-50 border-rose-100 text-rose-800", icon: "bg-rose-100/80 text-rose-600" }
+                      : isWarning
+                        ? { wrap: "bg-amber-50 border-amber-100 text-amber-800", icon: "bg-amber-100/80 text-amber-600" }
+                        : { wrap: "bg-emerald-50 border-emerald-100 text-emerald-800", icon: "bg-emerald-100/80 text-emerald-600" };
+                    return (
+                      <div className={`rounded-3xl p-5 border flex flex-col md:flex-row items-center justify-between gap-4 mb-2 shadow-sm ${colorSet.wrap}`}>
+                        <div className="flex items-center gap-3.5">
+                          <div className={`p-3 rounded-2xl shrink-0 ${colorSet.icon}`}><Timer size={24} /></div>
+                          <div>
+                            <h4 className="text-sm font-black uppercase tracking-wider">Countdown Masa Aktif Visa</h4>
+                            <p className="text-xs font-semibold opacity-85 mt-0.5">
+                              {isExpired
+                                ? `Visa Anda telah kedaluwarsa pada ${new Date(trackerData.visa_expiry_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`
+                                : `Berlaku hingga ${new Date(trackerData.visa_expiry_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`
+                              }
+                            </p>
+                          </div>
                         </div>
-                      )}
-                    </div>
-                  </div>
-                )}
+                        <div className="text-center md:text-right">
+                          {isExpired ? (
+                            <span className="inline-flex px-4 py-2 bg-rose-600 text-white rounded-2xl text-xs font-black uppercase tracking-wider shadow-sm">Kedaluwarsa (Overstay!)</span>
+                          ) : (
+                            <div className="flex flex-col items-center md:items-end">
+                              <span className="text-3xl font-black tracking-tight">{trackerData.visa_days_remaining}</span>
+                              <span className="text-[10px] font-bold uppercase tracking-wider">Hari Tersisa</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  // CASE 2: Belum berangkat tapi ada departure_date — countdown menuju keberangkatan
+                  if (trackerData.departure_date) {
+                    const deptDate = new Date(trackerData.departure_date);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const daysToDepart = Math.round((deptDate.getTime() - today.getTime()) / 86400000);
+                    // Estimasi visa expiry: departure + 90 hari
+                    const estVisaExpiry = new Date(deptDate);
+                    estVisaExpiry.setDate(estVisaExpiry.getDate() + 90);
+                    const isDetrimentalSoon = daysToDepart <= 7 && daysToDepart > 0;
+                    const colorSet = daysToDepart <= 0
+                      ? { wrap: "bg-rose-50 border-rose-100 text-rose-800", icon: "bg-rose-100/80 text-rose-600" }
+                      : isDetrimentalSoon
+                        ? { wrap: "bg-amber-50 border-amber-100 text-amber-800", icon: "bg-amber-100/80 text-amber-600" }
+                        : { wrap: "bg-sky-50 border-sky-100 text-sky-800", icon: "bg-sky-100/80 text-sky-600" };
+                    return (
+                      <div className={`rounded-3xl p-5 border flex flex-col md:flex-row items-center justify-between gap-4 mb-2 shadow-sm ${colorSet.wrap}`}>
+                        <div className="flex items-center gap-3.5">
+                          <div className={`p-3 rounded-2xl shrink-0 ${colorSet.icon}`}>
+                            <Calendar size={24} />
+                          </div>
+                          <div>
+                            <h4 className="text-sm font-black uppercase tracking-wider">
+                              {daysToDepart <= 0 ? "Jadwal Keberangkatan Telah Tiba" : "Countdown Keberangkatan"}
+                            </h4>
+                            <p className="text-xs font-semibold opacity-85 mt-0.5">
+                              Tanggal keberangkatan: {deptDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+                            </p>
+                            <p className="text-[10px] opacity-70 mt-1">
+                              Estimasi visa aktif s/d: {estVisaExpiry.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })} (+90 hari)
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-center md:text-right">
+                          {daysToDepart <= 0 ? (
+                            <span className="inline-flex px-4 py-2 bg-sky-600 text-white rounded-2xl text-xs font-black uppercase tracking-wider shadow-sm">Hari Keberangkatan!</span>
+                          ) : (
+                            <div className="flex flex-col items-center md:items-end">
+                              <span className="text-3xl font-black tracking-tight">{daysToDepart}</span>
+                              <span className="text-[10px] font-bold uppercase tracking-wider">Hari Lagi</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  // CASE 3: Tidak ada tanggal — tidak tampilkan banner
+                  return null;
+                })()}
 
                 {/* Profile Header */}
                 <div className="relative border-b border-gray-100 pb-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -948,7 +1049,7 @@ const CalculatorPage: React.FC = () => {
                         {trackerData.visa_status?.replace(/_/g, ' ') || 'PROSES'}
                       </span>
                     )}
-                    <div className="flex items-center gap-2 mt-1">
+                    <div className="flex items-center gap-2 mt-1 flex-wrap">
                       {trackerData.can_edit_data && (
                         <button
                           onClick={() => setShowEditModal(true)}
@@ -957,6 +1058,14 @@ const CalculatorPage: React.FC = () => {
                           <User size={14} /> Ubah Data
                         </button>
                       )}
+                      {/* Quick access: always-visible photo update button */}
+                      <button
+                        onClick={() => { setEditPassportPhoto(null); setEditKtpPhoto(null); setShowPhotoModal(true); }}
+                        className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-400 hover:bg-blue-500 text-xs text-blue-500 hover:text-white transition-all font-semibold"
+                        title="Perbarui foto paspor atau KTP yang buram"
+                      >
+                        <Upload size={14} /> Perbarui Foto
+                      </button>
                       <button
                         onClick={() => setTrackerData(null)}
                         className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 hover:border-[#8A1538] text-xs text-gray-500 hover:text-[#8A1538] transition-all font-semibold"
@@ -968,7 +1077,7 @@ const CalculatorPage: React.FC = () => {
                 </div>
 
                 {/* Package Stage Progress (Only for Full Package) */}
-                {trackerData.type === 'full_package' && trackerData.package_stage && (
+                {trackerData.type === 'full_package' && (
                   <div className="bg-gray-50 border border-gray-100 rounded-3xl p-6 shadow-sm">
                     <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-4">
                       Tahapan & Progres Keberangkatan Paket
@@ -991,8 +1100,8 @@ const CalculatorPage: React.FC = () => {
                           <React.Fragment key={step.key}>
                             <div className="flex flex-col items-center flex-1 text-center relative z-10">
                               <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all ${isCompleted
-                                  ? "bg-[#8A1538] text-white"
-                                  : "bg-gray-200 text-gray-400"
+                                ? "bg-[#8A1538] text-white"
+                                : "bg-gray-200 text-gray-400"
                                 } ${isActive ? "ring-4 ring-[#8A1538]/20 scale-110" : ""}`}>
                                 {isCompleted ? "✓" : idx + 1}
                               </div>
@@ -1160,6 +1269,62 @@ const CalculatorPage: React.FC = () => {
                   )}
                 </div>
 
+                {/* --- Progress Pelunasan & Riwayat Cicilan --- */}
+                {trackerData.type === 'full_package' && trackerData.total_amount && (
+                  <div className="border-t border-gray-100 pt-6 mt-6 space-y-4">
+                    {/* Progress Bar Pelunasan */}
+                    <div>
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Progress Pelunasan</span>
+                        <span className="text-xs font-bold text-[#8A1538]">
+                          {Math.round(((parseFloat(String(trackerData.total_amount)) - parseFloat(String(trackerData.remaining_amount || 0))) / parseFloat(String(trackerData.total_amount))) * 100)}%
+                        </span>
+                      </div>
+                      <div className="w-full bg-gray-100 rounded-full h-2.5">
+                        <div
+                          className="bg-gradient-to-r from-[#8A1538] to-rose-500 h-2.5 rounded-full transition-all duration-500"
+                          style={{
+                            width: `${Math.min(100, Math.round(((parseFloat(String(trackerData.total_amount)) - parseFloat(String(trackerData.remaining_amount || 0))) / parseFloat(String(trackerData.total_amount))) * 100))}%`
+                          }}
+                        />
+                      </div>
+                      <div className="flex justify-between mt-1.5 text-[10px] text-gray-400">
+                        <span>Terbayar: Rp {(parseFloat(String(trackerData.total_amount)) - parseFloat(String(trackerData.remaining_amount || 0))).toLocaleString('id-ID')}</span>
+                        <span>Sisa: Rp {parseFloat(String(trackerData.remaining_amount || 0)).toLocaleString('id-ID')}</span>
+                      </div>
+                    </div>
+
+                    {/* Riwayat Cicilan */}
+                    {isLoadingHistories ? (
+                      <div className="flex items-center gap-2 text-sm text-gray-400 py-2">
+                        <Loader2 size={14} className="animate-spin" /> Memuat riwayat pembayaran...
+                      </div>
+                    ) : paymentHistories.length > 0 && (
+                      <div>
+                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-2">Riwayat Cicilan</span>
+                        <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                          {paymentHistories
+                            .filter(h => h.payment_type === 'installment' || h.payment_type === 'dp')
+                            .map((h: any, idx: number) => (
+                              <div key={idx} className="flex items-center justify-between bg-gray-50 rounded-xl px-3 py-2 border border-gray-100">
+                                <div className="flex items-center gap-2">
+                                  <div className={`w-2 h-2 rounded-full ${h.status === 'success' ? 'bg-emerald-500' : h.status === 'pending' ? 'bg-amber-400' : 'bg-red-400'}`} />
+                                  <span className="text-xs font-semibold text-gray-700">
+                                    {h.payment_type === 'dp' ? 'DP' : 'Cicilan'}
+                                  </span>
+                                  <span className="text-[10px] text-gray-400">{new Date(h.created_at).toLocaleDateString('id-ID')}</span>
+                                </div>
+                                <span className={`text-xs font-bold ${h.status === 'success' ? 'text-emerald-600' : 'text-amber-600'}`}>
+                                  Rp {parseFloat(h.amount).toLocaleString('id-ID')}
+                                </span>
+                              </div>
+                            ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* --- Formulir Pembayaran In-Place --- */}
                 {showPaymentForm && trackerData.invoice_number && (
                   <div className="border-t border-gray-100 pt-6 mt-6 animate-in slide-in-from-top-4 duration-300">
@@ -1180,13 +1345,49 @@ const CalculatorPage: React.FC = () => {
                           <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block">Jenis Pembayaran</label>
                           <select
                             value={paymentType}
-                            onChange={(e) => setPaymentType(e.target.value as "dp" | "full")}
+                            onChange={(e) => setPaymentType(e.target.value as "dp" | "full" | "installment")}
                             className="w-full bg-white border border-gray-200 rounded-xl py-3 px-4 text-sm font-semibold outline-none focus:border-[#8A1538] focus:ring-1 focus:ring-[#8A1538]"
                           >
                             <option value="full">Bayar Sisa / Lunas</option>
-                            <option value="dp">Bayar Sebagian / DP</option>
+                            {trackerData.invoice_status !== 'pending' && (
+                              <>
+                                <option value="dp">Bayar DP</option>
+                                {trackerData.invoice_status === 'dp_paid' && (
+                                  <option value="installment">Cicilan (Bebas Nominal)</option>
+                                )}
+                              </>
+                            )}
                           </select>
                         </div>
+
+                        {/* Input nominal cicilan - hanya muncul jika tipe installment */}
+                        {paymentType === "installment" && (
+                          <div className="space-y-2">
+                            <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block">
+                              Nominal Cicilan
+                            </label>
+                            <div className="relative">
+                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-500">Rp</span>
+                              <input
+                                type="text"
+                                id="installment-amount-input"
+                                placeholder={`Maks: ${parseFloat(String(trackerData.remaining_amount || 0)).toLocaleString('id-ID')}`}
+                                value={customInstallmentAmount}
+                                onChange={(e) => {
+                                  // Hanya angka
+                                  const onlyNums = e.target.value.replace(/\D/g, '');
+                                  setCustomInstallmentAmount(onlyNums);
+                                }}
+                                className="w-full bg-white border border-gray-200 rounded-xl py-3 pl-9 pr-4 text-sm font-semibold outline-none focus:border-[#8A1538] focus:ring-1 focus:ring-[#8A1538]"
+                              />
+                            </div>
+                            {trackerData.remaining_amount && (
+                              <p className="text-[10px] text-amber-600 font-medium">
+                                ⚠️ Sisa tagihan: Rp {parseFloat(String(trackerData.remaining_amount)).toLocaleString('id-ID')}
+                              </p>
+                            )}
+                          </div>
+                        )}
 
                         <div className="space-y-2">
                           <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block">Upload Bukti Transfer</label>
@@ -1246,7 +1447,9 @@ const CalculatorPage: React.FC = () => {
                           <p className="text-sm text-gray-500">Belum ada data rekening terdaftar.</p>
                         )}
                         <p className="text-[10px] text-gray-400 mt-4 leading-relaxed italic">
-                          Pastikan Anda mentransfer sesuai dengan nominal yang tertera pada Rincian Tagihan. Pembayaran Anda akan diverifikasi oleh Admin.
+                          {paymentType === "installment"
+                            ? "Transfer sesuai nominal cicilan yang Anda isi. Sisa tagihan dapat dilanjutkan kapan saja."
+                            : "Pastikan Anda mentransfer sesuai dengan nominal yang tertera pada Rincian Tagihan. Pembayaran Anda akan diverifikasi oleh Admin."}
                         </p>
                       </div>
                     </form>
@@ -1361,6 +1564,142 @@ const CalculatorPage: React.FC = () => {
         )}
 
       </div>
+
+      {/* PHOTO-ONLY QUICK UPDATE MODAL */}
+      {showPhotoModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+              <div>
+                <h3 className="text-base font-bold text-gray-900">Perbarui Foto Dokumen</h3>
+                <p className="text-xs text-gray-500">Upload ulang foto paspor atau KTP yang buram / tidak jelas.</p>
+              </div>
+              <button
+                onClick={() => setShowPhotoModal(false)}
+                className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400 hover:text-gray-600"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!editPassportPhoto && !editKtpPhoto) {
+                  toast.error("Pilih setidaknya satu foto untuk diperbarui.");
+                  return;
+                }
+                setIsSavingEdit(true);
+                try {
+                  const formData = new FormData();
+                  formData.append("auth_passport_number", trackerPassportNumber);
+                  let authDob = trackerDob.trim();
+                  if (/^\d{4}-\d{2}-\d{2}$/.test(authDob)) {
+                    const [yyyy, mm, dd] = authDob.split("-");
+                    authDob = `${dd}${mm}${yyyy}`;
+                  }
+                  formData.append("auth_dob", authDob);
+                  if (editPassportPhoto) formData.append("passport_photo", editPassportPhoto);
+                  if (editKtpPhoto) formData.append("ktp_photo", editKtpPhoto);
+                  const response = await api.patch("/v1/guest/jamaah-detail/", formData, {
+                    headers: { "Content-Type": "multipart/form-data" }
+                  });
+                  const { type, data, message } = response.data;
+                  if (data) {
+                    setTrackerData({ ...data, type });
+                    setEditFormData(data);
+                    setEditPassportPhoto(null);
+                    setEditKtpPhoto(null);
+                    toast.success(message || "Foto berhasil diperbarui.");
+                    setShowPhotoModal(false);
+                  }
+                } catch (err: any) {
+                  toast.error(err.response?.data?.message || "Terjadi kesalahan saat memperbarui foto.");
+                } finally {
+                  setIsSavingEdit(false);
+                }
+              }}
+              className="p-6 space-y-5"
+            >
+              {/* Passport Photo */}
+              <div>
+                <label className="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Foto Paspor Baru</label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    id="photo-modal-passport"
+                    className="hidden"
+                    onChange={e => setEditPassportPhoto(e.target.files?.[0] || null)}
+                  />
+                  <label
+                    htmlFor="photo-modal-passport"
+                    className="flex items-center gap-3 w-full p-3 border-2 border-dashed border-gray-200 hover:border-blue-400 rounded-xl bg-gray-50 cursor-pointer transition-colors group"
+                  >
+                    <div className="w-9 h-9 bg-blue-50 group-hover:bg-blue-100 rounded-xl flex items-center justify-center shrink-0 transition-colors">
+                      <Upload size={18} className="text-blue-500" />
+                    </div>
+                    <div className="overflow-hidden">
+                      <p className="text-xs font-semibold text-gray-700 group-hover:text-blue-600 truncate transition-colors">
+                        {editPassportPhoto ? editPassportPhoto.name : "Pilih foto paspor baru"}
+                      </p>
+                      {!editPassportPhoto && trackerData?.passport_photo && (
+                        <p className="text-[10px] text-emerald-600">Foto saat ini sudah ada — unggah baru untuk mengganti.</p>
+                      )}
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              {/* KTP Photo */}
+              <div>
+                <label className="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Foto KTP Baru</label>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    id="photo-modal-ktp"
+                    className="hidden"
+                    onChange={e => setEditKtpPhoto(e.target.files?.[0] || null)}
+                  />
+                  <label
+                    htmlFor="photo-modal-ktp"
+                    className="flex items-center gap-3 w-full p-3 border-2 border-dashed border-gray-200 hover:border-blue-400 rounded-xl bg-gray-50 cursor-pointer transition-colors group"
+                  >
+                    <div className="w-9 h-9 bg-blue-50 group-hover:bg-blue-100 rounded-xl flex items-center justify-center shrink-0 transition-colors">
+                      <Upload size={18} className="text-blue-500" />
+                    </div>
+                    <div className="overflow-hidden">
+                      <p className="text-xs font-semibold text-gray-700 group-hover:text-blue-600 truncate transition-colors">
+                        {editKtpPhoto ? editKtpPhoto.name : "Pilih foto KTP baru"}
+                      </p>
+                      {!editKtpPhoto && trackerData?.ktp_photo && (
+                        <p className="text-[10px] text-emerald-600">Foto saat ini sudah ada — unggah baru untuk mengganti.</p>
+                      )}
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPhotoModal(false)}
+                  className="px-4 py-2 text-sm font-semibold text-gray-600 hover:text-gray-900 transition-colors"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingEdit}
+                  className="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-xl text-sm font-bold shadow-sm transition-all disabled:opacity-70 flex items-center gap-2"
+                >
+                  {isSavingEdit ? <><Loader2 size={16} className="animate-spin" />Mengunggah...</> : <><Upload size={16} />Simpan Foto</>}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* EDIT MODAL */}
       {showEditModal && (

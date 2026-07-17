@@ -572,7 +572,7 @@ export default function AdminBusPage() {
                 </DialogHeader>
                 <DialogFooter className="border-t pt-3">
                   <DialogClose asChild>
-                    <Button variant="outline">Batal</Button>
+                    <Button>Batal</Button>
                   </DialogClose>
                   <Button
                     variant="destructive"
@@ -631,7 +631,7 @@ export default function AdminBusPage() {
               </DialogHeader>
               <DialogFooter className="border-t pt-3">
                 <DialogClose asChild>
-                  <Button variant="outline">Batal</Button>
+                  <Button>Batal</Button>
                 </DialogClose>
                 <Button
                   variant="destructive"
@@ -817,7 +817,7 @@ export default function AdminBusPage() {
 
 
               <DialogFooter className="border-t pt-4 mt-6">
-                <Button type="button" variant="outline" onClick={() => setIsBulkModalOpen(false)}>
+                <Button type="button" onClick={() => setIsBulkModalOpen(false)}>
                   Batal
                 </Button>
                 <Button type="submit" disabled={isBulkSaving} className="bg-emerald-600 hover:bg-emerald-700 text-white">

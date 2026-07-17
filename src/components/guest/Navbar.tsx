@@ -81,7 +81,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeKey }) => {
                 : (activeKey === "calculator" ? "text-white font-bold" : "text-white/80 hover:text-white font-medium")
                 }`}
             >
-              Kalkulator
+              Lacak Pendaftaran
             </Link>
             <Link
               to="/kontak"
@@ -130,7 +130,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeKey }) => {
         {/* Kalkulator */}
         <Link to="/calculator" className="flex flex-col items-center justify-center w-[64px] gap-1">
           <Timer size={22} className={activeKey === "calculator" ? "text-white" : "text-white/60"} strokeWidth={1.5} />
-          <span className={`text-[10px] leading-none ${activeKey === "calculator" ? "text-white font-bold" : "font-medium"}`}>Kalkulator</span>
+          <span className={`text-[10px] leading-none ${activeKey === "calculator" ? "text-white font-bold" : "font-medium"}`}>Lacak Visa</span>
         </Link>
         {/* Kontak */}
         <Link to="/kontak" className="flex flex-col items-center justify-center w-[64px] gap-1">
