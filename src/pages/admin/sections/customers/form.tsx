@@ -83,8 +83,14 @@ export default function CustomerForm() {
 
   const [passportPhotoFile, setPassportPhotoFile] = useState<File | null>(null);
   const [ktpPhotoFile, setKtpPhotoFile] = useState<File | null>(null);
-  const [existingPassportUrl, setExistingPassportUrl] = useState("");
-  const [existingKtpUrl, setExistingKtpUrl] = useState("");
+  
+  const [visaDocumentFile, setVisaDocumentFile] = useState<File | null>(null);
+  const [ticketDocumentFile, setTicketDocumentFile] = useState<File | null>(null);
+
+  const [existingPassportUrl, setExistingPassportUrl] = useState<string | null>(null);
+  const [existingKtpUrl, setExistingKtpUrl] = useState<string | null>(null);
+  const [existingVisaUrl, setExistingVisaUrl] = useState<string | null>(null);
+  const [existingTicketUrl, setExistingTicketUrl] = useState<string | null>(null);
 
   const set = (field: string, value: string) =>
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -130,6 +136,8 @@ export default function CustomerForm() {
         });
         if (raw.passport_photo) setExistingPassportUrl(raw.passport_photo);
         if (raw.ktp_photo) setExistingKtpUrl(raw.ktp_photo);
+        if (raw.visa_document) setExistingVisaUrl(raw.visa_document);
+        if (raw.ticket_document) setExistingTicketUrl(raw.ticket_document);
       }).catch(() => toast.error("Gagal memuat data jamaah."));
     }
   }, [id, fetchPackages]);
@@ -154,6 +162,8 @@ export default function CustomerForm() {
       });
       if (passportPhotoFile) fd.append("passport_photo", passportPhotoFile);
       if (ktpPhotoFile) fd.append("ktp_photo", ktpPhotoFile);
+      if (visaDocumentFile) fd.append("visa_document", visaDocumentFile);
+      if (ticketDocumentFile) fd.append("ticket_document", ticketDocumentFile);
 
       if (id) {
         await api.patch(`/v1/jamaah/${id}/`, fd);
@@ -485,6 +495,53 @@ export default function CustomerForm() {
                   accept="image/*"
                   className="block w-full text-sm text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#7a1f1f]/5 file:text-[#7a1f1f] hover:file:bg-[#7a1f1f]/10 cursor-pointer"
                   onChange={e => setKtpPhotoFile(e.target.files?.[0] ?? null)}
+                />
+              </div>
+            </FormField>
+          </FormSection>
+
+          {/* Section: Dokumen Perjalanan */}
+          <FormSection title="Dokumen Perjalanan (Visa & Tiket)" icon={<IdCard className="w-4 h-4" />}>
+            <FormField label="Dokumen Visa (PDF)">
+              <div className="space-y-2">
+                {existingVisaUrl && !visaDocumentFile && (
+                  <div className="flex items-center gap-2 p-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600">
+                    <span className="truncate">Dokumen Tersedia</span>
+                    <a href={resolveUrl(existingVisaUrl)} target="_blank" rel="noreferrer" className="text-blue-600 font-bold ml-auto shrink-0 hover:underline">Lihat</a>
+                  </div>
+                )}
+                {visaDocumentFile && (
+                  <div className="flex items-center gap-2 p-2 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-700 font-bold">
+                    <span className="truncate">{visaDocumentFile.name}</span>
+                  </div>
+                )}
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  className="block w-full text-sm text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#7a1f1f]/5 file:text-[#7a1f1f] hover:file:bg-[#7a1f1f]/10 cursor-pointer"
+                  onChange={e => setVisaDocumentFile(e.target.files?.[0] ?? null)}
+                />
+              </div>
+            </FormField>
+            
+            <FormField label="Dokumen Tiket Pesawat (PDF)">
+              <div className="space-y-2">
+                {existingTicketUrl && !ticketDocumentFile && (
+                  <div className="flex items-center gap-2 p-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600">
+                    <span className="truncate">Dokumen Tersedia</span>
+                    <a href={resolveUrl(existingTicketUrl)} target="_blank" rel="noreferrer" className="text-blue-600 font-bold ml-auto shrink-0 hover:underline">Lihat</a>
+                  </div>
+                )}
+                {ticketDocumentFile && (
+                  <div className="flex items-center gap-2 p-2 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-700 font-bold">
+                    <span className="truncate">{ticketDocumentFile.name}</span>
+                  </div>
+                )}
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  className="block w-full text-sm text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#7a1f1f]/5 file:text-[#7a1f1f] hover:file:bg-[#7a1f1f]/10 cursor-pointer"
+                  onChange={e => setTicketDocumentFile(e.target.files?.[0] ?? null)}
                 />
               </div>
             </FormField>

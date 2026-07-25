@@ -119,4 +119,10 @@ export interface Customer {
 
   // — Meta
   created_at?: string | Date | undefined;
+  
+  // — Documents
+  has_visa_document?: boolean;
+  has_ticket_document?: boolean;
+  visa_document?: string;
+  ticket_document?: string;
 }

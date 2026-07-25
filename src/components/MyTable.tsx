@@ -214,10 +214,10 @@ export function MyTable<T extends { id: string | number }>({
             return (
               <div
                 key={item.id}
-                className={`bg-white rounded-2xl border transition-all ${
+                className={`bg-white rounded-2xl border transition-all duration-200 hover:shadow-md ${
                   isSelected
-                    ? "border-primary/40 bg-primary/[0.03] shadow-sm shadow-primary/10"
-                    : customRowClass || "border-slate-200 shadow-sm"
+                    ? "border-[#7a1f1f]/30 bg-rose-50/[0.02] shadow-sm shadow-[#7a1f1f]/5"
+                    : `border-slate-200 shadow-sm ${customRowClass}`
                 }`}
               >
                 {/* Header */}
@@ -233,19 +233,19 @@ export function MyTable<T extends { id: string | number }>({
                       e.stopPropagation();
                       toggleSelectOne(item.id);
                     }}
-                    className="mt-0.5 shrink-0"
+                    className="mt-1 shrink-0"
                   >
                     <Checkbox checked={isSelected} />
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-[15px] text-slate-800 leading-snug line-clamp-2">
+                    <div className="font-bold text-[15px] text-slate-800 leading-snug line-clamp-2">
                       {titleCol?.render
                         ? titleCol.render(item)
                         : (item[titleCol?.key as keyof T] as React.ReactNode)}
                     </div>
                     {subtitleCol && (
-                      <div className="text-sm text-muted-foreground mt-0.5 line-clamp-1">
+                      <div className="text-xs font-semibold text-slate-500 mt-1 line-clamp-1">
                         {subtitleCol.render
                           ? subtitleCol.render(item)
                           : (item[
@@ -255,32 +255,41 @@ export function MyTable<T extends { id: string | number }>({
                     )}
                   </div>
 
-                  <ArrowRight className="w-4 h-4 text-slate-300 shrink-0 mt-1" />
+                  <div className="shrink-0 p-1.5 bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-600 rounded-lg transition-colors mt-0.5">
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </div>
                 </div>
 
                 {/* Grid detail */}
                 {gridCols.length > 0 && (
-                  <div className="mx-4 mb-3 grid grid-cols-2 gap-x-3 gap-y-3 bg-slate-50 rounded-xl px-3 py-3">
-                    {gridCols.map((col) => (
-                      <div key={String(col.key)}>
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-0.5">
-                          {col.label}
-                        </p>
-                        <div className="text-[13px] font-medium text-slate-700">
-                          {col.render
-                            ? col.render(item)
-                            : (item[col.key as keyof T] as React.ReactNode)}
+                  <div className="mx-4 mb-4 grid grid-cols-2 gap-x-4 gap-y-3.5 bg-slate-50/70 border border-slate-100 rounded-xl px-4 py-3.5 overflow-hidden">
+                    {gridCols.map((col) => {
+                      const colKeyLower = String(col.key).toLowerCase();
+                      const colLabelLower = String(col.label).toLowerCase();
+                      const isFullWidth = ["dokumen", "status", "package", "paket", "actions", "tahapan", "tahapan paket", "package_stage"].some(
+                        (k) => colKeyLower.includes(k) || colLabelLower.includes(k)
+                      );
+                      return (
+                        <div key={String(col.key)} className={`min-w-0 ${isFullWidth ? "col-span-2" : "col-span-1"}`}>
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                            {col.label}
+                          </p>
+                          <div className="text-xs font-semibold text-slate-700 min-w-0 overflow-hidden">
+                            {col.render
+                              ? col.render(item)
+                              : (item[col.key as keyof T] as React.ReactNode)}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
 
                 {/* Footer */}
                 {actionCol && (
-                  <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100">
-                    <span className="text-[11px] text-slate-400 font-mono">
-                      #{String(item.id).padStart(4, "0")}
+                  <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100/60 bg-slate-50/30 rounded-b-2xl">
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                      ID: #{String(item.id).padStart(4, "0")}
                     </span>
                     <div onClick={(e) => e.stopPropagation()}>
                       {actionCol.render?.(item)}

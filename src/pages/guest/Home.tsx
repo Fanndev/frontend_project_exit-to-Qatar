@@ -90,7 +90,7 @@ const Home: React.FC = () => {
         {/* Background Image & Overlay */}
         <div className="absolute inset-0 z-0">
           <img
-            src="/images/about/about_2.PNG"
+            src="/assets/doha_skyline.PNG"
             alt="Doha Skyline"
             className="w-full h-full object-cover"
           />

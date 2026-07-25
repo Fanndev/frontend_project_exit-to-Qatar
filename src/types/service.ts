@@ -19,7 +19,6 @@ export interface Service {
   dp: number;
   departure_date: string | Date;
   quota: string | number;
-  max_bus: string | number;
   terms_and_conditions: string;
   whatsapp_group: string;
   is_active: string | boolean;

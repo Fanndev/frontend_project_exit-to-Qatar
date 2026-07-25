@@ -22,6 +22,7 @@ import {
   QrCode,
   Banknote,
   RefreshCw,
+  ShieldAlert,
 } from "lucide-react";
 import { useBookingStore } from "../../stores/bookingStore";
 import { useJamaahStore } from "../../stores/useJamaahStore";
@@ -109,6 +110,8 @@ const RegisterPage: React.FC = () => {
   const [isSelectingPayment, setIsSelectingPayment] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
+  const [blacklistModalOpen, setBlacklistModalOpen] = useState(false);
+  const [blacklistMsg, setBlacklistMsg] = useState("");
 
   // ── SCREENS ──
   // "form"         → steps 1, 2, 3
@@ -279,10 +282,16 @@ const RegisterPage: React.FC = () => {
       const err = validateStep1();
       if (err) { setError(err); return; }
 
-      const result = await preCheck({ package_id: selectedPaket.id, ktp_number: nik });
-      if (result) {
-        setCurrentStep(2);
-        window.scrollTo(0, 0);
+      try {
+        const result = await preCheck({ package_id: selectedPaket.id, ktp_number: nik });
+        if (result) {
+          setCurrentStep(2);
+          window.scrollTo(0, 0);
+        }
+      } catch (err: any) {
+        const msg = err.response?.data?.detail || err.response?.data?.ktp_number?.[0] || "Identitas Anda terdaftar dalam sistem blacklist.";
+        setBlacklistMsg(msg);
+        setBlacklistModalOpen(true);
       }
     }
     else if (currentStep === 2) {
@@ -310,7 +319,9 @@ const RegisterPage: React.FC = () => {
         ...formData,
       });
     } catch (err: any) {
-      setError(mapRegistrationError(err));
+      const msg = err.response?.data?.detail || err.response?.data?.ktp_number?.[0] || err.response?.data?.passport_number?.[0] || "Identitas Anda terdaftar dalam sistem blacklist.";
+      setBlacklistMsg(msg);
+      setBlacklistModalOpen(true);
       return;
     }
 
@@ -677,6 +688,7 @@ const RegisterPage: React.FC = () => {
   // RENDER: FORM (Steps 1, 2, 3)
   // ─────────────────────────────────────────────────────────────────────────────
   return (
+    <>
     <div className="min-h-screen bg-[#FDFDFD] pb-32">
       {/* HEADER */}
       <div className="bg-white px-6 pt-12 pb-6 flex items-center justify-between sticky top-0 z-30 border-b border-gray-50">
@@ -1142,6 +1154,33 @@ const RegisterPage: React.FC = () => {
 
       </div>
     </div>
+
+    <Dialog open={blacklistModalOpen} onOpenChange={setBlacklistModalOpen}>
+      <DialogContent className="sm:max-w-md rounded-[32px] p-6">
+        <DialogHeader className="flex flex-col items-center text-center space-y-3">
+          <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center text-red-600 animate-bounce">
+            <ShieldAlert size={36} />
+          </div>
+          <DialogTitle className="text-xl font-bold text-gray-900">Pendaftaran Ditolak</DialogTitle>
+          <DialogDescription className="text-sm text-gray-600 font-medium leading-relaxed px-2">
+            {blacklistMsg || "Identitas Anda (NIK/Paspor) terdaftar dalam sistem blacklist kami. Anda tidak dapat melakukan pendaftaran paket."}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="mt-4 flex flex-col space-y-3">
+          <p className="text-xs text-gray-400 text-center">
+            Jika Anda merasa ini keliru, silakan hubungi admin kami untuk proses klarifikasi atau pembukaan blokir.
+          </p>
+          <div
+            role="button"
+            onClick={() => setBlacklistModalOpen(false)}
+            className="w-full py-3.5 bg-red-700 hover:bg-red-800 text-white rounded-[16px] font-bold text-center transition-colors cursor-pointer text-sm"
+          >
+            Saya Mengerti
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 };
 

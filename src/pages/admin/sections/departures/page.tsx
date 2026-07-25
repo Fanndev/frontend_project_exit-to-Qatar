@@ -1,4 +1,5 @@
 import AdminLayout from "../../../../layouts/AdminLayout";
+import api from "../../../../services/axios";
 import {
   Dialog,
   DialogContent,
@@ -337,24 +338,21 @@ function QRScannerModal({
   isOpen,
   onClose,
   onScanSuccess,
-  schedule,
 }: {
   isOpen: boolean;
   onClose: () => void;
   onScanSuccess: (decodedText: string) => void;
-  schedule?: DepartureSchedule | null;
 }) {
   const scannerRef = useRef<Html5QrcodeScanner | null>(null);
 
   useEffect(() => {
     if (isOpen) {
-      // Small delay to ensure the container is rendered
       const timer = setTimeout(() => {
         const scanner = new Html5QrcodeScanner(
           "qr-reader",
           { 
             fps: 10, 
-            qrbox: { width: 250, height: 250 },
+            qrbox: { width: 220, height: 220 },
             aspectRatio: 1.0
           },
           /* verbose= */ false
@@ -363,11 +361,11 @@ function QRScannerModal({
         scanner.render(
           (decodedText) => {
             onScanSuccess(decodedText);
-            // We don't automatically close so admin can scan multiple
+            // Close scanner immediately on success
+            scanner.clear().catch((e) => console.error("Failed to clear", e));
+            scannerRef.current = null;
           },
-          () => {
-            // Silently handle scan errors
-          }
+          () => {}
         );
         scannerRef.current = scanner;
       }, 300);
@@ -384,42 +382,164 @@ function QRScannerModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="sm:max-w-[420px] rounded-3xl">
         <DialogHeader>
-          <DialogTitle>Scan QR Check-in</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="text-lg font-bold text-gray-900">Scan QR Check-in</DialogTitle>
+          <DialogDescription className="text-xs text-gray-400">
             Hadapkan QR Code jamaah ke kamera. Pastikan pencahayaan cukup.
           </DialogDescription>
         </DialogHeader>
-        <div id="qr-reader" className="w-full rounded-xl overflow-hidden border border-slate-200 mt-2"></div>
-        
-        {schedule && (
-          <div className="mt-4 border-t border-slate-100 pt-4">
-            <h3 className="text-sm font-bold text-gray-800 mb-2">Data Absensi Jamaah ({schedule.package_name})</h3>
-            <div className="max-h-[200px] overflow-y-auto border border-slate-200 rounded-lg divide-y divide-slate-100 bg-slate-50/50">
-              {schedule.all_jamaah.slice().sort((a,b) => a.name.localeCompare(b.name)).map(j => (
-                <div key={j.id} className="flex justify-between items-center p-2.5 hover:bg-white transition-colors">
-                  <span className="text-sm font-medium text-gray-700">{j.name}</span>
-                  {j.is_checked_in ? (
-                    <span className="inline-flex items-center gap-1 text-xs text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                      <CheckCircle2 className="w-3 h-3" /> Hadir
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-xs text-amber-600 font-semibold bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                      <Clock className="w-3 h-3" /> Belum
-                    </span>
-                  )}
-                </div>
-              ))}
-              {schedule.all_jamaah.length === 0 && (
-                <div className="p-4 text-center text-xs text-gray-500">Tidak ada jamaah terdaftar di paket ini.</div>
-              )}
+        <div id="qr-reader" className="w-full rounded-2xl overflow-hidden border border-slate-200 mt-2"></div>
+        <div className="flex justify-end mt-4 border-t border-slate-100 pt-3">
+          <div
+            role="button"
+            onClick={onClose}
+            className="border border-slate-200 text-slate-700 hover:bg-slate-50 px-4 h-9 rounded-xl text-xs font-semibold flex items-center justify-center cursor-pointer transition-colors"
+          >
+            Tutup Kamera
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function QRConfirmModal({
+  isOpen,
+  onClose,
+  customer,
+  onConfirm,
+  onScanAgain,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  customer: any | null;
+  onConfirm: () => Promise<void>;
+  onScanAgain: () => void;
+}) {
+  const [isCheckingIn, setIsCheckingIn] = useState(false);
+
+  const handleConfirm = async () => {
+    setIsCheckingIn(true);
+    try {
+      await onConfirm();
+      onClose();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsCheckingIn(false);
+    }
+  };
+
+  if (!customer) return null;
+
+  const isNotFound = customer.name_not_found;
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[460px] p-6 rounded-3xl">
+        <DialogHeader className="items-center text-center pb-2">
+          {isNotFound ? (
+            <div className="h-16 w-16 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mb-2 animate-bounce">
+              <XCircle className="w-8 h-8" />
             </div>
+          ) : (
+            <div className="h-16 w-16 bg-amber-50 text-amber-600 rounded-full flex items-center justify-center mb-2 animate-pulse">
+              <UserCheck className="w-8 h-8" />
+            </div>
+          )}
+          <DialogTitle className="text-xl font-bold text-gray-900">
+            {isNotFound ? "QR Code Tidak Terdaftar" : "Konfirmasi Kehadiran Jamaah"}
+          </DialogTitle>
+          <DialogDescription className="text-xs text-gray-400 mt-1 max-w-[320px] mx-auto">
+            {isNotFound 
+              ? "Token QR Code ini tidak cocok dengan data jamaah aktif mana pun."
+              : "Silakan periksa detail informasi jamaah di bawah ini sebelum merekam check-in."}
+          </DialogDescription>
+        </DialogHeader>
+
+        {isNotFound ? (
+          <div className="bg-rose-50/50 border border-rose-100 rounded-2xl p-4 text-center">
+            <p className="text-xs font-semibold text-rose-700 leading-relaxed">
+              Token QR: <span className="font-mono bg-rose-100/50 px-2 py-0.5 rounded text-[11px] break-all">{customer.token}</span>
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {/* Main Profile Info */}
+            <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="h-12 w-12 rounded-xl bg-[#7a1f1f] text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                  {customer.full_name?.charAt(0) ?? "J"}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h4 className="text-base font-bold text-gray-900 leading-tight truncate">{customer.full_name}</h4>
+                  <p className="text-xs text-gray-500 font-semibold mt-1">Paspor: {customer.passport_number || "-"}</p>
+                </div>
+              </div>
+
+              {/* Meta Grid */}
+              <div className="grid grid-cols-2 gap-4 border-t border-slate-200/60 pt-3.5 text-xs">
+                <div>
+                  <span className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider">Paket Perjalanan</span>
+                  <span className="block font-semibold text-slate-700 mt-1 truncate">{customer.package?.name || customer.package_name || "-"}</span>
+                </div>
+                <div>
+                  <span className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider">Grup Paket</span>
+                  <span className="block font-semibold text-slate-700 mt-1 truncate">{customer.package?.group || customer.package_group || "-"}</span>
+                </div>
+                <div>
+                  <span className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider">Bus</span>
+                  <span className="block font-semibold text-slate-700 mt-1">Bus {customer.bus_number || "-"}</span>
+                </div>
+                <div>
+                  <span className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider">Kursi</span>
+                  <span className="block font-semibold text-slate-700 mt-1">Kursi {customer.seat_number || "-"}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Check-in status warning */}
+            {customer.is_checked_in && (
+              <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-3.5 flex items-start gap-2.5 text-xs text-emerald-800">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold">Jamaah Sudah Melakukan Check-In</p>
+                  <p className="text-emerald-600 mt-0.5">Kehadiran jamaah ini sudah terdaftar sebelumnya.</p>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
-        <div className="flex justify-end mt-4">
-          <Button variant="outline" onClick={onClose}>Tutup Kamera</Button>
+        <div className="flex flex-col gap-2 mt-4 pt-2 border-t border-slate-100">
+          {!isNotFound && !customer.is_checked_in && (
+            <div
+              role="button"
+              onClick={isCheckingIn ? undefined : handleConfirm}
+              className={`w-full bg-[#7a1f1f] hover:bg-[#631818] text-white font-bold h-11 rounded-xl shadow-sm text-sm flex items-center justify-center cursor-pointer transition-colors ${
+                isCheckingIn ? "opacity-50 cursor-not-allowed" : ""
+              }`}
+            >
+              {isCheckingIn ? "Memproses..." : "Konfirmasi Check-In Hadir"}
+            </div>
+          )}
+          <div className="flex gap-2 w-full">
+            <div
+              role="button"
+              onClick={onScanAgain}
+              className="flex-1 border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold h-10 rounded-xl text-xs flex items-center justify-center cursor-pointer transition-colors"
+            >
+              {isNotFound ? "Coba Scan Lagi" : "Batal & Scan Ulang"}
+            </div>
+            <div
+              role="button"
+              onClick={onClose}
+              className="flex-1 bg-slate-100 hover:bg-slate-200/80 text-slate-600 font-semibold h-10 rounded-xl text-xs flex items-center justify-center cursor-pointer transition-colors"
+            >
+              Tutup Dialog
+            </div>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
@@ -439,8 +559,6 @@ const STATUS_OPTIONS: FilterOption[] = [
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
-
 export default function AdminDeparturePage() {
   const navigate = useNavigate();
   // Real stores
@@ -453,6 +571,8 @@ export default function AdminDeparturePage() {
   const [filterDate, setFilterDate] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [scannedCustomer, setScannedCustomer] = useState<any | null>(null);
 
   // Initial load
   useEffect(() => {
@@ -463,16 +583,19 @@ export default function AdminDeparturePage() {
 
   // Map real data to UI structure
   const scheduleData: DepartureSchedule[] = useMemo(() => {
-    return services.map(pkg => {
-      const pkgId = Number(pkg.id);
-      const pkgBuses = buses.filter(b => Number(b.package) === pkgId);
-      // Backend returns jamaah.package as plain integer ID (FK), not nested object
-      const pkgJamaah = customers.filter(c => {
-        const custPkgId = typeof c.package === 'object' && c.package !== null
-          ? Number((c.package as any).id)
-          : Number(c.package ?? c.package_id);
-        return custPkgId === pkgId;
-      });
+    return services
+      .filter(pkg => pkg.package_stage === 'departure_preparation' || pkg.package_stage === 'in_journey')
+      .map(pkg => {
+        const pkgId = Number(pkg.id);
+        const pkgBuses = buses.filter(b => Number(b.package) === pkgId);
+        // Backend returns jamaah.package as plain integer ID (FK), not nested object
+        const pkgJamaah = customers.filter(c => {
+          const custPkgId = typeof c.package === 'object' && c.package !== null
+            ? Number((c.package as any).id)
+            : Number(c.package ?? c.package_id);
+          const isSpamOrCancelled = ["pending_approval", "rejected", "cancelled"].includes(c.status || "");
+          return custPkgId === pkgId && !isSpamOrCancelled;
+        });
       const checkedInCount = pkgJamaah.filter(c => c.is_checked_in).length;
       
       const now = new Date();
@@ -556,13 +679,40 @@ export default function AdminDeparturePage() {
   };
 
   const handleScanSuccess = async (qrToken: string) => {
-    // Play sound or feedback if possible, or just call API
+    setIsScannerOpen(false); // Close scanner modal
+    setScannedCustomer(null);
+    setIsConfirmOpen(true); // Open confirm modal (loading state first)
+    
     try {
-      await checkInByQR(qrToken);
-      // Data will refresh automatically due to onSuccess in store
+      const res = await api.get(`/v1/jamaah/lookup-qr/?qr_token=${encodeURIComponent(qrToken)}`);
+      setScannedCustomer(res.data);
     } catch (err) {
-      console.error("Scan failed", err);
+      console.error("Lookup QR failed, searching locally as fallback", err);
+      // Fallback to local customers list
+      const localJama = customers.find(c => (c as any).qr_token === qrToken);
+      if (localJama) {
+        setScannedCustomer(localJama);
+      } else {
+        setScannedCustomer({ name_not_found: true, token: qrToken });
+      }
     }
+  };
+
+  const handleConfirmCheckIn = async () => {
+    if (!scannedCustomer || !scannedCustomer.qr_token) return;
+    try {
+      await checkInByQR(scannedCustomer.qr_token);
+      // Refresh package data & customer list
+      await handleRefresh();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleScanAgain = () => {
+    setIsConfirmOpen(false);
+    setScannedCustomer(null);
+    setIsScannerOpen(true);
   };
 
   // KPIs
@@ -672,8 +822,8 @@ export default function AdminDeparturePage() {
             />
           </div>
 
-          {/* ── Main Content: Table + Activity ── */}
-          <div className="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-6">
+          {/* ── Main Content ── */}
+          <div className="w-full">
             {/* Left: Filter + Table */}
             <div>
               {/* Toolbar */}
@@ -700,12 +850,6 @@ export default function AdminDeparturePage() {
 
                 {/* Filters Row */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <FilterDropdown
-                    label="Status"
-                    value={filterStatus}
-                    options={STATUS_OPTIONS}
-                    onChange={setFilterStatus}
-                  />
                   <FilterDropdown
                     label="Tanggal"
                     value={filterDate}
@@ -734,14 +878,12 @@ export default function AdminDeparturePage() {
               {/* Data Table/Cards */}
               <div className="bg-transparent md:bg-white md:border md:border-slate-200 md:rounded-2xl md:shadow-sm md:overflow-hidden">
                 {/* Table Header */}
-                <div className="hidden md:grid grid-cols-[2fr_1fr_1fr_1fr_1.5fr_1fr_auto] gap-4 px-5 py-3 border-b border-slate-100 text-[10px] text-gray-400 font-semibold uppercase tracking-wider">
+                <div className="hidden md:grid grid-cols-[2fr_1fr_1fr_1fr_1.5fr] gap-4 px-5 py-3 border-b border-slate-100 text-[10px] text-gray-400 font-semibold uppercase tracking-wider">
                   <span>Paket</span>
                   <span>Keberangkatan</span>
                   <span>Jamaah</span>
                   <span>Bus</span>
                   <span>Check-in</span>
-                  <span>Status</span>
-                  <span>Aksi</span>
                 </div>
 
                 {/* Empty state */}
@@ -752,16 +894,16 @@ export default function AdminDeparturePage() {
                     <p className="text-xs mt-1">Coba ubah filter atau kata kunci pencarian.</p>
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-3 md:block md:gap-0 md:divide-y md:divide-slate-100">
+                  <div className="flex flex-col gap-4 md:block md:gap-0 md:divide-y md:divide-slate-100">
                     {renderedData.map((dep) => (
-                      <div key={dep.id} className="bg-white border border-slate-200 md:border-none rounded-xl md:rounded-none shadow-sm md:shadow-none overflow-hidden">
+                      <div key={dep.id} className="bg-white border border-slate-200 md:border-none rounded-2xl md:rounded-none shadow-sm md:shadow-none overflow-hidden">
                         {/* ── Desktop Row ── */}
                         <div
-                          className="hidden md:grid md:grid-cols-[2fr_1fr_1fr_1fr_1.5fr_1fr_auto] gap-4 px-5 py-4 hover:bg-slate-50/50 transition-colors items-center"
+                          className="hidden md:grid md:grid-cols-[2fr_1fr_1fr_1fr_1.5fr] gap-4 px-5 py-4 items-center"
                         >
                           {/* Package */}
                           <div className="flex items-center gap-3">
-                            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#7a1f1f]/70 to-[#7a1f1f] flex items-center justify-center text-white text-xs font-bold uppercase shrink-0">
+                            <div className="h-10 w-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-xs font-bold uppercase shrink-0">
                               {dep.package_group?.charAt(0) ?? "P"}
                             </div>
                             <div>
@@ -787,96 +929,49 @@ export default function AdminDeparturePage() {
                           <div>
                             <ProgressBar current={dep.checked_in} total={dep.total_jamaah} />
                           </div>
-                          {/* Status */}
-                          <StatusBadge status={dep.status} />
-                          {/* Actions */}
-                          <div className="flex gap-1.5">
-                            <Button
-                              id={`dep-detail-${dep.id}`}
-                              size="icon"
-                              variant="ghost"
-                              className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300"
-                              title="Lihat Detail"
-                              onClick={() => navigate(`/admin/departures/${dep.id}`)}
-                            >
-                              <Eye className="w-4 h-4 text-emerald-600" />
-                            </Button>
-                            <Button
-                              id={`dep-scan-${dep.id}`}
-                              size="icon"
-                              variant="ghost"
-                              className="h-8 w-8 border border-[#7a1f1f]/20 bg-[#7a1f1f]/5 hover:bg-[#7a1f1f]/10 hover:border-[#7a1f1f]/30"
-                              onClick={() => { setSelectedSchedule(dep); setIsScannerOpen(true); }}
-                            >
-                              <QrCode className="w-4 h-4 text-[#7a1f1f]" />
-                            </Button>
-                          </div>
                         </div>
 
                         {/* ── Mobile Card ── */}
-                        <div className="md:hidden px-4 py-4 hover:bg-slate-50/50 transition-colors active:bg-slate-50">
-                          {/* Top: Package info + Status */}
-                          <div className="flex items-start justify-between gap-3 mb-3">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-[#7a1f1f]/70 to-[#7a1f1f] flex items-center justify-center text-white text-[11px] font-bold uppercase shrink-0">
-                                {dep.package_group?.charAt(0) ?? "P"}
-                              </div>
-                              <div className="min-w-0">
-                                <div className="font-semibold text-gray-900 text-sm truncate">{dep.package_name}</div>
-                                <div className="text-[11px] text-gray-400">{dep.package_group}</div>
-                              </div>
-                            </div>
-                            <StatusBadge status={dep.status} />
-                          </div>
-
-                          {/* Middle: Key metrics in a compact grid */}
-                          <div className="grid grid-cols-3 gap-2 mb-3">
-                            <div className="bg-slate-50 rounded-lg px-2.5 py-2 text-center">
-                              <div className="text-[10px] text-gray-400 font-medium uppercase tracking-wide">Tgl Berangkat</div>
-                              <div className="text-xs font-semibold text-gray-800 mt-0.5">
-                                {new Date(dep.departure_date).toLocaleDateString("id-ID", { day: "2-digit", month: "short" })}
-                              </div>
-                            </div>
-                            <div className="bg-slate-50 rounded-lg px-2.5 py-2 text-center">
-                              <div className="text-[10px] text-gray-400 font-medium uppercase tracking-wide">Jamaah</div>
-                              <div className="text-xs font-semibold text-gray-800 mt-0.5">{dep.total_jamaah}</div>
-                            </div>
-                            <div className="bg-slate-50 rounded-lg px-2.5 py-2 text-center">
-                              <div className="text-[10px] text-gray-400 font-medium uppercase tracking-wide">Bus</div>
-                              <div className="text-xs font-semibold text-gray-800 mt-0.5 flex items-center justify-center gap-1">
-                                <BusIcon className="w-3 h-3 text-gray-400" />
-                                {dep.active_buses}/{dep.total_buses}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Bottom: Check-in progress + Actions */}
+                        <div className="md:hidden p-5 bg-white flex flex-col gap-4">
+                          {/* Top: Package info */}
                           <div className="flex items-center gap-3">
-                            <div className="flex-1">
-                              <div className="text-[10px] text-gray-400 font-medium mb-1">Check-in</div>
-                              <ProgressBar current={dep.checked_in} total={dep.total_jamaah} />
+                            <div className="h-10 w-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-sm font-bold uppercase shrink-0">
+                              {dep.package_group?.charAt(0) ?? "P"}
                             </div>
-                            <div className="flex gap-1.5 shrink-0">
-                              <Button
-                                id={`dep-detail-m-${dep.id}`}
-                                size="icon"
-                                variant="ghost"
-                                className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300"
-                                title="Lihat Detail"
-                                onClick={() => navigate(`/admin/departures/${dep.id}`)}
-                              >
-                                <Eye className="w-4 h-4 text-emerald-600" />
-                              </Button>
-                              <Button
-                                id={`dep-scan-m-${dep.id}`}
-                                size="icon"
-                                variant="ghost"
-                                className="h-8 w-8 border border-[#7a1f1f]/20 bg-[#7a1f1f]/5 hover:bg-[#7a1f1f]/10 hover:border-[#7a1f1f]/30"
-                                onClick={() => { setSelectedSchedule(dep); setIsScannerOpen(true); }}
-                              >
-                                <QrCode className="w-4 h-4 text-[#7a1f1f]" />
-                              </Button>
+                            <div className="min-w-0 flex-1">
+                              <div className="font-bold text-gray-900 text-[14px] leading-snug">{dep.package_name}</div>
+                              <div className="text-[11px] text-gray-500 font-semibold mt-0.5">{dep.package_group}</div>
                             </div>
+                          </div>
+
+                          {/* Middle: Key metrics in a clean row */}
+                          <div className="grid grid-cols-3 gap-2 border-y border-slate-100 py-3">
+                            <div className="text-center">
+                              <span className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider">Tanggal</span>
+                              <span className="block text-xs font-bold text-slate-700 mt-1">
+                                {new Date(dep.departure_date).toLocaleDateString("id-ID", { day: "2-digit", month: "short" })}
+                              </span>
+                            </div>
+                            <div className="text-center border-x border-slate-100">
+                              <span className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider">Jamaah</span>
+                              <span className="block text-xs font-bold text-slate-700 mt-1">{dep.total_jamaah} Pax</span>
+                            </div>
+                            <div className="text-center">
+                              <span className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider">Bus Aktif</span>
+                              <span className="block text-xs font-bold text-slate-700 mt-1 flex items-center justify-center gap-1">
+                                <BusIcon className="w-3.5 h-3.5 text-slate-400" />
+                                {dep.active_buses}/{dep.total_buses}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Bottom: Check-in progress */}
+                          <div>
+                            <div className="flex justify-between items-center mb-1">
+                              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Progres Check-in</span>
+                              <span className="text-[10px] font-bold text-slate-500">{Math.round((dep.checked_in / (dep.total_jamaah || 1)) * 100)}%</span>
+                            </div>
+                            <ProgressBar current={dep.checked_in} total={dep.total_jamaah} />
                           </div>
                         </div>
                       </div>
@@ -885,16 +980,6 @@ export default function AdminDeparturePage() {
                 )}
               </div>
             </div>
-
-            {/* Right: Activity Panel */}
-            <div className="hidden xl:block">
-              <ActivityPanel activities={realActivities} />
-            </div>
-          </div>
-
-          {/* Mobile Activity Panel */}
-          <div className="xl:hidden mt-6">
-            <ActivityPanel activities={realActivities} />
           </div>
         </div>
       </AdminLayout>
@@ -903,7 +988,14 @@ export default function AdminDeparturePage() {
         isOpen={isScannerOpen}
         onClose={() => setIsScannerOpen(false)}
         onScanSuccess={handleScanSuccess}
-        schedule={selectedSchedule}
+      />
+
+      <QRConfirmModal
+        isOpen={isConfirmOpen}
+        onClose={() => setIsConfirmOpen(false)}
+        customer={scannedCustomer}
+        onConfirm={handleConfirmCheckIn}
+        onScanAgain={handleScanAgain}
       />
     </>
   );

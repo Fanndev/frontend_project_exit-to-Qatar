@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import AdminLayout from "../../../../layouts/AdminLayout";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "../../../../services/axios";
@@ -29,9 +30,19 @@ import {
   Globe,
   Eye,
   Download,
-  X
+  X,
+  FileText,
+  Upload
 } from "lucide-react";
 import VerifyPaymentModal from "./VerifyPaymentModal";
+
+export const resolveUrl = (src: string) => {
+  if (!src) return "";
+  return src.startsWith("http")
+    ? src
+    : `${(import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api").replace(/\/api\/?$/, "")}${src.startsWith("/") ? "" : "/"}${src}`;
+};
+
 
 // ─── Badge helpers
 
@@ -123,9 +134,7 @@ function PhotoCard({ src, label, onPreview, onDownload }: { src?: string; label:
       </div>
     );
   }
-  const fullSrc = src.startsWith("http")
-    ? src
-    : `${(import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api").replace(/\/api\/?$/, "")}${src.startsWith("/") ? "" : "/"}${src}`;
+  const fullSrc = resolveUrl(src);
   return (
     <div className="rounded-xl overflow-hidden border border-slate-200 shadow-sm relative group bg-slate-900">
       <img src={fullSrc} alt={label} className="w-full h-44 object-cover group-hover:opacity-75 transition-opacity" />
@@ -164,6 +173,35 @@ export default function CustomerDetail() {
   const [selectedPayment, setSelectedPayment] = useState<any>(null);
   const [visaModalOpen, setVisaModalOpen] = useState(false);
   const [previewImg, setPreviewImg] = useState<{ src: string; label: string } | null>(null);
+  const [isUploadingDoc, setIsUploadingDoc] = useState<{ visa: boolean; ticket: boolean }>({ visa: false, ticket: false });
+
+  const handleUploadDoc = async (docType: "visa" | "ticket", file: File) => {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".pdf")) {
+      toast.error("File harus berupa PDF.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Ukuran file maksimal 10MB.");
+      return;
+    }
+
+    setIsUploadingDoc((prev) => ({ ...prev, [docType]: true }));
+    try {
+      const fd = new FormData();
+      fd.append(docType === "visa" ? "visa_document" : "ticket_document", file);
+      await api.patch(`/v1/jamaah/${id}/`, fd, {
+        headers: { "Content-Type": "multipart/form-data" }
+      });
+      toast.success(`Berhasil mengunggah dokumen ${docType === "visa" ? "Visa" : "Tiket"}.`);
+      fetchData();
+    } catch (err: any) {
+      toast.error("Gagal mengunggah dokumen.");
+      console.error(err);
+    } finally {
+      setIsUploadingDoc((prev) => ({ ...prev, [docType]: false }));
+    }
+  };
 
   const downloadFile = async (url: string, label: string) => {
     try {
@@ -183,6 +221,81 @@ export default function CustomerDetail() {
     } catch {
       toast.error("Gagal mendownload file");
     }
+  };
+
+  const handleDownloadQR = () => {
+    const svg = document.getElementById("admin-customer-qr-code");
+    if (!svg) {
+      toast.error("QR Code tidak ditemukan.");
+      return;
+    }
+    const svgData = new XMLSerializer().serializeToString(svg);
+    const canvas = document.createElement("canvas");
+    canvas.width = 400;
+    canvas.height = 550;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    // Fill background
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, 400, 550);
+
+    // Draw header brand/logo info
+    ctx.fillStyle = "#7a1f1f";
+    ctx.font = "bold 20px Inter, sans-serif";
+    ctx.fillText("EXIT TO QATAR", 40, 50);
+    ctx.font = "12px Inter, sans-serif";
+    ctx.fillStyle = "#888888";
+    ctx.fillText("by Misykat", 40, 70);
+
+    // Draw divider line
+    ctx.strokeStyle = "#eeeeee";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(40, 90);
+    ctx.lineTo(360, 90);
+    ctx.stroke();
+
+    // Load SVG into Image
+    const img = new Image();
+    img.onload = () => {
+      // Draw QR Code
+      ctx.drawImage(img, 100, 120, 200, 200);
+
+      // Draw details below QR
+      ctx.fillStyle = "#7a1f1f";
+      ctx.font = "bold 16px Inter, sans-serif";
+      ctx.fillText(customer?.full_name || "", 40, 370);
+
+      ctx.fillStyle = "#333333";
+      ctx.font = "12px Inter, sans-serif";
+      ctx.fillText(`Paket: ${customer?.package_name ?? (customer?.package && typeof customer.package === 'object' ? customer.package.name : "-")}`, 40, 400);
+      ctx.fillText(`Nomor Paspor: ${customer?.passport_number || "-"}`, 40, 420);
+      if (customer?.bus_number || customer?.seat_number) {
+        ctx.fillText(`Bus: ${customer.bus_number || "-"} — Kursi: ${customer.seat_number || "-"}`, 40, 440);
+      }
+
+      // Draw footer/watermark
+      ctx.fillStyle = "#bbbbbb";
+      ctx.font = "italic 10px Inter, sans-serif";
+      ctx.fillText("Tunjukkan QR Code ini kepada petugas saat check-in.", 40, 500);
+      ctx.fillText(`Dicetak: ${new Date().toLocaleDateString('id-ID')}`, 40, 520);
+
+      // Trigger download
+      try {
+        const pngUrl = canvas.toDataURL("image/png");
+        const downloadLink = document.createElement("a");
+        downloadLink.href = pngUrl;
+        downloadLink.download = `QR_Checkin_${customer?.full_name?.replace(/\s+/g, '_') || 'jamaah'}.png`;
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+      } catch (err) {
+        console.error(err);
+        toast.error("Gagal mendownload QR Code.");
+      }
+    };
+    img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
   };
 
   const fetchData = () => {
@@ -216,13 +329,14 @@ export default function CustomerDetail() {
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <button
+          <Button
+            size="sm"
             onClick={() => navigate("/admin/customers")}
-            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors"
+            className="flex items-center gap-1.5 bg-slate-600 hover:bg-slate-700 text-white font-bold transition-all px-3 py-1.5 rounded-xl shadow-sm border border-transparent"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali ke Daftar Jamaah
-          </button>
+          </Button>
           
           <div className="flex flex-wrap items-center gap-2">
             {customer?.status?.toLowerCase() === "pending_approval" && (
@@ -295,6 +409,29 @@ export default function CustomerDetail() {
               <Send className="w-4 h-4" />
               Kirim Invoice WA
             </Button>
+
+            {customer?.status?.toLowerCase() !== "cancelled" && customer?.status?.toLowerCase() !== "rejected" && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 hover:text-red-800"
+                onClick={async () => {
+                  const reason = window.prompt("Masukkan alasan pembatalan keberangkatan:");
+                  if (reason && reason.trim()) {
+                    try {
+                      await api.patch(`/v1/jamaah/${id}/cancel/`, { reason });
+                      toast.success("Keberangkatan berhasil dibatalkan!");
+                      fetchData();
+                    } catch (err: any) {
+                      toast.error(err?.response?.data?.detail || "Gagal membatalkan keberangkatan.");
+                    }
+                  }
+                }}
+              >
+                <XCircle className="w-4 h-4" />
+                Batalkan Keberangkatan
+              </Button>
+            )}
             
             <Button
               size="sm"
@@ -483,28 +620,54 @@ export default function CustomerDetail() {
                 {/* Check-in status */}
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                   <SectionTitle>Status Check-In</SectionTitle>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${customer.is_checked_in ? "bg-emerald-100" : "bg-slate-100"}`}>
-                        {customer.is_checked_in
-                          ? <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                          : <XCircle className="w-5 h-5 text-gray-400" />}
-                      </div>
-                      <div>
-                        <div className={`font-semibold text-sm ${customer.is_checked_in ? "text-emerald-700" : "text-gray-500"}`}>
-                          {customer.is_checked_in ? "Sudah Check-In" : "Belum Check-In"}
+                  <div className="flex flex-col gap-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${customer.is_checked_in ? "bg-emerald-100" : "bg-slate-100"}`}>
+                          {customer.is_checked_in
+                            ? <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                            : <XCircle className="w-5 h-5 text-gray-400" />}
                         </div>
-                        {customer.check_in_time && (
-                          <div className="text-xs text-gray-400 mt-0.5">
-                            {new Date(customer.check_in_time).toLocaleString("id-ID")}
+                        <div>
+                          <div className={`font-semibold text-sm ${customer.is_checked_in ? "text-emerald-700" : "text-gray-500"}`}>
+                            {customer.is_checked_in ? "Sudah Check-In" : "Belum Check-In"}
                           </div>
-                        )}
+                          {customer.check_in_time && (
+                            <div className="text-xs text-gray-400 mt-0.5">
+                              {new Date(customer.check_in_time).toLocaleString("id-ID")}
+                            </div>
+                          )}
+                        </div>
                       </div>
+                      
+                      {customer.qr_token && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleDownloadQR}
+                          className="gap-1.5 border-slate-200 text-slate-700 hover:bg-slate-50 font-bold transition-all shadow-sm h-8"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          Download QR
+                        </Button>
+                      )}
                     </div>
+
                     {customer.qr_token && (
-                      <div className="flex items-center gap-1 text-xs text-gray-400">
-                        <QrCode className="w-4 h-4" />
-                        QR Aktif
+                      <div className="flex items-center gap-4 bg-slate-50 rounded-xl p-3 border border-slate-100/60">
+                        <div className="bg-white p-2 rounded-lg border border-slate-200 shadow-sm shrink-0">
+                          <QRCodeSVG
+                             id="admin-customer-qr-code"
+                             value={customer.qr_token}
+                             size={70}
+                             level="H"
+                             includeMargin
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="block text-xs font-bold text-gray-800">QR Code Absensi</span>
+                          <span className="block text-[10px] text-gray-400 font-semibold mt-0.5 truncate">Token: {customer.qr_token}</span>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -573,12 +736,11 @@ export default function CustomerDetail() {
                       </div>
                       {(bus.id ?? customer.bus) && (
                         <Button
-                          variant="outline"
                           size="sm"
-                          className="mt-4 gap-1.5 w-full"
+                          className="mt-4 gap-1.5 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition-all shadow-sm"
                           onClick={() => navigate(`/admin/buses/${bus.id ?? customer.bus}`)}
                         >
-                          <Bus className="w-4 h-4 text-indigo-500" />
+                          <Bus className="w-4 h-4 text-white" />
                           Lihat Detail Bus
                         </Button>
                       )}
@@ -626,12 +788,11 @@ export default function CustomerDetail() {
                 <div className="px-5 py-4 border-t border-slate-100 bg-slate-50 flex flex-col gap-3">
                   <div className="flex flex-wrap gap-2">
                     <Button
-                      variant="outline"
                       size="sm"
-                      className="gap-1.5"
+                      className="gap-1.5 bg-[#7a1f1f] hover:bg-[#651818] text-white font-bold transition-all shadow-sm"
                       onClick={() => navigate(`/admin/invoices/${invoice.id}`)}
                     >
-                      <CreditCard className="w-4 h-4 text-[#7a1f1f]" />
+                      <CreditCard className="w-4 h-4 text-white" />
                       Lihat Detail Invoice
                     </Button>
                     
@@ -667,14 +828,148 @@ export default function CustomerDetail() {
                </div>
              )}
 
+             {/* ── Travel Documents (Visa & Ticket) ── */}
+             <div className="mt-6">
+               <SectionTitle>Dokumen Perjalanan (Visa & Tiket)</SectionTitle>
+               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                 {customer.visa_document ? (
+                   <div className="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition-all">
+                     <div className="flex items-center gap-3 min-w-0">
+                       <div className="p-2.5 bg-rose-50 text-[#7a1f1f] rounded-xl shrink-0">
+                         <FileText className="w-5 h-5" />
+                       </div>
+                       <div className="min-w-0">
+                         <span className="block text-sm font-bold text-gray-800 truncate">E-Visa</span>
+                         <span className="block text-[10px] text-emerald-600 font-bold uppercase tracking-wider mt-0.5">Sudah Diunggah</span>
+                       </div>
+                     </div>
+                     <div className="flex items-center gap-2 shrink-0">
+                       <a
+                         href={resolveUrl(customer.visa_document)}
+                         target="_blank"
+                         rel="noreferrer"
+                         className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition-all shadow-sm"
+                       >
+                         <Eye className="w-3.5 h-3.5 text-blue-500" />
+                         Lihat
+                       </a>
+                       <button
+                         type="button"
+                         onClick={() => setVisaModalOpen(true)}
+                         className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer"
+                       >
+                         <Upload className="w-3.5 h-3.5 text-[#7a1f1f]" />
+                         Ganti
+                       </button>
+                     </div>
+                   </div>
+                 ) : (
+                   <div className="flex items-center justify-between p-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 shadow-sm">
+                     <div className="flex items-center gap-3">
+                       <div className="p-2.5 bg-slate-100 text-slate-400 rounded-xl shrink-0">
+                         <FileText className="w-5 h-5" />
+                       </div>
+                       <div>
+                         <span className="block text-sm font-bold text-gray-400">E-Visa</span>
+                         <span className="block text-[10px] text-rose-500 font-bold uppercase tracking-wider mt-0.5">Belum Tersedia</span>
+                       </div>
+                     </div>
+                     <div className="shrink-0">
+                       <button
+                         type="button"
+                         onClick={() => setVisaModalOpen(true)}
+                         className="flex items-center gap-1.5 px-3.5 py-2 bg-[#7a1f1f] hover:bg-[#651818] text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer"
+                       >
+                         <Upload className="w-3.5 h-3.5" />
+                         Upload Visa
+                       </button>
+                     </div>
+                   </div>
+                 )}
+
+                 {customer.ticket_document ? (
+                   <div className="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition-all">
+                     <div className="flex items-center gap-3 min-w-0">
+                       <div className="p-2.5 bg-rose-50 text-[#7a1f1f] rounded-xl shrink-0">
+                         <FileText className="w-5 h-5" />
+                       </div>
+                       <div className="min-w-0">
+                         <span className="block text-sm font-bold text-gray-800 truncate">Tiket Pesawat</span>
+                         <span className="block text-[10px] text-emerald-600 font-bold uppercase tracking-wider mt-0.5">Sudah Diunggah</span>
+                       </div>
+                     </div>
+                     <div className="flex items-center gap-2 shrink-0">
+                       <a
+                         href={resolveUrl(customer.ticket_document)}
+                         target="_blank"
+                         rel="noreferrer"
+                         className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition-all shadow-sm"
+                       >
+                         <Eye className="w-3.5 h-3.5 text-blue-500" />
+                         Lihat
+                       </a>
+                       <input
+                         type="file"
+                         accept="application/pdf"
+                         id="reupload-ticket-input"
+                         className="hidden"
+                         onChange={(e) => {
+                           const file = e.target.files?.[0];
+                           if (file) handleUploadDoc("ticket", file);
+                         }}
+                       />
+                       <label
+                         htmlFor="reupload-ticket-input"
+                         className={`cursor-pointer flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all shadow-sm ${isUploadingDoc.ticket ? "opacity-50 pointer-events-none" : ""}`}
+                       >
+                         <Upload className="w-3.5 h-3.5 text-[#7a1f1f]" />
+                         {isUploadingDoc.ticket ? "..." : "Ganti"}
+                       </label>
+                     </div>
+                   </div>
+                 ) : (
+                   <div className="flex items-center justify-between p-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 shadow-sm">
+                     <div className="flex items-center gap-3">
+                       <div className="p-2.5 bg-slate-100 text-slate-400 rounded-xl shrink-0">
+                         <FileText className="w-5 h-5" />
+                       </div>
+                       <div>
+                         <span className="block text-sm font-bold text-gray-400">Tiket Pesawat</span>
+                         <span className="block text-[10px] text-rose-500 font-bold uppercase tracking-wider mt-0.5">Belum Tersedia</span>
+                       </div>
+                     </div>
+                     <div className="shrink-0">
+                       <input
+                         type="file"
+                         accept="application/pdf"
+                         id="upload-ticket-input"
+                         className="hidden"
+                         onChange={(e) => {
+                           const file = e.target.files?.[0];
+                           if (file) handleUploadDoc("ticket", file);
+                         }}
+                       />
+                       <label
+                         htmlFor="upload-ticket-input"
+                         className={`cursor-pointer flex items-center gap-1.5 px-3.5 py-2 bg-[#7a1f1f] hover:bg-[#651818] text-white rounded-xl text-xs font-bold transition-all shadow-sm ${isUploadingDoc.ticket ? "opacity-50 pointer-events-none" : ""}`}
+                       >
+                         <Upload className="w-3.5 h-3.5" />
+                         {isUploadingDoc.ticket ? "Uploading..." : "Upload Tiket"}
+                       </label>
+                     </div>
+                   </div>
+                 )}
+               </div>
+             </div>
+
             {/* ── Footer ── */}
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <Button
-                className="flex-1 gap-2"
+                className="flex-1 gap-2 bg-slate-600 hover:bg-slate-700 text-white font-bold transition-all shadow-sm"
                 onClick={() => navigate("/admin/customers")}
               >
                 <ArrowLeft className="w-4 h-4" />
-                Kembali ke Daftar
+                Kembali ke Daftar Jamaah
               </Button>
               <Button
                 className="flex-1 gap-2 bg-[#7a1f1f] hover:bg-[#651818] text-white"
@@ -763,16 +1058,22 @@ interface UpdateVisaModalProps {
 }
 
 function UpdateVisaModal({ customer, open, onOpenChange, onDone }: UpdateVisaModalProps) {
-  const [visaStatus, setVisaStatus] = useState<string>(customer.visa_status ?? "pending");
+  const [visaStatus, setVisaStatus] = useState<string>("visa_issued");
   const [visaNumber, setVisaNumber] = useState<string>(customer.visa_number ?? "");
   const [visaDays, setVisaDays] = useState<number>(90);
   const [departureDate, setDepartureDate] = useState<string>(customer.departure_date ?? new Date().toISOString().split('T')[0]);
+  const [visaFile, setVisaFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    setVisaStatus(customer.visa_status ?? "pending");
+    setVisaStatus(
+      customer.visa_status && customer.visa_status !== "pending" && customer.visa_status !== "form_filled"
+        ? customer.visa_status
+        : "visa_issued"
+    );
     setVisaNumber(customer.visa_number ?? "");
     setDepartureDate(customer.departure_date ?? new Date().toISOString().split('T')[0]);
+    setVisaFile(null);
     if (customer.departure_date && customer.visa_expiry_date) {
       const start = new Date(customer.departure_date);
       const end = new Date(customer.visa_expiry_date);
@@ -782,31 +1083,51 @@ function UpdateVisaModal({ customer, open, onOpenChange, onDone }: UpdateVisaMod
     } else {
       setVisaDays(90);
     }
-  }, [customer.id, customer.departure_date, customer.visa_expiry_date, customer.visa_number, open]);
+  }, [customer.id, customer.departure_date, customer.visa_expiry_date, customer.visa_number, customer.visa_status, open]);
+
+  const isVisaIssued = visaStatus === "visa_issued";
+  const hasDoc = !!visaFile || !!customer.visa_document;
+  const hasNum = !!visaNumber && !!visaNumber.trim();
+  const hasDate = !!departureDate;
+  const isValid = !isVisaIssued || (hasDoc && hasNum && hasDate);
+
+  const missingFields = [];
+  if (isVisaIssued) {
+    if (!hasDoc) missingFields.push("Dokumen Visa belum diunggah (PDF)");
+    if (!hasNum) missingFields.push("Nomor Visa belum diisi");
+    if (!hasDate) missingFields.push("Tanggal Mulai Berlaku belum diisi");
+  }
 
   const handleSubmit = async () => {
+    if (!isValid) return;
     setLoading(true);
     try {
-      const payload: any = {
-        visa_status: visaStatus,
-        visa_number: visaNumber || null,
-      };
-
+      const fd = new FormData();
+      fd.append("visa_status", visaStatus);
+      if (visaNumber) fd.append("visa_number", visaNumber);
+      
       if (departureDate) {
-        payload.departure_date = departureDate;
+        fd.append("departure_date", departureDate);
         if (visaDays) {
           const start = new Date(departureDate);
           start.setDate(start.getDate() + Number(visaDays));
-          payload.visa_expiry_date = start.toISOString().split('T')[0];
+          fd.append("visa_expiry_date", start.toISOString().split('T')[0]);
         }
       }
 
-      await api.patch(`/v1/jamaah/${customer.id}/`, payload);
+      if (visaFile) {
+        fd.append("visa_document", visaFile);
+      }
+
+      await api.patch(`/v1/jamaah/${customer.id}/`, fd, {
+        headers: { "Content-Type": "multipart/form-data" }
+      });
       toast.success("Data visa berhasil diperbarui!");
       onDone();
       onOpenChange(false);
-    } catch {
-      toast.error("Gagal memperbarui data visa.");
+    } catch (err: any) {
+      const errMsg = err.response?.data?.detail || err.response?.data?.visa_status?.[0] || "Gagal memperbarui data visa.";
+      toast.error(errMsg);
     } finally {
       setLoading(false);
     }
@@ -848,6 +1169,24 @@ function UpdateVisaModal({ customer, open, onOpenChange, onDone }: UpdateVisaMod
           </div>
 
           <div className="space-y-2">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Dokumen Visa (PDF)</label>
+            <div className="flex flex-col gap-2">
+              {customer.visa_document && !visaFile && (
+                <div className="text-xs text-slate-500 font-medium bg-slate-50 border border-slate-200 rounded-lg p-2 flex items-center justify-between">
+                  <span className="truncate">Dokumen saat ini tersedia</span>
+                  <a href={resolveUrl(customer.visa_document)} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline font-bold">Lihat</a>
+                </div>
+              )}
+              <input
+                type="file"
+                accept="application/pdf"
+                onChange={(e) => setVisaFile(e.target.files?.[0] ?? null)}
+                className="block w-full text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#7a1f1f]/5 file:text-[#7a1f1f] hover:file:bg-[#7a1f1f]/10 cursor-pointer"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
             <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Nomor Visa (Opsional)</label>
             <input
               type="text"
@@ -865,7 +1204,7 @@ function UpdateVisaModal({ customer, open, onOpenChange, onDone }: UpdateVisaMod
                 type="date"
                 value={departureDate}
                 onChange={(e) => setDepartureDate(e.target.value)}
-                className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 font-medium"
+                className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 font-medium bg-white"
                 required
               />
             </div>
@@ -876,7 +1215,7 @@ function UpdateVisaModal({ customer, open, onOpenChange, onDone }: UpdateVisaMod
                 min="1"
                 value={visaDays}
                 onChange={(e) => setVisaDays(Number(e.target.value))}
-                className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 font-medium"
+                className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 font-medium bg-white"
                 required
               />
             </div>
@@ -898,11 +1237,22 @@ function UpdateVisaModal({ customer, open, onOpenChange, onDone }: UpdateVisaMod
               </span>
             </div>
           )}
+
+          {isVisaIssued && !isValid && (
+            <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-3 text-xs space-y-1">
+              <span className="font-bold block mb-1">Persyaratan Visa Terbit belum lengkap:</span>
+              <ul className="list-disc list-inside space-y-0.5">
+                {missingFields.map((m, idx) => (
+                  <li key={idx}>{m}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
 
-        <DialogFooter className="pt-2 border-t border-slate-100">
-          <Button variant="outline" disabled={loading} onClick={() => onOpenChange(false)}>Batal</Button>
-          <Button onClick={handleSubmit} disabled={loading} className="bg-[#7a1f1f] hover:bg-[#651818] text-white">
+        <DialogFooter className="pt-2 border-t border-slate-100 gap-2">
+          <Button onClick={() => onOpenChange(false)} disabled={loading} className="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold">Batal</Button>
+          <Button onClick={handleSubmit} disabled={loading || !isValid} className="bg-[#7a1f1f] hover:bg-[#651818] text-white font-bold disabled:bg-gray-300 disabled:text-gray-500">
             {loading ? "Menyimpan..." : "Simpan Perubahan"}
           </Button>
         </DialogFooter>

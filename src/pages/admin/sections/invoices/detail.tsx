@@ -36,7 +36,9 @@ import {
   FileCheck2,
   RefreshCw,
   ExternalLink,
+  ShieldAlert,
 } from "lucide-react";
+import { toast } from "react-toastify";
 
 // ─── Status config ─────────────────────────────────────────────────────────────
 
@@ -159,6 +161,28 @@ export default function InvoiceDetail() {
   const [refundOpen, setRefundOpen] = useState(false);
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<any>(null);
+  const [blacklistModalOpen, setBlacklistModalOpen] = useState(false);
+  const [blacklistReason, setBlacklistReason] = useState("");
+  const [loadingBlacklist, setLoadingBlacklist] = useState(false);
+
+  const handleBlacklist = async () => {
+    if (!blacklistReason.trim()) {
+      toast.error("Alasan blacklist wajib diisi");
+      return;
+    }
+    setLoadingBlacklist(true);
+    try {
+      await api.post(`/v1/invoice/${id}/blacklist/`, { reason: blacklistReason });
+      toast.success("Jamaah berhasil di-blacklist");
+      setBlacklistModalOpen(false);
+      setBlacklistReason("");
+      fetchAll();
+    } catch (error: any) {
+      toast.error(error?.response?.data?.detail || "Gagal melakukan blacklist");
+    } finally {
+      setLoadingBlacklist(false);
+    }
+  };
 
   const fetchAll = async () => {
     setLoading(true);
@@ -221,6 +245,14 @@ export default function InvoiceDetail() {
                 <User className="w-4 h-4" />
                 Lihat Jamaah
               </Button>
+              <div
+                role="button"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold rounded-md bg-[#7a1f1f] text-white hover:bg-[#651818] transition-colors cursor-pointer shadow-sm"
+                onClick={() => setBlacklistModalOpen(true)}
+              >
+                <ShieldAlert className="w-4 h-4" />
+                Blacklist
+              </div>
             </div>
           )}
         </div>
@@ -238,6 +270,48 @@ export default function InvoiceDetail() {
           payment={selectedPayment}
           onDone={fetchAll}
         />
+
+        <Dialog open={blacklistModalOpen} onOpenChange={setBlacklistModalOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Blacklist Jamaah</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <p className="text-sm text-gray-500">
+                Jamaah ini akan diblokir dari melakukan pendaftaran paket apapun. Status tagihan akan tetap ada, tapi jamaah akan dihapus dari bus/kursi.
+              </p>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Alasan Blacklist <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  value={blacklistReason}
+                  onChange={(e) => setBlacklistReason(e.target.value)}
+                  rows={3}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-[#7a1f1f] text-sm"
+                  placeholder="Contoh: Terjadi manipulasi dokumen pendaftaran..."
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <DialogClose asChild>
+                <div
+                  role="button"
+                  className="px-4 py-2 text-sm font-semibold rounded bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
+                >
+                  Batal
+                </div>
+              </DialogClose>
+              <div
+                role="button"
+                onClick={handleBlacklist}
+                className={`px-4 py-2 text-sm font-semibold rounded text-white transition-colors cursor-pointer ${loadingBlacklist ? 'bg-gray-400' : 'bg-[#7a1f1f] hover:bg-[#651818]'}`}
+              >
+                {loadingBlacklist ? "Memproses..." : "Konfirmasi Blacklist"}
+              </div>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* ── States ── */}
         {loading ? (

@@ -480,25 +480,29 @@ function UpdateStatusModal({
 }
 
 // UpdateVisaStatusModal — dialog to update visa status & settings specifically
+// UpdateVisaStatusModal — dialog to update visa status, upload documents & complete settings
 function UpdateVisaStatusModal({
-  item, open, onOpenChange, onDone,
+  item, open, onOpenChange, onDone, initialVisaStatus
 }: {
   item: Customer;
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onDone: () => void;
+  initialVisaStatus?: string;
 }) {
-  const [visaStatus, setVisaStatus] = useState<string>(item.visa_status ?? "data_inputted");
+  const [visaStatus, setVisaStatus] = useState<string>(initialVisaStatus || item.visa_status || "data_inputted");
   const [visaNumber, setVisaNumber] = useState<string>(item.visa_number ?? "");
   const [visaDays, setVisaDays] = useState<number>(90);
   const [departureDate, setDepartureDate] = useState<string>(item.departure_date ?? new Date().toISOString().split('T')[0]);
+  const [visaFile, setVisaFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
 
   // Sync state when item changes
   useEffect(() => {
-    setVisaStatus(item.visa_status ?? "data_inputted");
+    setVisaStatus(initialVisaStatus || item.visa_status || "data_inputted");
     setVisaNumber(item.visa_number ?? "");
     setDepartureDate(item.departure_date ?? new Date().toISOString().split('T')[0]);
+    setVisaFile(null);
     if (item.departure_date && item.visa_expiry_date) {
       const start = new Date(item.departure_date);
       const end = new Date(item.visa_expiry_date);
@@ -508,40 +512,73 @@ function UpdateVisaStatusModal({
     } else {
       setVisaDays(90);
     }
-  }, [item.id, item.departure_date, item.visa_expiry_date, item.visa_number]);
+  }, [item.id, item.departure_date, item.visa_expiry_date, item.visa_number, item.visa_status, initialVisaStatus, open]);
+
+  const isVisaIssued = visaStatus === "visa_issued";
+  const hasDoc = !!visaFile || !!item.visa_document;
+  const hasNum = !!visaNumber && !!visaNumber.trim();
+  const hasDate = !!departureDate;
+  const isValid = !isVisaIssued || (hasDoc && hasNum && hasDate);
+
+  const missingFields = [];
+  if (isVisaIssued) {
+    if (!hasDoc) missingFields.push("Dokumen Visa (PDF) belum diunggah");
+    if (!hasNum) missingFields.push("Nomor Visa belum diisi");
+    if (!hasDate) missingFields.push("Tanggal Mulai Berlaku belum diisi");
+  }
 
   const handleSubmit = async () => {
+    if (!isValid) return;
     setLoading(true);
     try {
-      // Jika visa sudah terbit, panggil endpoint khusus visa-issued
-      if (visaStatus === "visa_issued") {
-        await api.patch(`/v1/jamaah/${item.id}/visa-issued/`, {
-          visa_days: visaDays,
-          departure_date: departureDate,
-        });
-      }
-
-      const payload: any = {
-        id: item.id,
-        visa_status: visaStatus,
-        visa_number: visaNumber || null,
-      };
+      // ── Langkah 1: Upload dokumen & data visa (tanpa mengubah visa_status) ──
+      // Gunakan FormData agar mendukung file upload
+      const fd = new FormData();
+      if (visaNumber) fd.append("visa_number", visaNumber.trim());
 
       if (departureDate) {
-        payload.departure_date = departureDate;
-        if (visaDays) {
-          const start = new Date(departureDate);
-          start.setDate(start.getDate() + Number(visaDays));
-          payload.visa_expiry_date = start.toISOString().split('T')[0];
+        fd.append("departure_date", departureDate);
+        if (visaDays > 0) {
+          const expDate = new Date(departureDate);
+          expDate.setDate(expDate.getDate() + Number(visaDays));
+          fd.append("visa_expiry_date", expDate.toISOString().split('T')[0]);
         }
       }
 
-      await api.patch(`/v1/jamaah/${item.id}/`, payload);
+      if (visaFile) {
+        fd.append("visa_document", visaFile);
+      }
+
+      // Hanya kirim PATCH data jika ada perubahan (file baru, nomor visa, atau tanggal)
+      const hasDataChange = visaFile || visaNumber.trim() !== (item.visa_number ?? "") || departureDate !== (item.departure_date ?? "");
+      if (hasDataChange) {
+        await api.patch(`/v1/jamaah/${item.id}/`, fd, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+      }
+
+      // ── Langkah 2: Update visa_status via dedicated endpoint ──
+      // Endpoint ini handle validasi sequential stage dan cek kelengkapan data
+      const currentVisaStatus = item.visa_status || "data_inputted";
+      if (visaStatus !== currentVisaStatus) {
+        await api.patch(`/v1/jamaah/${item.id}/visa-status/`, {
+          visa_status: visaStatus,
+        });
+      }
+
       toast.success(`Tahapan visa ${item.full_name} berhasil diperbarui!`);
       onDone();
       onOpenChange(false);
-    } catch {
-      toast.error("Gagal memperbarui tahapan visa.");
+    } catch (err: any) {
+      const data = err?.response?.data;
+      const errMsg =
+        data?.detail ||
+        data?.visa_status?.[0] ||
+        data?.departure_date?.[0] ||
+        data?.visa_number?.[0] ||
+        data?.visa_document?.[0] ||
+        "Gagal memperbarui tahapan visa.";
+      toast.error(errMsg);
     } finally {
       setLoading(false);
     }
@@ -550,18 +587,18 @@ function UpdateVisaStatusModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="sm:max-w-[480px]"
+        className="sm:max-w-[480px] bg-white rounded-2xl p-6"
         onPointerDownOutside={(e) => e.preventDefault()}
         onClick={(e) => e.stopPropagation()}
       >
-        <DialogHeader>
-          <DialogTitle className="text-xl font-bold tracking-tight">Update Tahapan Visa</DialogTitle>
+        <DialogHeader className="pb-2 border-b border-slate-100">
+          <DialogTitle className="text-xl font-bold tracking-tight text-slate-800">Update Tahapan & Data Visa</DialogTitle>
           <DialogDescription className="text-sm text-gray-500">
-            Perbarui tahapan status visa dan pengaturan untuk <span className="font-semibold text-gray-700">{item.full_name}</span>
+            Perbarui tahapan status, unggah dokumen, dan lengkapi data visa untuk <span className="font-semibold text-gray-700">{item.full_name}</span>
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
+        <div className="space-y-4 py-4 max-h-[75vh] overflow-y-auto">
           {/* Status Jamaah: 3 Tahap Alur Visa */}
           <div>
             <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">Tahapan Status Jamaah</label>
@@ -598,18 +635,57 @@ function UpdateVisaStatusModal({
             </div>
           </div>
 
+          {/* Upload Dokumen Visa */}
+          <div className={`space-y-2 border-t border-slate-100 pt-3 ${isVisaIssued && !hasDoc ? 'bg-red-50/40 -mx-1 px-1 rounded-lg' : ''}`}>
+            <label className={`text-xs font-semibold uppercase tracking-wider block ${isVisaIssued && !hasDoc ? 'text-red-600' : 'text-gray-500'}`}>
+              Dokumen Visa (PDF){isVisaIssued ? <span className="text-red-500 ml-1">*</span> : <span className="text-gray-400 text-[10px] ml-1 normal-case font-normal">(opsional)</span>}
+            </label>
+            <div className="flex flex-col gap-2">
+              {item.visa_document && !visaFile && (
+                <div className="text-xs text-slate-500 font-medium bg-slate-50 border border-slate-200 rounded-lg p-2 flex items-center justify-between">
+                  <span className="truncate">✅ Dokumen saat ini sudah ada</span>
+                  <a href={getMediaUrl(item.visa_document)} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline font-bold shrink-0 ml-2">Lihat</a>
+                </div>
+              )}
+              {visaFile && (
+                <div className="text-xs text-emerald-700 font-medium bg-emerald-50 border border-emerald-200 rounded-lg p-2">
+                  📎 {visaFile.name} ({(visaFile.size / 1024).toFixed(1)} KB)
+                </div>
+              )}
+              <label className={`flex items-center justify-center gap-2 px-3 py-2 rounded-lg border-2 border-dashed cursor-pointer transition-colors text-xs font-semibold ${
+                isVisaIssued && !hasDoc
+                  ? 'border-red-300 text-red-600 bg-red-50 hover:bg-red-100'
+                  : 'border-slate-200 text-gray-500 hover:border-[#7a1f1f]/40 hover:bg-slate-50'
+              }`}>
+                <span>📂 {visaFile ? 'Ganti File' : 'Pilih File PDF'}</span>
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  className="hidden"
+                  onChange={(e) => setVisaFile(e.target.files?.[0] ?? null)}
+                />
+              </label>
+            </div>
+          </div>
+
           {/* Visa Settings */}
-          <div className="space-y-3 border-t border-slate-100 pt-4">
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Pengaturan Visa</label>
+          <div className="space-y-3 border-t border-slate-100 pt-3">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Pengaturan Data Visa</label>
             
             <div>
-              <label className="text-[10px] font-medium text-gray-400 block mb-1 font-semibold">Nomor Visa (Opsional)</label>
+              <label className={`text-[10px] font-medium block mb-1 font-semibold ${isVisaIssued && !hasNum ? 'text-red-500' : 'text-gray-400'}`}>
+                Nomor Visa{isVisaIssued ? <span className="text-red-500 ml-0.5">*</span> : <span className="text-gray-400 font-normal ml-1">(opsional)</span>}
+              </label>
               <input
                 type="text"
                 value={visaNumber}
                 onChange={(e) => setVisaNumber(e.target.value)}
                 placeholder="Masukkan nomor visa..."
-                className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 font-medium bg-white"
+                className={`w-full px-3 py-1.5 text-sm border rounded-lg focus:outline-none focus:ring-1 font-medium bg-white transition-colors ${
+                  isVisaIssued && !hasNum
+                    ? 'border-red-300 focus:border-red-400 focus:ring-red-100'
+                    : 'border-slate-200 focus:border-[#7a1f1f] focus:ring-[#7a1f1f]/20'
+                }`}
               />
             </div>
 
@@ -640,7 +716,7 @@ function UpdateVisaStatusModal({
             {departureDate && visaDays > 0 && (
               <div className="bg-slate-50 border border-slate-200/60 rounded-xl p-3 flex justify-between items-center animate-in fade-in duration-200">
                 <span className="text-xs font-medium text-gray-500">Tanggal Exp otomatis:</span>
-                <span className="text-xs font-bold text-gray-850">
+                <span className="text-xs font-bold text-gray-800">
                   {(() => {
                     const start = new Date(departureDate);
                     start.setDate(start.getDate() + Number(visaDays));
@@ -653,14 +729,25 @@ function UpdateVisaStatusModal({
                 </span>
               </div>
             )}
+
+            {isVisaIssued && !isValid && (
+              <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-3 text-xs space-y-1">
+                <span className="font-bold block mb-1">Persyaratan Visa Terbit belum lengkap:</span>
+                <ul className="list-disc list-inside space-y-0.5">
+                  {missingFields.map((m, idx) => (
+                    <li key={idx}>{m}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
 
-        <DialogFooter className="pt-2 border-t border-slate-100">
+        <DialogFooter className="pt-3 border-t border-slate-100">
           <DialogClose asChild>
             <Button variant="outline" disabled={loading}>Batal</Button>
           </DialogClose>
-          <Button onClick={handleSubmit} disabled={loading} className="bg-[#7a1f1f] hover:bg-[#651818] text-white">
+          <Button onClick={handleSubmit} disabled={loading || !isValid} className="bg-[#7a1f1f] hover:bg-[#651818] text-white disabled:bg-gray-300 disabled:text-gray-500 font-bold">
             {loading ? "Menyimpan..." : "Simpan Perubahan"}
           </Button>
         </DialogFooter>
@@ -1252,11 +1339,11 @@ function ActionCell({
 
         <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
           <DropdownMenuTrigger asChild>
-            <Button size="icon" variant="ghost" className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50">
+            <Button size="icon" variant="ghost" className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50" onClick={(e) => e.stopPropagation()}>
               <MoreVertical className="w-4 h-4 text-gray-500" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56 rounded-xl shadow-xl border-slate-200 p-1">
+          <DropdownMenuContent align="end" className="w-56 rounded-xl shadow-xl border-slate-200 p-1" onClick={(e) => e.stopPropagation()}>
 
             <DropdownMenuItem
               className="cursor-pointer rounded-lg"
@@ -1406,7 +1493,7 @@ function ActionCell({
         />
       )}
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
-        <DialogContent className="sm:max-w-[440px]">
+        <DialogContent className="sm:max-w-[440px]" onClick={(e) => e.stopPropagation()}>
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">Batalkan Keberangkatan?</DialogTitle>
             <DialogDescription>
@@ -1451,7 +1538,7 @@ function ActionCell({
       </Dialog>
  
       <Dialog open={blacklistOpen} onOpenChange={setBlacklistOpen}>
-        <DialogContent className="sm:max-w-[440px]">
+        <DialogContent className="sm:max-w-[440px]" onClick={(e) => e.stopPropagation()}>
           <DialogHeader>
             <DialogTitle className="text-xl font-bold text-red-700 flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-red-600" />
@@ -1732,6 +1819,7 @@ export default function AdminCustomerPage() {
 
   const [rowVisaUpdateOpen, setRowVisaUpdateOpen] = useState(false);
   const [rowVisaUpdateData, setRowVisaUpdateData] = useState<{ id: number, service_type?: string, defaultDate: string, newStatus: string } | null>(null);
+  const [selectedVisaModalItem, setSelectedVisaModalItem] = useState<{ item: Customer; targetStatus?: string } | null>(null);
   const [updatingStatusIds, setUpdatingStatusIds] = useState<Record<number, boolean>>({});
   
   // --- Action Reason Modal State ---
@@ -2094,12 +2182,7 @@ export default function AdminCustomerPage() {
 
   const handleJamaahVisaStatusChange = async (item: Customer, newVisaStatus: string) => {
     if (newVisaStatus === "visa_issued") {
-      setRowVisaUpdateData({
-        id: Number(item.id),
-        defaultDate: item.departure_date || new Date().toISOString().split('T')[0],
-        newStatus: "visa_issued"
-      });
-      setRowVisaUpdateOpen(true);
+      setSelectedVisaModalItem({ item, targetStatus: "visa_issued" });
     } else {
       setUpdatingStatusIds(prev => ({ ...prev, [Number(item.id)]: true }));
       try {
@@ -2644,6 +2727,53 @@ export default function AdminCustomerPage() {
       }
     },
     {
+      key: "dokumen", label: "Dokumen",
+      render: (item) => {
+        const hasVisa = !!item.visa_document;
+        const hasTicket = !!item.ticket_document;
+        
+        return (
+          <div className="flex flex-col gap-1.5 min-w-[85px] py-0.5">
+            {/* Visa Status */}
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-semibold text-slate-500">Visa</span>
+              {hasVisa ? (
+                <span className="h-5 w-5 rounded-full bg-emerald-50 border border-emerald-200/60 flex items-center justify-center text-emerald-600 shrink-0" title="Sudah diunggah">
+                  <svg className="w-3 h-3 stroke-[3]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </span>
+              ) : (
+                <span className="h-5 w-5 rounded-full bg-rose-50 border border-rose-200/60 flex items-center justify-center text-rose-500 shrink-0" title="Belum diunggah">
+                  <svg className="w-3 h-3 stroke-[3]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </span>
+              )}
+            </div>
+
+            {/* Ticket Status */}
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-semibold text-slate-500">Tiket</span>
+              {hasTicket ? (
+                <span className="h-5 w-5 rounded-full bg-emerald-50 border border-emerald-200/60 flex items-center justify-center text-emerald-600 shrink-0" title="Sudah diunggah">
+                  <svg className="w-3 h-3 stroke-[3]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </span>
+              ) : (
+                <span className="h-5 w-5 rounded-full bg-rose-50 border border-rose-200/60 flex items-center justify-center text-rose-500 shrink-0" title="Belum diunggah">
+                  <svg className="w-3 h-3 stroke-[3]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </span>
+              )}
+            </div>
+          </div>
+        );
+      }
+    },
+    {
       key: "status", label: "Status",
       render: (item) => {
         const currentStatus = item.status || "registered";
@@ -2735,10 +2865,11 @@ export default function AdminCustomerPage() {
 
   const CustomerColumn = rawColumns.filter(col => {
     if (activeService === 'visa-only') {
-      return col.key !== 'bus_kursi';
+      // Hilangkan kolom status (aktif/tidak aktif) dan bus_kursi untuk visa_only (dokumen tetap tampil)
+      return col.key !== 'bus_kursi' && col.key !== 'status';
     } else {
-      // Hide visa_progress and status for full package
-      return col.key !== 'visa_progress' && col.key !== 'status';
+      // Hide visa_progress, status, and dokumen for full package
+      return col.key !== 'visa_progress' && col.key !== 'status' && col.key !== 'dokumen';
     }
   });
 
@@ -3888,22 +4019,41 @@ export default function AdminCustomerPage() {
           onConfirm={async (visaDays, depDate) => {
             try {
               toast.info(`Memproses update visa untuk ${bulkVisaUpdateItems.length} jamaah...`);
-              let count = 0;
+              let successCount = 0;
+              const errors = [];
+
               for (const item of bulkVisaUpdateItems) {
-                if (item.service_type === "visa_only") {
-                  await api.patch(`/v1/jamaah/${item.id}/visa-issued/`, {
-                    visa_days: visaDays,
-                    departure_date: depDate,
-                  });
-                } else {
-                  await api.patch(`/v1/jamaah/${item.id}/depart/`, {
-                    visa_days: visaDays,
-                    departure_date: depDate,
+                try {
+                  if (item.service_type === "visa_only") {
+                    await api.patch(`/v1/jamaah/${item.id}/visa-issued/`, {
+                      visa_days: visaDays,
+                      departure_date: depDate,
+                    });
+                  } else {
+                    await api.patch(`/v1/jamaah/${item.id}/depart/`, {
+                      visa_days: visaDays,
+                      departure_date: depDate,
+                    });
+                  }
+                  successCount++;
+                } catch (err: any) {
+                  const errorMsg = err.response?.data?.detail || err.response?.data?.visa_status?.[0] || "Gagal memproses.";
+                  errors.push({
+                    name: item.full_name,
+                    error: errorMsg
                   });
                 }
-                count++;
               }
-              toast.success(`Berhasil memperbarui visa untuk ${count} jamaah.`);
+
+              if (successCount > 0) {
+                toast.success(`Berhasil memperbarui visa untuk ${successCount} jamaah.`);
+              }
+              
+              if (errors.length > 0) {
+                errors.forEach((e) => {
+                  toast.error(`Gagal (${e.name}): ${e.error}`, { autoClose: 10000 });
+                });
+              }
               handleRefresh();
             } catch (err: any) {
               console.error(err);
@@ -3935,10 +4085,21 @@ export default function AdminCustomerPage() {
               }
               handleRefresh();
             } catch (err: any) {
-              toast.error(err?.response?.data?.detail || `Gagal memperbarui status ke ${newStatus}.`);
+              const errMsg = err.response?.data?.detail || err.response?.data?.visa_status?.[0] || `Gagal memperbarui status ke ${newStatus}.`;
+              toast.error(errMsg);
             }
           }}
         />
+
+        {selectedVisaModalItem && (
+          <UpdateVisaStatusModal
+            item={selectedVisaModalItem.item}
+            initialVisaStatus={selectedVisaModalItem.targetStatus}
+            open={!!selectedVisaModalItem}
+            onOpenChange={(v) => { if (!v) setSelectedVisaModalItem(null); }}
+            onDone={handleRefresh}
+          />
+        )}
 
         {/* Modal Pindah Paket Massal */}
         {bulkTransferOpen && (

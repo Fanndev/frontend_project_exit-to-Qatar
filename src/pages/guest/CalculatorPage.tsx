@@ -17,7 +17,8 @@ import {
   Building2,
   Upload,
   Download,
-  X
+  X,
+  Ticket
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 import useServiceStore from "../../stores/serviceStore";
@@ -63,6 +64,11 @@ interface GuestJamaahDetail {
   can_edit_data?: boolean;
   passport_photo?: string | null;
   ktp_photo?: string | null;
+  departure_date?: string | null;
+  has_visa_document?: boolean;
+  has_ticket_document?: boolean;
+  visa_document?: string | null;
+  ticket_document?: string | null;
 }
 
 const INVOICE_STATUS_MAP: Record<string, { label: string; color: string; bg: string }> = {
@@ -77,7 +83,6 @@ const CalculatorPage: React.FC = () => {
 
   // --- Detail Jamaah State ---
   const [trackerPassportNumber, setTrackerPassportNumber] = useState<string>("");
-  const [trackerDob, setTrackerDob] = useState<string>("");
   const [trackerData, setTrackerData] = useState<GuestJamaahDetail | null>(null);
   const [isLoadingTracker, setIsLoadingTracker] = useState<boolean>(false);
   const [trackerError, setTrackerError] = useState<string | null>(null);
@@ -102,14 +107,8 @@ const CalculatorPage: React.FC = () => {
   const fetchPaymentHistories = async (invoiceId: number) => {
     setIsLoadingHistories(true);
     try {
-      let dobForBackend = trackerDob.trim();
-      if (/^\d{4}-\d{2}-\d{2}$/.test(dobForBackend)) {
-        const [yyyy, mm, dd] = dobForBackend.split("-");
-        dobForBackend = `${dd}${mm}${yyyy}`;
-      }
       const response = await publicApi.post(`/v1/guest/payment-history/`, {
         passport_number: trackerPassportNumber.trim(),
-        dob: dobForBackend,
       });
       const data = response.data?.results ?? response.data?.data ?? (Array.isArray(response.data) ? response.data : []);
       setPaymentHistories(Array.isArray(data) ? data : []);
@@ -164,7 +163,7 @@ const CalculatorPage: React.FC = () => {
     try {
       await uploadProof({
         invoice_id: trackerData.invoice_id,
-        invoice_number: trackerData.invoice_number,
+        invoice_number: trackerData.invoice_number ?? undefined,
         payment_type: paymentType,
         transfer_proof: transferProof,
         ...(parsedAmount !== undefined && { amount: parsedAmount }),
@@ -391,16 +390,9 @@ const CalculatorPage: React.FC = () => {
   // Handle Fetch Jamaah Detail by Passport Number
   const handleCheckVisa = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!trackerPassportNumber.trim() || !trackerDob.trim()) {
-      setTrackerError("Nomor paspor dan tanggal lahir tidak boleh kosong.");
+    if (!trackerPassportNumber.trim()) {
+      setTrackerError("Nomor paspor tidak boleh kosong.");
       return;
-    }
-
-    // Convert YYYY-MM-DD (from date picker) → DDMMYYYY (backend format)
-    let dobForBackend = trackerDob.trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(dobForBackend)) {
-      const [yyyy, mm, dd] = dobForBackend.split("-");
-      dobForBackend = `${dd}${mm}${yyyy}`;
     }
 
     setIsLoadingTracker(true);
@@ -410,7 +402,6 @@ const CalculatorPage: React.FC = () => {
     try {
       const response = await publicApi.post(`/v1/guest/jamaah-detail/`, {
         passport_number: trackerPassportNumber.trim(),
-        dob: dobForBackend
       });
 
       if (response.data?.type && response.data?.data) {
@@ -451,13 +442,6 @@ const CalculatorPage: React.FC = () => {
     try {
       const formData = new FormData();
       formData.append("auth_passport_number", trackerPassportNumber);
-      // Convert YYYY-MM-DD → DDMMYYYY for auth
-      let authDob = trackerDob.trim();
-      if (/^\d{4}-\d{2}-\d{2}$/.test(authDob)) {
-        const [yyyy, mm, dd] = authDob.split("-");
-        authDob = `${dd}${mm}${yyyy}`;
-      }
-      formData.append("auth_dob", authDob);
 
       // Append fields
       Object.keys(editFormData).forEach((key) => {
@@ -488,12 +472,7 @@ const CalculatorPage: React.FC = () => {
         setEditPassportPhoto(null);
         setEditKtpPhoto(null);
 
-        // If passport or DOB changed, sync state so auth stays valid
         if (editFormData.passport_number) setTrackerPassportNumber(editFormData.passport_number.toUpperCase());
-        if (editFormData.date_of_birth) {
-          // DB returns YYYY-MM-DD — store as-is for date picker compatibility
-          setTrackerDob(editFormData.date_of_birth);
-        }
         toast.success(message || "Data berhasil diperbarui.");
         setShowEditModal(false);
       }
@@ -501,6 +480,29 @@ const CalculatorPage: React.FC = () => {
       toast.error(err.response?.data?.message || "Terjadi kesalahan saat memperbarui data.");
     } finally {
       setIsSavingEdit(false);
+    }
+  };
+
+  const handleDownloadDoc = async (docType: "visa" | "ticket") => {
+    try {
+      const response = await publicApi.post(
+        `/v1/jamaah/guest-download-document/`,
+        {
+          passport_number: trackerPassportNumber,
+          doc_type: docType,
+        },
+        { responseType: "blob" }
+      );
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `${docType}_document.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      console.error(err);
+      toast.error("Gagal mengunduh dokumen. Pastikan dokumen sudah diunggah oleh admin.");
     }
   };
 
@@ -801,7 +803,7 @@ const CalculatorPage: React.FC = () => {
             Misykat Utility
           </h2>
           <h1 className="text-[32px] lg:text-[56px] font-black text-white leading-[1.1]">
-            {activeTab === "tracker" ? "Lacak Pendaftaran & Visa" : "Kalkulator & Countdown"} <br />
+            {activeTab === "tracker" ? "Cek Pendaftaran & Visa" : "Kalkulator & Countdown"} <br />
             <span className="text-[#D4AF37]">{activeTab === "tracker" ? "Status & Countdown Resmi" : "Masa Aktif"}</span>
           </h1>
         </div>
@@ -823,7 +825,7 @@ const CalculatorPage: React.FC = () => {
                 : "text-gray-300 hover:text-[#8A1538]"
                 }`}
             >
-              Lacak Pendaftaran & Visa
+              Cek Pendaftaran & Visa
             </button>
             <button
               onClick={() => {
@@ -859,9 +861,9 @@ const CalculatorPage: React.FC = () => {
                   <div className="w-14 h-14 bg-[#8A1538]/5 rounded-2xl flex items-center justify-center mx-auto text-[#8A1538]">
                     <Search size={26} strokeWidth={2} />
                   </div>
-                  <h2 className="text-xl font-bold text-gray-900">Lacak Pendaftaran & Visa Anda</h2>
+                  <h2 className="text-xl font-bold text-gray-900">Cek Pendaftaran & Visa Anda</h2>
                   <p className="text-xs text-gray-500 max-w-sm mx-auto font-light leading-relaxed">
-                    Masukkan nomor paspor dan tanggal lahir untuk melihat status pembayaran, keberangkatan, dan masa aktif visa Anda.
+                    Masukkan nomor paspor untuk melihat status pembayaran, keberangkatan, dan masa aktif visa Anda.
                   </p>
                 </div>
 
@@ -880,20 +882,6 @@ const CalculatorPage: React.FC = () => {
                     />
                   </div>
 
-                  <div className="relative">
-                    <Calendar size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none z-10" />
-                    <input
-                      type="date"
-                      max={new Date().toISOString().split('T')[0]}
-                      className="w-full bg-gray-50 border border-gray-200/60 rounded-2xl py-4 pl-12 pr-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 focus:border-[#8A1538] text-sm font-semibold text-gray-900 transition-all cursor-pointer"
-                      value={trackerDob}
-                      onChange={(e) => {
-                        setTrackerDob(e.target.value);
-                        if (trackerError) setTrackerError(null);
-                      }}
-                    />
-                    <p className="text-[10px] text-gray-400 mt-1.5 ml-2 font-medium">Tanggal lahir sesuai data yang didaftarkan</p>
-                  </div>
 
                   {trackerError && (
                     <div className="bg-rose-50 border border-rose-100 rounded-xl p-3.5 flex gap-3 text-rose-600 animate-in fade-in duration-200">
@@ -1053,28 +1041,62 @@ const CalculatorPage: React.FC = () => {
                       {trackerData.can_edit_data && (
                         <button
                           onClick={() => setShowEditModal(true)}
-                          className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D4AF37] hover:bg-[#D4AF37] text-xs text-[#D4AF37] hover:text-white transition-all font-semibold"
+                          className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-xs text-amber-700 transition-all font-semibold"
                         >
                           <User size={14} /> Ubah Data
                         </button>
                       )}
-                      {/* Quick access: always-visible photo update button */}
-                      <button
-                        onClick={() => { setEditPassportPhoto(null); setEditKtpPhoto(null); setShowPhotoModal(true); }}
-                        className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-400 hover:bg-blue-500 text-xs text-blue-500 hover:text-white transition-all font-semibold"
-                        title="Perbarui foto paspor atau KTP yang buram"
-                      >
-                        <Upload size={14} /> Perbarui Foto
-                      </button>
+                      {/* Quick access: photo update button (if allowed by admin) */}
+                      {trackerData.can_edit_data && (
+                        <button
+                          onClick={() => { setEditPassportPhoto(null); setEditKtpPhoto(null); setShowPhotoModal(true); }}
+                          className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs text-blue-700 transition-all font-semibold"
+                          title="Perbarui foto paspor atau KTP yang buram"
+                        >
+                          <Upload size={14} /> Perbarui Foto
+                        </button>
+                      )}
                       <button
                         onClick={() => setTrackerData(null)}
-                        className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 hover:border-[#8A1538] text-xs text-gray-500 hover:text-[#8A1538] transition-all font-semibold"
+                        className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs text-rose-700 transition-all font-semibold"
                       >
-                        <ArrowLeft size={14} /> Cari Lagi
+                        <ArrowLeft size={14} /> Kembali
                       </button>
                     </div>
+                    {!trackerData.can_edit_data && (
+                      <div className="mt-4 bg-amber-50 border border-amber-200/60 rounded-2xl p-4 text-amber-700 text-xs font-semibold text-center leading-relaxed">
+                        Akses ubah data ditutup. Silakan hubungi admin untuk mengizinkan perubahan data.
+                      </div>
+                    )}
                   </div>
                 </div>
+
+                {/* --- Dokumen Perjalanan --- */}
+                {(trackerData.has_visa_document || trackerData.has_ticket_document) && (
+                  <div className="bg-gray-50 border border-gray-100 rounded-3xl p-5 flex flex-col gap-3 shadow-sm">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">
+                      Dokumen Perjalanan Anda
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {trackerData.has_visa_document && (
+                        <button 
+                          onClick={() => handleDownloadDoc("visa")}
+                          className="flex items-center justify-center gap-2 p-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-700 hover:border-[#8A1538] hover:text-[#8A1538] transition-all shadow-sm"
+                        >
+                          <FileText size={16} /> Unduh Dokumen Visa
+                        </button>
+                      )}
+                      {trackerData.has_ticket_document && (
+                        <button 
+                          onClick={() => handleDownloadDoc("ticket")}
+                          className="flex items-center justify-center gap-2 p-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-700 hover:border-[#8A1538] hover:text-[#8A1538] transition-all shadow-sm"
+                        >
+                          <Ticket size={16} /> Unduh Tiket Perjalanan
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {/* Package Stage Progress (Only for Full Package) */}
                 {trackerData.type === 'full_package' && (
@@ -1123,92 +1145,164 @@ const CalculatorPage: React.FC = () => {
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Info Pembayaran & Keberangkatan */}
-                  <div className="space-y-4">
-                    {/* Invoice Status */}
-                    <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100 flex items-start gap-3">
-                      <div className="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center shrink-0">
-                        <CreditCard size={20} />
-                      </div>
-                      <div className="w-full">
-                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-0.5">
-                          Status Pembayaran
-                        </span>
-                        <div className="flex items-center justify-between mt-1">
-                          {(() => {
-                            const info = trackerData.invoice_status ? INVOICE_STATUS_MAP[trackerData.invoice_status] : null;
-                            if (info) {
-                              return (
-                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${info.bg} ${info.color}`}>
-                                  {info.label}
-                                </span>
-                              );
-                            }
-                            return <span className="text-sm font-semibold text-gray-700">-</span>;
-                          })()}
-                        </div>
+                {/* Visa Stage Progress (Only for Visa Only) - Vertical Stepper */}
+                {trackerData.type === 'visa_only' && (
+                  <div className="bg-white border border-gray-100 rounded-3xl p-6 lg:p-8 shadow-sm">
+                    <span className="text-xs lg:text-sm font-bold text-gray-400 uppercase tracking-widest block mb-6">
+                      Tahapan & Progres Pembuatan Visa
+                    </span>
+                    <div className="relative pl-8 border-l-2 border-gray-100 ml-4 space-y-6">
+                      {[
+                        { key: 'form_filled', label: 'Formulir Diisi', desc: 'Data pendaftaran Anda telah berhasil disimpan di sistem.', color: 'from-purple-500 to-indigo-500', activeBg: 'bg-purple-50 text-purple-700 ring-purple-100', dotBg: 'bg-purple-500' },
+                        { key: 'payment_confirmed', label: 'Pembayaran Dikonfirmasi', desc: 'Pembayaran uang muka (DP) atau pelunasan telah diverifikasi oleh admin.', color: 'from-blue-500 to-sky-500', activeBg: 'bg-blue-50 text-blue-700 ring-blue-100', dotBg: 'bg-blue-500' },
+                        { key: 'doc_verified', label: 'Dokumen Diverifikasi', desc: 'Berkas paspor, KTP, dan dokumen perjalanan lainnya telah lengkap.', color: 'from-amber-500 to-yellow-500', activeBg: 'bg-amber-50 text-amber-700 ring-amber-100', dotBg: 'bg-amber-500' },
+                        { key: 'data_inputted', label: 'Data Diinput', desc: 'Berkas Anda sedang didaftarkan ke portal resmi pengajuan visa.', color: 'from-indigo-500 to-violet-500', activeBg: 'bg-indigo-50 text-indigo-700 ring-indigo-100', dotBg: 'bg-indigo-500' },
+                        { key: 'visa_processing', label: 'Proses Visa', desc: 'Pengajuan visa sedang diproses oleh pihak otoritas terkait.', color: 'from-rose-500 to-pink-500', activeBg: 'bg-rose-50 text-rose-700 ring-rose-100', dotBg: 'bg-rose-500' },
+                        { key: 'visa_issued', label: 'Visa Terbit', desc: 'Visa Anda telah berhasil diterbitkan! Silakan ambil berkas atau pantau langkah selanjutnya.', color: 'from-emerald-500 to-green-500', activeBg: 'bg-emerald-50 text-emerald-700 ring-emerald-100', dotBg: 'bg-emerald-500' }
+                      ].map((step, idx) => {
+                        const stagesOrder = ['form_filled', 'payment_confirmed', 'doc_verified', 'data_inputted', 'visa_processing', 'visa_issued'];
+                        const currentIdx = stagesOrder.indexOf(trackerData.visa_status || 'form_filled');
+                        const stepIdx = stagesOrder.indexOf(step.key);
+                        
+                        const isCompleted = currentIdx > stepIdx;
+                        const isActive = currentIdx === stepIdx;
+                        const isUpcoming = currentIdx < stepIdx;
 
-                        {/* Tombol Bayar Sisa jika belum lunas & invoice ada */}
-                        {trackerData.invoice_status !== 'fully_paid' && trackerData.invoice_number && !showPaymentForm && (
-                          <div className="mt-3">
-                            <button
-                              onClick={() => {
-                                setShowPaymentForm(true);
-                                fetchBankAccounts();
-                              }}
-                              className="inline-flex items-center justify-center w-full py-2 px-4 border border-transparent rounded-lg shadow-sm text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors"
-                            >
-                              Bayar Sisa Tagihan
-                            </button>
+                        return (
+                          <div key={step.key} className="relative flex gap-4 items-start">
+                            {/* Marker Icon */}
+                            <div className="absolute -left-[45px] top-1 z-10 flex items-center justify-center">
+                              {isCompleted && (
+                                <div className={`w-6 h-6 rounded-full bg-gradient-to-br ${step.color} text-white flex items-center justify-center text-xs font-bold shadow-md`}>
+                                  ✓
+                                </div>
+                              )}
+                              {isActive && (
+                                <div className={`w-6 h-6 rounded-full bg-white border-2 border-current flex items-center justify-center text-xs font-black animate-pulse ${step.activeBg} shadow-md ring-4`}>
+                                  ●
+                                </div>
+                              )}
+                              {isUpcoming && (
+                                <div className="w-5 h-5 rounded-full bg-white border border-gray-200 flex items-center justify-center ml-[2px]">
+                                  <div className="w-1.5 h-1.5 rounded-full bg-gray-200" />
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Content Card */}
+                            <div className={`flex-1 p-4 rounded-2xl border transition-all ${isActive 
+                              ? `bg-white border-gray-200 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] translate-x-1` 
+                              : isCompleted 
+                                ? 'bg-gray-50/50 border-gray-100 opacity-90' 
+                                : 'bg-white border-gray-50 opacity-40'
+                            }`}>
+                              <div className="flex items-center justify-between mb-1">
+                                <h4 className={`text-sm lg:text-base font-black transition-all ${isActive ? 'text-gray-900' : isCompleted ? 'text-gray-700' : 'text-gray-400'}`}>
+                                  {step.label}
+                                </h4>
+                                {isActive && (
+                                  <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] lg:text-xs font-black uppercase tracking-wider ${step.activeBg}`}>
+                                    Aktif
+                                  </span>
+                                )}
+                              </div>
+                              <p className={`text-xs lg:text-sm leading-relaxed ${isActive ? 'text-gray-600 font-medium' : 'text-gray-400'}`}>
+                                {step.desc}
+                              </p>
+                            </div>
                           </div>
-                        )}
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {trackerData.type === 'full_package' && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                    {/* Info Pembayaran & Keberangkatan */}
+                    <div className="space-y-4">
+                      {/* Invoice Status */}
+                      <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100 flex items-start gap-3">
+                        <div className="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center shrink-0">
+                          <CreditCard size={20} />
+                        </div>
+                        <div className="w-full">
+                          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-0.5">
+                            Status Pembayaran
+                          </span>
+                          <div className="flex items-center justify-between mt-1">
+                            {(() => {
+                              const info = trackerData.invoice_status ? INVOICE_STATUS_MAP[trackerData.invoice_status] : null;
+                              if (info) {
+                                return (
+                                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${info.bg} ${info.color}`}>
+                                    {info.label}
+                                  </span>
+                                );
+                              }
+                              return <span className="text-sm font-semibold text-gray-700">-</span>;
+                            })()}
+                          </div>
+
+                          {/* Tombol Bayar Sisa jika belum lunas & invoice ada */}
+                          {trackerData.invoice_status !== 'fully_paid' && trackerData.invoice_number && !showPaymentForm && (
+                            <div className="mt-3">
+                              <button
+                                onClick={() => {
+                                  setShowPaymentForm(true);
+                                  fetchBankAccounts();
+                                }}
+                                className="inline-flex items-center justify-center w-full py-2 px-4 border border-transparent rounded-lg shadow-sm text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+                              >
+                                Bayar Sisa Tagihan
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
+
+                      {/* Rincian Tagihan */}
+                      {trackerData.total_amount && (
+                        <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100 space-y-2 text-xs">
+                          <span className="font-bold text-gray-400 uppercase tracking-widest block mb-2 text-[10px]">Rincian Tagihan</span>
+                          <div className="flex justify-between">
+                            <span className="text-gray-500">Total Tagihan</span>
+                            <span className="font-semibold text-gray-900">Rp {Number(trackerData.total_amount).toLocaleString("id-ID")}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-500">Sudah Dibayar</span>
+                            <span className="font-semibold text-emerald-600">
+                              Rp {(Number(trackerData.total_amount) - Number(trackerData.remaining_amount)).toLocaleString("id-ID")}
+                            </span>
+                          </div>
+                          <div className="flex justify-between pt-2 border-t border-gray-200 mt-2">
+                            <span className="font-bold text-gray-900">Sisa Tagihan</span>
+                            <span className="font-black text-[#8A1538]">Rp {Number(trackerData.remaining_amount).toLocaleString("id-ID")}</span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Alokasi Bus & Kursi (Only for Full Package) */}
+                      {trackerData.type === 'full_package' && (
+                        <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100 flex items-center gap-3">
+                          <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center shrink-0">
+                            <Bus size={20} />
+                          </div>
+                          <div>
+                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-0.5">
+                              Alokasi Bus & Kursi
+                            </span>
+                            <span className="text-sm font-bold text-gray-800">
+                              {trackerData.bus_number && trackerData.seat_number
+                                ? `Bus ${trackerData.bus_number} — Kursi ${trackerData.seat_number}`
+                                : "Belum dialokasikan"}
+                            </span>
+                          </div>
+                        </div>
+                      )}
                     </div>
 
-                    {/* Rincian Tagihan */}
-                    {trackerData.total_amount && (
-                      <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100 space-y-2 text-xs">
-                        <span className="font-bold text-gray-400 uppercase tracking-widest block mb-2 text-[10px]">Rincian Tagihan</span>
-                        <div className="flex justify-between">
-                          <span className="text-gray-500">Total Tagihan</span>
-                          <span className="font-semibold text-gray-900">Rp {Number(trackerData.total_amount).toLocaleString("id-ID")}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-500">Sudah Dibayar</span>
-                          <span className="font-semibold text-emerald-600">
-                            Rp {(Number(trackerData.total_amount) - Number(trackerData.remaining_amount)).toLocaleString("id-ID")}
-                          </span>
-                        </div>
-                        <div className="flex justify-between pt-2 border-t border-gray-200 mt-2">
-                          <span className="font-bold text-gray-900">Sisa Tagihan</span>
-                          <span className="font-black text-[#8A1538]">Rp {Number(trackerData.remaining_amount).toLocaleString("id-ID")}</span>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Alokasi Bus & Kursi (Only for Full Package) */}
-                    {trackerData.type === 'full_package' && (
-                      <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100 flex items-center gap-3">
-                        <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center shrink-0">
-                          <Bus size={20} />
-                        </div>
-                        <div>
-                          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-0.5">
-                            Alokasi Bus & Kursi
-                          </span>
-                          <span className="text-sm font-bold text-gray-800">
-                            {trackerData.bus_number && trackerData.seat_number
-                              ? `Bus ${trackerData.bus_number} — Kursi ${trackerData.seat_number}`
-                              : "Belum dialokasikan"}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Right Column Content */}
-                  {trackerData.type === 'full_package' ? (
+                    {/* Right Column Content */}
                     <div className="bg-gray-50 border border-gray-100 rounded-2xl p-5 flex flex-col items-center justify-center text-center">
                       <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-3">
                         QR Code Check-in
@@ -1253,21 +1347,8 @@ const CalculatorPage: React.FC = () => {
                         </div>
                       )}
                     </div>
-                  ) : (
-                    <div className="bg-gray-50 border border-gray-100 rounded-2xl p-5 flex flex-col justify-center">
-                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-3 text-center">
-                        Tahapan Visa Saat Ini
-                      </span>
-                      <div className="flex flex-col items-center text-center gap-2 py-6">
-                        <ShieldCheck size={48} className="text-indigo-500" />
-                        <h4 className="font-extrabold text-gray-900 text-lg capitalize">{trackerData.visa_status?.replace(/_/g, ' ') || 'Dalam Proses'}</h4>
-                        <p className="text-xs text-gray-500 max-w-[200px]">
-                          Mohon pantau halaman ini secara berkala untuk melihat perkembangan proses visa Anda.
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
+                  </div>
+                )}
 
                 {/* --- Progress Pelunasan & Riwayat Cicilan --- */}
                 {trackerData.type === 'full_package' && trackerData.total_amount && (
@@ -1592,12 +1673,6 @@ const CalculatorPage: React.FC = () => {
                 try {
                   const formData = new FormData();
                   formData.append("auth_passport_number", trackerPassportNumber);
-                  let authDob = trackerDob.trim();
-                  if (/^\d{4}-\d{2}-\d{2}$/.test(authDob)) {
-                    const [yyyy, mm, dd] = authDob.split("-");
-                    authDob = `${dd}${mm}${yyyy}`;
-                  }
-                  formData.append("auth_dob", authDob);
                   if (editPassportPhoto) formData.append("passport_photo", editPassportPhoto);
                   if (editKtpPhoto) formData.append("ktp_photo", editKtpPhoto);
                   const response = await api.patch("/v1/guest/jamaah-detail/", formData, {

@@ -13,7 +13,6 @@ interface Package {
   departure_date: string;
   quota?: number;
   current_count?: number; // to calculate remaining seats
-  max_bus?: number;
   buses?: any[];
 }
 

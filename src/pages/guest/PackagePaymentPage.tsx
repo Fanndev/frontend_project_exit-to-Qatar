@@ -85,16 +85,6 @@ const PackagePaymentPage: React.FC = () => {
     return () => document.removeEventListener("paste", handlePaste);
   }, [paymentMethod]);
 
-  // Set default payment type based on package
-  useEffect(() => {
-    if (selectedPaket) {
-      const isDpAvailable = selectedPaket.dp ? parseFloat(selectedPaket.dp.toString()) > 0 : false;
-      if (!isDpAvailable) {
-        setPaymentType("full");
-      }
-    }
-  }, [selectedPaket]);
-
   // Fetch Bank Accounts for manual transfer
   const fetchBankAccounts = useCallback(async () => {
     setIsLoadingBankAccounts(true);
@@ -130,6 +120,23 @@ const PackagePaymentPage: React.FC = () => {
     );
   }
 
+  const isVisaOnly = selectedPaket.has_visa_only === true;
+  const packagePrice = isVisaOnly ? (selectedPaket.visa_price ?? selectedPaket.price) : selectedPaket.price;
+
+  // Set default payment type based on package
+  useEffect(() => {
+    if (isVisaOnly) {
+      setPaymentType("full");
+    } else {
+      const isDpAvailable = selectedPaket.dp ? parseFloat(selectedPaket.dp.toString()) > 0 : false;
+      if (!isDpAvailable) {
+        setPaymentType("full");
+      } else {
+        setPaymentType("dp");
+      }
+    }
+  }, [selectedPaket, isVisaOnly]);
+
   const validateImage = (file: File) => {
     const validTypes = ["image/jpeg", "image/png", "image/webp", "image/jpg"];
     if (!validTypes.includes(file.type)) {
@@ -160,13 +167,6 @@ const PackagePaymentPage: React.FC = () => {
     }
 
     try {
-      // Step 1: Select payment method (always manual_transfer from guest)
-      await selectPaymentMethod({
-        invoice_number: invoice,
-        payment_method: "manual_transfer",
-        payment_type: paymentType,
-      });
-
       // Step 2: Upload proof
       const uploadRes = await uploadGenericProof({
         invoice_number: invoice,
@@ -188,7 +188,7 @@ const PackagePaymentPage: React.FC = () => {
     }
   };
 
-  const isDpAvailable = selectedPaket.dp && parseFloat(selectedPaket.dp.toString()) > 0;
+  const isDpAvailable = !isVisaOnly && selectedPaket.dp && parseFloat(selectedPaket.dp.toString()) > 0;
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] pb-32">
@@ -215,7 +215,7 @@ const PackagePaymentPage: React.FC = () => {
           <div className="flex justify-between items-start mb-8 relative z-10">
             <div>
               <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Total Harga Paket</p>
-              <h2 className="text-4xl font-black text-[#111]">Rp {Number(selectedPaket.price).toLocaleString('id-ID')}</h2>
+              <h2 className="text-4xl font-black text-[#111]">Rp {Number(packagePrice).toLocaleString('id-ID')}</h2>
             </div>
             <div className="bg-[#8B1E3F]/10 text-[#8B1E3F] p-3 rounded-2xl">
               <Receipt size={24} />
@@ -260,7 +260,7 @@ const PackagePaymentPage: React.FC = () => {
                   >
                     <span className="text-[10px] uppercase font-black tracking-widest opacity-85">Bayar Lunas</span>
                     <span className="text-lg font-black mt-4">
-                      {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(selectedPaket.price)}
+                      {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(packagePrice)}
                     </span>
                   </button>
                 </>
@@ -272,7 +272,7 @@ const PackagePaymentPage: React.FC = () => {
                 >
                   <span className="text-[10px] uppercase font-black tracking-widest opacity-85">Bayar Lunas</span>
                   <span className="text-lg font-black mt-4">
-                    {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(selectedPaket.price)}
+                    {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(packagePrice)}
                   </span>
                 </button>
               )}
@@ -402,32 +402,32 @@ const PackagePaymentPage: React.FC = () => {
             </div>
           )}
         </div>
-      </div>
+        {error && (
+          <div className="bg-rose-50 text-rose-600 text-[11px] font-bold p-4 rounded-2xl flex items-center gap-2 border border-rose-100">
+            <AlertCircle size={14} /> {error}
+          </div>
+        )}
 
-      {error && (
-        <div className="bg-rose-50 text-rose-600 text-[11px] font-bold p-4 rounded-2xl flex items-center gap-2 border border-rose-100">
-          <AlertCircle size={14} /> {error}
+        {/* Action Area */}
+        <div className="pt-6">
+          <button
+            onClick={handlePayment}
+            disabled={isLoading || isPaymentLoading}
+            className="w-full bg-[#8B1E3F] hover:bg-[#7A1A37] text-white font-black py-5 rounded-[28px] transition-all shadow-xl shadow-rose-900/20 active:scale-95 flex items-center justify-center gap-3 disabled:opacity-70 disabled:active:scale-100"
+          >
+            {isLoading || isPaymentLoading ? (
+              <>
+                <Loader2 className="animate-spin" size={24} />
+                <span>Memproses Pembayaran...</span>
+              </>
+            ) : (
+              <span>Selesaikan Pembayaran</span>
+            )}
+          </button>
         </div>
-      )}
-
-      {/* Action Area */}
-      <div className="pt-6">
-        <button
-          onClick={handlePayment}
-          disabled={isLoading || isPaymentLoading}
-          className="w-full bg-[#8B1E3F] hover:bg-[#7A1A37] text-white font-black py-5 rounded-[28px] transition-all shadow-xl shadow-rose-900/20 active:scale-95 flex items-center justify-center gap-3 disabled:opacity-70 disabled:active:scale-100"
-        >
-          {isLoading || isPaymentLoading ? (
-            <>
-              <Loader2 className="animate-spin" size={24} />
-              <span>Memproses Pembayaran...</span>
-            </>
-          ) : (
-            <span>Selesaikan Pembayaran</span>
-          )}
-        </button>
       </div>
     </div>
+
 
   );
 };

@@ -32,7 +32,7 @@ const selectCls = `${inputCls} bg-white`;
 
 export default function HistoricalJamaahForm({ onCancel }: { onCancel: () => void }) {
   const [isLoading, setIsLoading] = useState(false);
-  const [packagesList, setPackagesList] = useState<{ id: number; name: string }[]>([]);
+  const [packagesList, setPackagesList] = useState<{ id: number; name: string; price?: string | number; visa_price?: string | number; dp?: string | number }[]>([]);
   
   const [formData, setFormData] = useState({
     service_type: "full_package",

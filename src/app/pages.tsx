@@ -18,7 +18,13 @@ export const TentangKamiPage = lazy(() => import("./../pages/guest/TentangKami")
 export const RefundPage = lazy(() => import("./../pages/guest/RefundPage"));
 export const VisaRegistrationPage = lazy(() => import("./../pages/guest/VisaRegistrationPage"));
 export const VisaPaymentPage = lazy(() => import("./../pages/guest/VisaPaymentPage"));
-export const PackagePaymentPage = lazy(() => import("./../pages/guest/PackagePaymentPage"));
+export const PackagePaymentPage = lazy(
+  () => import("../pages/guest/PackagePaymentPage"),
+);
+
+export const AdminBlacklist = lazy(
+  () => import("../pages/admin/sections/blacklist/page"),
+);
 
 // Admin Pages
 export const AdminLoginPage = lazy(

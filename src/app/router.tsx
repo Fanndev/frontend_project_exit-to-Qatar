@@ -42,6 +42,7 @@ import {
   RefundPage,
   AdminBankAccount,
   AdminBankAccountForm,
+  AdminBlacklist,
   VisaRegistrationPage,
   VisaPaymentPage,
   AdminVisa,
@@ -114,6 +115,8 @@ export default function Router() {
               {/* BANK ACCOUNT ROUTES */}
               <Route path="bank-accounts" element={<AdminBankAccount />} />
               <Route path="bank-accounts/form" element={<AdminBankAccountForm />} />
+              {/* BLACKLIST ROUTES */}
+              <Route path="blacklist" element={<AdminBlacklist />} />
               {/* VISA ROUTES */}
               <Route path="visas" element={<AdminVisa />} />
               <Route path="visas/:id" element={<AdminVisaDetail />} />

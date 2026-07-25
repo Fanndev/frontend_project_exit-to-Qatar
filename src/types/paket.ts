@@ -7,7 +7,6 @@ export interface Paket {
   dp: number;
   departure_date: string;
   quota: number;
-  max_bus: number;
   terms_and_conditions: string;
   whatsapp_group: string;
   is_active: boolean;

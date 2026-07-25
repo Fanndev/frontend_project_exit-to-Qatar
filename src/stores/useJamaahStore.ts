@@ -139,7 +139,11 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       toast.success("Pendaftaran jamaah berhasil.");
       // get().getAllData(); // Usually not needed for guest registration but safe
       return response.data;
-    } catch (e) {
+    } catch (e: any) {
+      const errStr = JSON.stringify(e.response?.data || "");
+      if (errStr.toLowerCase().includes("blacklist")) {
+        throw e;
+      }
       handleApiError(e, "Gagal melakukan pendaftaran");
     } finally {
       set({ isLoading: false });
@@ -342,7 +346,11 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       set({ isLoading: true });
       const response = await publicApi.post("/v1/jamaah/pre-check/", payload);
       return response.data;
-    } catch (e) {
+    } catch (e: any) {
+      const errStr = JSON.stringify(e.response?.data || "");
+      if (errStr.toLowerCase().includes("blacklist")) {
+        throw e;
+      }
       handleApiError(e, "Gagal melakukan pengecekan KTP");
       return null;
     } finally {

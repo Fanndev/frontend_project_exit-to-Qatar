@@ -14,6 +14,7 @@ import {
   RotateCcw,
   BarChart3,
   Newspaper,
+  ShieldAlert,
 } from "lucide-react";
 import {
   Sidebar,
@@ -55,6 +56,7 @@ const navGroups: NavGroup[] = [
       { title: "Jamaah", icon: PersonStanding, path: "/admin/customers" },
       { title: "Bus", icon: Bus, path: "/admin/buses" },
       { title: "Jadwal Keberangkatan", icon: PlaneTakeoff, path: "/admin/departures" },
+      { title: "Blacklist", icon: ShieldAlert, path: "/admin/blacklist" },
     ],
   },
   {

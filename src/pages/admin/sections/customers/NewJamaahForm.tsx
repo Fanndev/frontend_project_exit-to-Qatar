@@ -31,10 +31,11 @@ const selectCls = `${inputCls} bg-white`;
 
 export default function NewJamaahForm({ onCancel }: { onCancel: () => void }) {
   const [isLoading, setIsLoading] = useState(false);
-  const [packagesList, setPackagesList] = useState<{ id: number; name: string }[]>([]);
+  const [packagesList, setPackagesList] = useState<{ id: number; name: string; price?: string | number; visa_price?: string | number; dp?: string | number }[]>([]);
   
   const [formData, setFormData] = useState({
     package: "",
+    service_type: "full_package",
     full_name: "",
     ktp_number: "",
     gender: "",

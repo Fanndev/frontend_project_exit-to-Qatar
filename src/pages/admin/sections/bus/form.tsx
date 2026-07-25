@@ -206,17 +206,17 @@ export default function BusForm() {
                     errors.package
                       ? "border-rose-300 bg-rose-50"
                       : packageId
-                        ? "border-indigo-300 bg-indigo-50/50"
-                        : "border-slate-200 bg-slate-50 hover:border-indigo-300 hover:bg-white",
+                        ? "border-[#7a1f1f]/30 bg-rose-50/[0.03]"
+                        : "border-slate-200 bg-slate-50 hover:border-[#7a1f1f]/40 hover:bg-white",
                   ].join(" ")}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${packageId ? "bg-indigo-100" : "bg-slate-100"
+                      className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${packageId ? "bg-rose-100" : "bg-slate-100"
                         }`}
                     >
                       <Package
-                        className={`w-4 h-4 ${packageId ? "text-indigo-600" : "text-slate-400"}`}
+                        className={`w-4 h-4 ${packageId ? "text-[#7a1f1f]" : "text-slate-400"}`}
                       />
                     </div>
                     <span
@@ -242,31 +242,31 @@ export default function BusForm() {
                         </div>
                       ) : (
                         activeServices.map((s) => (
-                          <button
+                          <div
                             key={s.id}
-                            type="button"
+                            role="button"
                             onClick={() => {
                               setPackageId(s.id.toString());
                               setPackageDropdownOpen(false);
                               setErrors((prev) => ({ ...prev, package: "" }));
                             }}
                             className={[
-                              "w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-indigo-50 transition-colors",
-                              s.id.toString() === packageId ? "bg-indigo-50" : "",
+                              "w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-rose-50/20 transition-colors cursor-pointer",
+                              s.id.toString() === packageId ? "bg-rose-50/30" : "bg-white",
                             ].join(" ")}
                           >
                             <div
-                              className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${s.id.toString() === packageId ? "bg-indigo-200" : "bg-slate-100"
+                              className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${s.id.toString() === packageId ? "bg-rose-100 text-[#7a1f1f]" : "bg-slate-100"
                                 }`}
                             >
                               <Package
-                                className={`w-3.5 h-3.5 ${s.id.toString() === packageId ? "text-indigo-700" : "text-slate-400"
+                                className={`w-3.5 h-3.5 ${s.id.toString() === packageId ? "text-[#7a1f1f]" : "text-slate-400"
                                   }`}
                               />
                             </div>
                             <div className="min-w-0">
                               <p
-                                className={`text-sm font-semibold truncate ${s.id.toString() === packageId ? "text-indigo-700" : "text-slate-700"
+                                className={`text-sm font-semibold truncate ${s.id.toString() === packageId ? "text-[#7a1f1f]" : "text-slate-700"
                                   }`}
                               >
                                 {s.name}
@@ -281,9 +281,9 @@ export default function BusForm() {
                               </p>
                             </div>
                             {s.id.toString() === packageId && (
-                              <CheckCircle2 className="w-4 h-4 text-indigo-600 ml-auto shrink-0" />
+                              <CheckCircle2 className="w-4 h-4 text-[#7a1f1f] ml-auto shrink-0" />
                             )}
-                          </button>
+                          </div>
                         ))
                       )}
                     </div>

@@ -415,8 +415,9 @@ const JadwalBus: React.FC = () => {
         if (Array.isArray(payload)) {
           setPackages(payload.filter((p: TravelPackageBackend) => {
             if (!p.is_active) return false;
-            // Filter full package: only show if stage is 'preparation'
-            if (p.has_full_package && p.full_package_stage !== 'preparation') {
+            // Filter full package: only show if stage is 'departure_preparation' or 'in_journey'
+            const stage = p.full_package_stage;
+            if (p.has_full_package && stage !== 'departure_preparation' && stage !== 'in_journey') {
               return false;
             }
             return true;
@@ -799,16 +800,14 @@ const JadwalBus: React.FC = () => {
                             >
                               {item.name}
                             </h3>
-                            <p className="text-gray-500 font-medium text-[13px] flex items-center gap-1.5">
-                              {isVisaOnly ? (
-                                <FileText size={13} className="text-[#D4AF37] shrink-0" />
-                              ) : (
+                            {!isVisaOnly && (
+                              <p className="text-gray-500 font-medium text-[13px] flex items-center gap-1.5">
                                 <Bus size={13} className="text-[#D4AF37] shrink-0" />
-                              )}
-                              <span className="line-clamp-1">
-                                {formatIndoDate(item.departure_date)}
-                              </span>
-                            </p>
+                                <span className="line-clamp-1">
+                                  {formatIndoDate(item.departure_date)}
+                                </span>
+                              </p>
+                            )}
                           </div>
 
                           {/* Quota display — conditional label */}
@@ -898,9 +897,11 @@ const JadwalBus: React.FC = () => {
                     <h2 className="text-[20px] font-black text-[#111] leading-tight line-clamp-2">
                       {selectedPackage.name}
                     </h2>
-                    <p className="text-[13px] text-gray-500 font-medium mt-1">
-                      {formatIndoDate(selectedPackage.departure_date)}
-                    </p>
+                    {!selectedPackage.has_visa_only && (
+                      <p className="text-[13px] text-gray-500 font-medium mt-1">
+                        {formatIndoDate(selectedPackage.departure_date)}
+                      </p>
+                    )}
                   </div>
                   <button
                     onClick={handleCloseSheet}
@@ -925,22 +926,23 @@ const JadwalBus: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-3 relative z-10 mb-3">
-                    <div
-                      className={`w-11 h-11 rounded-[14px] flex items-center justify-center text-white shadow-lg ${selectedPackage.has_visa_only ? "bg-[#D4AF37]" : "bg-[#8A1538]"
-                        }`}
-                    >
-                      <CalendarCheck size={18} />
+                  {!selectedPackage.has_visa_only && (
+                    <div className="flex items-center gap-3 relative z-10 mb-3">
+                      <div
+                        className="w-11 h-11 rounded-[14px] flex items-center justify-center text-white shadow-lg bg-[#8A1538]"
+                      >
+                        <CalendarCheck size={18} />
+                      </div>
+                      <div>
+                        <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">
+                          Jadwal Bus
+                        </p>
+                        <span className="text-[14px] font-black text-[#111]">
+                          {formatIndoDate(selectedPackage.departure_date)}
+                        </span>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">
-                        {selectedPackage.has_visa_only ? "Gelombang Keberangkatan" : "Jadwal Bus"}
-                      </p>
-                      <span className="text-[14px] font-black text-[#111]">
-                        {formatIndoDate(selectedPackage.departure_date)}
-                      </span>
-                    </div>
-                  </div>
+                  )}
 
                   <div className="flex items-center gap-3 relative z-10">
                     <div className="w-11 h-11 rounded-[14px] bg-white border border-gray-100 flex items-center justify-center shadow-sm">
@@ -965,82 +967,7 @@ const JadwalBus: React.FC = () => {
 
                 {/* ── CONDITIONAL CONTENT SECTION ── */}
 
-                {selectedPackage.has_visa_only ? (
-                  /* ======================================================
-                     VISA ONLY: Timeline / Wave Status (NO BUS SEAT GRID)
-                     ====================================================== */
-                  <div className="space-y-5">
-                    <div className="flex justify-between items-end px-1">
-                      <div>
-                        <h3 className="text-[17px] font-black text-[#111]">
-                          Status Gelombang Dokumen
-                        </h3>
-                        <p className="text-[12px] text-gray-500 font-medium">
-                          Timeline pemrosesan berkas visa
-                        </p>
-                      </div>
-                      {visaDetail && (
-                        <div className="bg-[#D4AF37]/10 text-[#9e7d00] px-3 py-1 rounded-full text-[12px] font-black border border-[#D4AF37]/20">
-                          {visaDetail.total_applicants ?? 0} Pemohon
-                        </div>
-                      )}
-                    </div>
-
-                    {isLoadingVisa ? (
-                      <div className="py-8 text-center flex flex-col items-center gap-2">
-                        <Loader2 className="animate-spin text-[#D4AF37]" size={24} />
-                        <span className="text-xs text-gray-400">Memuat status dokumen...</span>
-                      </div>
-                    ) : visaError ? (
-                      <div className="py-6 text-center text-xs text-rose-500 font-medium bg-rose-50 rounded-2xl">
-                        {visaError}
-                      </div>
-                    ) : visaDetail?.timeline && visaDetail.timeline.length > 0 ? (
-                      <div className="space-y-3">
-                        {visaDetail.timeline.map((step, idx) => (
-                          <div
-                            key={step.id}
-                            className="flex items-center gap-4 p-4 bg-[#FAFAFA] border border-gray-100 rounded-2xl hover:bg-white transition-all hover:shadow-sm"
-                          >
-                            {/* Step number circle */}
-                            <div
-                              className={`w-9 h-9 rounded-full flex items-center justify-center font-black text-[13px] shrink-0 ${step.status === "done"
-                                  ? "bg-emerald-100 text-emerald-600"
-                                  : step.status === "processing"
-                                    ? "bg-amber-100 text-amber-600"
-                                    : "bg-gray-100 text-gray-400"
-                                }`}
-                            >
-                              {step.status === "done" ? (
-                                <CheckCircle2 size={16} />
-                              ) : step.status === "processing" ? (
-                                <Clock size={16} />
-                              ) : (
-                                <span>{idx + 1}</span>
-                              )}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <h4 className="text-[14px] font-bold text-[#111] leading-tight">
-                                {step.label}
-                              </h4>
-                              {step.date && (
-                                <p className="text-[11px] text-gray-400 mt-0.5">{step.date}</p>
-                              )}
-                              {step.note && (
-                                <p className="text-[11px] text-gray-500 mt-0.5">{step.note}</p>
-                              )}
-                            </div>
-                            <VisaStatusBadge status={step.status} />
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="py-8 text-center text-xs text-gray-400">
-                        Data timeline visa belum tersedia.
-                      </div>
-                    )}
-                  </div>
-                ) : (
+                {selectedPackage.has_visa_only ? null : (
                   /* ======================================================
                      FULL PACKAGE: Jamaah Manifest + Bus Schedule Table
                      ====================================================== */

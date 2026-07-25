@@ -19,7 +19,15 @@ import {
   Building2,
   Banknote,
   RefreshCw,
+  ShieldAlert,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "../../components/ui/dialog";
 import { useJamaahStore } from "../../stores/useJamaahStore";
 import usePaymentStore from "../../stores/paymentStore";
 import api from "../../services/axios";
@@ -89,6 +97,8 @@ const VisaRegistrationPage: React.FC = () => {
   const [postRegister, setPostRegister] = useState<PostRegisterState | null>(null);
   const [paymentResult, setPaymentResult] = useState<PaymentSelectResult | null>(null);
   const [isCopied, setIsCopied] = useState(false);
+  const [blacklistModalOpen, setBlacklistModalOpen] = useState(false);
+  const [blacklistMsg, setBlacklistMsg] = useState("");
 
   // ── STEP 1 DATA ──
   const [agreedToTerms, setAgreedToTerms] = useState(false);
@@ -304,31 +314,36 @@ const VisaRegistrationPage: React.FC = () => {
 
     try {
       // 1. Submit data pendaftaran ke POST /v1/jamaah/
-      const regRes = await createData({
-        package_id: selectedPaket.id,
-        full_name: formData.full_name,
-        ktp_number: nik,
-        phone: formData.phone,
-        email: formData.email,
-        domicile: formData.domicile,
-        profession_saudi: formData.profession_saudi,
-        passport_photo: passportPhoto,
-        ktp_photo: ktpPhoto || undefined,
-        payment_type: "full", // Default, will select actual payment_type on payment page
-        gender: formData.gender,
-        passport_number: formData.passport_number,
-        indonesia_address: formData.indonesia_address,
-        emergency_contact_indonesia: formData.emergency_contact_indonesia,
-        place_of_birth: formData.place_of_birth || undefined,
-        date_of_birth: formData.date_of_birth || undefined,
-        social_media_link: formData.social_media_link || undefined,
-        service_type: "visa_only",
-      });
-
-      if (!regRes) {
-        // createData sudah set toast via handleApiError — tidak perlu error lagi
+      let regRes;
+      try {
+        regRes = await createData({
+          package_id: selectedPaket.id,
+          full_name: formData.full_name,
+          ktp_number: nik,
+          phone: formData.phone,
+          email: formData.email,
+          domicile: formData.domicile,
+          profession_saudi: formData.profession_saudi,
+          passport_photo: passportPhoto,
+          ktp_photo: ktpPhoto || undefined,
+          payment_type: "full", // Default, will select actual payment_type on payment page
+          gender: formData.gender,
+          passport_number: formData.passport_number,
+          indonesia_address: formData.indonesia_address,
+          emergency_contact_indonesia: formData.emergency_contact_indonesia,
+          place_of_birth: formData.place_of_birth || undefined,
+          date_of_birth: formData.date_of_birth || undefined,
+          social_media_link: formData.social_media_link || undefined,
+          service_type: "visa_only",
+        });
+      } catch (err: any) {
+        const msg = err.response?.data?.detail || err.response?.data?.ktp_number?.[0] || err.response?.data?.passport_number?.[0] || "Identitas Anda terdaftar dalam sistem blacklist.";
+        setBlacklistMsg(msg);
+        setBlacklistModalOpen(true);
         return;
       }
+
+      if (!regRes) return;
 
       const invoiceData = extractInvoiceData(regRes);
       if (!invoiceData) {
@@ -619,6 +634,7 @@ const VisaRegistrationPage: React.FC = () => {
   // RENDER: FORM (STEPS 1, 2, 3)
   // ─────────────────────────────────────────────────────────────────────────────
   return (
+    <>
     <div className="min-h-screen bg-[#FDFDFD] pb-32 font-sans selection:bg-[#8A1538] selection:text-white">
       {/* Navbar Header */}
       <div className="bg-white px-6 pt-12 pb-6 flex items-center justify-between sticky top-0 z-30 border-b border-gray-50/80">
@@ -637,7 +653,7 @@ const VisaRegistrationPage: React.FC = () => {
         </button>
         <div className="text-center">
           <h1 className="text-lg font-black text-gray-900 uppercase tracking-tight">Pendaftaran</h1>
-          <p className="text-[10px] text-[#D4AF37] font-bold uppercase tracking-widest">Full Paket</p>
+          <p className="text-[10px] text-[#D4AF37] font-bold uppercase tracking-widest">Visa Only</p>
         </div>
         <div className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center text-xs font-black text-[#8A1538]">
           {currentStep}/3
@@ -671,7 +687,7 @@ const VisaRegistrationPage: React.FC = () => {
             {selectedPaket && (
               <div className="bg-[#FDFBF7] border border-[#F5F1EB] rounded-3xl p-5 space-y-3">
                 <div className="flex justify-between items-center">
-                  <span className="text-xs text-gray-500 font-semibold">Paket Keberangkatan</span>
+                  <span className="text-xs text-gray-500 font-semibold">Layanan Visa</span>
                   <span className="text-sm font-black text-[#8A1538]">{selectedPaket.name}</span>
                 </div>
                 <div className="flex justify-between items-center border-t border-gray-100 pt-3">
@@ -693,7 +709,7 @@ const VisaRegistrationPage: React.FC = () => {
                 {selectedPaket.terms_and_conditions && (
                   <div className="border-t border-gray-100 pt-3">
                     <span className="text-xs text-gray-500 font-semibold block mb-1">Syarat & Ketentuan</span>
-                    <div className="text-xs text-gray-600 leading-relaxed font-light whitespace-pre-line" dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }} />
+                    <div className="text-xs text-gray-600 leading-relaxed font-light whitespace-pre-line break-words max-w-full" dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }} />
                   </div>
                 )}
               </div>
@@ -1041,14 +1057,20 @@ const VisaRegistrationPage: React.FC = () => {
               const err = validateStep1();
               if (err) { setError(err); return; }
 
-              const checkResult = await preCheck({
-                package_id: selectedPaket!.id,
-                ktp_number: nik,
-              });
-              if (!checkResult) return;
-
-              setCurrentStep(2);
-              window.scrollTo(0, 0);
+              try {
+                const checkResult = await preCheck({
+                  package_id: selectedPaket!.id,
+                  ktp_number: nik,
+                });
+                if (checkResult) {
+                  setCurrentStep(2);
+                  window.scrollTo(0, 0);
+                }
+              } catch (err: any) {
+                const msg = err.response?.data?.detail || err.response?.data?.ktp_number?.[0] || "Identitas Anda terdaftar dalam sistem blacklist.";
+                setBlacklistMsg(msg);
+                setBlacklistModalOpen(true);
+              }
             } else if (currentStep === 2) {
               const err = validateStep2();
               if (err) { setError(err); return; }
@@ -1069,6 +1091,33 @@ const VisaRegistrationPage: React.FC = () => {
         </button>
       </div>
     </div>
+
+    <Dialog open={blacklistModalOpen} onOpenChange={setBlacklistModalOpen}>
+      <DialogContent className="sm:max-w-md rounded-[32px] p-6">
+        <DialogHeader className="flex flex-col items-center text-center space-y-3">
+          <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center text-red-600 animate-bounce">
+            <ShieldAlert size={36} />
+          </div>
+          <DialogTitle className="text-xl font-bold text-gray-900">Pendaftaran Ditolak</DialogTitle>
+          <DialogDescription className="text-sm text-gray-600 font-medium leading-relaxed px-2">
+            {blacklistMsg || "Identitas Anda (NIK/Paspor) terdaftar dalam sistem blacklist kami. Anda tidak dapat melakukan pendaftaran paket."}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="mt-4 flex flex-col space-y-3">
+          <p className="text-xs text-gray-400 text-center">
+            Jika Anda merasa ini keliru, silakan hubungi admin kami untuk proses klarifikasi atau pembukaan blokir.
+          </p>
+          <div
+            role="button"
+            onClick={() => setBlacklistModalOpen(false)}
+            className="w-full py-3.5 bg-[#8A1538] hover:bg-[#72112e] text-white rounded-[16px] font-bold text-center transition-colors cursor-pointer text-sm"
+          >
+            Saya Mengerti
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 };
 
