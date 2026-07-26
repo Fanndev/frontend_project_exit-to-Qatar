@@ -71,12 +71,12 @@ const InvoiceDetailPage: React.FC = () => {
     }
   };
 
-  // 5MB Guard — mencegah HTTP 413
+  // 2MB Guard — mencegah HTTP 413
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Ukuran file maksimal adalah 5MB untuk mencegah kegagalan unggah.");
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("Ukuran file maksimal adalah 2MB untuk mencegah kegagalan unggah.");
       return;
     }
     setUploadError(null);

@@ -202,9 +202,9 @@ const VisaRegistrationPage: React.FC = () => {
       setError("File harus berupa gambar (JPG, PNG, atau WEBP).");
       return false;
     }
-    // P1-1: Validasi ukuran file maksimal 5MB (mencegah HTTP 413)
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Ukuran file maksimal adalah 5MB untuk mencegah kegagalan unggah.");
+    // P1-1: Validasi ukuran file maksimal 2MB (mencegah HTTP 413)
+    if (file.size > 2 * 1024 * 1024) {
+      setError("Ukuran file maksimal adalah 2MB untuk mencegah kegagalan unggah.");
       return false;
     }
     setError(null);

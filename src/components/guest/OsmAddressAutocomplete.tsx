@@ -196,34 +196,35 @@ export const OsmAddressAutocomplete: React.FC<OsmAddressAutocompleteProps> = ({
   };
 
   return (
-    <div className="space-y-3" ref={dropdownRef}>
+    <div className="space-y-3 relative" ref={dropdownRef}>
       {/* Search Address Input bar */}
-      <div className="relative flex bg-gray-50 rounded-[22px] overflow-visible border border-gray-300 focus-within:ring-2 focus-within:ring-[#8B1E3F]/20 focus-within:border-[#8B1E3F]/40 transition-all items-center h-[56px] px-5 gap-3">
-        <MapPin size={18} className="text-gray-500 shrink-0" />
+      <div className="relative flex bg-white rounded-[24px] overflow-visible border border-gray-300 focus-within:ring-2 focus-within:ring-[#8A1538]/20 focus-within:border-[#8A1538] transition-all items-center h-[56px] px-6 gap-3">
+        <MapPin size={18} className="text-gray-400 shrink-0" />
         <input
           type="text"
           placeholder={placeholder}
           value={inputValue}
           onChange={handleInputChange}
-          className="w-full bg-transparent border-none outline-none font-bold text-gray-900 placeholder:text-gray-500 text-[14px]"
+          className="w-full bg-transparent border-none outline-none font-bold text-gray-900 placeholder:text-gray-450 text-[14px]"
         />
         {loadingSuggestions ? (
-          <Loader2 size={16} className="animate-spin text-[#8B1E3F] shrink-0" />
+          <Loader2 size={16} className="animate-spin text-[#8A1538] shrink-0" />
         ) : (
-          <Search size={16} className="text-gray-500 shrink-0" />
+          <Search size={16} className="text-gray-400 shrink-0" />
         )}
 
         {/* Suggestion Dropdown Panel */}
         {showDropdown && suggestions.length > 0 && (
-          <div className="absolute left-0 right-0 top-[64px] bg-white rounded-[24px] border border-gray-100 shadow-[0_20px_50px_rgba(0,0,0,0.12)] z-50 overflow-hidden py-1 max-h-[220px] overflow-y-auto no-scrollbar animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="absolute left-0 right-0 top-[64px] bg-white rounded-[20px] border border-gray-200 shadow-2xl z-[9999] overflow-hidden py-2 max-h-[250px] overflow-y-auto no-scrollbar animate-in fade-in slide-in-from-top-2 duration-200">
             {suggestions.map((s) => (
               <button
                 key={s.place_id}
                 type="button"
                 onClick={() => handleSelectSuggestion(s)}
-                className="w-full text-left px-5 py-3 hover:bg-[#8B1E3F]/5 text-[13px] font-bold text-gray-800 transition-colors border-b border-gray-50 last:border-none leading-relaxed"
+                className="w-full flex items-start gap-3 text-left px-5 py-3.5 bg-transparent rounded-none hover:bg-[#8A1538]/10 hover:text-[#8A1538] text-[13px] font-bold text-gray-800 transition-all border-b border-gray-100 last:border-none group"
               >
-                {s.display_name}
+                <MapPin size={16} className="text-[#8A1538] shrink-0 mt-0.5 transition-colors" />
+                <span className="flex-1 text-gray-900 group-hover:text-[#8A1538] transition-colors whitespace-normal break-words leading-relaxed">{s.display_name}</span>
               </button>
             ))}
           </div>

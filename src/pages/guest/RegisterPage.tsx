@@ -168,8 +168,8 @@ const RegisterPage: React.FC = () => {
       setError("File harus berupa gambar (JPG, PNG, atau WEBP).");
       return false;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Ukuran file maksimal adalah 5MB untuk mencegah kegagalan unggah.");
+    if (file.size > 2 * 1024 * 1024) {
+      setError("Ukuran file maksimal adalah 2MB untuk mencegah kegagalan unggah.");
       return false;
     }
     setError(null);

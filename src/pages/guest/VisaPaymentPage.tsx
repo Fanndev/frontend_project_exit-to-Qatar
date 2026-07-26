@@ -335,7 +335,7 @@ const VisaPaymentPage: React.FC = () => {
                           <Camera size={28} />
                         </div>
                         <span className="text-[14px] font-black text-gray-900">Ketuk, Drag, atau Paste (Ctrl+V) Screenshot</span>
-                        <p className="text-[10px] text-gray-400 mt-2">Mendukung JPG, PNG, WEBP (Maks 5MB)</p>
+                        <p className="text-[10px] text-gray-400 mt-2">Mendukung JPG, PNG, WEBP (Maks 2MB)</p>
                       </div>
                     )}
                     <input 

@@ -143,8 +143,8 @@ const PackagePaymentPage: React.FC = () => {
       setError("File harus berupa gambar (JPG, PNG, atau WEBP).");
       return false;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Ukuran file maksimal adalah 5MB untuk mencegah kegagalan unggah.");
+    if (file.size > 2 * 1024 * 1024) {
+      setError("Ukuran file maksimal adalah 2MB untuk mencegah kegagalan unggah.");
       return false;
     }
     setError(null);
@@ -389,7 +389,7 @@ const PackagePaymentPage: React.FC = () => {
                         <Upload size={28} />
                       </div>
                       <span className="text-[14px] font-black text-gray-900">Ketuk, Drag, atau Paste (Ctrl+V) Screenshot</span>
-                      <p className="text-[10px] text-gray-400 mt-2">Mendukung JPG, PNG, WEBP (Maks 5MB)</p>
+                      <p className="text-[10px] text-gray-400 mt-2">Mendukung JPG, PNG, WEBP (Maks 2MB)</p>
                     </div>
                   )}
                   <input id="transfer_proof" type="file" accept="image/jpeg,image/png,image/webp,image/jpg" className="hidden" onChange={(e) => {
