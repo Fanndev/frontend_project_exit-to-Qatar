@@ -5,6 +5,7 @@ import {
   Search,
   MapPin,
   ChevronRight,
+  ChevronDown,
   Bus,
   CalendarCheck,
   Loader2,
@@ -380,6 +381,7 @@ const JadwalBus: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState(initialSearch);
   const initialTab = (new URLSearchParams(location.search).get("tab") as CategoryTab) || "all";
   const [activeTab, setActiveTab] = useState<CategoryTab>(initialTab);
+  const [selectedMonth, setSelectedMonth] = useState<string>("all");
   const [packages, setPackages] = useState<TravelPackageBackend[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -602,7 +604,12 @@ const JadwalBus: React.FC = () => {
       return true;
     });
 
-    const searched = tabFiltered.filter((pkg) => {
+    const monthFiltered = tabFiltered.filter((pkg) => {
+      if (selectedMonth === "all") return true;
+      return getMonthName(pkg.departure_date) === selectedMonth;
+    });
+
+    const searched = monthFiltered.filter((pkg) => {
       const formatted = formatIndoDate(pkg.departure_date).toLowerCase();
       const q = searchQuery.toLowerCase();
       return pkg.name.toLowerCase().includes(q) || formatted.includes(q);
@@ -615,12 +622,18 @@ const JadwalBus: React.FC = () => {
       groups[month].push(pkg);
     });
 
-    return Object.keys(groups).map((month) => ({
+    const groupedArray = Object.keys(groups).map((month) => ({
       month,
       items: groups[month].sort(
         (a, b) => new Date(a.departure_date).getTime() - new Date(b.departure_date).getTime()
       ),
     }));
+
+    return groupedArray.sort((a, b) => {
+      const dateA = new Date(a.items[0].departure_date).getTime();
+      const dateB = new Date(b.items[0].departure_date).getTime();
+      return dateA - dateB;
+    });
   };
 
   const groupedPackages = getFilteredGrouped();
@@ -628,6 +641,11 @@ const JadwalBus: React.FC = () => {
   // Count helpers for badges
   const fullPackageCount = packages.filter((p) => !p.has_visa_only).length;
   const visaOnlyCount = packages.filter((p) => p.has_visa_only === true).length;
+
+  const allMonths = packages
+    .sort((a, b) => new Date(a.departure_date).getTime() - new Date(b.departure_date).getTime())
+    .map(p => getMonthName(p.departure_date));
+  const uniqueMonths = Array.from(new Set(allMonths));
 
   // ─────────────────────────────────────────────────────────────────────────
   // RENDER
@@ -673,18 +691,43 @@ const JadwalBus: React.FC = () => {
             </p>
           </div>
 
-          {/* Search */}
-          <div className="relative group w-full lg:w-[450px]">
-            <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
-              <Search size={20} className="text-[#8A1538]/60" />
+          {/* Search & Filter */}
+          <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+            {/* Month Filter */}
+            <div className="relative group w-full sm:w-[200px] lg:w-[220px]">
+              <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
+                <CalendarCheck size={20} className="text-[#8A1538]/60" />
+              </div>
+              <select
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+                className="w-full bg-white bg-none rounded-full py-4 pl-12 pr-10 text-[#111] focus:outline-none shadow-[0_15px_30px_rgba(0,0,0,0.18)] font-medium text-[15px] transition-all focus:ring-2 focus:ring-[#D4AF37]/40 appearance-none cursor-pointer"
+              >
+                <option value="all">Semua Bulan</option>
+                {uniqueMonths.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+              <div className="absolute inset-y-0 right-0 pr-5 flex items-center pointer-events-none">
+                <ChevronDown size={18} className="text-[#8A1538]/60" />
+              </div>
             </div>
-            <input
-              type="text"
-              placeholder="Cari tanggal atau paket..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white rounded-full py-4 pl-14 pr-6 text-[#111] placeholder:text-gray-400 focus:outline-none shadow-[0_15px_30px_rgba(0,0,0,0.18)] font-medium text-[16px] transition-all focus:ring-2 focus:ring-[#D4AF37]/40"
-            />
+
+            {/* Search */}
+            <div className="relative group w-full sm:w-[280px] lg:w-[320px]">
+              <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
+                <Search size={20} className="text-[#8A1538]/60" />
+              </div>
+              <input
+                type="text"
+                placeholder="Cari tanggal atau paket..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-white rounded-full py-4 pl-12 pr-6 text-[#111] placeholder:text-gray-400 focus:outline-none shadow-[0_15px_30px_rgba(0,0,0,0.18)] font-medium text-[15px] transition-all focus:ring-2 focus:ring-[#D4AF37]/40"
+              />
+            </div>
           </div>
         </div>
 

@@ -685,7 +685,7 @@ const VisaRegistrationPage: React.FC = () => {
             </div>
 
             {selectedPaket && (
-              <div className="bg-[#FDFBF7] border border-[#F5F1EB] rounded-3xl p-5 space-y-3">
+              <div className="bg-[#FDFBF7] border border-[#F5F1EB] rounded-3xl p-5 space-y-3 overflow-hidden">
                 <div className="flex justify-between items-center">
                   <span className="text-xs text-gray-500 font-semibold">Layanan Visa</span>
                   <span className="text-sm font-black text-[#8A1538]">{selectedPaket.name}</span>
@@ -701,15 +701,15 @@ const VisaRegistrationPage: React.FC = () => {
                   </div>
                 )}
                 {selectedPaket.description && (
-                  <div className="border-t border-gray-100 pt-3">
-                    <span className="text-xs text-gray-500 font-semibold block mb-1">Deskripsi Layanan</span>
-                    <p className="text-xs text-gray-600 leading-relaxed font-light">{selectedPaket.description}</p>
+                  <div className="border-t border-gray-100 pt-4 overflow-hidden">
+                    <span className="text-xs text-gray-500 font-semibold block mb-2">Deskripsi Layanan</span>
+                    <p className="text-sm text-gray-700 leading-relaxed font-normal whitespace-pre-wrap break-words">{selectedPaket.description}</p>
                   </div>
                 )}
                 {selectedPaket.terms_and_conditions && (
-                  <div className="border-t border-gray-100 pt-3">
-                    <span className="text-xs text-gray-500 font-semibold block mb-1">Syarat & Ketentuan</span>
-                    <div className="text-xs text-gray-600 leading-relaxed font-light whitespace-pre-line break-words max-w-full" dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }} />
+                  <div className="border-t border-gray-100 pt-4 overflow-hidden">
+                    <span className="text-xs text-gray-500 font-semibold block mb-2">Syarat & Ketentuan</span>
+                    <div className="text-sm text-gray-700 leading-relaxed font-normal whitespace-pre-wrap break-words [&>p]:mb-2 [&>ul]:list-disc [&>ul]:ml-4 [&>ol]:list-decimal [&>ol]:ml-4 max-w-full" dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }} />
                   </div>
                 )}
               </div>

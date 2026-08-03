@@ -720,7 +720,7 @@ const RegisterPage: React.FC = () => {
             </div>
 
             {/* Detail Paket Card */}
-            <div className="bg-[#8B1E3F]/5 border border-[#8B1E3F]/10 rounded-[32px] p-6 space-y-4">
+            <div className="bg-[#8B1E3F]/5 border border-[#8B1E3F]/10 rounded-[32px] p-6 space-y-4 overflow-hidden">
               <div className="flex justify-between items-start">
                 <div>
                   <span className="text-[10px] font-black text-[#8B1E3F] bg-[#8B1E3F]/10 px-3 py-1 rounded-full uppercase tracking-wider">
@@ -743,15 +743,15 @@ const RegisterPage: React.FC = () => {
                 </p>
               </div>
               {selectedPaket.description && (
-                <div className="border-t border-[#8B1E3F]/10 pt-3">
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Deskripsi Layanan</p>
-                  <p className="text-xs text-gray-600 leading-relaxed font-light">{selectedPaket.description}</p>
+                <div className="border-t border-[#8B1E3F]/10 pt-4 overflow-hidden">
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Deskripsi Layanan</p>
+                  <p className="text-sm text-gray-700 leading-relaxed font-normal break-words whitespace-pre-wrap">{selectedPaket.description}</p>
                 </div>
               )}
               {selectedPaket.terms_and_conditions && (
-                <div className="border-t border-[#8B1E3F]/10 pt-3">
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Syarat & Ketentuan</p>
-                  <div className="text-xs text-gray-600 leading-relaxed font-light whitespace-pre-line" dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }} />
+                <div className="border-t border-[#8B1E3F]/10 pt-4 overflow-hidden">
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Syarat & Ketentuan</p>
+                  <div className="text-sm text-gray-700 leading-relaxed font-normal whitespace-pre-wrap break-words [&>p]:mb-2 [&>ul]:list-disc [&>ul]:ml-4 [&>ol]:list-decimal [&>ol]:ml-4" dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }} />
                 </div>
               )}
             </div>
@@ -791,7 +791,7 @@ const RegisterPage: React.FC = () => {
                   </DialogDescription>
                 </DialogHeader>
 
-                <div className="text-xs text-gray-700 leading-relaxed space-y-3 whitespace-pre-line font-light">
+                <div className="text-sm text-gray-700 leading-relaxed space-y-3 whitespace-pre-wrap font-normal break-words [&>p]:mb-2 [&>ul]:list-disc [&>ul]:ml-4 [&>ol]:list-decimal [&>ol]:ml-4">
                   {selectedPaket.terms_and_conditions ? (
                     <div dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }} />
                   ) : (

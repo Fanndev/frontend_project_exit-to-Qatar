@@ -35,7 +35,7 @@ const truncate = (str: string | undefined | null, n: number) => {
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────
-const Destinasi: React.FC = () => {
+const InfoTerkini: React.FC = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab]   = useState<TabKey>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -220,4 +220,4 @@ const Destinasi: React.FC = () => {
   );
 };
 
-export default Destinasi;
+export default InfoTerkini;

@@ -13,7 +13,7 @@ import {
 import Navbar from "../../components/guest/Navbar";
 import useDestinationStore from "../../stores/destinationStore";
 
-const DestinasiDetail: React.FC = () => {
+const InfoTerkiniDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { selectedDestination, getDetailData, isLoading, isError } = useDestinationStore();
@@ -111,7 +111,7 @@ const DestinasiDetail: React.FC = () => {
             </button>
           </div>
         ) : (
-          <article className="bg-white rounded-[32px] p-6 lg:p-10 shadow-xl border border-gray-100/60 space-y-8">
+          <article className="bg-white rounded-[32px] p-6 lg:p-10 shadow-xl border border-gray-100/60 space-y-8 overflow-hidden">
             {/* Hero Image */}
             <div className="w-full aspect-[16/10] rounded-[24px] overflow-hidden shadow-inner bg-gray-100 relative">
               <img
@@ -134,7 +134,7 @@ const DestinasiDetail: React.FC = () => {
 
               {/* Rich Body Content */}
               <div
-                className="text-gray-700 text-[15px] font-medium leading-relaxed prose prose-indigo max-w-none prose-p:my-3 prose-headings:text-gray-900 prose-headings:font-black prose-a:text-[#8A1538] prose-strong:text-gray-900"
+                className="text-gray-700 text-[15px] font-medium leading-relaxed max-w-full break-words overflow-hidden [&>p]:my-3 [&>h1]:text-gray-900 [&>h1]:font-black [&>h2]:text-gray-900 [&>h2]:font-black [&>h3]:text-gray-900 [&>h3]:font-black [&>a]:text-[#8A1538] [&>strong]:text-gray-900 [&>img]:max-w-full [&>img]:h-auto"
                 dangerouslySetInnerHTML={{ __html: selectedDestination.content || "" }}
               />
             </div>
@@ -171,4 +171,4 @@ const DestinasiDetail: React.FC = () => {
   );
 };
 
-export default DestinasiDetail;
+export default InfoTerkiniDetail;
