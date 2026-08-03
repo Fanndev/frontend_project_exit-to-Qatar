@@ -745,13 +745,13 @@ const RegisterPage: React.FC = () => {
               {selectedPaket.description && (
                 <div className="border-t border-[#8B1E3F]/10 pt-4 overflow-hidden">
                   <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Deskripsi Layanan</p>
-                  <p className="text-sm text-gray-700 leading-relaxed font-normal break-words whitespace-pre-wrap">{selectedPaket.description}</p>
+                  <p className="text-sm text-gray-700 leading-relaxed font-normal break-words whitespace-pre-wrap w-full max-w-full overflow-hidden">{selectedPaket.description}</p>
                 </div>
               )}
               {selectedPaket.terms_and_conditions && (
-                <div className="border-t border-[#8B1E3F]/10 pt-4 overflow-hidden">
+                <div className="border-t border-[#8B1E3F]/10 pt-4 overflow-hidden w-full max-w-full">
                   <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Syarat & Ketentuan</p>
-                  <div className="text-sm text-gray-700 leading-relaxed font-normal whitespace-pre-wrap break-words [&>p]:mb-2 [&>ul]:list-disc [&>ul]:ml-4 [&>ol]:list-decimal [&>ol]:ml-4" dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }} />
+                  <div className="text-sm text-gray-700 leading-relaxed font-normal whitespace-normal break-words w-full max-w-full [&>p]:mb-2 [&>ul]:list-disc [&>ul]:ml-4 [&>ol]:list-decimal [&>ol]:ml-4 [&_*]:whitespace-normal [&_*]:break-words [&_*]:max-w-full" dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }} />
                 </div>
               )}
             </div>
@@ -791,7 +791,7 @@ const RegisterPage: React.FC = () => {
                   </DialogDescription>
                 </DialogHeader>
 
-                <div className="text-sm text-gray-700 leading-relaxed space-y-3 whitespace-pre-wrap font-normal break-words [&>p]:mb-2 [&>ul]:list-disc [&>ul]:ml-4 [&>ol]:list-decimal [&>ol]:ml-4">
+                <div className="text-sm text-gray-700 leading-relaxed space-y-3 whitespace-normal font-normal break-words w-full max-w-full [&>p]:mb-2 [&>ul]:list-disc [&>ul]:ml-4 [&>ol]:list-decimal [&>ol]:ml-4 [&_*]:whitespace-normal [&_*]:break-words [&_*]:max-w-full">
                   {selectedPaket.terms_and_conditions ? (
                     <div dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }} />
                   ) : (

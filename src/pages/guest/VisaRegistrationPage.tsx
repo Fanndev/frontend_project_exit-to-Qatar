@@ -703,13 +703,13 @@ const VisaRegistrationPage: React.FC = () => {
                 {selectedPaket.description && (
                   <div className="border-t border-gray-100 pt-4 overflow-hidden">
                     <span className="text-xs text-gray-500 font-semibold block mb-2">Deskripsi Layanan</span>
-                    <p className="text-sm text-gray-700 leading-relaxed font-normal whitespace-pre-wrap break-words">{selectedPaket.description}</p>
+                    <p className="text-sm text-gray-700 leading-relaxed font-normal break-words whitespace-pre-wrap w-full max-w-full overflow-hidden">{selectedPaket.description}</p>
                   </div>
                 )}
                 {selectedPaket.terms_and_conditions && (
-                  <div className="border-t border-gray-100 pt-4 overflow-hidden">
+                  <div className="border-t border-gray-100 pt-4 overflow-hidden w-full max-w-full">
                     <span className="text-xs text-gray-500 font-semibold block mb-2">Syarat & Ketentuan</span>
-                    <div className="text-sm text-gray-700 leading-relaxed font-normal whitespace-pre-wrap break-words [&>p]:mb-2 [&>ul]:list-disc [&>ul]:ml-4 [&>ol]:list-decimal [&>ol]:ml-4 max-w-full" dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }} />
+                    <div className="text-sm text-gray-700 leading-relaxed font-normal whitespace-normal break-words w-full max-w-full [&>p]:mb-2 [&>ul]:list-disc [&>ul]:ml-4 [&>ol]:list-decimal [&>ol]:ml-4 [&_*]:whitespace-normal [&_*]:break-words [&_*]:max-w-full" dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }} />
                   </div>
                 )}
               </div>

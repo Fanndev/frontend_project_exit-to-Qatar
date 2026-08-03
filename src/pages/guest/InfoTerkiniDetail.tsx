@@ -134,7 +134,7 @@ const InfoTerkiniDetail: React.FC = () => {
 
               {/* Rich Body Content */}
               <div
-                className="text-gray-700 text-[15px] font-medium leading-relaxed max-w-full break-words overflow-hidden [&>p]:my-3 [&>h1]:text-gray-900 [&>h1]:font-black [&>h2]:text-gray-900 [&>h2]:font-black [&>h3]:text-gray-900 [&>h3]:font-black [&>a]:text-[#8A1538] [&>strong]:text-gray-900 [&>img]:max-w-full [&>img]:h-auto"
+                className="text-gray-700 text-[15px] font-medium leading-relaxed w-full max-w-full whitespace-normal break-words overflow-hidden [&>p]:my-3 [&>h1]:text-gray-900 [&>h1]:font-black [&>h2]:text-gray-900 [&>h2]:font-black [&>h3]:text-gray-900 [&>h3]:font-black [&>a]:text-[#8A1538] [&>strong]:text-gray-900 [&>img]:max-w-full [&>img]:h-auto [&_*]:whitespace-normal [&_*]:break-words [&_*]:max-w-full"
                 dangerouslySetInnerHTML={{ __html: selectedDestination.content || "" }}
               />
             </div>
