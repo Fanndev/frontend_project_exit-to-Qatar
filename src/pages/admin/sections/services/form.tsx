@@ -2,7 +2,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { MyForm, type FormFieldConfig } from "../../../../components/MyForm";
 import { useShallow } from "zustand/shallow";
 import { Button } from "../../../../components/ui/button";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Loader2 } from "lucide-react";
 import useServiceStore from "../../../../stores/serviceStore";
 import { useEffect, useState } from "react";
 import api from "../../../../services/axios";
@@ -240,7 +240,8 @@ export default function ServiceForm() {
   const id = searchParams.get("id");
 
   const [packageType, setPackageType] = useState<"full_package" | "visa_only">("full_package");
-  const [initData, setInitData] = useState<any>({});
+  const [initData, setInitData] = useState<any>(null);
+  const [dataLoaded, setDataLoaded] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -251,7 +252,10 @@ export default function ServiceForm() {
         } else {
           setPackageType("full_package");
         }
+        setDataLoaded(true);
       });
+    } else {
+      setDataLoaded(true);
     }
   }, [id]);
 
@@ -336,7 +340,11 @@ export default function ServiceForm() {
         </div>
       )}
 
-      {id ? (
+      {!dataLoaded ? (
+        <div className="flex justify-center p-10">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      ) : id ? (
         <MyForm
           isLoading={isLoading}
           fields={packageType === "visa_only" ? VisaOnlyFields : FullPackageFields}
