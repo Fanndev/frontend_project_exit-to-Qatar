@@ -333,7 +333,7 @@ export default function ServiceDetail() {
                     <span className="text-xs font-bold uppercase tracking-widest">Terms & Conditions</span>
                   </div>
                   <div 
-                    className="text-sm text-gray-600 leading-relaxed max-w-none [&>ul]:list-disc [&>ul]:pl-5 [&>ol]:list-decimal [&>ol]:pl-5 [&>p]:mb-2"
+                    className="text-sm text-gray-600 leading-relaxed max-w-none break-words whitespace-pre-wrap overflow-hidden [&>ul]:list-disc [&>ul]:pl-5 [&>ol]:list-decimal [&>ol]:pl-5 [&>p]:mb-2"
                     dangerouslySetInnerHTML={{ __html: service.terms_and_conditions }}
                   />
                 </div>
@@ -349,7 +349,7 @@ export default function ServiceDetail() {
                     <Layers className="w-4 h-4" />
                     <span className="text-xs font-bold uppercase tracking-widest">Deskripsi</span>
                   </div>
-                  <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">
+                  <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line break-words overflow-hidden">
                     {service.description}
                   </p>
                 </div>

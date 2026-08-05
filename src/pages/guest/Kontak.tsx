@@ -108,7 +108,14 @@ const Kontak: React.FC = () => {
               <div>
                 <h3 className="text-[#D4AF37] font-bold tracking-widest text-[12px] uppercase mb-1">Hubungi Tim Kami</h3>
                 <h2 className="text-[28px] font-black text-[#111] leading-tight">Kontak Admin</h2>
-                <p className="text-gray-500 font-medium text-[14px] mt-1">Hubungi admin resmi kami sesuai dengan bidang kebutuhan Anda.</p>
+                <p className="text-gray-500 font-medium text-[14px] mt-1 mb-4">Hubungi admin resmi kami sesuai dengan bidang kebutuhan Anda.</p>
+                
+                <div className="bg-[#8A1538]/5 border border-[#8A1538]/10 rounded-[16px] p-4 flex items-start gap-3">
+                  <span className="text-[18px] leading-none mt-0.5">💡</span>
+                  <p className="text-[13px] text-[#8A1538] font-medium leading-relaxed">
+                    Silakan hubungi masing-masing admin pada <span className="font-bold">jam kerjanya</span> agar pesan Anda dapat direspons dengan lebih cepat.
+                  </p>
+                </div>
               </div>
 
               <div className="space-y-5">
@@ -118,6 +125,7 @@ const Kontak: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="block p-5 rounded-3xl bg-slate-50 hover:bg-slate-100/80 transition-colors group cursor-pointer border border-slate-100"
+                  style={{ textDecoration: 'none' }}
                 >
                   <div className="flex items-start gap-4">
                     <img
@@ -133,9 +141,11 @@ const Kontak: React.FC = () => {
                         </span>
                       </div>
                       <p className="text-[11px] font-black text-[#8A1538] uppercase tracking-wider mt-0.5">Admin Operasional Visa dan Sistem</p>
-                      <p className="text-[12px] text-gray-500 mt-2 leading-relaxed font-medium">
-                        Melayani seluruh kebutuhan administrasi jamaah, mulai dari pengumpulan dokumen, pengajuan visa, hingga informasi perkembangan proses visa.
-                      </p>
+                      <div className="flex flex-col gap-1.5 text-[12px] text-gray-500 mt-3 font-medium">
+                        <div className="flex items-center gap-2"><span className="text-[16px]">🇸🇦</span> Saudi : 08.00 – 16.00</div>
+                        <div className="flex items-center gap-2"><span className="text-[16px]">🇪🇬</span> Mesir : 08.00 – 16.00</div>
+                        <div className="flex items-center gap-2"><span className="text-[16px]">🇮🇩</span> WIB (Jakarta) : 12.00 – 20.00</div>
+                      </div>
                     </div>
                   </div>
                 </a>
@@ -146,6 +156,7 @@ const Kontak: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="block p-5 rounded-3xl bg-slate-50 hover:bg-slate-100/80 transition-colors group cursor-pointer border border-slate-100"
+                  style={{ textDecoration: 'none' }}
                 >
                   <div className="flex items-start gap-4">
                     <img
@@ -161,9 +172,42 @@ const Kontak: React.FC = () => {
                         </span>
                       </div>
                       <p className="text-[11px] font-black text-[#8A1538] uppercase tracking-wider mt-0.5">Admin Hotel dan Akomodasi</p>
-                      <p className="text-[12px] text-gray-500 mt-2 leading-relaxed font-medium">
-                        Melayani seluruh kebutuhan hotel dan akomodasi jamaah, mulai dari pengaturan kamar (rooming list), perubahan kamar, hingga koordinasi penginapan selama berada di Arab Saudi.
-                      </p>
+                      <div className="flex flex-col gap-1.5 text-[12px] text-gray-500 mt-3 font-medium">
+                        <div className="flex items-center gap-2"><span className="text-[16px]">🇸🇦</span> Saudi : 16.00 – 00.00</div>
+                        <div className="flex items-center gap-2"><span className="text-[16px]">🇪🇬</span> Mesir : 16.00 – 00.00</div>
+                        <div className="flex items-center gap-2"><span className="text-[16px]">🇮🇩</span> WIB (Jakarta) : 20.00 – 04.00</div>
+                      </div>
+                    </div>
+                  </div>
+                </a>
+
+                {/* Agent 3: Masyithah */}
+                <a
+                  href="https://wa.me/6281909672020"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block p-5 rounded-3xl bg-slate-50 hover:bg-slate-100/80 transition-colors group cursor-pointer border border-slate-100"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <div className="flex items-start gap-4">
+                    <img
+                      src="/assets/Masyithah.jpeg"
+                      alt="Masyithah"
+                      className="w-14 h-14 rounded-full object-cover border border-gray-200 shrink-0"
+                    />
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-[#111] font-bold text-[16px]">Nurmasyithah </h4>
+                        <span className="w-7 h-7 rounded-full bg-[#25D366]/10 flex items-center justify-center shrink-0 group-hover:bg-[#25D366] transition-colors">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-[#25D366] group-hover:text-white transition-colors"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                        </span>
+                      </div>
+                      <p className="text-[11px] font-black text-[#8A1538] uppercase tracking-wider mt-0.5">Admin Tiketing, Siskopatuh & Vaksin.</p>
+                      <div className="flex flex-col gap-1.5 text-[12px] text-gray-500 mt-3 font-medium">
+                        <div className="flex items-center gap-2"><span className="text-[16px]">🇸🇦</span> Saudi : 00.00 – 08.00</div>
+                        <div className="flex items-center gap-2"><span className="text-[16px]">🇪🇬</span> Mesir : 00.00 – 08.00</div>
+                        <div className="flex items-center gap-2"><span className="text-[16px]">🇮🇩</span> WIB (Jakarta) : 04.00 – 12.00</div>
+                      </div>
                     </div>
                   </div>
                 </a>
@@ -178,7 +222,7 @@ const Kontak: React.FC = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="bg-[#8A1538] text-white rounded-[32px] p-8 flex flex-col relative overflow-hidden group hover:scale-[1.02] transition-transform duration-300 shadow-xl shadow-[#8A1538]/20 cursor-pointer"
-                style={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}
+                style={{ display: 'flex', flexDirection: 'column', textAlign: 'left', textDecoration: 'none' }}
               >
                 <div className="absolute -top-12 -right-12 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
                 <div
@@ -211,6 +255,7 @@ const Kontak: React.FC = () => {
               <a
                 href="mailto:support@exitbymisykat.com"
                 className="bg-white border border-gray-100 rounded-[32px] p-8 flex flex-col justify-center group hover:border-[#8A1538]/30 hover:shadow-md transition-all shadow-sm cursor-pointer"
+                style={{ textDecoration: 'none' }}
               >
                 <div className="w-12 h-12 rounded-[16px] bg-[#FAFAFA] group-hover:bg-[#8A1538]/5 flex items-center justify-center mb-4 transition-colors">
                   <Mail size={24} className="text-[#111] group-hover:text-[#8A1538] transition-colors" />
