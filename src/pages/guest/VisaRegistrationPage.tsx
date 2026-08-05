@@ -114,8 +114,7 @@ const VisaRegistrationPage: React.FC = () => {
     profession_saudi: "",
     gender: "",
     passport_number: "",
-    indonesia_address: "",
-    emergency_contact_indonesia: "",
+
     place_of_birth: "",
     date_of_birth: "",
     social_media_link: "",
@@ -202,9 +201,9 @@ const VisaRegistrationPage: React.FC = () => {
       setError("File harus berupa gambar (JPG, PNG, atau WEBP).");
       return false;
     }
-    // P1-1: Validasi ukuran file maksimal 2MB (mencegah HTTP 413)
-    if (file.size > 2 * 1024 * 1024) {
-      setError("Ukuran file maksimal adalah 2MB untuk mencegah kegagalan unggah.");
+    // P1-1: Validasi ukuran file maksimal 1MB (mencegah HTTP 413)
+    if (file.size > 1 * 1024 * 1024) {
+      setError("Ukuran file maksimal adalah 1MB sesuai batas server (Nginx).");
       return false;
     }
     setError(null);
@@ -244,8 +243,6 @@ const VisaRegistrationPage: React.FC = () => {
     if (!formData.domicile) return "Kota domisili wajib diisi.";
     if (!formData.profession_saudi) return "Pekerjaan wajib diisi.";
     if (!formData.passport_number) return "Nomor paspor wajib diisi.";
-    if (!formData.indonesia_address) return "Alamat Indonesia wajib diisi.";
-    if (!formData.emergency_contact_indonesia) return "Kontak darurat Indonesia wajib diisi.";
     if (!passportPhoto) return "Foto Paspor wajib diunggah.";
     if (formData.date_of_birth && calculateAge(formData.date_of_birth) > 50) {
       return "Pendaftaran gagal: Batas usia maksimal adalah 50 tahun.";
@@ -329,8 +326,7 @@ const VisaRegistrationPage: React.FC = () => {
           payment_type: "full", // Default, will select actual payment_type on payment page
           gender: formData.gender,
           passport_number: formData.passport_number,
-          indonesia_address: formData.indonesia_address,
-          emergency_contact_indonesia: formData.emergency_contact_indonesia,
+
           place_of_birth: formData.place_of_birth || undefined,
           date_of_birth: formData.date_of_birth || undefined,
           social_media_link: formData.social_media_link || undefined,
@@ -968,28 +964,6 @@ const VisaRegistrationPage: React.FC = () => {
               />
             </div>
 
-            {/* Alamat Indonesia & Free OSM Map widget */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Alamat Lengkap di Indonesia</label>
-              <OsmAddressAutocomplete
-                value={formData.indonesia_address}
-                lat={formData.lat}
-                lng={formData.lng}
-                onChange={(address, lat, lng) =>
-                  setFormData((prev) => ({ ...prev, indonesia_address: address, lat, lng }))
-                }
-                placeholder="Alamat lengkap di Indonesia..."
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">No. Kontak Darurat di Indonesia</label>
-              <InternationalPhoneInput
-                value={formData.emergency_contact_indonesia}
-                onChange={(val) => setFormData({ ...formData, emergency_contact_indonesia: val })}
-                placeholder="812xxxxxx"
-              />
-            </div>
 
 
 

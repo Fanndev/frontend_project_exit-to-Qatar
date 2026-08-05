@@ -91,8 +91,7 @@ const RegisterPage: React.FC = () => {
     profession_saudi: "",
     gender: "",
     passport_number: "",
-    indonesia_address: "",
-    emergency_contact_indonesia: "",
+
     place_of_birth: "",
     date_of_birth: "",
     social_media_link: "",
@@ -166,8 +165,8 @@ const RegisterPage: React.FC = () => {
       setError("File harus berupa gambar (JPG, PNG, atau WEBP).");
       return false;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      setError("Ukuran file maksimal adalah 2MB untuk mencegah kegagalan unggah.");
+    if (file.size > 1 * 1024 * 1024) {
+      setError("Ukuran file maksimal adalah 1MB sesuai batas server (Nginx).");
       return false;
     }
     setError(null);
@@ -206,8 +205,6 @@ const RegisterPage: React.FC = () => {
     if (!formData.domicile) return "Kota domisili wajib diisi.";
     if (!formData.profession_saudi) return "Pekerjaan wajib diisi.";
     if (!formData.passport_number) return "Nomor paspor wajib diisi.";
-    // if (!formData.indonesia_address) return "Alamat Indonesia wajib diisi.";
-    if (!formData.emergency_contact_indonesia) return "Kontak darurat Indonesia wajib diisi.";
     if (!passportPhoto) return "Foto Paspor wajib diunggah.";
     if (formData.date_of_birth && calculateAge(formData.date_of_birth) > 50) {
       return "Pendaftaran gagal: Batas usia maksimal adalah 50 tahun.";
@@ -1100,30 +1097,7 @@ const RegisterPage: React.FC = () => {
                 </div>
 
                 {/* Indonesia Address */}
-                {/* <div className="space-y-1.5">
-                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Alamat Indonesia *</label>
-                <div className="relative">
-                  <MapPin size={18} className="absolute left-5 top-4 text-gray-500" />
-                  <textarea
-                    rows={3}
-                    placeholder="Masukkan alamat lengkap di Indonesia..."
-                    className="w-full bg-white border border-gray-300 rounded-[22px] py-4 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-500 resize-none"
-                    value={formData.indonesia_address}
-                    onChange={(e) => setFormData({ ...formData, indonesia_address: e.target.value })}
-                  />
-                </div>
-              </div> */}
 
-                {/* Emergency Contact */}
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Kontak Darurat Indonesia *</label>
-                  <InternationalPhoneInput
-                    value={formData.emergency_contact_indonesia}
-                    onChange={(val) => setFormData({ ...formData, emergency_contact_indonesia: val })}
-                    placeholder="812xxxxxx"
-                    icon={<Phone size={18} />}
-                  />
-                </div>
 
 
 
