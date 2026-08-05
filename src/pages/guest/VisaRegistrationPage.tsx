@@ -935,7 +935,7 @@ const VisaRegistrationPage: React.FC = () => {
                   </div>
                   <input
                     type="text"
-                    placeholder="Guru"
+                    placeholder="Muthawwif"
                     value={formData.profession_saudi}
                     onChange={(e) => setFormData({ ...formData, profession_saudi: e.target.value })}
                     className="w-full bg-white rounded-[24px] py-4 pl-12 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"

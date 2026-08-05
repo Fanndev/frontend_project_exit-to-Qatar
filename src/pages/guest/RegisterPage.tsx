@@ -29,7 +29,7 @@ import { useJamaahStore } from "../../stores/useJamaahStore";
 import usePaymentStore from "../../stores/paymentStore";
 import api from "../../services/axios";
 import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
-import { OsmAddressAutocomplete } from "../../components/guest/OsmAddressAutocomplete";
+
 import {
   Dialog,
   DialogContent,
@@ -96,8 +96,6 @@ const RegisterPage: React.FC = () => {
     place_of_birth: "",
     date_of_birth: "",
     social_media_link: "",
-    lat: null as number | null,
-    lng: null as number | null,
   });
   const [passportPhoto, setPassportPhoto] = useState<File | null>(null);
 
@@ -208,7 +206,7 @@ const RegisterPage: React.FC = () => {
     if (!formData.domicile) return "Kota domisili wajib diisi.";
     if (!formData.profession_saudi) return "Pekerjaan wajib diisi.";
     if (!formData.passport_number) return "Nomor paspor wajib diisi.";
-    if (!formData.indonesia_address) return "Alamat Indonesia wajib diisi.";
+    // if (!formData.indonesia_address) return "Alamat Indonesia wajib diisi.";
     if (!formData.emergency_contact_indonesia) return "Kontak darurat Indonesia wajib diisi.";
     if (!passportPhoto) return "Foto Paspor wajib diunggah.";
     if (formData.date_of_birth && calculateAge(formData.date_of_birth) > 50) {
@@ -742,16 +740,38 @@ const RegisterPage: React.FC = () => {
                   })}
                 </p>
               </div>
+              {/* Rute Perjalanan */}
+              <div className="border-t border-[#8B1E3F]/10 pt-3">
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Rute Perjalanan</p>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="bg-white rounded-2xl p-3 border border-[#8B1E3F]/10 shadow-sm">
+                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Asal</p>
+                    <p className="text-xs font-black text-gray-900">Mekah</p>
+                  </div>
+                  <div className="bg-white rounded-2xl p-3 border border-[#8B1E3F]/10 shadow-sm">
+                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Transit</p>
+                    <p className="text-xs font-black text-gray-900">Qatar</p>
+                  </div>
+                  <div className="bg-white rounded-2xl p-3 border border-[#8B1E3F]/10 shadow-sm">
+                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Tujuan</p>
+                    <p className="text-xs font-black text-gray-900">Mekah</p>
+                  </div>
+                </div>
+              </div>
               {selectedPaket.description && (
-                <div className="border-t border-[#8B1E3F]/10 pt-4 overflow-hidden">
+                <div className="border-t border-[#8B1E3F]/10 pt-4">
                   <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Deskripsi Layanan</p>
-                  <p className="text-sm text-gray-700 leading-relaxed font-normal break-words whitespace-pre-wrap w-full max-w-full overflow-hidden">{selectedPaket.description}</p>
+                  <p className="text-sm text-gray-700 leading-relaxed font-normal" style={{ wordBreak: "break-word", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{selectedPaket.description}</p>
                 </div>
               )}
               {selectedPaket.terms_and_conditions && (
-                <div className="border-t border-[#8B1E3F]/10 pt-4 overflow-hidden w-full max-w-full">
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Syarat & Ketentuan</p>
-                  <div className="text-sm text-gray-700 leading-relaxed font-normal whitespace-normal break-words w-full max-w-full [&>p]:mb-2 [&>ul]:list-disc [&>ul]:ml-4 [&>ol]:list-decimal [&>ol]:ml-4 [&_*]:whitespace-normal [&_*]:break-words [&_*]:max-w-full" dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }} />
+                <div className="border-t border-[#8B1E3F]/10 pt-4">
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Syarat &amp; Ketentuan</p>
+                  <div
+                    className="text-sm text-gray-700 leading-[1.8] font-normal [&>p]:mb-3 [&>ul]:list-disc [&>ul]:ml-5 [&>ul]:mb-3 [&>ol]:list-decimal [&>ol]:ml-5 [&>ol]:mb-3 [&>li]:mb-1 [&>h1]:font-bold [&>h2]:font-bold [&>h3]:font-bold [&>h3]:mb-2 [&>hr]:my-4 [&>hr]:border-gray-200"
+                    style={{ wordBreak: "break-word", overflowWrap: "anywhere" }}
+                    dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }}
+                  />
                 </div>
               )}
             </div>
@@ -987,7 +1007,7 @@ const RegisterPage: React.FC = () => {
                     <Briefcase size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500" />
                     <input
                       type="text"
-                      placeholder="Driver"
+                      placeholder="Muthawwif"
                       className="w-full bg-white border border-gray-300 rounded-[22px] py-4.5 pl-14 pr-4 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-500"
                       value={formData.profession_saudi}
                       onChange={(e) => setFormData({ ...formData, profession_saudi: e.target.value })}
@@ -1080,19 +1100,20 @@ const RegisterPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Indonesia Address & Free OSM Map widget */}
-              <div className="space-y-1.5">
+              {/* Indonesia Address */}
+              {/* <div className="space-y-1.5">
                 <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Alamat Indonesia *</label>
-                <OsmAddressAutocomplete
-                  value={formData.indonesia_address}
-                  lat={formData.lat}
-                  lng={formData.lng}
-                  onChange={(address, lat, lng) =>
-                    setFormData((prev) => ({ ...prev, indonesia_address: address, lat, lng }))
-                  }
-                  placeholder="Alamat lengkap di Indonesia..."
-                />
-              </div>
+                <div className="relative">
+                  <MapPin size={18} className="absolute left-5 top-4 text-gray-500" />
+                  <textarea
+                    rows={3}
+                    placeholder="Masukkan alamat lengkap di Indonesia..."
+                    className="w-full bg-white border border-gray-300 rounded-[22px] py-4 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-500 resize-none"
+                    value={formData.indonesia_address}
+                    onChange={(e) => setFormData({ ...formData, indonesia_address: e.target.value })}
+                  />
+                </div>
+              </div> */}
 
               {/* Emergency Contact */}
               <div className="space-y-1.5">
