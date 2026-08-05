@@ -733,7 +733,7 @@ const RegisterPage: React.FC = () => {
                   </div>
                 </div>
                 <div className="border-t border-[#8B1E3F]/10 pt-3">
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Jadwal Keberangkatan</p>
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Jadwal Keberangkatan</p>
                   <p className="text-sm font-bold text-gray-800">
                     {new Date(selectedPaket.departure_date).toLocaleDateString('id-ID', {
                       weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
@@ -743,33 +743,32 @@ const RegisterPage: React.FC = () => {
                 {/* Rute Perjalanan */}
                 <div className="border-t border-[#8B1E3F]/10 pt-3">
                   <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Rute Perjalanan</p>
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="bg-white rounded-2xl p-3 border border-[#8B1E3F]/10 shadow-sm">
-                      <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Asal</p>
-                      <p className="text-xs font-black text-gray-900">Aziziyyah, Makkah.</p>
-                    </div>
-                    <div className="bg-white rounded-2xl p-3 border border-[#8B1E3F]/10 shadow-sm">
-                      <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Destinasi</p>
-                      <p className="text-xs font-black text-gray-900">Doha, Qatar.</p>
-                    </div>
-                    <div className="bg-white rounded-2xl p-3 border border-[#8B1E3F]/10 shadow-sm">
-                      <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Tujuan</p>
-                      <p className="text-xs font-black text-gray-900">Aziziyyah, Makkah.</p>
-                    </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    {[
+                      { label: "Asal", value: "Aziziyyah, Makkah", icon: <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> },
+                      { label: "Destinasi", value: "Doha, Qatar", icon: <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> },
+                      { label: "Tujuan", value: "Aziziyyah, Makkah", icon: <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8B1E3F" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> },
+                    ].map(({ label, value, icon }) => (
+                      <div key={label} className="text-center p-3 bg-white rounded-xl border border-gray-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+                        <div className="flex justify-center mb-1">{icon}</div>
+                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">{label}</p>
+                        <p className="text-[11px] font-black text-gray-800 leading-tight">{value}</p>
+                      </div>
+                    ))}
                   </div>
                 </div>
                 {selectedPaket.description && (
                   <div className="border-t border-[#8B1E3F]/10 pt-4">
                     <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Deskripsi Layanan</p>
-                    <p className="text-sm text-gray-700 leading-relaxed font-normal" style={{ wordBreak: "break-word", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{selectedPaket.description}</p>
+                    <p className="text-sm text-gray-700 leading-relaxed font-normal" style={{ wordBreak: "normal", overflowWrap: "break-word", whiteSpace: "pre-wrap" }}>{selectedPaket.description}</p>
                   </div>
                 )}
-                {selectedPaket.terms_and_conditions && (
+                {selectedPaket.terms_and_conditions && selectedPaket.terms_and_conditions.trim() && (
                   <div className="border-t border-[#8B1E3F]/10 pt-4">
                     <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Syarat &amp; Ketentuan</p>
                     <div
                       className="text-sm text-gray-700 leading-[1.8] font-normal [&>p]:mb-3 [&>ul]:list-disc [&>ul]:ml-5 [&>ul]:mb-3 [&>ol]:list-decimal [&>ol]:ml-5 [&>ol]:mb-3 [&>li]:mb-1 [&>h1]:font-bold [&>h2]:font-bold [&>h3]:font-bold [&>h3]:mb-2 [&>hr]:my-4 [&>hr]:border-gray-200"
-                      style={{ wordBreak: "break-word", overflowWrap: "anywhere" }}
+                      style={{ wordBreak: "normal", overflowWrap: "break-word" }}
                       dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }}
                     />
                   </div>
