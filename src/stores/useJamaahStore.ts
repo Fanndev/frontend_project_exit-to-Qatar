@@ -120,7 +120,6 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       formData.append("payment_type", payload.payment_type);
       if (payload.gender) formData.append("gender", payload.gender);
       if (payload.passport_number) formData.append("passport_number", payload.passport_number);
-      if (payload.indonesia_address) formData.append("indonesia_address", payload.indonesia_address);
       if (payload.emergency_contact_indonesia) formData.append("emergency_contact_indonesia", payload.emergency_contact_indonesia);
       if (payload.place_of_birth) formData.append("place_of_birth", payload.place_of_birth);
       if (payload.date_of_birth) formData.append("date_of_birth", payload.date_of_birth);

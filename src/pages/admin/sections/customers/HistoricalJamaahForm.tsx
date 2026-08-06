@@ -48,7 +48,6 @@ export default function HistoricalJamaahForm({ onCancel }: { onCancel: () => voi
     passport_issue_date: "",
     passport_expiry_date: "",
     place_of_issue: "",
-    indonesia_address: "",
     saudi_address: "",
     domicile: "",
     profession_saudi: "",
@@ -336,9 +335,6 @@ export default function HistoricalJamaahForm({ onCancel }: { onCancel: () => voi
         </FormField>
         <FormField label="Pekerjaan (Saudi)" required>
           <input value={formData.profession_saudi} onChange={(e) => set("profession_saudi", e.target.value)} className={inputCls} required />
-        </FormField>
-        <FormField label="Alamat di Indonesia" required colSpan>
-          <textarea value={formData.indonesia_address} onChange={(e) => set("indonesia_address", e.target.value)} className={inputCls} rows={2} required />
         </FormField>
         <FormField label="Alamat Kedua / Saudi Arabia (Opsional)" colSpan>
           <textarea 

@@ -6,6 +6,7 @@ import { ChevronLeft, Loader2 } from "lucide-react";
 import useServiceStore from "../../../../stores/serviceStore";
 import { useEffect, useState } from "react";
 import api from "../../../../services/axios";
+import { toast } from "react-toastify";
 
 const FullPackageFields: FormFieldConfig[] = [
   {
@@ -282,7 +283,7 @@ export default function ServiceForm() {
 
   const handleCreate = async (data: any) => {
     if (data.is_active === false) {
-      alert("Paket tidak aktif tidak bisa didaftarkan.");
+      toast.error("Paket tidak aktif tidak bisa didaftarkan.");
       return;
     }
     const payload = cleanPayload(data);

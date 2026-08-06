@@ -20,19 +20,16 @@ import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
 import { useNavigate } from "react-router-dom";
 import {
-  Eye,
-  Pencil,
-  Trash,
+  MoreVertical,
+  Plus,
   Search,
-  ChevronDown,
-  X,
+  ShieldAlert,
   ShieldCheck,
-  User,
-  Users,
-  UserCheck,
-  UserX,
+  Trash,
+  UserCog,
   RefreshCw,
 } from "lucide-react";
+import Swal from "sweetalert2";
 
 // ─── Active badge ─────────────────────────────────────────────────────────────
 
@@ -173,8 +170,18 @@ const myBulkActions: BulkAction<Staff>[] = [
   { label: "Set Non-Aktif",  onAction: (items: any) => handleBulkStatusUpdate(items, "Inactive") },
   {
     label: "Hapus Permanen",
-    onAction: (items: any) => {
-      if (window.confirm(`Hapus ${items.length} staff permanen?`)) {
+    onAction: async (items: any) => {
+      const result = await Swal.fire({
+        title: 'Hapus Staff?',
+        text: `Anda yakin ingin menghapus ${items.length} staff secara permanen?`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        cancelButtonColor: '#3085d6',
+        confirmButtonText: 'Ya, hapus!',
+        cancelButtonText: 'Batal'
+      });
+      if (result.isConfirmed) {
         items.forEach((i: any) => useStaffStore.getState().deleteData(i.id));
       }
     },

@@ -80,7 +80,6 @@ export interface Customer {
   place_of_issue?: string;
 
   // — Address & Contact
-  indonesia_address?: string;
   saudi_address?: string;
   emergency_contact_saudi?: string;
   emergency_contact_indonesia?: string;

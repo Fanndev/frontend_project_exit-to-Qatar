@@ -72,7 +72,6 @@ export default function CustomerForm() {
     passport_issue_date: "",
     passport_expiry_date: "",
     place_of_issue: "",
-    indonesia_address: "",
     saudi_address: "",
     emergency_contact_indonesia: "",
     social_media_link: "",
@@ -126,7 +125,6 @@ export default function CustomerForm() {
           passport_issue_date: raw.passport_issue_date ?? "",
           passport_expiry_date: raw.passport_expiry_date ?? "",
           place_of_issue: raw.place_of_issue ?? "",
-          indonesia_address: raw.indonesia_address ?? "",
           saudi_address: raw.saudi_address ?? "",
           emergency_contact_indonesia: raw.emergency_contact_indonesia ?? "",
           social_media_link: raw.social_media_link ?? "",
@@ -151,7 +149,6 @@ export default function CustomerForm() {
     if (!formData.phone.trim()) { toast.error("Nomor HP wajib diisi."); return; }
     if (!formData.email.trim()) { toast.error("Email wajib diisi."); return; }
     if (!formData.passport_number.trim()) { toast.error("Nomor Paspor wajib diisi."); return; }
-    if (!formData.indonesia_address.trim()) { toast.error("Alamat Indonesia wajib diisi."); return; }
     if (!formData.emergency_contact_indonesia.trim()) { toast.error("Kontak darurat Indonesia wajib diisi."); return; }
 
     setIsLoading(true);
@@ -435,15 +432,6 @@ export default function CustomerForm() {
 
           {/* Section: Alamat & Kontak Darurat */}
           <FormSection title="Alamat & Kontak Darurat" icon={<MapPin className="w-4 h-4" />}>
-            <FormField label="Alamat Indonesia" required colSpan>
-              <textarea
-                rows={2}
-                className={`${inputCls} resize-none`}
-                placeholder="Alamat lengkap di Indonesia"
-                value={formData.indonesia_address}
-                onChange={e => set("indonesia_address", e.target.value)}
-              />
-            </FormField>
             <FormField label="Alamat Saudi (Opsional)" colSpan>
               <input
                 type="text"

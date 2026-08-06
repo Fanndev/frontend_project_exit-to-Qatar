@@ -95,6 +95,7 @@ const RegisterPage: React.FC = () => {
     place_of_birth: "",
     date_of_birth: "",
     social_media_link: "",
+    emergency_contact_indonesia: "",
   });
   const [passportPhoto, setPassportPhoto] = useState<File | null>(null);
 
@@ -205,6 +206,7 @@ const RegisterPage: React.FC = () => {
     if (!formData.domicile) return "Kota domisili wajib diisi.";
     if (!formData.profession_saudi) return "Pekerjaan wajib diisi.";
     if (!formData.passport_number) return "Nomor paspor wajib diisi.";
+    if (!formData.emergency_contact_indonesia) return "Nomor kontak darurat wajib diisi.";
     if (!passportPhoto) return "Foto Paspor wajib diunggah.";
     if (formData.date_of_birth && calculateAge(formData.date_of_birth) > 50) {
       return "Pendaftaran gagal: Batas usia maksimal adalah 50 tahun.";
@@ -1096,10 +1098,23 @@ const RegisterPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Indonesia Address */}
-
-
-
+                {/* Kontak Darurat */}
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">
+                    Kontak Darurat (Indonesia) *
+                  </label>
+                  <p className="text-[10px] text-gray-400 ml-1 -mt-0.5">Nomor WhatsApp keluarga/kerabat yang dapat dihubungi</p>
+                  <div className="relative">
+                    <Phone size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500" />
+                    <input
+                      type="tel"
+                      placeholder="08xxxxxxxxxx"
+                      className="w-full bg-white border border-gray-300 rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-500"
+                      value={formData.emergency_contact_indonesia}
+                      onChange={(e) => setFormData({ ...formData, emergency_contact_indonesia: e.target.value.replace(/\D/g, "") })}
+                    />
+                  </div>
+                </div>
 
                 {/* Passport Photo */}
                 <div className="space-y-3 pt-2">

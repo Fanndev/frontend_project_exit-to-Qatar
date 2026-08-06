@@ -9,6 +9,7 @@ import {
   AlertCircle,
   CreditCard,
   User,
+  Phone,
   Mail,
   MapPin,
   Briefcase,
@@ -118,6 +119,7 @@ const VisaRegistrationPage: React.FC = () => {
     place_of_birth: "",
     date_of_birth: "",
     social_media_link: "",
+    emergency_contact_indonesia: "",
     lat: null as number | null,
     lng: null as number | null,
   });
@@ -243,6 +245,7 @@ const VisaRegistrationPage: React.FC = () => {
     if (!formData.domicile) return "Kota domisili wajib diisi.";
     if (!formData.profession_saudi) return "Pekerjaan wajib diisi.";
     if (!formData.passport_number) return "Nomor paspor wajib diisi.";
+    if (!formData.emergency_contact_indonesia) return "Nomor kontak darurat wajib diisi.";
     if (!passportPhoto) return "Foto Paspor wajib diunggah.";
     if (formData.date_of_birth && calculateAge(formData.date_of_birth) > 50) {
       return "Pendaftaran gagal: Batas usia maksimal adalah 50 tahun.";
@@ -330,6 +333,7 @@ const VisaRegistrationPage: React.FC = () => {
           place_of_birth: formData.place_of_birth || undefined,
           date_of_birth: formData.date_of_birth || undefined,
           social_media_link: formData.social_media_link || undefined,
+          emergency_contact_indonesia: formData.emergency_contact_indonesia || undefined,
           service_type: "visa_only",
         });
       } catch (err: any) {
@@ -964,6 +968,21 @@ const VisaRegistrationPage: React.FC = () => {
               />
             </div>
 
+            {/* Kontak Darurat */}
+            <div className="space-y-2">
+              <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Kontak Darurat (Indonesia) *</label>
+              <p className="text-[10px] text-gray-400 ml-1 -mt-0.5">Nomor WhatsApp keluarga/kerabat yang dapat dihubungi</p>
+              <div className="relative">
+                <Phone size={16} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="tel"
+                  placeholder="08xxxxxxxxxx"
+                  value={formData.emergency_contact_indonesia}
+                  onChange={(e) => setFormData({ ...formData, emergency_contact_indonesia: e.target.value.replace(/\D/g, "") })}
+                  className="w-full bg-white rounded-[24px] py-4 pl-12 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
+                />
+              </div>
+            </div>
 
 
 

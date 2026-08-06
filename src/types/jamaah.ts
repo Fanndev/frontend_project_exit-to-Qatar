@@ -37,7 +37,6 @@ export interface Jamaah {
   place_of_issue?: string;
 
   // Address & Contact
-  indonesia_address?: string;
   saudi_address?: string;
   emergency_contact_saudi?: string;
   emergency_contact_indonesia?: string;
@@ -75,7 +74,6 @@ export interface JamaahRegistrationPayload {
   payment_type: "dp" | "full";
   gender?: string;
   passport_number?: string;
-  indonesia_address?: string;
   emergency_contact_indonesia?: string;
   place_of_birth?: string;
   date_of_birth?: string;

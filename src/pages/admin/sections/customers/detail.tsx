@@ -397,7 +397,7 @@ export default function CustomerDetail() {
                 
                 try {
                   await api.post("/v1/jamaah/broadcast-whatsapp/", {
-                    ids: [customer.id],
+                    jamaah_ids: [customer.id],
                     message,
                   });
                   toast.success("Invoice berhasil dikirim ke WhatsApp jamaah.");
@@ -612,8 +612,7 @@ export default function CustomerDetail() {
                  {/* Address & Emergency */}
                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                    <SectionTitle>Alamat & Kontak Darurat</SectionTitle>
-                   <InfoRow icon={<MapPin className="w-4 h-4" />} label="Alamat Indonesia" value={customer.indonesia_address} />
-                   <InfoRow icon={<MapPin className="w-4 h-4" />} label="Alamat Kedua" value={customer.saudi_address} />
+                   <InfoRow icon={<MapPin className="w-4 h-4" />} label="Alamat Saudi" value={customer.saudi_address} />
                    <InfoRow icon={<Phone className="w-4 h-4" />} label="Kontak Darurat (Indonesia)" value={customer.emergency_contact_indonesia} />
                  </div>
 

@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { formatRupiah } from "../../../../utils/formatRupiah";
 import MyPagination from "../../../../components/MyPagination";
+import { toast } from "react-toastify";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -633,7 +634,7 @@ function RefundDetailDialog({
       onOpenChange(false);
     } catch (error) {
       console.error(error);
-      alert("Gagal mengupdate status");
+      toast.error("Gagal mengupdate status");
     } finally {
       setLoading(false);
     }
@@ -649,10 +650,10 @@ function RefundDetailDialog({
         admin_notes: adminNote
       });
       onSuccess();
-      alert("Detail berhasil disimpan");
+      toast.success("Detail berhasil disimpan");
     } catch (error) {
       console.error(error);
-      alert("Gagal menyimpan detail");
+      toast.error("Gagal menyimpan detail");
     } finally {
       setLoading(false);
     }

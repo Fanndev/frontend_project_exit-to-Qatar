@@ -51,6 +51,7 @@ import {
   Calendar,
   Loader2,
   Download,
+  MessageSquare,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import useCustomerStore from "../../../../stores/customerStore";
@@ -1138,8 +1139,7 @@ function JamaahDetailModal({ item, open, onOpenChange }: {
 
               {/* ── Alamat & Kontak ── */}
               <Section title="Alamat & Kontak Darurat">
-                <Row label="Alamat Indonesia" value={d.indonesia_address} />
-                <Row label="Alamat Kedua" value={d.saudi_address} />
+                <Row label="Alamat Saudi" value={d.saudi_address} />
                 <Row label="Kontak Darurat (ID)" value={d.emergency_contact_indonesia} />
                 <Row label="Kontak Darurat (SA)" value={d.emergency_contact_saudi} />
               </Section>
@@ -1225,6 +1225,147 @@ function JamaahDetailModal({ item, open, onOpenChange }: {
   );
 }
 
+// ─── BroadcastWAModal ────────────────────────────────────────────────────────
+// Reusable WhatsApp broadcast dialog for single and bulk send.
+function BroadcastWAModal({
+  open,
+  onOpenChange,
+  targetNames,
+  jamaahIds,
+  mode,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  targetNames: string[];
+  jamaahIds: (number | string)[];
+  mode: "single" | "bulk";
+}) {
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (open) setMessage("");
+  }, [open]);
+
+  const charCount = message.length;
+  const isTooLong = charCount > 4000;
+
+  const handleSend = async () => {
+    if (!message.trim()) { toast.warn("Pesan tidak boleh kosong."); return; }
+    if (isTooLong) { toast.warn("Pesan terlalu panjang (maks 4000 karakter)."); return; }
+    setLoading(true);
+    try {
+      if (mode === "single") {
+        await api.post("/v1/admin/broadcast/send/", {
+          jamaah_id: jamaahIds[0],
+          message: message.trim(),
+        });
+        toast.success(`Pesan WhatsApp berhasil dikirim ke ${targetNames[0] ?? "jamaah"}.`);
+      } else {
+        await api.post("/v1/admin/broadcast/bulk-send/", {
+          ids: jamaahIds,
+          message: message.trim(),
+        });
+        toast.success(`Pesan WhatsApp berhasil dikirim ke ${jamaahIds.length} jamaah.`);
+      }
+      onOpenChange(false);
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail ?? err?.response?.data?.message ?? "Gagal mengirim pesan WhatsApp.";
+      toast.error(detail);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const previewTarget =
+    mode === "single"
+      ? targetNames[0] ?? "jamaah"
+      : `${jamaahIds.length} jamaah terpilih`;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className="sm:max-w-[500px]"
+        onPointerDownOutside={(e) => e.preventDefault()}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <DialogHeader>
+          <DialogTitle className="text-xl font-bold tracking-tight flex items-center gap-2">
+            <MessageSquare className="w-5 h-5 text-green-600" />
+            Broadcast WhatsApp
+          </DialogTitle>
+          <DialogDescription className="text-sm text-gray-500">
+            Kirim pesan WhatsApp ke{" "}
+            <span className="font-semibold text-gray-700">{previewTarget}</span>.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-3 py-2">
+          {/* Recipients preview */}
+          {mode === "bulk" && jamaahIds.length > 0 && (
+            <div className="bg-green-50 border border-green-200 rounded-xl px-3 py-2.5 flex items-center gap-2">
+              <span className="text-green-700 text-xs font-bold">📲</span>
+              <span className="text-xs text-green-800 font-semibold">
+                {jamaahIds.length} penerima dipilih
+              </span>
+              {targetNames.length > 0 && (
+                <span className="text-xs text-green-600 truncate max-w-[200px]">
+                  — {targetNames.slice(0, 3).join(", ")}{targetNames.length > 3 ? ` +${targetNames.length - 3} lainnya` : ""}
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* Message composer */}
+          <div>
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">
+              Isi Pesan *
+            </label>
+            <textarea
+              rows={8}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder={`Halo {nama jamaah},\n\nBerikut informasi penting dari kami...\n\nTerima kasih.`}
+              className={`w-full px-3 py-2.5 text-sm border rounded-xl focus:outline-none focus:ring-2 resize-none font-mono leading-relaxed transition-colors ${
+                isTooLong
+                  ? "border-red-300 focus:border-red-400 focus:ring-red-100 bg-red-50/30"
+                  : "border-slate-200 focus:border-green-500 focus:ring-green-100"
+              }`}
+            />
+            <div className={`text-right text-xs mt-1 font-medium ${
+              isTooLong ? "text-red-600" : charCount > 3500 ? "text-amber-600" : "text-gray-400"
+            }`}>
+              {charCount.toLocaleString("id-ID")} / 4.000 karakter
+            </div>
+          </div>
+
+          {/* Tip */}
+          <div className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-gray-500 leading-relaxed">
+            💡 <span className="font-semibold">Tips:</span> Pesan akan dikirim sesuai teks di atas. Gunakan baris baru untuk paragraf.
+          </div>
+        </div>
+
+        <DialogFooter className="pt-3 border-t border-slate-100">
+          <DialogClose asChild>
+            <Button variant="outline" disabled={loading}>Batal</Button>
+          </DialogClose>
+          <Button
+            onClick={handleSend}
+            disabled={loading || !message.trim() || isTooLong}
+            className="bg-green-600 hover:bg-green-700 text-white font-bold disabled:bg-gray-200 disabled:text-gray-400 gap-2"
+          >
+            {loading ? (
+              <><Loader2 className="w-4 h-4 animate-spin" /> Mengirim...</>
+            ) : (
+              <><Send className="w-4 h-4" /> Kirim Pesan WA</>
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // ─── ActionCell: manages per-row dropdown + dialog state ─────────────────────
 // This component keeps dropdown and dialog state isolated per row,
 // preventing the Radix UI conflict between DropdownMenu and Dialog.
@@ -1253,6 +1394,7 @@ function ActionCell({
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [rejectLoading, setRejectLoading] = useState(false);
+  const [broadcastOpen, setBroadcastOpen] = useState(false);
 
   const isPending = item.status?.toLowerCase() === "pending_approval";
   const isPaymentVerified = ["dp_paid", "fully_paid"].includes(item.invoice?.status ?? "");
@@ -1354,27 +1496,11 @@ function ActionCell({
             </DropdownMenuItem>
 
             <DropdownMenuItem
-              className="cursor-pointer rounded-lg text-[#8A1538] hover:bg-rose-50"
-              onClick={async () => {
-                if (!item.invoice?.invoice_number) {
-                  toast.error("Invoice tidak ditemukan untuk jamaah ini.");
-                  return;
-                }
-                const message = `Halo ${item.full_name},\n\nBerikut adalah tagihan Anda untuk pendaftaran ${item.package?.name || "Layanan Kami"}:\nTotal Tagihan: Rp ${Number(item.invoice.total_amount).toLocaleString('id-ID')}\nStatus: ${(item.invoice.status || "pending").replace("_", " ").toUpperCase()}\n\nSilakan klik tautan berikut untuk melihat detail dan membayar tagihan Anda:\n${window.location.origin}/package-payment/${item.invoice.invoice_number}\n\nTerima kasih.`;
-                
-                try {
-                  await api.post("/v1/jamaah/broadcast-whatsapp/", {
-                    ids: [item.id],
-                    message,
-                  });
-                  toast.success("Invoice berhasil dikirim ke WhatsApp jamaah.");
-                } catch (err: any) {
-                  toast.error(err?.response?.data?.detail ?? "Gagal mengirim invoice WhatsApp.");
-                }
-              }}
+              className="cursor-pointer rounded-lg text-green-700 hover:bg-green-50"
+              onSelect={() => { setDropdownOpen(false); setTimeout(() => setBroadcastOpen(true), 80); }}
             >
-              <Send className="mr-2 h-4 w-4 text-[#8A1538]" />
-              <span className="font-medium text-[#8A1538]">Kirim Invoice WA</span>
+              <MessageSquare className="mr-2 h-4 w-4 text-green-600" />
+              <span className="font-medium text-green-700">Broadcast WA</span>
             </DropdownMenuItem>
 
             <DropdownMenuItem
@@ -1619,6 +1745,15 @@ function ActionCell({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Broadcast WA Modal */}
+      <BroadcastWAModal
+        open={broadcastOpen}
+        onOpenChange={setBroadcastOpen}
+        targetNames={[item.full_name ?? ""]}
+        jamaahIds={[item.id]}
+        mode="single"
+      />
     </>
   );
 }
@@ -1812,10 +1947,14 @@ export default function AdminCustomerPage() {
   const [isSubmittingBulkTransfer, setIsSubmittingBulkTransfer] = useState(false);
 
   const [exportModalOpen, setExportModalOpen] = useState(false);
-  const [exportType, setExportType] = useState<"excel" | "csv">("excel");
+  const [exportType, setExportType] = useState<"excel" | "pdf">("excel");
   const [exportLimitType, setExportLimitType] = useState<"current_page" | "all" | "custom">("all");
   const [exportCustomLimit, setExportCustomLimit] = useState("");
   const [addJamaahModalOpen, setAddJamaahModalOpen] = useState(false);
+
+  // ── Bulk Broadcast WA state ──
+  const [bulkBroadcastOpen, setBulkBroadcastOpen] = useState(false);
+  const [bulkBroadcastItems, setBulkBroadcastItems] = useState<Customer[]>([]);
 
   const [rowVisaUpdateOpen, setRowVisaUpdateOpen] = useState(false);
   const [rowVisaUpdateData, setRowVisaUpdateData] = useState<{ id: number, service_type?: string, defaultDate: string, newStatus: string } | null>(null);
@@ -1847,7 +1986,6 @@ export default function AdminCustomerPage() {
     domicile: "",
     profession_saudi: "",
     passport_number: "",
-    indonesia_address: "",
     emergency_contact_indonesia: "",
     place_of_birth: "",
     date_of_birth: "",
@@ -1891,7 +2029,6 @@ export default function AdminCustomerPage() {
         domicile: "",
         profession_saudi: "",
         passport_number: "",
-        indonesia_address: "",
         emergency_contact_indonesia: "",
         place_of_birth: "",
         date_of_birth: "",
@@ -2127,6 +2264,30 @@ export default function AdminCustomerPage() {
     }
   };
 
+  const PAYMENT_STATUS_OPTIONS = [
+    { value: "pending", label: "⏳ BELUM LUNAS", dotColor: "bg-amber-500" },
+    { value: "dp_paid", label: "💰 DP LUNAS", dotColor: "bg-blue-500" },
+    { value: "fully_paid", label: "✅ LUNAS (FULLY PAID)", dotColor: "bg-emerald-500" },
+    { value: "cancelled", label: "❌ DIBATALKAN", dotColor: "bg-red-500" },
+  ];
+
+  const handleInvoiceStatusChange = async (item: Customer, newStatus: string) => {
+    if (!item.invoice?.id) {
+      toast.error("Data invoice tidak ditemukan untuk jamaah ini.");
+      return;
+    }
+    setUpdatingStatusIds(prev => ({ ...prev, [Number(item.id)]: true }));
+    try {
+      await api.patch(`/v1/invoice/${item.invoice.id}/`, { status: newStatus });
+      toast.success(`Status pembayaran berhasil diubah.`);
+      await handleRefresh();
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "Gagal mengubah status pembayaran.");
+    } finally {
+      setUpdatingStatusIds(prev => ({ ...prev, [Number(item.id)]: false }));
+    }
+  };
+
   const handleJamaahStatusChange = async (item: Customer, newStatus: string) => {
     // Status yang butuh alasan
     if (newStatus === "cancelled" || newStatus === "blacklist" || newStatus === "rejected") {
@@ -2292,7 +2453,6 @@ export default function AdminCustomerPage() {
         payload.append("domicile", modalFormData.domicile);
         payload.append("profession_saudi", modalFormData.profession_saudi);
         payload.append("passport_number", modalFormData.passport_number);
-        payload.append("indonesia_address", modalFormData.indonesia_address);
         payload.append("emergency_contact_indonesia", modalFormData.emergency_contact_indonesia);
         payload.append("place_of_birth", modalFormData.place_of_birth);
         payload.append("date_of_birth", modalFormData.date_of_birth);
@@ -2351,7 +2511,6 @@ export default function AdminCustomerPage() {
         step2Payload.append("domicile", modalFormData.domicile);
         step2Payload.append("profession_saudi", modalFormData.profession_saudi);
         step2Payload.append("passport_number", modalFormData.passport_number);
-        step2Payload.append("indonesia_address", modalFormData.indonesia_address);
         step2Payload.append("emergency_contact_indonesia", modalFormData.emergency_contact_indonesia);
         step2Payload.append("place_of_birth", modalFormData.place_of_birth);
         step2Payload.append("date_of_birth", modalFormData.date_of_birth);
@@ -2450,6 +2609,13 @@ export default function AdminCustomerPage() {
 
   const handlePerformExport = () => {
     const params = new URLSearchParams();
+
+    // Sertakan filter `verified` agar export mengikuti tab yang aktif
+    // sehingga jamaah dibatalkan tidak ikut ter-export saat tab "Terverifikasi"
+    if (verificationStatus === "pending") params.append("verified", "false");
+    else if (verificationStatus === "cancelled") params.append("verified", "cancelled");
+    else params.append("verified", "true");
+
     if (searchQuery) params.append("search", searchQuery);
     if (filterStatus) params.append("status", filterStatus);
     if (filterPassport) params.append("passport_status", filterPassport);
@@ -2459,7 +2625,7 @@ export default function AdminCustomerPage() {
     if (filterOrdering) params.append("ordering", filterOrdering);
     const effectivePackage = filterPaketId;
     if (effectivePackage) params.append("package", effectivePackage);
-    
+
     if (exportLimitType === "current_page") {
       params.append("limit", renderedData.length.toString());
     } else if (exportLimitType === "custom") {
@@ -2467,11 +2633,11 @@ export default function AdminCustomerPage() {
         params.append("limit", exportCustomLimit);
       }
     }
-    
+
     const qs = params.toString() ? `?${params.toString()}` : "";
-    const endpoint = exportType === "excel" ? "export-excel" : "export-csv";
-    const extension = exportType === "excel" ? "xlsx" : "csv";
-    
+    const endpoint = exportType === "excel" ? "export-excel" : "export-pdf";
+    const extension = exportType === "excel" ? "xlsx" : "pdf";
+
     downloadFile(`/v1/jamaah/${endpoint}/${qs}`, `jamaah_export.${extension}`);
     setExportModalOpen(false);
   };
@@ -2579,6 +2745,13 @@ export default function AdminCustomerPage() {
           }
         }
       },
+      {
+        label: "📢 Broadcast WA Massal",
+        onAction: async (items: Customer[]) => {
+          setBulkBroadcastItems(items);
+          setBulkBroadcastOpen(true);
+        }
+      },
     ];
     return baseActions;
   }, [verificationStatus, activeService, handleRefresh]);
@@ -2635,22 +2808,39 @@ export default function AdminCustomerPage() {
     {
       key: "pembayaran", label: "Pembayaran",
       render: (item) => {
-        const status = item.invoice?.status ?? "pending";
+        const currentStatus = item.invoice?.status ?? "pending";
+        const isLoading = !!updatingStatusIds[Number(item.id)];
+        
+        const getPaymentBadgeClass = (val: string) => {
+          if (val === "fully_paid") return "bg-emerald-50 text-emerald-700 border-emerald-200";
+          if (val === "dp_paid") return "bg-blue-50 text-blue-700 border-blue-200";
+          if (val === "pending") return "bg-amber-50 text-amber-700 border-amber-200";
+          if (val === "cancelled") return "bg-red-50 text-red-700 border-red-200";
+          return "bg-slate-50 text-slate-700 border-slate-200";
+        };
+
+        let options = PAYMENT_STATUS_OPTIONS;
         if (activeService === 'visa-only') {
           // No-DP billing: strictly fully_paid or pending (No-DP)
-          const isPaid = status === "fully_paid";
-          return (
-            <div className="flex flex-col gap-1">
-              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${isPaid
-                  ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                  : "bg-amber-100 text-amber-800 border border-amber-300"
-                }`}>
-                {isPaid ? "FULLY PAID" : "PENDING"}
-              </span>
-            </div>
-          );
+          options = PAYMENT_STATUS_OPTIONS.filter(o => o.value === "pending" || o.value === "fully_paid");
         }
-        return <PaymentBadge value={status} />;
+
+        return (
+          <div className="flex items-center gap-1.5 min-w-[180px]" onClick={(e) => e.stopPropagation()}>
+            {isLoading ? (
+              <span className="w-4 h-4 border-2 border-[#7a1f1f]/30 border-t-[#7a1f1f] rounded-full animate-spin shrink-0" />
+            ) : (
+              <span className="text-xs shrink-0">💳</span>
+            )}
+            <CustomSelect
+              value={currentStatus}
+              options={options}
+              disabled={isLoading || !item.invoice?.id}
+              onChange={(val) => handleInvoiceStatusChange(item, val)}
+              getBadgeClass={getPaymentBadgeClass}
+            />
+          </div>
+        );
       },
     },
     {
@@ -3105,14 +3295,14 @@ export default function AdminCustomerPage() {
                   <DropdownMenuItem
                     className="cursor-pointer rounded-lg flex items-center gap-2 px-3 py-2 text-sm font-semibold hover:bg-slate-50"
                     onClick={() => {
-                      setExportType("csv");
+                      setExportType("pdf");
                       setExportLimitType("all");
                       setExportCustomLimit("");
                       setExportModalOpen(true);
                     }}
                   >
-                    <FileText className="w-4 h-4 text-blue-600" />
-                    <span className="text-gray-700">Export CSV</span>
+                    <FileText className="w-4 h-4 text-red-600" />
+                    <span className="text-gray-700">Export PDF</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -3557,15 +3747,6 @@ export default function AdminCustomerPage() {
                               onChange={(e) => setModalFormData(p => ({ ...p, phone: e.target.value }))}
                               className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
                               placeholder="Contoh: 628xxxxxxxx"
-                            />
-                          </div>
-                          <div className="space-y-1 md:col-span-2">
-                            <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Alamat Lengkap Indonesia *</label>
-                            <input
-                              value={modalFormData.indonesia_address}
-                              onChange={(e) => setModalFormData(p => ({ ...p, indonesia_address: e.target.value }))}
-                              className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#7a1f1f] text-sm"
-                              placeholder="Alamat Lengkap Sesuai KTP/Domisili"
                             />
                           </div>
                         </div>
@@ -4190,7 +4371,7 @@ export default function AdminCustomerPage() {
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-black text-gray-900 flex items-center gap-2">
                     <span className="w-2.5 h-6 bg-[#7a1f1f] rounded-full inline-block"></span>
-                    Ekspor Data ({exportType === "excel" ? "Excel" : "CSV"})
+                    Ekspor Data ({exportType === "excel" ? "Excel" : "PDF"})
                   </h3>
                   <button 
                     onClick={() => setExportModalOpen(false)}
@@ -4363,6 +4544,15 @@ export default function AdminCustomerPage() {
             </div>
           </div>
         )}
+
+        {/* ── Bulk Broadcast WA Modal ── */}
+        <BroadcastWAModal
+          open={bulkBroadcastOpen}
+          onOpenChange={setBulkBroadcastOpen}
+          targetNames={bulkBroadcastItems.map(i => i.full_name ?? "")}
+          jamaahIds={bulkBroadcastItems.map(i => i.id)}
+          mode="bulk"
+        />
 
       </AdminLayout>
     </>

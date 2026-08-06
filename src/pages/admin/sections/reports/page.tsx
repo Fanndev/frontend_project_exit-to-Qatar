@@ -27,6 +27,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "../../../../components/ui/dialog";
+import { toast } from "react-toastify";
 
 // ─── Types & Constants ────────────────────────────────────────────────────────
 
@@ -93,12 +94,12 @@ function EvaluationDialog({
     try {
       setLoading(true);
       await api.post(`/v1/admin/packages/${packageId}/evaluations/`, { note });
-      alert("Evaluasi disimpan!");
+      toast.success("Evaluasi disimpan!");
       onOpenChange(false);
       setNote("");
     } catch (err) {
       console.error(err);
-      alert("Gagal menyimpan evaluasi.");
+      toast.error("Gagal menyimpan evaluasi.");
     } finally {
       setLoading(false);
     }

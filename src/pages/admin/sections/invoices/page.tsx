@@ -28,6 +28,7 @@ import {
   CheckCircle2,
   Banknote,
 } from "lucide-react";
+import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 import { formatRupiah } from "../../../../utils/formatRupiah";
 import type { Invoice } from "../../../../types/invoice";
@@ -221,8 +222,18 @@ function StatCard({
 const myBulkActions: BulkAction<Invoice>[] = [
   {
     label: "Hapus Permanen",
-    onAction: (items: any) => {
-      if (window.confirm(`Hapus ${items.length} tagihan permanen?`)) {
+    onAction: async (items: any) => {
+      const result = await Swal.fire({
+        title: 'Hapus Tagihan?',
+        text: `Anda yakin ingin menghapus ${items.length} tagihan secara permanen?`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        cancelButtonColor: '#3085d6',
+        confirmButtonText: 'Ya, hapus!',
+        cancelButtonText: 'Batal'
+      });
+      if (result.isConfirmed) {
         items.forEach((i: any) =>
           useInvoiceStore.getState().deleteData(i.id),
         );
