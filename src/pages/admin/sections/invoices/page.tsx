@@ -17,7 +17,6 @@ import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
 import {
   Eye,
-  Trash,
   CircleX,
   Search,
   ChevronDown,
@@ -219,39 +218,17 @@ function StatCard({
 
 // ─── Bulk helpers ─────────────────────────────────────────────────────────────
 
-const myBulkActions: BulkAction<Invoice>[] = [
-  {
-    label: "Hapus Permanen",
-    onAction: async (items: any) => {
-      const result = await Swal.fire({
-        title: 'Hapus Tagihan?',
-        text: `Anda yakin ingin menghapus ${items.length} tagihan secara permanen?`,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#d33',
-        cancelButtonColor: '#3085d6',
-        confirmButtonText: 'Ya, hapus!',
-        cancelButtonText: 'Batal'
-      });
-      if (result.isConfirmed) {
-        items.forEach((i: any) =>
-          useInvoiceStore.getState().deleteData(i.id),
-        );
-      }
-    },
-  },
-];
+const myBulkActions: BulkAction<Invoice>[] = [];
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function AdminInvoicePage() {
   const navigate = useNavigate();
 
-  const { invoices, getAllData, deleteData, cancelInvoice } = useInvoiceStore(
+  const { invoices, getAllData, cancelInvoice } = useInvoiceStore(
     useShallow((state) => ({
       invoices:      state.invoices,
       getAllData:     state.getAllData,
-      deleteData:    state.deleteData,
       cancelInvoice: state.cancelInvoice,
     })),
   );
@@ -510,45 +487,6 @@ export default function AdminInvoicePage() {
             </Dialog>
           )}
 
-          {/* Delete */}
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button
-                id={`invoice-delete-${item.id}`}
-                size="icon"
-                variant="ghost"
-                className="h-8 w-8 border border-red-200 bg-red-50 hover:bg-red-100"
-                title="Hapus Tagihan"
-              >
-                <Trash className="w-4 h-4 text-red-500" />
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle className="text-xl font-bold">
-                  Hapus Tagihan?
-                </DialogTitle>
-                <DialogDescription>
-                  Tagihan{" "}
-                  <span className="font-semibold text-gray-700">
-                    "{item.invoice_number}"
-                  </span>{" "}
-                  akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter className="border-t pt-3">
-                <DialogClose asChild>
-                  <Button variant="outline">Batal</Button>
-                </DialogClose>
-                <Button
-                  variant="destructive"
-                  onClick={async () => await deleteData(item.id)}
-                >
-                  Ya, Hapus
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
         </div>
       ),
     },

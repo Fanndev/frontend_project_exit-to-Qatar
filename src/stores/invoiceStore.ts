@@ -11,7 +11,6 @@ interface InvoiceStore {
   getAllData: () => Promise<void>;
   createData: (data: any) => Promise<void>;
   updateData: (data: { id: number;[key: string]: any }) => Promise<void>;
-  deleteData: (id: number) => Promise<void>;
   downloadInvoice: (id: number) => Promise<void>;
   cancelInvoice: (id: number) => Promise<void>;
   bulkUpdateData: (payload: any[]) => Promise<void>;
@@ -56,18 +55,6 @@ const useInvoiceStore = create<InvoiceStore>((set, get) => ({
       get().getAllData();
     } catch (e) {
       handleApiError(e, "Gagal memperbarui invoice");
-    } finally {
-      set({ isLoading: false });
-    }
-  },
-  deleteData: async (id) => {
-    try {
-      set({ isLoading: true });
-      await api.delete(`/v1/invoice/${id}/`);
-      toast.success("Invoice berhasil dihapus.");
-      get().getAllData();
-    } catch (e) {
-      handleApiError(e, "Gagal menghapus invoice");
     } finally {
       set({ isLoading: false });
     }

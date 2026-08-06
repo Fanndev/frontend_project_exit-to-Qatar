@@ -719,6 +719,28 @@ export default function AdminPaymentPage() {
           data = data.filter((p: any) => String(p.invoice) === invoiceParam || String(p.invoice_number) === invoiceParam);
         }
 
+        // Deduplikasi data (satu transaksi = invoice + payment_type) agar tidak muncul double
+        const uniqueData = new Map();
+        const statusPriority: Record<string, number> = { success: 4, pending: 3, failed: 2, cancelled: 1, expired: 0, refunded: 0 };
+        
+        data.forEach((p: any) => {
+          const key = `${p.invoice}_${p.payment_type}`;
+          if (!uniqueData.has(key)) {
+            uniqueData.set(key, p);
+          } else {
+            const existing = uniqueData.get(key);
+            const existingPriority = statusPriority[existing.status] ?? -1;
+            const currentPriority = statusPriority[p.status] ?? -1;
+            
+            // Prioritaskan success > pending. Jika sama, simpan yang pertama kali muncul (karena sudah diurutkan dari terbaru)
+            if (currentPriority > existingPriority) {
+              uniqueData.set(key, p);
+            }
+          }
+        });
+        
+        data = Array.from(uniqueData.values());
+
         setRenderedData(data);
 
         const paginationData = response.data?.pagination ?? response.data;
