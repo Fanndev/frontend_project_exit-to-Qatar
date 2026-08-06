@@ -101,6 +101,15 @@ export default function AdminInvoiceDetailModal({
     cls: "bg-gray-50 text-gray-700 border-gray-200",
   };
 
+  let filteredHistories = [...(invoice.payment_histories || [])];
+  const successTypes = new Set(filteredHistories.filter((p) => p.status === 'success').map((p) => p.payment_type));
+  filteredHistories = filteredHistories.filter((p) => {
+    if (p.status === 'pending' && (p.payment_type === 'dp' || p.payment_type === 'full') && successTypes.has(p.payment_type)) {
+      return false;
+    }
+    return true;
+  });
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -238,7 +247,7 @@ export default function AdminInvoiceDetailModal({
               Riwayat Transaksi Pembayaran
             </h3>
 
-            {!invoice.payment_histories || invoice.payment_histories.length === 0 ? (
+            {filteredHistories.length === 0 ? (
               <div className="bg-slate-50 border border-dashed border-slate-200 rounded-xl py-12 px-4 text-center flex flex-col items-center justify-center text-gray-400">
                 <Wallet className="w-8 h-8 mb-2 opacity-30 text-slate-500" />
                 <p className="text-xs font-semibold text-gray-500">Belum ada riwayat pembayaran</p>
@@ -246,7 +255,7 @@ export default function AdminInvoiceDetailModal({
               </div>
             ) : (
               <div className="space-y-3.5 max-h-[50vh] overflow-y-auto pr-1">
-                {invoice.payment_histories.map((ph) => {
+                {filteredHistories.map((ph) => {
                   const histStatus = HISTORY_STATUS_CONFIG[ph.status.toLowerCase()] ?? {
                     label: ph.status,
                     cls: "bg-gray-100 text-gray-800 border-gray-300",

@@ -104,6 +104,7 @@ function StatusBadge({ status }: { status: string }) {
 const TYPE_CONFIG: Record<string, { label: string; cls: string }> = {
   dp: { label: "DP", cls: "bg-blue-50 text-blue-700 border-blue-200" },
   full: { label: "Lunas", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  installment: { label: "Cicilan", cls: "bg-orange-50 text-orange-700 border-orange-200" },
   refund: { label: "Refund", cls: "bg-purple-50 text-purple-700 border-purple-200" },
 };
 
@@ -124,6 +125,9 @@ const METHOD_CONFIG: Record<string, { label: string; icon: React.ReactNode }> = 
   manual_qris: { label: "QRIS Manual", icon: <QrCode className="w-3 h-3" /> },
   bank_transfer: { label: "Transfer Bank", icon: <CreditCard className="w-3 h-3" /> },
   manual_transfer: { label: "Transfer Manual", icon: <CreditCard className="w-3 h-3" /> },
+  cash: { label: "Cash", icon: <Banknote className="w-3 h-3" /> },
+  payment_gateway: { label: "Payment Gateway", icon: <CreditCard className="w-3 h-3" /> },
+  midtrans_va: { label: "Virtual Account", icon: <CreditCard className="w-3 h-3" /> },
   refund: { label: "Refund", icon: <Undo2 className="w-3 h-3" /> },
 };
 
@@ -229,12 +233,13 @@ function StatusFilter({
 
 // ─── Method Filter Dropdown ───────────────────────────────────────────────────
 
-type MethodKey = "all" | "xendit_qris" | "bank_transfer";
+type MethodKey = "all" | "qris" | "bank_transfer" | "cash";
 
 const METHOD_FILTER_OPTIONS: { value: MethodKey; label: string }[] = [
   { value: "all", label: "Semua Metode" },
-  { value: "xendit_qris", label: "QRIS Xendit" },
+  { value: "qris", label: "QRIS" },
   { value: "bank_transfer", label: "Transfer Bank" },
+  { value: "cash", label: "Cash" },
 ];
 
 function MethodFilter({
@@ -299,8 +304,9 @@ function MethodFilter({
                   fontWeight: opt.value === value ? 600 : 400,
                 }}
               >
-                {opt.value === "xendit_qris" && <QrCode className="w-3.5 h-3.5 text-gray-400" />}
+                {opt.value === "qris" && <QrCode className="w-3.5 h-3.5 text-gray-400" />}
                 {opt.value === "bank_transfer" && <CreditCard className="w-3.5 h-3.5 text-gray-400" />}
+                {opt.value === "cash" && <Banknote className="w-3.5 h-3.5 text-gray-400" />}
                 {opt.value === "all" && <span className="w-3.5 h-3.5 flex items-center justify-center"><ArrowDownUp className="w-3 h-3 text-gray-400" /></span>}
                 {opt.label}
               </button>
@@ -642,6 +648,7 @@ export default function AdminPaymentPage() {
   const [searchParams] = useSearchParams();
   const invoiceParam = searchParams.get("invoice");
 
+  // Store hanya dipakai untuk stat cards (total transaksi, pending, success, total terkonfirmasi)
   const { payments, getAllData } = usePaymentStore(
     useShallow((state) => ({
       payments: state.payments,
@@ -652,7 +659,9 @@ export default function AdminPaymentPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<StatusKey>("all");
   const [filterMethod, setFilterMethod] = useState<MethodKey>("all");
+  // renderedData = sumber tunggal kebenaran untuk tabel (diambil langsung dari API, bukan store)
   const [renderedData, setRenderedData] = useState<any[]>([]);
+  const [pageLoading, setPageLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   // Modal states
@@ -669,108 +678,113 @@ export default function AdminPaymentPage() {
     count: number;
   }>({ nextUrl: null, prevUrl: null, currentPage: 1, totalPages: 1, count: 0 });
 
-  // ── Filtering ──
-  const applyLocalFilters = useCallback(
-    (data: any[], status: StatusKey, method: MethodKey) => {
-      let filtered = [...data];
-      if (status !== "all") filtered = filtered.filter((p) => p.status === status);
+  // ── Build query string dari filter aktif ──
+  const buildQueryParams = useCallback(
+    (status: StatusKey, method: MethodKey, search: string, page?: number) => {
+      const params = new URLSearchParams();
+      if (status !== "all") params.set("status", status);
       if (method !== "all") {
-        if (method === "bank_transfer") {
-          filtered = filtered.filter((p) => ["bank_transfer", "manual_transfer"].includes(p.payment_method));
-        } else if (method === "xendit_qris") {
-          filtered = filtered.filter((p) => ["xendit_qris", "manual_qris", "midtrans_qris"].includes(p.payment_method));
-        } else {
-          filtered = filtered.filter((p) => p.payment_method === method);
+        if (method === "qris") {
+          params.set("payment_method", "qris"); // backend filter di-handle oleh view
+        } else if (method === "bank_transfer") {
+          params.set("payment_method", "bank_transfer");
+        } else if (method === "cash") {
+          params.set("payment_method", "cash");
         }
       }
-      if (invoiceParam) {
-        filtered = filtered.filter((p) => String(p.invoice) === invoiceParam || String(p.invoice_number) === invoiceParam);
-      }
-      return filtered;
+      if (search.trim()) params.set("search", search.trim());
+      if (invoiceParam) params.set("invoice", invoiceParam);
+      if (page && page > 1) params.set("page", String(page));
+      params.set("page_size", "20");
+      return params.toString();
     },
     [invoiceParam]
   );
 
-  // Debounced server search
-  const serverSearch = debounce(async (q: string) => {
-    if (!q.trim()) {
-      setRenderedData(applyLocalFilters(payments, filterStatus, filterMethod));
-      return;
-    }
-    try {
-      const response = await api.get(`/v1/payment/?search=${q}&page_size=100`);
-      const data = response.data?.data ?? response.data?.results ?? [];
-      setRenderedData(applyLocalFilters(Array.isArray(data) ? data : [], filterStatus, filterMethod));
-      // Capture pagination info
-      const paginationData = response.data?.pagination ?? response.data;
-      setPagination({
-        nextUrl: paginationData?.next ?? null,
-        prevUrl: paginationData?.previous ?? null,
-        currentPage: paginationData?.current_page ?? 1,
-        totalPages: paginationData?.total_pages ?? paginationData?.num_pages ?? 1,
-        count: paginationData?.count ?? data?.length ?? 0,
-      });
-    } catch {
-      toast.error("Gagal mencari data pembayaran");
-    }
-  }, 600);
+  // ── Fetch dari API (sumber tunggal untuk tabel) ──
+  const fetchPage = useCallback(
+    async (status: StatusKey, method: MethodKey, search: string, page?: number) => {
+      setPageLoading(true);
+      try {
+        const qs = buildQueryParams(status, method, search, page);
+        const response = await api.get(`/v1/payment/?${qs}`);
+        const rawData = response.data?.results ?? response.data?.data ?? (Array.isArray(response.data) ? response.data : []);
 
-  // React to filter changes
-  useEffect(() => {
-    if (searchQuery.trim()) {
-      serverSearch(searchQuery);
-    } else {
-      setRenderedData(applyLocalFilters(payments, filterStatus, filterMethod));
-    }
-  }, [payments, filterStatus, filterMethod]);
+        // Client-side filter tambahan: filter method yang tidak di-support server (QRIS multi-method)
+        let data = Array.isArray(rawData) ? rawData : [];
+        if (method === "qris") {
+          data = data.filter((p: any) => ["xendit_qris", "midtrans_qris", "manual_qris", "payment_gateway"].includes(p.payment_method));
+        }
+        if (invoiceParam) {
+          data = data.filter((p: any) => String(p.invoice) === invoiceParam || String(p.invoice_number) === invoiceParam);
+        }
 
+        setRenderedData(data);
+
+        const paginationData = response.data?.pagination ?? response.data;
+        setPagination({
+          nextUrl: paginationData?.next ?? null,
+          prevUrl: paginationData?.previous ?? null,
+          currentPage: paginationData?.current_page ?? page ?? 1,
+          totalPages: paginationData?.total_pages ?? paginationData?.num_pages ?? 1,
+          count: paginationData?.count ?? data.length,
+        });
+      } catch {
+        toast.error("Gagal memuat data pembayaran");
+      } finally {
+        setPageLoading(false);
+      }
+    },
+    [buildQueryParams, invoiceParam]
+  );
+
+  // Debounced search
+  const debouncedFetch = useCallback(
+    debounce((status: StatusKey, method: MethodKey, search: string) => {
+      fetchPage(status, method, search);
+    }, 500),
+    [fetchPage]
+  );
+
+  // Initial load
   useEffect(() => {
-    getAllData();
+    fetchPage(filterStatus, filterMethod, searchQuery);
+    getAllData(); // juga load store untuk stat cards
   }, []);
+
+  // React ke perubahan filter (bukan bergantung pada payments store)
+  useEffect(() => {
+    fetchPage(filterStatus, filterMethod, searchQuery);
+  }, [filterStatus, filterMethod, invoiceParam]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    setSearchQuery("");
-    setFilterStatus("all");
-    setFilterMethod("all");
-    await getAllData();
+    const newStatus: StatusKey = "all";
+    const newMethod: MethodKey = "all";
+    const newSearch = "";
+    setSearchQuery(newSearch);
+    setFilterStatus(newStatus);
+    setFilterMethod(newMethod);
+    await Promise.all([
+      fetchPage(newStatus, newMethod, newSearch),
+      getAllData(),
+    ]);
     setRefreshing(false);
   };
 
   const handleSearch = (val: string) => {
     setSearchQuery(val);
-    serverSearch(val);
+    debouncedFetch(filterStatus, filterMethod, val);
   };
 
-  // Pagination navigation
+  // Pagination navigation — pakai fetchPage dengan page number
   const handlePagination = async (direction: "prev" | "next" | number) => {
-    let url = "";
-    if (direction === "next") url = pagination.nextUrl || "";
-    else if (direction === "prev") url = pagination.prevUrl || "";
-    else {
-      const base = pagination.nextUrl || pagination.prevUrl;
-      if (!base) return;
-      if (base.match(/[?&]page=\d+/)) {
-        url = base.replace(/([?&])page=\d+/, `$1page=${direction}`);
-      } else {
-        const sep = base.includes("?") ? "&" : "?";
-        url = `${base}${sep}page=${direction}`;
-      }
-    }
-    if (!url) return;
-    try {
-      const response = await api.get(url);
-      const data = response.data?.data ?? response.data?.results ?? [];
-      setRenderedData(applyLocalFilters(Array.isArray(data) ? data : [], filterStatus, filterMethod));
-      const paginationData = response.data?.pagination ?? response.data;
-      setPagination({
-        nextUrl: paginationData?.next ?? null,
-        prevUrl: paginationData?.previous ?? null,
-        currentPage: paginationData?.current_page ?? (direction === "next" ? pagination.currentPage + 1 : pagination.currentPage - 1),
-        totalPages: paginationData?.total_pages ?? paginationData?.num_pages ?? 1,
-        count: paginationData?.count ?? data?.length ?? 0,
-      });
-    } catch { toast.error("Gagal memuat data halaman"); }
+    let targetPage = pagination.currentPage;
+    if (direction === "next") targetPage = pagination.currentPage + 1;
+    else if (direction === "prev") targetPage = pagination.currentPage - 1;
+    else targetPage = direction as number;
+    if (targetPage < 1 || targetPage > pagination.totalPages) return;
+    await fetchPage(filterStatus, filterMethod, searchQuery, targetPage);
   };
 
   // ── Stats ──
@@ -965,7 +979,7 @@ export default function AdminPaymentPage() {
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   onClick={() => {
                     setSearchQuery("");
-                    setRenderedData(applyLocalFilters(payments, filterStatus, filterMethod));
+                    fetchPage(filterStatus, filterMethod, "");
                   }}
                 >
                   <X className="w-3.5 h-3.5" />
@@ -1011,7 +1025,7 @@ export default function AdminPaymentPage() {
                     setFilterStatus("all");
                     setFilterMethod("all");
                     setSearchQuery("");
-                    setRenderedData(payments);
+                    fetchPage("all", "all", "");
                   }}
                   className="flex items-center gap-1 text-xs text-[#7a1f1f] font-medium hover:underline"
                 >
@@ -1026,13 +1040,20 @@ export default function AdminPaymentPage() {
           </div>
 
           {/* ── Table ── */}
-          <MyTable
-            columns={paymentColumns}
-            data={renderedData}
-            formURL="/admin/payments/form"
-            detailURL="/admin/payments"
-            showAddButton={false}
-          />
+          {pageLoading ? (
+            <div className="flex items-center justify-center py-16 text-gray-400">
+              <RefreshCw className="w-5 h-5 animate-spin mr-2" />
+              <span className="text-sm">Memuat data...</span>
+            </div>
+          ) : (
+            <MyTable
+              columns={paymentColumns}
+              data={renderedData}
+              formURL="/admin/payments/form"
+              detailURL="/admin/payments"
+              showAddButton={false}
+            />
+          )}
         </div>
         <MyPagination
           prevUrl={pagination.prevUrl}
@@ -1051,10 +1072,17 @@ export default function AdminPaymentPage() {
             open={verifyOpen}
             onOpenChange={setVerifyOpen}
             onDone={(updated) => {
+              // Patch item secara in-place di renderedData menggunakan data yang sudah dikonfirmasi API
+              // TANPA re-fetch seluruh list (menghindari race condition & data double)
               if (updated) {
-                setRenderedData((prev) => prev.map((p) => (p.id === updated.id ? { ...p, ...updated } : p)));
+                setRenderedData((prev) =>
+                  prev.map((p) => (p.id === updated.id ? { ...p, ...updated } : p))
+                );
+                // Update selectedPayment juga supaya DetailModal sinkron
+                setSelectedPayment((prev: any) => prev ? { ...prev, ...updated } : prev);
               }
-              getAllData(); // Also refresh the store in the background
+              // Refresh stat cards saja (background, tidak mempengaruhi renderedData)
+              getAllData();
             }}
           />
           <DetailModal

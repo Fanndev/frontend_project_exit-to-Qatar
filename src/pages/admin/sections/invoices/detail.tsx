@@ -190,7 +190,19 @@ export default function InvoiceDetail() {
       .then((invRes) => {
         setInvoice(invRes.data);
         const rawPh = invRes.data?.payment_histories;
-        setPaymentHistory(Array.isArray(rawPh) ? rawPh : []);
+        let phs = Array.isArray(rawPh) ? [...rawPh] : [];
+        
+        // Sembunyikan 'pending' jika sudah ada 'success' untuk tipe pembayaran yang sama (dp/full)
+        // untuk membersihkan data lama yang mungkin duplikat sebelum guard ditambahkan
+        const successTypes = new Set(phs.filter(p => p.status === 'success').map(p => p.payment_type));
+        phs = phs.filter(p => {
+           if (p.status === 'pending' && (p.payment_type === 'dp' || p.payment_type === 'full') && successTypes.has(p.payment_type)) {
+               return false;
+           }
+           return true;
+        });
+        
+        setPaymentHistory(phs);
       })
       .catch(() => setInvoice(null))
       .finally(() => setLoading(false));

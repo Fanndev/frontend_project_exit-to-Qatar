@@ -28,6 +28,14 @@ import {
   Trash,
   UserCog,
   RefreshCw,
+  User,
+  X,
+  ChevronDown,
+  Eye,
+  Pencil,
+  Users,
+  UserCheck,
+  UserX
 } from "lucide-react";
 import Swal from "sweetalert2";
 
@@ -100,7 +108,7 @@ function StatusFilter({
         {isFiltered ? (
           <X
             className="w-3.5 h-3.5"
-            onClick={(e) => {
+            onClick={(e: React.MouseEvent) => {
               e.stopPropagation();
               onChange("all");
               setOpen(false);
