@@ -187,34 +187,6 @@ function StatusFilter({
   );
 }
 
-// ─── Stat Card ────────────────────────────────────────────────────────────────
-
-function StatCard({
-  icon,
-  label,
-  value,
-  sub,
-  color,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: number | string;
-  sub?: string;
-  color: string;
-}) {
-  return (
-    <div
-      className={`flex items-center gap-3 px-5 py-4 rounded-2xl border bg-white shadow-sm ${color}`}
-    >
-      <div className="shrink-0 opacity-80">{icon}</div>
-      <div>
-        <div className="text-xl font-bold text-gray-900 leading-none">{value}</div>
-        <div className="text-xs text-gray-500 mt-1 font-medium">{label}</div>
-        {sub && <div className="text-[10px] text-gray-400 mt-0.5">{sub}</div>}
-      </div>
-    </div>
-  );
-}
 
 // ─── Bulk helpers ─────────────────────────────────────────────────────────────
 
@@ -517,33 +489,7 @@ export default function AdminInvoicePage() {
             </button>
           </div>
 
-          {/* ── Stat Cards ── */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            <StatCard
-              icon={<ReceiptText className="w-6 h-6 text-slate-600" />}
-              label="Total Tagihan"
-              value={invoices.length}
-              color="border-slate-200"
-            />
-            <StatCard
-              icon={<Clock className="w-6 h-6 text-amber-500" />}
-              label="Menunggu"
-              value={countByStatus("pending")}
-              color="border-amber-200"
-            />
-            <StatCard
-              icon={<CheckCircle2 className="w-6 h-6 text-emerald-600" />}
-              label="Lunas"
-              value={countByStatus("fully_paid")}
-              color="border-emerald-200"
-            />
-            <StatCard
-              icon={<Banknote className="w-6 h-6 text-blue-600" />}
-              label="Pendapatan Terkumpul"
-              value={formatRupiah(totalRevenue)}
-              color="border-blue-200"
-            />
-          </div>
+
 
           {/* ── Toolbar: Search + Filter + Count ── */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mb-4">

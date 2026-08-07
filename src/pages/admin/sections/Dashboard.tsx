@@ -245,15 +245,15 @@ export default function DashboardAdminPage() {
                 <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Pusat Informasi & Analitik</h1>
                 <div className="flex items-center gap-1 bg-emerald-50 border border-emerald-100 rounded-full px-2 py-0.5">
                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="text-[9px] font-bold text-emerald-600 uppercase tracking-wider">Live View</span>
+                  <span className="text-[9px] font-bold text-emerald-700 uppercase tracking-wider">Live View</span>
                 </div>
               </div>
-              <p className="text-slate-400 text-xs font-medium">{currentDate}</p>
+              <p className="text-slate-600 text-xs font-semibold">{currentDate}</p>
             </div>
             <div
               role="button"
               onClick={handleRefresh}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-600 bg-white hover:bg-slate-50 transition-colors border border-slate-200 rounded-xl cursor-pointer self-start md:self-auto"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 transition-colors border border-slate-250 rounded-xl cursor-pointer self-start md:self-auto"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
               Segarkan Data
@@ -261,7 +261,7 @@ export default function DashboardAdminPage() {
           </div>
 
           {/* ── Hero Banner ── */}
-          <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-rose-950 via-rose-800 to-rose-700 p-6 sm:p-8 text-white shadow-xl shadow-rose-950/20">
+          <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-rose-950 via-rose-900 to-rose-800 p-6 sm:p-8 text-white shadow-xl shadow-rose-950/20">
             <svg
               className="absolute top-0 right-0 w-48 h-48 opacity-[0.07] pointer-events-none"
               viewBox="0 0 200 200"
@@ -274,15 +274,15 @@ export default function DashboardAdminPage() {
               <circle cx="100" cy="100" r="7" fill="white" opacity=".5" />
             </svg>
 
-            <div className="inline-flex items-center gap-1.5 bg-yellow-400/20 border border-yellow-400/30 rounded-full px-3 py-1 mb-4">
-              <Star size={10} className="text-yellow-400 fill-yellow-400" />
-              <span className="text-[9px] font-bold text-yellow-300 uppercase tracking-wider">
+            <div className="inline-flex items-center gap-1.5 bg-yellow-400 border border-yellow-350 rounded-full px-3 py-1 mb-4">
+              <Star size={10} className="text-rose-950 fill-rose-950" />
+              <span className="text-[9px] font-extrabold text-rose-950 uppercase tracking-wider">
                 Biro Travel Haji & Umrah
               </span>
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">Marhaban, Admin 🕌</h1>
-            <p className="text-sm text-rose-100/70 leading-relaxed max-w-sm">
+            <p className="text-sm text-rose-50 leading-relaxed max-w-sm">
               Kelola dan pantau seluruh data jamaah, bus keberangkatan, laporan keuangan, serta evaluasi paket dalam satu dasbor terpadu.
             </p>
           </div>
@@ -294,7 +294,7 @@ export default function DashboardAdminPage() {
               <StatCard
                 colorBar="from-blue-400 to-indigo-500"
                 iconBg="bg-blue-50"
-                iconColor="text-blue-500"
+                iconColor="text-blue-600"
                 icon={<Users size={18} />}
                 value={totalJamaah}
                 label="Total Jamaah"
@@ -302,7 +302,7 @@ export default function DashboardAdminPage() {
               <StatCard
                 colorBar="from-orange-500 to-amber-500"
                 iconBg="bg-orange-50"
-                iconColor="text-orange-600"
+                iconColor="text-orange-700"
                 icon={<Clock size={18} />}
                 value={pendingApprovalCount}
                 label="Butuh Approval"
@@ -310,7 +310,7 @@ export default function DashboardAdminPage() {
               <StatCard
                 colorBar="from-rose-700 to-rose-400"
                 iconBg="bg-rose-50"
-                iconColor="text-rose-700"
+                iconColor="text-rose-800"
                 icon={<Package size={18} />}
                 value={aktifPaket}
                 label="Paket Aktif"
@@ -318,7 +318,7 @@ export default function DashboardAdminPage() {
               <StatCard
                 colorBar="from-emerald-500 to-teal-400"
                 iconBg="bg-emerald-50"
-                iconColor="text-emerald-600"
+                iconColor="text-emerald-700"
                 icon={<ShieldCheck size={18} />}
                 value={totalStaff}
                 label="Staff Aktif"
@@ -326,7 +326,7 @@ export default function DashboardAdminPage() {
               <StatCard
                 colorBar="from-yellow-400 to-amber-500"
                 iconBg="bg-amber-50"
-                iconColor="text-amber-600"
+                iconColor="text-amber-700"
                 icon={<CreditCard size={18} />}
                 value={revenueDisplay || "0"}
                 label="Nilai Transaksi"
@@ -335,42 +335,25 @@ export default function DashboardAdminPage() {
             </div>
           </div>
 
-          {/* ── Destinasi Pilihan & Quick Actions Grid ── */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-            {/* Quick Actions */}
-            <div className="md:col-span-8">
-              <SectionLabel text="Aksi Cepat" />
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                {quickActions.map((action, i) => (
-                  <div
-                    key={i}
-                    role="button"
-                    onClick={action.onClick}
-                    className="bg-white text-stone-700 border-slate-200/80 shadow-sm hover:border-slate-300 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 cursor-pointer hover:shadow-md transition-all border"
-                  >
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-rose-50/50 text-[#7a1f1f]">
-                      {action.icon}
-                    </div>
-                    <span className="text-xs font-bold tracking-tight text-center">
-                      {action.label}
-                    </span>
+          {/* ── Quick Actions Grid ── */}
+          <div className="w-full">
+            <SectionLabel text="Aksi Cepat" />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              {quickActions.map((action, i) => (
+                <div
+                  key={i}
+                  role="button"
+                  onClick={action.onClick}
+                  className="bg-white text-stone-700 border-slate-200/80 shadow-sm hover:border-slate-300 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 cursor-pointer hover:shadow-md transition-all border"
+                >
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-rose-50/50 text-[#7a1f1f]">
+                    {action.icon}
                   </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Destination Chips */}
-            <div className="md:col-span-4">
-              <SectionLabel text="Destinasi Utama" />
-              <div className="bg-white border border-slate-200/85 rounded-2xl p-4 flex flex-col gap-2.5 shadow-sm">
-                {destinations.map((d, i) => (
-                  <div key={i} className="flex items-center gap-2.5">
-                    <span className="text-base shrink-0">{d.emoji}</span>
-                    <span className="text-xs font-semibold text-slate-700 truncate">{d.name}</span>
-                    <MapPin size={11} className="text-[#7a1f1f] ml-auto shrink-0" />
-                  </div>
-                ))}
-              </div>
+                  <span className="text-xs font-bold tracking-tight text-center">
+                    {action.label}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -381,7 +364,7 @@ export default function DashboardAdminPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-bold text-gray-900">Tren Pendapatan Keuangan</h3>
-                  <p className="text-[11px] text-gray-400 font-semibold mt-0.5">Grafik perputaran nilai invoice masuk</p>
+                  <p className="text-[11px] text-gray-650 font-semibold mt-0.5">Grafik perputaran nilai invoice masuk</p>
                 </div>
                 <div className="flex bg-slate-50 border border-slate-200 rounded-xl p-1 self-start sm:self-auto gap-0.5">
                   {(["daily", "weekly", "monthly"] as const).map((tab) => (
@@ -392,7 +375,7 @@ export default function DashboardAdminPage() {
                       className={`px-3 py-1 rounded-lg text-[10px] font-bold uppercase transition-colors cursor-pointer ${
                         revenueTab === tab
                           ? "bg-[#7a1f1f] text-white shadow-sm"
-                          : "text-slate-400 hover:text-slate-700"
+                          : "text-slate-500 hover:text-slate-800"
                       }`}
                     >
                       {tab === "daily" ? "Hari" : tab === "weekly" ? "Minggu" : "Bulan"}
@@ -412,14 +395,14 @@ export default function DashboardAdminPage() {
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                      <XAxis dataKey="label" stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} />
-                      <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} />
+                      <XAxis dataKey="label" stroke="#475569" fontSize={10} tickLine={false} axisLine={false} />
+                      <YAxis stroke="#475569" fontSize={10} tickLine={false} axisLine={false} />
                       <Tooltip content={<CustomTooltip />} />
                       <Area type="monotone" dataKey="value" stroke="#7a1f1f" strokeWidth={2} fillOpacity={1} fill="url(#colorRevenue)" />
                     </AreaChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-xs text-slate-400 italic">
+                  <div className="h-full flex items-center justify-center text-xs text-slate-500 italic">
                     Memuat data grafik analitik...
                   </div>
                 )}
@@ -430,7 +413,7 @@ export default function DashboardAdminPage() {
             <div className="md:col-span-4 bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col gap-4">
               <div>
                 <h3 className="text-sm font-bold text-gray-900">Metode Pembayaran</h3>
-                <p className="text-[11px] text-gray-400 font-semibold mt-0.5">Persentase kanal dana masuk</p>
+                <p className="text-[11px] text-gray-650 font-semibold mt-0.5">Persentase kanal dana masuk</p>
               </div>
 
               <div className="h-44 w-full relative flex items-center justify-center">
@@ -484,7 +467,7 @@ export default function DashboardAdminPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+                  <tr className="border-b border-slate-100 text-slate-650 font-extrabold uppercase tracking-wider text-[10px]">
                     <th className="py-2.5 pb-2">Nama Paket</th>
                     <th className="py-2.5 pb-2 text-center">Jemaah</th>
                     <th className="py-2.5 pb-2 text-right">Pendapatan</th>
@@ -496,13 +479,13 @@ export default function DashboardAdminPage() {
                     <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
                       <td className="py-3 font-bold text-gray-900 truncate max-w-[200px]">{pkg.name}</td>
                       <td className="py-3 text-center">{pkg.jamaah_count} Pax</td>
-                      <td className="py-3 text-right font-bold text-emerald-600">{formatRupiah(pkg.revenue)}</td>
-                      <td className="py-3 text-center text-rose-600">{pkg.cancels} Pax</td>
+                      <td className="py-3 text-right font-bold text-emerald-650">{formatRupiah(pkg.revenue)}</td>
+                      <td className="py-3 text-center text-rose-700">{pkg.cancels} Pax</td>
                     </tr>
                   ))}
                   {packagesData.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="py-6 text-center text-slate-400 italic">Tidak ada data paket tersedia.</td>
+                      <td colSpan={4} className="py-6 text-center text-slate-550 italic">Tidak ada data paket tersedia.</td>
                     </tr>
                   )}
                 </tbody>
@@ -514,23 +497,23 @@ export default function DashboardAdminPage() {
           <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col gap-4">
             <div>
               <h3 className="text-sm font-bold text-gray-900">Aktivitas & Log Logistik Terbaru</h3>
-              <p className="text-[11px] text-gray-400 font-semibold mt-0.5">Log peristiwa sistem, keuangan, check-in absensi, dan data operasional hari ini.</p>
+              <p className="text-[11px] text-gray-600 font-semibold mt-0.5">Log peristiwa sistem, keuangan, check-in absensi, dan data operasional hari ini.</p>
             </div>
 
             <div className="space-y-3">
               {logs.map((log) => (
                 <div key={log.id} className="flex gap-3 text-xs">
-                  <div className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center shrink-0 text-slate-500 mt-0.5">
+                  <div className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center shrink-0 text-slate-600 mt-0.5">
                     {LOG_ICONS[log.type] || <FileText className="w-3 h-3" />}
                   </div>
                   <div className="flex-1">
                     <p className="font-semibold text-slate-700 leading-tight">{log.message}</p>
-                    <span className="text-[10px] text-slate-400 font-bold block mt-0.5">{log.time}</span>
+                    <span className="text-[10px] text-slate-550 font-bold block mt-0.5">{log.time}</span>
                   </div>
                 </div>
               ))}
               {logs.length === 0 && (
-                <div className="py-8 text-center text-slate-400 italic">Belum ada rekaman log logistik hari ini.</div>
+                <div className="py-8 text-center text-slate-550 italic">Belum ada rekaman log logistik hari ini.</div>
               )}
             </div>
           </div>
@@ -546,7 +529,7 @@ export default function DashboardAdminPage() {
 function SectionLabel({ text }: { text: string }) {
   return (
     <div className="flex items-center gap-2 mb-3">
-      <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">
+      <span className="text-[9px] font-bold text-slate-600 uppercase tracking-widest whitespace-nowrap">
         {text}
       </span>
       <div className="flex-1 h-px bg-gradient-to-r from-slate-200 to-transparent" />
@@ -580,7 +563,7 @@ function StatCard({
       <span className={`font-bold text-gray-900 tracking-tight ${smallValue ? "text-lg" : "text-2xl"}`}>
         {value}
       </span>
-      <span className="text-[10px] font-bold text-slate-400 text-center uppercase tracking-wider">{label}</span>
+      <span className="text-[10px] font-bold text-slate-600 text-center uppercase tracking-wider">{label}</span>
     </div>
   );
 }
