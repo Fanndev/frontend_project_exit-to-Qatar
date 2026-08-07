@@ -893,7 +893,7 @@ const RegisterPage: React.FC = () => {
                            try {
                                const formData = new FormData();
                                formData.append('ktp_photo', file);
-                               const res = await api.post('/v1/form/extract-ktp/', formData, {
+                               const res = await api.post('/v1/extract-ktp/', formData, {
                                    headers: { 'Content-Type': 'multipart/form-data' }
                                });
                                if (res.data.success && res.data.data) {
