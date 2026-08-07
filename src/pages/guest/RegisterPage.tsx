@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import {
   ChevronLeft,
   ChevronRight,
@@ -82,6 +83,7 @@ const RegisterPage: React.FC = () => {
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
   const [nik, setNik] = useState("");
   const [ktpPhoto, setKtpPhoto] = useState<File | null>(null);
+  const [isExtractingKTP, setIsExtractingKTP] = useState(false);
 
   const [formData, setFormData] = useState({
     full_name: "",
@@ -166,8 +168,8 @@ const RegisterPage: React.FC = () => {
       setError("File harus berupa gambar (JPG, PNG, atau WEBP).");
       return false;
     }
-    if (file.size > 1 * 1024 * 1024) {
-      setError("Ukuran file maksimal adalah 1MB sesuai batas server (Nginx).");
+    if (file.size > 10 * 1024 * 1024) {
+      setError("Ukuran file maksimal adalah 10MB sesuai batas server (Nginx).");
       return false;
     }
     setError(null);
@@ -858,10 +860,13 @@ const RegisterPage: React.FC = () => {
                 <div className="space-y-6 pt-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
                   {/* Upload KTP */}
                   <div className="space-y-3">
-                    <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Unggah Foto KTP</label>
+                    <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1 flex items-center gap-2">
+                      Unggah Foto KTP 
+                      {isExtractingKTP && <Loader2 className="w-3 h-3 animate-spin text-[#8B1E3F]" />}
+                    </label>
                     <div
                       className={`relative h-56 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${ktpPhoto ? "border-emerald-500/30 bg-emerald-50/30" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"}`}
-                      onClick={() => document.getElementById("ktp_photo")?.click()}
+                      onClick={() => !isExtractingKTP && document.getElementById("ktp_photo")?.click()}
                     >
                       {ktpPhoto ? (
                         <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
@@ -880,9 +885,30 @@ const RegisterPage: React.FC = () => {
                           <p className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-tighter">Pastikan data terlihat jelas</p>
                         </div>
                       )}
-                      <input id="ktp_photo" type="file" accept="image/jpeg,image/png,image/webp,image/jpg" className="hidden" onChange={(e) => {
+                      <input id="ktp_photo" type="file" accept="image/jpeg,image/png,image/webp,image/jpg" className="hidden" onChange={async (e) => {
                         const file = e.target.files?.[0];
-                        if (file && validateImage(file)) setKtpPhoto(file);
+                        if (file && validateImage(file)) {
+                           setKtpPhoto(file);
+                           setIsExtractingKTP(true);
+                           try {
+                               const formData = new FormData();
+                               formData.append('ktp_photo', file);
+                               const res = await api.post('/v1/form/extract-ktp/', formData, {
+                                   headers: { 'Content-Type': 'multipart/form-data' }
+                               });
+                               if (res.data.success && res.data.data) {
+                                   const { nik: extractedNik, name: extractedName } = res.data.data;
+                                   if (extractedNik) setNik(extractedNik);
+                                   if (extractedName) setFormData(prev => ({ ...prev, full_name: extractedName }));
+                                   if (extractedNik || extractedName) toast.success("Data KTP berhasil diekstrak!");
+                               }
+                           } catch (err) {
+                               console.error("OCR error:", err);
+                               toast.error("Gagal mengekstrak data KTP otomatis. Silakan ketik manual.");
+                           } finally {
+                               setIsExtractingKTP(false);
+                           }
+                        }
                       }} />
                     </div>
                   </div>

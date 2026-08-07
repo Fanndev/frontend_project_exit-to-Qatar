@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import {
   ChevronLeft,
   ChevronRight,
@@ -105,6 +106,7 @@ const VisaRegistrationPage: React.FC = () => {
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [nik, setNik] = useState("");
   const [ktpPhoto, setKtpPhoto] = useState<File | null>(null);
+  const [isExtractingKTP, setIsExtractingKTP] = useState(false);
 
   // ── STEP 2 DATA ──
   const [formData, setFormData] = useState({
@@ -203,9 +205,8 @@ const VisaRegistrationPage: React.FC = () => {
       setError("File harus berupa gambar (JPG, PNG, atau WEBP).");
       return false;
     }
-    // P1-1: Validasi ukuran file maksimal 1MB (mencegah HTTP 413)
-    if (file.size > 1 * 1024 * 1024) {
-      setError("Ukuran file maksimal adalah 1MB sesuai batas server (Nginx).");
+    if (file.size > 10 * 1024 * 1024) {
+      setError("Ukuran file maksimal adalah 10MB sesuai batas server (Nginx).");
       return false;
     }
     setError(null);
@@ -751,12 +752,15 @@ const VisaRegistrationPage: React.FC = () => {
 
                 {/* Upload KTP */}
                 <div className="space-y-2">
-                  <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Foto KTP</label>
+                  <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1 flex items-center gap-2">
+                    Foto KTP
+                    {isExtractingKTP && <Loader2 className="w-3 h-3 animate-spin text-[#8A1538]" />}
+                  </label>
                   <div
                     className={`relative h-56 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${
                       ktpPhoto ? "border-[#8A1538]/30 bg-amber-50/20 text-[#8A1538]" : "border-gray-300 bg-gray-50 hover:bg-gray-100/50"
                     }`}
-                    onClick={() => document.getElementById("ktp_photo_upload")?.click()}
+                    onClick={() => !isExtractingKTP && document.getElementById("ktp_photo_upload")?.click()}
                   >
                     {ktpPhoto ? (
                       <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
@@ -789,9 +793,30 @@ const VisaRegistrationPage: React.FC = () => {
                       type="file"
                       accept="image/jpeg,image/png,image/webp,image/jpg"
                       className="hidden"
-                      onChange={(e) => {
+                      onChange={async (e) => {
                         const file = e.target.files?.[0];
-                        if (file && validateImage(file)) setKtpPhoto(file);
+                        if (file && validateImage(file)) {
+                           setKtpPhoto(file);
+                           setIsExtractingKTP(true);
+                           try {
+                               const formData = new FormData();
+                               formData.append('ktp_photo', file);
+                               const res = await api.post('/v1/form/extract-ktp/', formData, {
+                                   headers: { 'Content-Type': 'multipart/form-data' }
+                               });
+                               if (res.data.success && res.data.data) {
+                                   const { nik: extractedNik, name: extractedName } = res.data.data;
+                                   if (extractedNik) setNik(extractedNik);
+                                   if (extractedName) setFormData(prev => ({ ...prev, full_name: extractedName }));
+                                   if (extractedNik || extractedName) toast.success("Data KTP berhasil diekstrak!");
+                               }
+                           } catch (err) {
+                               console.error("OCR error:", err);
+                               toast.error("Gagal mengekstrak data KTP otomatis. Silakan ketik manual.");
+                           } finally {
+                               setIsExtractingKTP(false);
+                           }
+                        }
                       }}
                     />
                   </div>
