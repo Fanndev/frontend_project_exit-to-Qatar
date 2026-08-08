@@ -719,6 +719,11 @@ export default function AdminServicePage() {
     {
       key: "departure_date", label: "Keberangkatan",
       render: (item) => {
+        if (item.has_visa_only) {
+          return (
+            <span className="text-xs text-gray-400 font-bold uppercase tracking-wider">—</span>
+          );
+        }
         const dd = new Date(item.departure_date);
         const isPast = dd < new Date();
         return (
