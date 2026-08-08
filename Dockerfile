@@ -1,10 +1,9 @@
 FROM node:20-slim AS build-stage
 WORKDIR /app
 
-COPY package*.json ./
-RUN npm install
-
 COPY . .
+RUN rm -rf node_modules
+RUN npm install
 
 ARG VITE_API_URL
 ARG VITE_ENV_STATUS
