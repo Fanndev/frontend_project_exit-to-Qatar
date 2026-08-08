@@ -21,7 +21,7 @@ export default function AdminWavesPage() {
   const [selectedWave, setSelectedWave] = useState<Wave | null>(null);
 
   const fetchWaves = useCallback((page = 1) => {
-    getAllWaves(page, 10);
+    getAllWaves(page, 25);
   }, [getAllWaves]);
 
   useEffect(() => {

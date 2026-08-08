@@ -146,3 +146,8 @@ export const AdminVisaDetail = lazy(
 export const AdminWavesPage = lazy(
   () => import("../pages/admin/sections/waves/page"),
 );
+
+// Admin/ThirdParty Settings
+export const AdminThirdParty = lazy(
+  () => import("../pages/admin/sections/third-party/page"),
+);

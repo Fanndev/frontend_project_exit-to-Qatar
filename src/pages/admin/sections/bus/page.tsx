@@ -392,7 +392,7 @@ export default function AdminBusPage() {
         if (packageId) params.append("package", packageId);
         if (status) params.append("status", status);
         if (search) params.append("search", search);
-        params.append("page_size", "100");
+        params.append("page_size", "25");
 
         if (params.toString()) {
           const res = await api.get(`/v1/bus/?${params.toString()}`);
@@ -446,8 +446,20 @@ export default function AdminBusPage() {
       }
     }
     if (!url) return;
+    let relativeUrl = url;
     try {
-      const res = await api.get(url);
+      const urlObj = new URL(url, window.location.origin);
+      relativeUrl = urlObj.pathname + urlObj.search;
+      if (relativeUrl.startsWith("/api/v1/")) {
+        relativeUrl = relativeUrl.replace("/api/v1/", "/v1/");
+      } else if (relativeUrl.startsWith("/api/")) {
+        relativeUrl = relativeUrl.replace("/api/", "/");
+      }
+    } catch (e) {
+      // already relative
+    }
+    try {
+      const res = await api.get(relativeUrl);
       const data = res.data?.results ?? res.data?.data ?? [];
       setRenderedData(Array.isArray(data) ? data : []);
       const paginationData = res.data?.pagination ?? res.data;

@@ -667,7 +667,7 @@ export default function AdminPaymentPage() {
       if (search.trim()) params.set("search", search.trim());
       if (invoiceParam) params.set("invoice", invoiceParam);
       if (page && page > 1) params.set("page", String(page));
-      params.set("page_size", "20");
+      params.set("page_size", "25");
       return params.toString();
     },
     [invoiceParam]

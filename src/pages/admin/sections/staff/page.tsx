@@ -239,13 +239,10 @@ export default function AdminStaffPage() {
   const [refreshing,   setRefreshing]   = useState(false);
 
   // Pagination state
-  const [pagination, setPagination] = useState<{
-    nextUrl: string | null;
-    prevUrl: string | null;
-    currentPage: number;
-    totalPages: number;
-    count: number;
-  }>({ nextUrl: null, prevUrl: null, currentPage: 1, totalPages: 1, count: 0 });
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 25;
+  const totalPages = Math.ceil(renderedData.length / pageSize) || 1;
+  const displayedData = renderedData.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   useEffect(() => {
     let data = [...staffs];
@@ -260,6 +257,7 @@ export default function AdminStaffPage() {
     if (filterStatus === "active")   data = data.filter((s) => s.is_active);
     if (filterStatus === "inactive") data = data.filter((s) => !s.is_active);
     setRenderedData(data);
+    setCurrentPage(1); // Reset page to 1 on filter change
   }, [staffs, searchQuery, filterStatus]);
 
   useEffect(() => {
@@ -271,16 +269,6 @@ export default function AdminStaffPage() {
     await getAllData();
     setRefreshing(false);
   };
-
-  // Pagination navigation (placeholder - store needs pagination support)
-  const handlePagination = async (_direction: "prev" | "next" | number) => {
-    toast.info("Pagination memerlukan dukungan server. Data saat ini diambil dari halaman pertama.");
-  };
-
-  // Update pagination count when data changes
-  useEffect(() => {
-    setPagination((prev) => ({ ...prev, count: renderedData.length }));
-  }, [renderedData]);
 
   const activeCount   = staffs.filter((s) => s.is_active).length;
   const inactiveCount = staffs.filter((s) => !s.is_active).length;
@@ -462,18 +450,22 @@ export default function AdminStaffPage() {
           {/* ── Table ── */}
           <MyTable
             columns={staffColumns}
-            data={renderedData}
+            data={displayedData}
             bulkActions={myBulkActions}
             formURL="/admin/staffs/form"
             detailURL="/admin/staffs"
           />
         </div>
         <MyPagination
-          prevUrl={pagination.prevUrl}
-          nextUrl={pagination.nextUrl}
-          currentPage={pagination.currentPage}
-          totalPages={pagination.totalPages}
-          onNavigate={handlePagination}
+          prevUrl={currentPage > 1 ? "prev" : null}
+          nextUrl={currentPage < totalPages ? "next" : null}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onNavigate={(dir) => {
+            if (dir === "next") setCurrentPage((p) => Math.min(p + 1, totalPages));
+            else if (dir === "prev") setCurrentPage((p) => Math.max(p - 1, 1));
+            else setCurrentPage(dir);
+          }}
         />
       </AdminLayout>
     </>

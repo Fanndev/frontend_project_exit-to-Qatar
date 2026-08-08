@@ -2581,8 +2581,20 @@ export default function AdminCustomerPage() {
       }
     }
     if (!url) return;
+    let relativeUrl = url;
     try {
-      const res = await api.get(url);
+      const urlObj = new URL(url, window.location.origin);
+      relativeUrl = urlObj.pathname + urlObj.search;
+      if (relativeUrl.startsWith("/api/v1/")) {
+        relativeUrl = relativeUrl.replace("/api/v1/", "/v1/");
+      } else if (relativeUrl.startsWith("/api/")) {
+        relativeUrl = relativeUrl.replace("/api/", "/");
+      }
+    } catch (e) {
+      // already relative
+    }
+    try {
+      const res = await api.get(relativeUrl);
       const payload = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
       setRenderedData(Array.isArray(payload) ? payload : []);
       const paginationData = res.data?.pagination ?? res.data;

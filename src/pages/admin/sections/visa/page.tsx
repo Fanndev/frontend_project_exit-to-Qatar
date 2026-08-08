@@ -565,9 +565,22 @@ export default function AdminVisaPage() {
         if (searchQuery) params.append("search", searchQuery);
         if (filterStatus) params.append("status", filterStatus);
         if (filterPayment) params.append("payment_status", filterPayment);
+        params.append("page_size", "25");
         fetchUrl = `/v1/visa/packages/?${params.toString()}`;
       }
-      const res = await api.get(fetchUrl);
+      let relativeUrl = fetchUrl;
+      try {
+        const urlObj = new URL(fetchUrl, window.location.origin);
+        relativeUrl = urlObj.pathname + urlObj.search;
+        if (relativeUrl.startsWith("/api/v1/")) {
+          relativeUrl = relativeUrl.replace("/api/v1/", "/v1/");
+        } else if (relativeUrl.startsWith("/api/")) {
+          relativeUrl = relativeUrl.replace("/api/", "/");
+        }
+      } catch (e) {
+        // already relative
+      }
+      const res = await api.get(relativeUrl);
       const payload = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
       setData(Array.isArray(payload) ? payload : []);
       const paginationData = res.data?.pagination ?? res.data;

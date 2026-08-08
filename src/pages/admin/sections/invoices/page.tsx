@@ -228,7 +228,7 @@ export default function AdminInvoicePage() {
         const params = new URLSearchParams();
         if (status !== "all") params.append("status", status);
         if (search.trim()) params.append("search", search);
-        params.append("page_size", "100");
+        params.append("page_size", "25");
 
         const qs = params.toString();
         const url = `/v1/invoice/${qs ? `?${qs}` : ""}`;
@@ -257,12 +257,10 @@ export default function AdminInvoicePage() {
     [fetchFiltered]
   );
 
-  // Sync store data when no filters active
+  // Sync page data when filters change or store updates
   useEffect(() => {
-    if (filterStatus === "all" && !searchQuery.trim()) {
-      setRenderedData(invoices);
-    }
-  }, [invoices]);
+    fetchFiltered(filterStatus, searchQuery);
+  }, [filterStatus, searchQuery, invoices, fetchFiltered]);
 
   useEffect(() => {
     getAllData();
@@ -302,8 +300,20 @@ export default function AdminInvoicePage() {
       }
     }
     if (!url) return;
+    let relativeUrl = url;
     try {
-      const response = await api.get(url);
+      const urlObj = new URL(url, window.location.origin);
+      relativeUrl = urlObj.pathname + urlObj.search;
+      if (relativeUrl.startsWith("/api/v1/")) {
+        relativeUrl = relativeUrl.replace("/api/v1/", "/v1/");
+      } else if (relativeUrl.startsWith("/api/")) {
+        relativeUrl = relativeUrl.replace("/api/", "/");
+      }
+    } catch (e) {
+      // already relative
+    }
+    try {
+      const response = await api.get(relativeUrl);
       const data = response.data?.data ?? response.data?.results ?? [];
       setRenderedData(Array.isArray(data) ? data : []);
       const paginationData = response.data?.pagination ?? response.data;

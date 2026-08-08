@@ -55,7 +55,7 @@ export default function AdminBlacklist() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page: String(page) });
+      const params = new URLSearchParams({ page: String(page), page_size: "25" });
       if (search) params.append("search", search);
       if (activeFilter) params.append("is_active", activeFilter);
 
@@ -244,17 +244,17 @@ export default function AdminBlacklist() {
               columns={columns}
               isLoading={loading}
             />
-            {totalCount > 10 && (
+            {totalCount > 25 && (
               <div className="border-t border-slate-200/60 p-4">
                 <MyPagination
                   prevUrl={null}
                   nextUrl={null}
                   currentPage={page}
-                  totalPages={Math.ceil(totalCount / 10)}
+                  totalPages={Math.ceil(totalCount / 25)}
                   onNavigate={(d) => {
                     if (typeof d === "number") setPage(d);
                     else if (d === "prev") setPage((p) => Math.max(1, p - 1));
-                    else setPage((p) => Math.min(Math.ceil(totalCount / 10), p + 1));
+                    else setPage((p) => Math.min(Math.ceil(totalCount / 25), p + 1));
                   }}
                 />
               </div>

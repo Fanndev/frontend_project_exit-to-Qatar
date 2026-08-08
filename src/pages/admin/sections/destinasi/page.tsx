@@ -163,7 +163,7 @@ export default function AdminDestinasiPage() {
       if (status === "inactive") params.append("is_active", "false");
       if (search) params.append("search", search);
       params.append("page", String(page));
-      params.append("page_size", "10");
+      params.append("page_size", "25");
 
       const res = await api.get(`/v1/informasi-terkini/?${params.toString()}`);
       const data = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
@@ -172,7 +172,7 @@ export default function AdminDestinasiPage() {
         nextUrl: res.data?.next ?? null,
         prevUrl: res.data?.previous ?? null,
         currentPage: page,
-        totalPages: Math.ceil((res.data?.count || 0) / 10) || 1,
+        totalPages: Math.ceil((res.data?.count || 0) / 25) || 1,
         count: res.data?.count ?? data?.length ?? 0,
       });
     } catch (e) {
@@ -200,8 +200,20 @@ export default function AdminDestinasiPage() {
       }
     }
     if (!url) return;
+    let relativeUrl = url;
     try {
-      const res = await api.get(url);
+      const urlObj = new URL(url, window.location.origin);
+      relativeUrl = urlObj.pathname + urlObj.search;
+      if (relativeUrl.startsWith("/api/v1/")) {
+        relativeUrl = relativeUrl.replace("/api/v1/", "/v1/");
+      } else if (relativeUrl.startsWith("/api/")) {
+        relativeUrl = relativeUrl.replace("/api/", "/");
+      }
+    } catch (e) {
+      // already relative
+    }
+    try {
+      const res = await api.get(relativeUrl);
       const data = res.data?.results ?? res.data?.data ?? [];
       setRenderedData(Array.isArray(data) ? data : []);
       const paginationData = res.data?.pagination ?? res.data;

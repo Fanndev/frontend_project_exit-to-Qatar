@@ -563,13 +563,10 @@ export default function AdminServicePage() {
   };
 
   // Pagination state
-  const [pagination, setPagination] = useState<{
-    nextUrl: string | null;
-    prevUrl: string | null;
-    currentPage: number;
-    totalPages: number;
-    count: number;
-  }>({ nextUrl: null, prevUrl: null, currentPage: 1, totalPages: 1, count: 0 });
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 25;
+  const totalPages = Math.ceil(renderedData.length / pageSize) || 1;
+  const displayedData = renderedData.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   // Bulk confirm dialog state
   const [bulkConfirm, setBulkConfirm] = useState<{
@@ -622,21 +619,12 @@ export default function AdminServicePage() {
     });
 
     setRenderedData(data);
+    setCurrentPage(1); // Reset page to 1 on filter change
   }, [services, searchQuery, filterStatus, filterType, filterStage, sortBy]);
 
   useEffect(() => {
     getAllData();
   }, []);
-
-  // Update pagination count when data changes
-  useEffect(() => {
-    setPagination((prev) => ({ ...prev, count: renderedData.length }));
-  }, [renderedData]);
-
-  // Pagination navigation (placeholder - store needs pagination support)
-  const handlePagination = async (_direction: "prev" | "next" | number) => {
-    toast.info("Pagination memerlukan dukungan server. Data saat ini diambil dari halaman pertama.");
-  };
 
   const handleExecuteBulk = async () => {
     if (!bulkConfirm.type) return;
@@ -1046,15 +1034,9 @@ export default function AdminServicePage() {
             </span>
           </div>
 
-          {/* ─── hint untuk tombol bus ─── */}
-          <div className="flex items-center gap-2 mb-3 text-xs text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2 w-fit">
-            <Bus className="w-3.5 h-3.5 shrink-0" />
-            Klik tombol <span className="font-semibold mx-1">Bus</span> pada setiap paket untuk melihat daftar bus yang terdaftar di paket tersebut.
-          </div>
-
           <MyTable
             columns={serviceColumn}
-            data={renderedData}
+            data={displayedData}
             bulkActions={myBulkActions}
             showAddButton={false}
             detailURL="/admin/services"
@@ -1105,11 +1087,15 @@ export default function AdminServicePage() {
         </Dialog>
 
         <MyPagination
-          prevUrl={pagination.prevUrl}
-          nextUrl={pagination.nextUrl}
-          currentPage={pagination.currentPage}
-          totalPages={pagination.totalPages}
-          onNavigate={handlePagination}
+          prevUrl={currentPage > 1 ? "prev" : null}
+          nextUrl={currentPage < totalPages ? "next" : null}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onNavigate={(dir) => {
+            if (dir === "next") setCurrentPage((p) => Math.min(p + 1, totalPages));
+            else if (dir === "prev") setCurrentPage((p) => Math.max(p - 1, 1));
+            else setCurrentPage(dir);
+          }}
         />
         {isAddModalOpen && (
           <div className="fixed inset-0 bg-slate-900/20 flex items-center justify-center z-50 p-4 backdrop-blur-sm animate-in fade-in duration-200">

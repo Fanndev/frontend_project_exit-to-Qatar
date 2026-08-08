@@ -49,6 +49,7 @@ import {
   AdminVisaDetail,
   AdminWavesPage,
   PackagePaymentPage,
+  AdminThirdParty,
 } from "./pages";
 import { MyPage } from "../pages/TestComponent";
 import NotFoundPage from "../pages/error/404";
@@ -122,6 +123,8 @@ export default function Router() {
               <Route path="visas/:id" element={<AdminVisaDetail />} />
               {/* WAVES ROUTES */}
               <Route path="waves" element={<AdminWavesPage />} />
+              {/* THIRD PARTY CONFIG ROUTES */}
+              <Route path="third-party" element={<AdminThirdParty />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </>
