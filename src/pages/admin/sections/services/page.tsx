@@ -450,7 +450,9 @@ export default function AdminServicePage() {
     package_stage: 'preparation',
     is_registration_closed: false,
     whatsapp_group: '',
-    terms_and_conditions: ''
+    terms_and_conditions: '',
+    registration_start_date: '',
+    registration_end_date: '',
   });
 
   useEffect(() => {
@@ -470,6 +472,8 @@ export default function AdminServicePage() {
         is_registration_closed: selectedPkgForEdit.is_registration_closed || false,
         whatsapp_group: selectedPkgForEdit.whatsapp_group || '',
         terms_and_conditions: selectedPkgForEdit.terms_and_conditions || '',
+        registration_start_date: selectedPkgForEdit.registration_start_date || '',
+        registration_end_date: selectedPkgForEdit.registration_end_date || '',
       });
     } else {
       setPackageType('full_package');
@@ -484,7 +488,9 @@ export default function AdminServicePage() {
         package_stage: 'preparation',
         is_registration_closed: false,
         whatsapp_group: '',
-        terms_and_conditions: ''
+        terms_and_conditions: '',
+        registration_start_date: '',
+        registration_end_date: '',
       });
     }
   }, [selectedPkgForEdit, isAddModalOpen]);
@@ -519,6 +525,8 @@ export default function AdminServicePage() {
       package_type: packageType,
       package_stage: formData.package_stage,
       is_registration_closed: formData.is_registration_closed,
+      registration_start_date: formData.registration_start_date || null,
+      registration_end_date: formData.registration_end_date || null,
     };
 
     if (packageType === 'full_package') {
@@ -1183,6 +1191,18 @@ export default function AdminServicePage() {
                       <input type="text" name="whatsapp_group" value={formData.whatsapp_group} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538]" placeholder="https://chat.whatsapp.com/..." />
                     </div>
                   )}
+                </div>
+
+                {/* Row: Tanggal Buka & Tutup Pendaftaran */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block font-medium text-gray-700 mb-1">Tanggal Buka Pendaftaran (Opsional)</label>
+                    <input type="date" name="registration_start_date" value={formData.registration_start_date} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538]" />
+                  </div>
+                  <div>
+                    <label className="block font-medium text-gray-700 mb-1">Tanggal Tutup Pendaftaran (Opsional)</label>
+                    <input type="date" name="registration_end_date" value={formData.registration_end_date} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538]" />
+                  </div>
                 </div>
 
                 <div>
