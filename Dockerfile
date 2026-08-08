@@ -1,9 +1,12 @@
 FROM node:20-slim AS build-stage
 WORKDIR /app
 
-COPY . .
-RUN rm -rf node_modules
+COPY package*.json ./
 RUN npm install
+
+COPY tsconfig*.json vite.config.ts eslint.config.js index.html nginx.conf ./
+COPY public/ ./public/
+COPY src/ ./src/
 
 ARG VITE_API_URL
 ARG VITE_ENV_STATUS
