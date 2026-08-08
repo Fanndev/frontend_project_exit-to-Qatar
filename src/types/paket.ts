@@ -18,6 +18,8 @@ export interface Paket {
   package_stage?: string;
   is_registration_closed?: boolean;
   registration_closed_reason?: string;
+  registration_start_date?: string;
+  registration_end_date?: string;
   is_open?: boolean;
   current_count?: number; 
   buses?: BusInfo[];

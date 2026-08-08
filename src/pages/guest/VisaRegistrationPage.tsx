@@ -122,10 +122,13 @@ const VisaRegistrationPage: React.FC = () => {
     date_of_birth: "",
     social_media_link: "",
     emergency_contact_indonesia: "",
+    emergency_relation: "",
     lat: null as number | null,
     lng: null as number | null,
   });
   const [passportPhoto, setPassportPhoto] = useState<File | null>(null);
+  const [passportPhotoEndorse, setPassportPhotoEndorse] = useState<File | null>(null);
+  const [flightTicket, setFlightTicket] = useState<File | null>(null);
 
   // ── STEP 3: PAYMENT SELECTION ──
   const [paymentType, setPaymentType] = useState<"dp" | "full">("dp");
@@ -242,12 +245,10 @@ const VisaRegistrationPage: React.FC = () => {
     if (!formData.full_name) return "Nama lengkap wajib diisi.";
     if (!formData.gender) return "Jenis kelamin wajib dipilih.";
     if (!formData.phone) return "Nomor WhatsApp wajib diisi.";
-    if (!formData.email) return "Email wajib diisi.";
-    if (!formData.domicile) return "Kota domisili wajib diisi.";
-    if (!formData.profession_saudi) return "Pekerjaan wajib diisi.";
     if (!formData.passport_number) return "Nomor paspor wajib diisi.";
     if (!formData.emergency_contact_indonesia) return "Nomor kontak darurat wajib diisi.";
     if (!passportPhoto) return "Foto Paspor wajib diunggah.";
+    if (!flightTicket) return "Tiket PP (Penerbangan) wajib diunggah.";
     if (formData.date_of_birth && calculateAge(formData.date_of_birth) > 50) {
       return "Pendaftaran gagal: Batas usia maksimal adalah 50 tahun.";
     }
@@ -326,7 +327,9 @@ const VisaRegistrationPage: React.FC = () => {
           domicile: formData.domicile,
           profession_saudi: formData.profession_saudi,
           passport_photo: passportPhoto,
+          passport_photo_endorse: passportPhotoEndorse || undefined,
           ktp_photo: ktpPhoto || undefined,
+          flight_ticket: flightTicket || undefined,
           payment_type: "full", // Default, will select actual payment_type on payment page
           gender: formData.gender,
           passport_number: formData.passport_number,
@@ -754,13 +757,12 @@ const VisaRegistrationPage: React.FC = () => {
                 <div className="space-y-2">
                   <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1 flex items-center gap-2">
                     Foto KTP
-                    {isExtractingKTP && <Loader2 className="w-3 h-3 animate-spin text-[#8A1538]" />}
                   </label>
                   <div
                     className={`relative h-56 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${
                       ktpPhoto ? "border-[#8A1538]/30 bg-amber-50/20 text-[#8A1538]" : "border-gray-300 bg-gray-50 hover:bg-gray-100/50"
                     }`}
-                    onClick={() => !isExtractingKTP && document.getElementById("ktp_photo_upload")?.click()}
+                    onClick={() => document.getElementById("ktp_photo_upload")?.click()}
                   >
                     {ktpPhoto ? (
                       <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
@@ -774,6 +776,7 @@ const VisaRegistrationPage: React.FC = () => {
                           onClick={(e) => {
                             e.stopPropagation();
                             setKtpPhoto(null);
+                            setNik("");
                           }}
                         >
                           Ganti Foto
@@ -793,29 +796,14 @@ const VisaRegistrationPage: React.FC = () => {
                       type="file"
                       accept="image/jpeg,image/png,image/webp,image/jpg"
                       className="hidden"
-                      onChange={async (e) => {
+                      onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (file && validateImage(file)) {
                            setKtpPhoto(file);
-                           setIsExtractingKTP(true);
-                           try {
-                               const formData = new FormData();
-                               formData.append('ktp_photo', file);
-                               const res = await api.post('/v1/extract-ktp/', formData, {
-                                   headers: { 'Content-Type': 'multipart/form-data' }
-                               });
-                               if (res.data.success && res.data.data) {
-                                   const { nik: extractedNik, name: extractedName } = res.data.data;
-                                   if (extractedNik) setNik(extractedNik);
-                                   if (extractedName) setFormData(prev => ({ ...prev, full_name: extractedName }));
-                                   if (extractedNik || extractedName) toast.success("Data KTP berhasil diekstrak!");
-                               }
-                           } catch (err) {
-                               console.error("OCR error:", err);
-                               toast.error("Gagal mengekstrak data KTP otomatis. Silakan ketik manual.");
-                           } finally {
-                               setIsExtractingKTP(false);
-                           }
+                           // Auto-generate 16-digit unique dummy NIK for backend
+                           const ts = Date.now().toString();
+                           const rand = Math.floor(100 + Math.random() * 900).toString();
+                           setNik((ts + rand).slice(0, 16));
                         }
                       }}
                     />
@@ -918,55 +906,6 @@ const VisaRegistrationPage: React.FC = () => {
                   onChange={(val) => setFormData({ ...formData, phone: val })}
                 />
               </div>
-              <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Email</label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-500">
-                    <Mail size={16} />
-                  </div>
-                  <input
-                    type="email"
-                    placeholder="nama@email.com"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full bg-white rounded-[24px] py-4 pl-12 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Domisili & Pekerjaan */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Kota Domisili</label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-500">
-                    <MapPin size={16} />
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="Jakarta"
-                    value={formData.domicile}
-                    onChange={(e) => setFormData({ ...formData, domicile: e.target.value })}
-                    className="w-full bg-white rounded-[24px] py-4 pl-12 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Pekerjaan di Arab Saudi</label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-500">
-                    <Briefcase size={16} />
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="Muthawwif"
-                    value={formData.profession_saudi}
-                    onChange={(e) => setFormData({ ...formData, profession_saudi: e.target.value })}
-                    className="w-full bg-white rounded-[24px] py-4 pl-12 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
-                  />
-                </div>
-              </div>
             </div>
 
             {/* Nomor Paspor */}
@@ -981,12 +920,12 @@ const VisaRegistrationPage: React.FC = () => {
               />
             </div>
 
-            {/* Media Sosial */}
+            {/* Instagram */}
             <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Link Media Sosial (Instagram/Facebook/dll - Opsional)</label>
+              <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Instagram (Username - Opsional)</label>
               <input
                 type="text"
-                placeholder="https://instagram.com/username"
+                placeholder="@username"
                 value={formData.social_media_link}
                 onChange={(e) => setFormData({ ...formData, social_media_link: e.target.value })}
                 className="w-full bg-white rounded-[24px] py-4 px-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
@@ -994,66 +933,179 @@ const VisaRegistrationPage: React.FC = () => {
             </div>
 
             {/* Kontak Darurat */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Kontak Darurat (Indonesia) *</label>
-              <p className="text-[10px] text-gray-400 ml-1 -mt-0.5">Nomor WhatsApp keluarga/kerabat yang dapat dihubungi</p>
-              <div className="relative">
-                <Phone size={16} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  type="tel"
-                  placeholder="08xxxxxxxxxx"
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Kontak Darurat (WhatsApp) *</label>
+                <InternationalPhoneInput
                   value={formData.emergency_contact_indonesia}
-                  onChange={(e) => setFormData({ ...formData, emergency_contact_indonesia: e.target.value.replace(/\D/g, "") })}
-                  className="w-full bg-white rounded-[24px] py-4 pl-12 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
+                  onChange={(val) => setFormData({ ...formData, emergency_contact_indonesia: val })}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Hubungan Keluarga *</label>
+                <input
+                  type="text"
+                  placeholder="Contoh: Ibu, Kakak, Suami"
+                  value={formData.emergency_relation}
+                  onChange={(e) => setFormData({ ...formData, emergency_relation: e.target.value })}
+                  className="w-full bg-white rounded-[24px] py-4 px-6 text-sm font-bold text-gray-900 placeholder:text-gray-455 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
                 />
               </div>
             </div>
 
 
 
-            {/* Upload Paspor */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Foto Halaman Depan Paspor</label>
-              <div
-                className={`relative h-56 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${
-                  passportPhoto ? "border-[#8A1538]/30 bg-amber-50/20 text-[#8A1538]" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"
-                }`}
-                onClick={() => document.getElementById("passport_photo_upload")?.click()}
-              >
-                {passportPhoto ? (
-                  <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
-                    <div className="w-14 h-14 rounded-full bg-[#8A1538] text-white flex items-center justify-center mb-3 shadow-lg shadow-rose-900/20">
-                      <CheckCircle2 size={26} />
+            {/* Upload Paspor & Endorse */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Foto Halaman Depan Paspor *</label>
+                <div
+                  className={`relative h-56 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${
+                    passportPhoto ? "border-[#8A1538]/30 bg-amber-50/20 text-[#8A1538]" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"
+                  }`}
+                  onClick={() => document.getElementById("passport_photo_upload")?.click()}
+                >
+                  {passportPhoto ? (
+                    <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
+                      <div className="w-14 h-14 rounded-full bg-[#8A1538] text-white flex items-center justify-center mb-3 shadow-lg shadow-rose-900/20">
+                        <CheckCircle2 size={26} />
+                      </div>
+                      <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{passportPhoto.name}</span>
+                      <button
+                        type="button"
+                        className="mt-2 px-3.5 py-1.5 bg-[#8A1538] text-white rounded-xl text-[10px] font-bold uppercase min-h-0 border-none hover:bg-[#72112e] transition-all active:scale-95"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPassportPhoto(null);
+                        }}
+                      >
+                        Ganti Foto
+                      </button>
                     </div>
-                    <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{passportPhoto.name}</span>
+                  ) : (
+                    <div className="flex flex-col items-center text-center px-6">
+                      <div className="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#8A1538] mb-3">
+                        <Camera size={24} />
+                      </div>
+                      <span className="text-[13px] font-black text-gray-900">Ambil/Unggah Paspor</span>
+                      <span className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-wider">Format JPG, PNG, WEBP</span>
+                    </div>
+                  )}
+                  <input
+                    id="passport_photo_upload"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/jpg"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file && validateImage(file)) setPassportPhoto(file);
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Halaman Endorse Paspor (Opsional)</label>
+                <div
+                  className={`relative h-56 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${
+                    passportPhotoEndorse ? "border-[#8A1538]/30 bg-amber-50/20 text-[#8A1538]" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"
+                  }`}
+                  onClick={() => document.getElementById("passport_endorse_upload")?.click()}
+                >
+                  {passportPhotoEndorse ? (
+                    <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
+                      <div className="w-14 h-14 rounded-full bg-[#8A1538] text-white flex items-center justify-center mb-3 shadow-lg shadow-rose-900/20">
+                        <CheckCircle2 size={26} />
+                      </div>
+                      <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{passportPhotoEndorse.name}</span>
+                      <button
+                        type="button"
+                        className="mt-2 px-3.5 py-1.5 bg-[#8A1538] text-white rounded-xl text-[10px] font-bold uppercase min-h-0 border-none hover:bg-[#72112e] transition-all active:scale-95"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPassportPhotoEndorse(null);
+                        }}
+                      >
+                        Ganti Foto
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center text-center px-6">
+                      <div className="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-gray-400 mb-3">
+                        <Camera size={24} />
+                      </div>
+                      <span className="text-[13px] font-black text-gray-900">Unggah Halaman Endorse</span>
+                      <span className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-wider">Format JPG, PNG, WEBP</span>
+                    </div>
+                  )}
+                  <input
+                    id="passport_endorse_upload"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/jpg"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file && validateImage(file)) setPassportPhotoEndorse(file);
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Upload Tiket PP */}
+            <div className="space-y-2">
+              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Upload Tiket PP (PDF Only) *</label>
+              <div
+                className={`relative h-44 rounded-[32px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${
+                  flightTicket ? "border-[#8A1538]/30 bg-amber-50/20 text-[#8A1538]" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"
+                }`}
+                onClick={() => document.getElementById("flight_ticket_upload")?.click()}
+              >
+                {flightTicket ? (
+                  <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
+                    <div className="w-12 h-12 rounded-full bg-[#8A1538] text-white flex items-center justify-center mb-3 shadow-lg shadow-rose-900/20">
+                      <CheckCircle2 size={22} />
+                    </div>
+                    <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{flightTicket.name}</span>
                     <button
                       type="button"
                       className="mt-2 px-3.5 py-1.5 bg-[#8A1538] text-white rounded-xl text-[10px] font-bold uppercase min-h-0 border-none hover:bg-[#72112e] transition-all active:scale-95"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setPassportPhoto(null);
+                        setFlightTicket(null);
                       }}
                     >
-                      Ganti Foto
+                      Ganti Tiket
                     </button>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center text-center px-6">
-                    <div className="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#8A1538] mb-3">
-                      <Camera size={24} />
+                    <div className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center text-gray-400 mb-3">
+                      <Upload size={20} />
                     </div>
-                    <span className="text-[13px] font-black text-gray-900">Ambil atau Unggah Foto Paspor</span>
-                    <span className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-wider">Format JPG, PNG, WEBP</span>
+                    <span className="text-[13px] font-black text-gray-900">Unggah Tiket PP (PDF)</span>
+                    <span className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-wider">Format PDF (Maks 10MB)</span>
                   </div>
                 )}
                 <input
-                  id="passport_photo_upload"
+                  id="flight_ticket_upload"
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/jpg"
+                  accept="application/pdf"
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (file && validateImage(file)) setPassportPhoto(file);
+                    if (file) {
+                      if (file.type !== "application/pdf") {
+                        setError("Tiket PP harus berformat PDF.");
+                        return;
+                      }
+                      if (file.size > 10 * 1024 * 1024) {
+                        setError("Ukuran file maksimal adalah 10MB.");
+                        return;
+                      }
+                      setFlightTicket(file);
+                      setError(null);
+                    }
                   }}
                 />
               </div>

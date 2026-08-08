@@ -173,9 +173,9 @@ export default function CustomerDetail() {
   const [selectedPayment, setSelectedPayment] = useState<any>(null);
   const [visaModalOpen, setVisaModalOpen] = useState(false);
   const [previewImg, setPreviewImg] = useState<{ src: string; label: string } | null>(null);
-  const [isUploadingDoc, setIsUploadingDoc] = useState<{ visa: boolean; ticket: boolean }>({ visa: false, ticket: false });
+  const [isUploadingDoc, setIsUploadingDoc] = useState<{ visa: boolean; ticket: boolean; flight_ticket: boolean }>({ visa: false, ticket: false, flight_ticket: false });
 
-  const handleUploadDoc = async (docType: "visa" | "ticket", file: File) => {
+  const handleUploadDoc = async (docType: "visa" | "ticket" | "flight_ticket", file: File) => {
     if (!file) return;
     if (!file.name.toLowerCase().endsWith(".pdf")) {
       toast.error("File harus berupa PDF.");
@@ -189,11 +189,15 @@ export default function CustomerDetail() {
     setIsUploadingDoc((prev) => ({ ...prev, [docType]: true }));
     try {
       const fd = new FormData();
-      fd.append(docType === "visa" ? "visa_document" : "ticket_document", file);
+      let fieldName = "visa_document";
+      if (docType === "ticket") fieldName = "ticket_document";
+      if (docType === "flight_ticket") fieldName = "flight_ticket";
+      
+      fd.append(fieldName, file);
       await api.patch(`/v1/jamaah/${id}/`, fd, {
         headers: { "Content-Type": "multipart/form-data" }
       });
-      toast.success(`Berhasil mengunggah dokumen ${docType === "visa" ? "Visa" : "Tiket"}.`);
+      toast.success(`Berhasil mengunggah dokumen ${docType === "visa" ? "Visa" : docType === "ticket" ? "Tiket" : "Tiket PP"}.`);
       fetchData();
     } catch (err: any) {
       toast.error("Gagal mengunggah dokumen.");
@@ -481,6 +485,79 @@ export default function CustomerDetail() {
                   {invoice.status && (
                     <div className="shrink-0">
                       <StatusPill type="payment" value={invoice.status} />
+                    </div>
+                  )}
+
+                  {customer.flight_ticket ? (
+                    <div className="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition-all">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="p-2.5 bg-rose-50 text-[#7a1f1f] rounded-xl shrink-0">
+                          <FileText className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="block text-sm font-bold text-gray-800 truncate">Tiket PP (Penerbangan)</span>
+                          <span className="block text-[10px] text-emerald-600 font-bold uppercase tracking-wider mt-0.5">Sudah Diunggah</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <a
+                          href={resolveUrl(customer.flight_ticket)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition-all shadow-sm"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-blue-500" />
+                          Lihat
+                        </a>
+                        <input
+                          type="file"
+                          accept="application/pdf"
+                          id="reupload-flight-ticket-input"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleUploadDoc("flight_ticket", file);
+                          }}
+                        />
+                        <label
+                          htmlFor="reupload-flight-ticket-input"
+                          className={`cursor-pointer flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all shadow-sm ${isUploadingDoc.flight_ticket ? "opacity-50 pointer-events-none" : ""}`}
+                        >
+                          <Upload className="w-3.5 h-3.5 text-[#7a1f1f]" />
+                          {isUploadingDoc.flight_ticket ? "..." : "Ganti"}
+                        </label>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between p-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 shadow-sm">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2.5 bg-slate-100 text-slate-400 rounded-xl shrink-0">
+                          <FileText className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <span className="block text-sm font-bold text-gray-400">Tiket PP (Penerbangan)</span>
+                          <span className="block text-[10px] text-rose-500 font-bold uppercase tracking-wider mt-0.5">Belum Tersedia</span>
+                        </div>
+                      </div>
+                      <div className="shrink-0">
+                        <input
+                          type="file"
+                          accept="application/pdf"
+                          id="upload-flight-ticket-input"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleUploadDoc("flight_ticket", file);
+                          }}
+                        />
+                        <label
+                          htmlFor="upload-flight-ticket-input"
+                          className={`cursor-pointer flex items-center gap-1.5 px-3.5 py-2 bg-[#7a1f1f] hover:bg-[#651818] text-white rounded-xl text-xs font-bold transition-all shadow-sm ${isUploadingDoc.flight_ticket ? "opacity-50 pointer-events-none" : ""}`}
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          {isUploadingDoc.flight_ticket ? "Uploading..." : "Upload Tiket PP"}
+                        </label>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -817,12 +894,15 @@ export default function CustomerDetail() {
             </div>
 
              {/* ── Identity Photos ── */}
-             {(customer.ktp_photo || customer.passport_photo) && (
+             {(customer.ktp_photo || customer.passport_photo || customer.passport_photo_endorse) && (
                <div>
                  <SectionTitle>Foto Dokumen Identitas</SectionTitle>
-                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                    <PhotoCard src={customer.ktp_photo} label="Foto KTP" onPreview={(src, label) => setPreviewImg({ src, label })} onDownload={(src, label) => downloadFile(src, label)} />
                    <PhotoCard src={customer.passport_photo} label="Foto Paspor" onPreview={(src, label) => setPreviewImg({ src, label })} onDownload={(src, label) => downloadFile(src, label)} />
+                   {customer.passport_photo_endorse && (
+                     <PhotoCard src={customer.passport_photo_endorse} label="Endorse Paspor" onPreview={(src, label) => setPreviewImg({ src, label })} onDownload={(src, label) => downloadFile(src, label)} />
+                   )}
                  </div>
                </div>
              )}

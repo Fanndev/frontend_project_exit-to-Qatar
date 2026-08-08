@@ -98,6 +98,7 @@ const RegisterPage: React.FC = () => {
     date_of_birth: "",
     social_media_link: "",
     emergency_contact_indonesia: "",
+    emergency_relation: "",
   });
   const [passportPhoto, setPassportPhoto] = useState<File | null>(null);
 
@@ -204,9 +205,6 @@ const RegisterPage: React.FC = () => {
     if (!formData.full_name) return "Nama lengkap wajib diisi.";
     if (!formData.gender) return "Jenis kelamin wajib dipilih.";
     if (!formData.phone) return "Nomor WhatsApp wajib diisi.";
-    if (!formData.email) return "Email wajib diisi.";
-    if (!formData.domicile) return "Kota domisili wajib diisi.";
-    if (!formData.profession_saudi) return "Pekerjaan wajib diisi.";
     if (!formData.passport_number) return "Nomor paspor wajib diisi.";
     if (!formData.emergency_contact_indonesia) return "Nomor kontak darurat wajib diisi.";
     if (!passportPhoto) return "Foto Paspor wajib diunggah.";
@@ -862,11 +860,10 @@ const RegisterPage: React.FC = () => {
                   <div className="space-y-3">
                     <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1 flex items-center gap-2">
                       Unggah Foto KTP 
-                      {isExtractingKTP && <Loader2 className="w-3 h-3 animate-spin text-[#8B1E3F]" />}
                     </label>
                     <div
                       className={`relative h-56 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${ktpPhoto ? "border-emerald-500/30 bg-emerald-50/30" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"}`}
-                      onClick={() => !isExtractingKTP && document.getElementById("ktp_photo")?.click()}
+                      onClick={() => document.getElementById("ktp_photo")?.click()}
                     >
                       {ktpPhoto ? (
                         <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
@@ -874,7 +871,7 @@ const RegisterPage: React.FC = () => {
                             <CheckCircle2 size={32} />
                           </div>
                           <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{ktpPhoto.name}</span>
-                          <button type="button" className="mt-2 px-3.5 py-1.5 bg-[#8B1E3F] text-white rounded-xl text-[10px] font-bold uppercase min-h-0 border-none hover:bg-[#72112e] transition-all active:scale-95" onClick={(e) => { e.stopPropagation(); setKtpPhoto(null); }}>Ganti Foto</button>
+                          <button type="button" className="mt-2 px-3.5 py-1.5 bg-[#8B1E3F] text-white rounded-xl text-[10px] font-bold uppercase min-h-0 border-none hover:bg-[#72112e] transition-all active:scale-95" onClick={(e) => { e.stopPropagation(); setKtpPhoto(null); setNik(""); }}>Ganti Foto</button>
                         </div>
                       ) : (
                         <div className="flex flex-col items-center text-center px-6">
@@ -885,50 +882,16 @@ const RegisterPage: React.FC = () => {
                           <p className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-tighter">Pastikan data terlihat jelas</p>
                         </div>
                       )}
-                      <input id="ktp_photo" type="file" accept="image/jpeg,image/png,image/webp,image/jpg" className="hidden" onChange={async (e) => {
+                      <input id="ktp_photo" type="file" accept="image/jpeg,image/png,image/webp,image/jpg" className="hidden" onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (file && validateImage(file)) {
                            setKtpPhoto(file);
-                           setIsExtractingKTP(true);
-                           try {
-                               const formData = new FormData();
-                               formData.append('ktp_photo', file);
-                               const res = await api.post('/v1/extract-ktp/', formData, {
-                                   headers: { 'Content-Type': 'multipart/form-data' }
-                               });
-                               if (res.data.success && res.data.data) {
-                                   const { nik: extractedNik, name: extractedName } = res.data.data;
-                                   if (extractedNik) setNik(extractedNik);
-                                   if (extractedName) setFormData(prev => ({ ...prev, full_name: extractedName }));
-                                   if (extractedNik || extractedName) toast.success("Data KTP berhasil diekstrak!");
-                               }
-                           } catch (err) {
-                               console.error("OCR error:", err);
-                               toast.error("Gagal mengekstrak data KTP otomatis. Silakan ketik manual.");
-                           } finally {
-                               setIsExtractingKTP(false);
-                           }
+                           // Auto-generate 16-digit unique dummy NIK for backend
+                           const ts = Date.now().toString();
+                           const rand = Math.floor(100 + Math.random() * 900).toString();
+                           setNik((ts + rand).slice(0, 16));
                         }
                       }} />
-                    </div>
-                  </div>
-
-                  {/* Input NIK */}
-                  <div className="space-y-3">
-                    <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Nomor KTP (NIK)</label>
-                    <div className="relative">
-                      <CreditCard size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        placeholder="320xxxxxxxxxxxxx"
-                        className="w-full bg-gray-50 border-none rounded-[24px] py-5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-300"
-                        value={nik}
-                        onChange={(e) => {
-                          const val = e.target.value.replace(/\D/g, "");
-                          if (val.length <= 16) setNik(val);
-                        }}
-                      />
                     </div>
                   </div>
 
@@ -995,48 +958,6 @@ const RegisterPage: React.FC = () => {
                       onChange={(val) => setFormData({ ...formData, phone: val })}
                       icon={<Phone size={18} />}
                     />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Email</label>
-                    <div className="relative">
-                      <Mail size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500" />
-                      <input
-                        type="email"
-                        placeholder="email@example.com"
-                        className="w-full bg-white border border-gray-300 rounded-[22px] py-4.5 pl-14 pr-6 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-500"
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Kota Domisili</label>
-                    <div className="relative">
-                      <MapPin size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500" />
-                      <input
-                        type="text"
-                        placeholder="Makkah"
-                        className="w-full bg-white border border-gray-300 rounded-[22px] py-4.5 pl-14 pr-4 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-500"
-                        value={formData.domicile}
-                        onChange={(e) => setFormData({ ...formData, domicile: e.target.value })}
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Pekerjaan</label>
-                    <div className="relative">
-                      <Briefcase size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-500" />
-                      <input
-                        type="text"
-                        placeholder="Muthawwif"
-                        className="w-full bg-white border border-gray-300 rounded-[22px] py-4.5 pl-14 pr-4 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 transition-all font-bold text-gray-900 placeholder:text-gray-500"
-                        value={formData.profession_saudi}
-                        onChange={(e) => setFormData({ ...formData, profession_saudi: e.target.value })}
-                      />
-                    </div>
                   </div>
                 </div>
 

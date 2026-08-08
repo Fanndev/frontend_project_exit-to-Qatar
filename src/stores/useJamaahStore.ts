@@ -117,6 +117,8 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       formData.append("domicile", payload.domicile);
       formData.append("profession_saudi", payload.profession_saudi);
       formData.append("passport_photo", payload.passport_photo);
+      if (payload.passport_photo_endorse) formData.append("passport_photo_endorse", payload.passport_photo_endorse);
+      if (payload.flight_ticket) formData.append("flight_ticket", payload.flight_ticket);
       formData.append("payment_type", payload.payment_type);
       if (payload.gender) formData.append("gender", payload.gender);
       if (payload.passport_number) formData.append("passport_number", payload.passport_number);

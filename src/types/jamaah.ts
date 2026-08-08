@@ -20,7 +20,9 @@ export interface Jamaah {
   domicile: string;
   profession_saudi: string;
   passport_photo: string;
+  passport_photo_endorse?: string;
   ktp_photo?: string;
+  flight_ticket?: string;
   social_media_link?: string;
 
   // Gender
@@ -70,7 +72,9 @@ export interface JamaahRegistrationPayload {
   domicile: string;
   profession_saudi: string;
   passport_photo: File;
+  passport_photo_endorse?: File;
   ktp_photo?: File;
+  flight_ticket?: File;
   payment_type: "dp" | "full";
   gender?: string;
   passport_number?: string;

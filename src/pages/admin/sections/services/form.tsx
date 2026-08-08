@@ -133,6 +133,18 @@ const FullPackageFields: FormFieldConfig[] = [
     },
   },
   {
+    name: "registration_start_date",
+    label: "Tanggal Mulai Pendaftaran (Buka)",
+    type: "date",
+    placeholder: "Pilih tanggal mulai...",
+  },
+  {
+    name: "registration_end_date",
+    label: "Tanggal Selesai Pendaftaran (Tutup)",
+    type: "date",
+    placeholder: "Pilih tanggal selesai...",
+  },
+  {
     name: "is_active",
     label: "Status Keaktifan",
     type: "boolean",
@@ -213,6 +225,18 @@ const VisaOnlyFields: FormFieldConfig[] = [
       }
       return null;
     },
+  },
+  {
+    name: "registration_start_date",
+    label: "Tanggal Mulai Pendaftaran (Buka)",
+    type: "date",
+    placeholder: "Pilih tanggal mulai...",
+  },
+  {
+    name: "registration_end_date",
+    label: "Tanggal Selesai Pendaftaran (Tutup)",
+    type: "date",
+    placeholder: "Pilih tanggal selesai...",
   },
   {
     name: "is_active",
