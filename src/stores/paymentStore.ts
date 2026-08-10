@@ -170,7 +170,7 @@ const usePaymentStore = create<PaymentStore>((set, get) => ({
       const formData = new FormData();
       formData.append("invoice_number", payload.invoice_number);
       formData.append("payment_type", payload.payment_type);
-      const method = payload.payment_method === "manual_transfer" ? "bank_transfer" : payload.payment_method;
+      let method: string = payload.payment_method;
       formData.append("payment_method", method);
       formData.append("photo", payload.photo);
       if (payload.amount) formData.append("amount", payload.amount.toString());

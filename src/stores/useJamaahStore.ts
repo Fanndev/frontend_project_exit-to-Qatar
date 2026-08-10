@@ -128,8 +128,7 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       if (payload.ktp_photo) formData.append("ktp_photo", payload.ktp_photo);
       if (payload.service_type) formData.append("service_type", payload.service_type);
       if (payload.payment_method) {
-        const method = payload.payment_method === "manual_transfer" ? "bank_transfer" : payload.payment_method;
-        formData.append("payment_method", method);
+        formData.append("payment_method", payload.payment_method);
       }
 
       if (payload.social_media_link) formData.append("social_media_link", payload.social_media_link);
@@ -360,7 +359,6 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       set({ isLoading: true });
       const apiPayload = {
         ...payload,
-        payment_method: payload.payment_method === "manual_transfer" ? "bank_transfer" : payload.payment_method,
       };
       const response = await publicApi.post("/v1/jamaah/payment/select/", apiPayload);
       return response.data;

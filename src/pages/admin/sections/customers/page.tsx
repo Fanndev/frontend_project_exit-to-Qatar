@@ -28,6 +28,7 @@ import PackageSearchCombobox from "../../../../components/PackageSearchCombobox"
 import { Button } from "../../../../components/ui/button";
 import {
   Eye,
+  RefreshCw,
   Pencil,
   MoreVertical,
   CreditCard,
@@ -58,6 +59,7 @@ import useCustomerStore from "../../../../stores/customerStore";
 import type { Customer } from "../../../../types/customer";
 import debounce from "../../../../utils/debounce";
 import api, { publicApi } from "../../../../services/axios";
+import Swal from "sweetalert2";
 import PindahKursiModal from "./PindahKursiModal";
 
 // ─── Media URL helper ────────────────────────────────────────────────────────
@@ -1587,6 +1589,38 @@ function ActionCell({
                   </DropdownMenuItem>
                 )}
               </>
+            )}
+
+            {verificationStatus === "cancelled" && (
+              <DropdownMenuItem
+                className="text-emerald-600 hover:bg-emerald-50 focus:bg-emerald-50 cursor-pointer rounded-lg"
+                onSelect={(e) => {
+                  e.preventDefault();
+                  Swal.fire({
+                    title: 'Pulihkan Data?',
+                    text: "Data jamaah ini akan dikembalikan ke status antrean aktif.",
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: '#10B981',
+                    cancelButtonColor: '#EF4444',
+                    confirmButtonText: 'Ya, Pulihkan!',
+                    cancelButtonText: 'Batal'
+                  }).then(async (result) => {
+                    if (result.isConfirmed) {
+                      setDropdownOpen(false);
+                      try {
+                        await api.patch(`/v1/jamaah/${item.id}/`, { status: "registered" });
+                        toast.success("Data jamaah berhasil dipulihkan.");
+                        onRefresh();
+                      } catch (err) {
+                        toast.error("Gagal memulihkan data. Pastikan nomor KTP jamaah tidak ganda.");
+                      }
+                    }
+                  });
+                }}
+              >
+                <RefreshCw className="mr-2 h-4 w-4" /> Pulihkan Keberangkatan
+              </DropdownMenuItem>
             )}
 
           </DropdownMenuContent>
