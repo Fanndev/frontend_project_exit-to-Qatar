@@ -17,7 +17,7 @@ import { useJamaahStore } from "../../stores/useJamaahStore";
 import usePaymentStore from "../../stores/paymentStore";
 import api from "../../services/axios";
 
-type PaymentMethodType = "bank_transfer";
+type PaymentMethodType = "bank_transfer" | "bayar_di_tempat";
 type PaymentType = "dp" | "full";
 
 const PackagePaymentPage: React.FC = () => {
@@ -28,8 +28,7 @@ const PackagePaymentPage: React.FC = () => {
   const { uploadGenericProof, isLoading: isPaymentLoading } = usePaymentStore();
 
   const [paymentType, setPaymentType] = useState<PaymentType>("dp");
-  // Guest page: only bank_transfer allowed. Cash is admin-only.
-  const [paymentMethod] = useState<PaymentMethodType>("bank_transfer");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("bank_transfer");
   const [transferProof, setTransferProof] = useState<File | null>(null);
 
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
@@ -161,23 +160,45 @@ const PackagePaymentPage: React.FC = () => {
     setError(null);
     if (!invoice) return;
 
-    if (!transferProof) {
+    if (paymentMethod === "bank_transfer" && !transferProof) {
       setError("Bukti transfer wajib diunggah sebelum melanjutkan.");
       return;
     }
 
     try {
-      // Step 2: Upload proof
-      const uploadRes = await uploadGenericProof({
-        invoice_number: invoice,
-        payment_type: paymentType,
-        payment_method: "bank_transfer",
-        photo: transferProof,
-      });
+      if (paymentMethod === "bayar_di_tempat") {
+        const selectRes = await selectPaymentMethod({
+          invoice_number: invoice,
+          payment_method: "bayar_di_tempat",
+          payment_type: "full",
+        });
+        if (!selectRes) {
+          setError("Gagal memilih metode pembayaran Bayar di Tempat. Silakan coba lagi.");
+          return;
+        }
+      } else {
+        const selectRes = await selectPaymentMethod({
+          invoice_number: invoice,
+          payment_method: "manual_transfer",
+          payment_type: paymentType,
+        });
+        if (!selectRes) {
+          setError("Gagal memperbarui metode pembayaran. Silakan coba lagi.");
+          return;
+        }
 
-      if (!uploadRes) {
-        setError("Gagal mengunggah bukti transfer. Silakan coba lagi.");
-        return;
+        // Step 2: Upload proof
+        const uploadRes = await uploadGenericProof({
+          invoice_number: invoice,
+          payment_type: paymentType,
+          payment_method: "bank_transfer",
+          photo: transferProof!,
+        });
+
+        if (!uploadRes) {
+          setError("Gagal mengunggah bukti transfer. Silakan coba lagi.");
+          return;
+        }
       }
 
       // Done
@@ -188,7 +209,7 @@ const PackagePaymentPage: React.FC = () => {
     }
   };
 
-  const isDpAvailable = !isVisaOnly && selectedPaket.dp && parseFloat(selectedPaket.dp.toString()) > 0;
+  const isDpAvailable = !isVisaOnly && selectedPaket.dp && parseFloat(selectedPaket.dp.toString()) > 0 && paymentMethod !== "bayar_di_tempat";
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] pb-32">
@@ -279,31 +300,84 @@ const PackagePaymentPage: React.FC = () => {
             </div>
           </div>
 
-          {/* 2. Metode Pembayaran — Transfer Manual (satu-satunya opsi untuk guest) */}
+          {/* 2. Metode Pembayaran */}
           <div className="space-y-4">
             <div>
               <h3 className="text-lg font-bold text-[#111] px-1">2. Metode Pembayaran</h3>
-              <p className="text-xs text-gray-400 px-1 mt-1">Upload bukti transfer ke rekening kami di bawah ini.</p>
+              <p className="text-xs text-gray-400 px-1 mt-1">Pilih metode pembayaran yang Anda inginkan.</p>
             </div>
 
-            {/* Active: Transfer Manual */}
-            <div className="p-5 rounded-[28px] border-2 border-[#8B1E3F] bg-[#8B1E3F]/5 flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl flex items-center justify-center bg-[#8B1E3F] text-white">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+              {/* Option 1: Transfer Manual */}
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("bank_transfer")}
+                className={`p-6 rounded-[28px] border-2 text-left flex items-start gap-4 transition-all h-full relative ${
+                  paymentMethod === "bank_transfer"
+                    ? "border-[#8B1E3F] bg-[#8B1E3F]/5"
+                    : "bg-white border-gray-100 hover:bg-gray-50"
+                }`}
+              >
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
+                  paymentMethod === "bank_transfer" ? "bg-[#8B1E3F] text-white" : "bg-gray-100 text-gray-500"
+                }`}>
                   <Building2 size={22} />
                 </div>
-                <div>
-                  <h4 className="font-black text-sm text-[#8B1E3F]">Transfer Manual Bank</h4>
-                  <p className="text-xs text-gray-400 font-medium">Transfer ke rekening admin, lalu upload bukti</p>
+                <div className="pr-8">
+                  <h4 className={`font-black text-sm ${paymentMethod === "bank_transfer" ? "text-[#8B1E3F]" : "text-gray-700"}`}>Transfer Manual Bank</h4>
+                  <p className="text-xs text-gray-400 font-medium leading-relaxed mt-1">Transfer ke rekening admin, lalu upload bukti</p>
                 </div>
-              </div>
-              <div className="w-6 h-6 rounded-full border-2 border-[#8B1E3F] flex items-center justify-center shrink-0">
-                <div className="w-3 h-3 rounded-full bg-[#8B1E3F]" />
-              </div>
+                <div className={`absolute top-6 right-6 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                  paymentMethod === "bank_transfer" ? "border-[#8B1E3F]" : "border-gray-200"
+                }`}>
+                  {paymentMethod === "bank_transfer" && <div className="w-2.5 h-2.5 rounded-full bg-[#8B1E3F]" />}
+                </div>
+              </button>
+
+              {/* Option 2: Bayar di Tempat (Only for Full Package) */}
+              {!isVisaOnly && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaymentMethod("bayar_di_tempat");
+                    setPaymentType("full"); // bayar di tempat does not support DP
+                  }}
+                  className={`p-6 rounded-[28px] border-2 text-left flex items-start gap-4 transition-all h-full relative ${
+                    paymentMethod === "bayar_di_tempat"
+                      ? "border-[#8B1E3F] bg-[#8B1E3F]/5"
+                      : "bg-white border-gray-100 hover:bg-gray-50"
+                  }`}
+                >
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
+                    paymentMethod === "bayar_di_tempat" ? "bg-[#8B1E3F] text-white" : "bg-gray-100 text-gray-500"
+                  }`}>
+                    <Banknote size={22} />
+                  </div>
+                  <div className="pr-8">
+                    <h4 className={`font-black text-sm ${paymentMethod === "bayar_di_tempat" ? "text-[#8B1E3F]" : "text-gray-700"}`}>Bayar di Tempat</h4>
+                    <p className="text-xs text-gray-400 font-medium leading-relaxed mt-1">Bayar tunai/cash saat keberangkatan</p>
+                  </div>
+                  <div className={`absolute top-6 right-6 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                    paymentMethod === "bayar_di_tempat" ? "border-[#8B1E3F]" : "border-gray-200"
+                  }`}>
+                    {paymentMethod === "bayar_di_tempat" && <div className="w-2.5 h-2.5 rounded-full bg-[#8B1E3F]" />}
+                  </div>
+                </button>
+              )}
             </div>
 
             {/* Info: Cash only in-office */}
-            {paymentType === "full" && (
+            {paymentMethod === "bayar_di_tempat" ? (
+              <div className="bg-[#8B1E3F]/5 border border-[#8B1E3F]/20 rounded-2xl px-4 py-3 flex items-start gap-3 animate-in fade-in duration-300">
+                <Banknote size={18} className="text-[#8B1E3F] shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-xs font-black text-[#8B1E3F]">Informasi Pembayaran di Tempat</p>
+                  <p className="text-xs text-[#8B1E3F] leading-relaxed mt-0.5">
+                    Silakan lakukan pembayaran tunai secara langsung pada saat keberangkatan (bayar di tempat). Mohon siapkan uang pas sebesar <strong>Rp {Number(packagePrice).toLocaleString('id-ID')}</strong> agar proses pembayaran lebih cepat.
+                  </p>
+                </div>
+              </div>
+            ) : paymentType === "full" && (
               <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex items-start gap-3">
                 <Banknote size={18} className="text-amber-600 shrink-0 mt-0.5" />
                 <div>

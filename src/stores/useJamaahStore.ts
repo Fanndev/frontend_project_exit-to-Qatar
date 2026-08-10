@@ -141,11 +141,7 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       // get().getAllData(); // Usually not needed for guest registration but safe
       return response.data;
     } catch (e: any) {
-      const errStr = JSON.stringify(e.response?.data || "");
-      if (errStr.toLowerCase().includes("blacklist")) {
-        throw e;
-      }
-      handleApiError(e, "Gagal melakukan pendaftaran");
+      throw e;
     } finally {
       set({ isLoading: false });
     }

@@ -341,9 +341,14 @@ const VisaRegistrationPage: React.FC = () => {
           service_type: "visa_only",
         });
       } catch (err: any) {
-        const msg = err.response?.data?.detail || err.response?.data?.ktp_number?.[0] || err.response?.data?.passport_number?.[0] || "Identitas Anda terdaftar dalam sistem blacklist.";
-        setBlacklistMsg(msg);
-        setBlacklistModalOpen(true);
+        const errStr = JSON.stringify(err.response?.data || "");
+        if (errStr.toLowerCase().includes("blacklist")) {
+          const msg = err.response?.data?.detail || err.response?.data?.ktp_number?.[0] || err.response?.data?.passport_number?.[0] || "Identitas Anda terdaftar dalam sistem blacklist.";
+          setBlacklistMsg(msg);
+          setBlacklistModalOpen(true);
+        } else {
+          setError(mapRegistrationError(err));
+        }
         return;
       }
 

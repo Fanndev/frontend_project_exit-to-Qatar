@@ -39,7 +39,7 @@ const Home: React.FC = () => {
     useDestinationStore();
 
   const [dateQuery, setDateQuery] = useState("");
-  const [selectedServiceType, setSelectedServiceType] = useState("all");
+  const [selectedServiceType, setSelectedServiceType] = useState("full_package");
 
   const stats = [
     {
@@ -171,11 +171,8 @@ const Home: React.FC = () => {
                       onChange={(e) => setSelectedServiceType(e.target.value)}
                       className="bg-transparent border-none outline-none text-white font-bold w-full p-0 focus:ring-0 [&>option]:text-gray-900"
                     >
-                      <option value="all" className="text-gray-900">
-                        Semua Layanan
-                      </option>
                       <option value="full_package" className="text-gray-900">
-                        Full Paket
+                        Exit to Qatar
                       </option>
                       <option value="visa_only" className="text-gray-900">
                         Visa Only

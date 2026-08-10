@@ -109,6 +109,7 @@ export default function DashboardAdminPage() {
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [revenueData, setRevenueData] = useState<RevenueData | null>(null);
   const [packagesData, setPackagesData] = useState<PackagePerformance[]>([]);
+  const [packageFilter, setPackageFilter] = useState<"all" | "full_package" | "visa_only">("all");
 
   // Fetch report APIs
   const fetchDashboard = async () => {
@@ -125,9 +126,12 @@ export default function DashboardAdminPage() {
     } catch (err) { console.error(err); }
   };
 
-  const fetchPackages = async () => {
+  const fetchPackages = async (filterType: string = "all") => {
     try {
-      const res = await api.get("/v1/admin/reports/packages/performance");
+      const url = filterType === "all" 
+        ? "/v1/admin/reports/packages/performance" 
+        : `/v1/admin/reports/packages/performance?service_type=${filterType}`;
+      const res = await api.get(url);
       if (res.data.status === "success") setPackagesData(res.data.data);
     } catch (err) { console.error(err); }
   };
@@ -141,7 +145,7 @@ export default function DashboardAdminPage() {
       getStaffs(),
       fetchDashboard(),
       fetchRevenue(revenueTab),
-      fetchPackages()
+      fetchPackages(packageFilter)
     ]);
     setRefreshing(false);
   };
@@ -153,6 +157,10 @@ export default function DashboardAdminPage() {
   useEffect(() => {
     fetchRevenue(revenueTab);
   }, [revenueTab]);
+
+  useEffect(() => {
+    fetchPackages(packageFilter);
+  }, [packageFilter]);
 
   const handleRefresh = () => {
     fetchAll();
@@ -281,7 +289,7 @@ export default function DashboardAdminPage() {
               </span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">Marhaban, Admin 🕌</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2 text-white">Marhaban, Admin 🕌</h1>
             <p className="text-sm text-rose-50 leading-relaxed max-w-sm">
               Kelola dan pantau seluruh data jamaah, bus keberangkatan, laporan keuangan, serta evaluasi paket dalam satu dasbor terpadu.
             </p>
@@ -459,9 +467,27 @@ export default function DashboardAdminPage() {
 
           {/* ── Package Performance Section ── */}
           <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col gap-4">
-            <div>
-              <h3 className="text-sm font-bold text-gray-900">Kinerja Paket Perjalanan</h3>
-              <p className="text-[11px] text-gray-400 font-semibold mt-0.5">Pantau jumlah pendaftar, pendapatan kotor, dan pembatalan untuk paket tertentu.</p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-gray-900">Kinerja Paket Perjalanan</h3>
+                <p className="text-[11px] text-gray-400 font-semibold mt-0.5">Pantau jumlah pendaftar, pendapatan kotor, dan pembatalan untuk paket tertentu.</p>
+              </div>
+              <div className="flex bg-slate-50 border border-slate-200 rounded-xl p-1 self-start sm:self-auto gap-0.5">
+                {(["all", "full_package", "visa_only"] as const).map((tab) => (
+                  <div
+                    key={tab}
+                    role="button"
+                    onClick={() => setPackageFilter(tab)}
+                    className={`px-3 py-1 rounded-lg text-[10px] font-bold transition-colors cursor-pointer ${
+                      packageFilter === tab
+                        ? "bg-[#7a1f1f] text-white shadow-sm"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    {tab === "all" ? "Semua" : tab === "full_package" ? "Exit to Qatar" : "Visa Only"}
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div className="overflow-x-auto">

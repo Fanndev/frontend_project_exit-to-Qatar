@@ -233,12 +233,14 @@ function StatusFilter({
 
 // ─── Method Filter Dropdown ───────────────────────────────────────────────────
 
-type MethodKey = "all" | "qris" | "bank_transfer" | "cash";
+type MethodKey = "all" | "midtrans_qris" | "manual_qris" | "midtrans_va" | "bank_transfer" | "cash";
 
 const METHOD_FILTER_OPTIONS: { value: MethodKey; label: string }[] = [
   { value: "all", label: "Semua Metode" },
-  { value: "qris", label: "QRIS" },
-  { value: "bank_transfer", label: "Transfer Bank" },
+  { value: "midtrans_qris", label: "QRIS Midtrans" },
+  { value: "manual_qris", label: "QRIS Manual" },
+  { value: "midtrans_va", label: "Virtual Account" },
+  { value: "bank_transfer", label: "Transfer Manual" },
   { value: "cash", label: "Cash" },
 ];
 
@@ -304,7 +306,8 @@ function MethodFilter({
                   fontWeight: opt.value === value ? 600 : 400,
                 }}
               >
-                {opt.value === "qris" && <QrCode className="w-3.5 h-3.5 text-gray-400" />}
+                {opt.value.includes("qris") && <QrCode className="w-3.5 h-3.5 text-gray-400" />}
+                {opt.value === "midtrans_va" && <CreditCard className="w-3.5 h-3.5 text-gray-400" />}
                 {opt.value === "bank_transfer" && <CreditCard className="w-3.5 h-3.5 text-gray-400" />}
                 {opt.value === "cash" && <Banknote className="w-3.5 h-3.5 text-gray-400" />}
                 {opt.value === "all" && <span className="w-3.5 h-3.5 flex items-center justify-center"><ArrowDownUp className="w-3 h-3 text-gray-400" /></span>}
@@ -656,13 +659,7 @@ export default function AdminPaymentPage() {
       const params = new URLSearchParams();
       if (status !== "all") params.set("status", status);
       if (method !== "all") {
-        if (method === "qris") {
-          params.set("payment_method", "qris"); // backend filter di-handle oleh view
-        } else if (method === "bank_transfer") {
-          params.set("payment_method", "bank_transfer");
-        } else if (method === "cash") {
-          params.set("payment_method", "cash");
-        }
+        params.set("payment_method", method);
       }
       if (search.trim()) params.set("search", search.trim());
       if (invoiceParam) params.set("invoice", invoiceParam);
@@ -682,11 +679,8 @@ export default function AdminPaymentPage() {
         const response = await api.get(`/v1/payment/?${qs}`);
         const rawData = response.data?.results ?? response.data?.data ?? (Array.isArray(response.data) ? response.data : []);
 
-        // Client-side filter tambahan: filter method yang tidak di-support server (QRIS multi-method)
+        // Client-side filter tambahan (hanya invoiceParam)
         let data = Array.isArray(rawData) ? rawData : [];
-        if (method === "qris") {
-          data = data.filter((p: any) => ["xendit_qris", "midtrans_qris", "manual_qris", "payment_gateway"].includes(p.payment_method));
-        }
         if (invoiceParam) {
           data = data.filter((p: any) => String(p.invoice) === invoiceParam || String(p.invoice_number) === invoiceParam);
         }

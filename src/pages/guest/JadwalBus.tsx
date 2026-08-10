@@ -27,7 +27,7 @@ import { publicApi } from "../../services/axios";
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Category filter tabs */
-type CategoryTab = "all" | "full_package" | "visa_only";
+type CategoryTab = "full_package" | "visa_only";
 
 /** Backend shape from GET /v1/paket/ */
 interface TravelPackageBackend {
@@ -379,7 +379,7 @@ const JadwalBus: React.FC = () => {
   // ── List State ──────────────────────────────────────────────────────────────
   const initialSearch = new URLSearchParams(location.search).get("search") || "";
   const [searchQuery, setSearchQuery] = useState(initialSearch);
-  const initialTab = (new URLSearchParams(location.search).get("tab") as CategoryTab) || "all";
+  const initialTab = (new URLSearchParams(location.search).get("tab") as CategoryTab) || "full_package";
   const [activeTab, setActiveTab] = useState<CategoryTab>(initialTab);
   const [selectedMonth, setSelectedMonth] = useState<string>("all");
   const [packages, setPackages] = useState<TravelPackageBackend[]>([]);
@@ -734,11 +734,6 @@ const JadwalBus: React.FC = () => {
         {/* ── CATEGORY TABS ── */}
         <div className="relative z-10 max-w-[1280px] w-full mx-auto px-6 lg:px-8 mt-8">
           <div className="flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar">
-            <TabPill
-              label="Semua Layanan"
-              active={activeTab === "all"}
-              onClick={() => setActiveTab("all")}
-            />
             <TabPill
               label={`Exit to Qatar${fullPackageCount > 0 ? ` (${fullPackageCount})` : ""}`}
               active={activeTab === "full_package"}

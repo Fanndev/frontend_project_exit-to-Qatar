@@ -210,6 +210,7 @@ export default function AdminReportsPage() {
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [revenueData, setRevenueData] = useState<RevenueData | null>(null);
   const [packagesData, setPackagesData] = useState<PackagePerformance[]>([]);
+  const [packageFilter, setPackageFilter] = useState<string>("all");
 
   const fetchDashboard = async () => {
     try {
@@ -225,16 +226,17 @@ export default function AdminReportsPage() {
     } catch (err) { console.error(err); }
   };
 
-  const fetchPackages = async () => {
+  const fetchPackages = async (filterType: string = "all") => {
     try {
-      const res = await api.get("/v1/admin/reports/packages/performance");
+      const typeParam = filterType !== "all" ? `?service_type=${filterType}` : "";
+      const res = await api.get(`/v1/admin/reports/packages/performance${typeParam}`);
       if (res.data.status === "success") setPackagesData(res.data.data);
     } catch (err) { console.error(err); }
   };
 
   const fetchAll = async () => {
     setRefreshing(true);
-    await Promise.all([fetchDashboard(), fetchRevenue(revenueTab), fetchPackages()]);
+    await Promise.all([fetchDashboard(), fetchRevenue(revenueTab), fetchPackages(packageFilter)]);
     setRefreshing(false);
   };
 
@@ -244,11 +246,31 @@ export default function AdminReportsPage() {
   }, []);
 
   useEffect(() => {
+    fetchPackages(packageFilter);
+  }, [packageFilter]);
+
+  useEffect(() => {
     fetchRevenue(revenueTab);
   }, [revenueTab]);
 
-  const handleExport = () => {
-    window.open(`${api.defaults.baseURL || ""}/admin/reports/export?format=excel`, "_blank");
+  const handleExport = async () => {
+    try {
+      toast.info("Sedang meng-generate laporan...");
+      const res = await api.get(`/v1/admin/reports/export?format=excel`, {
+        responseType: "blob",
+      });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `Laporan_ExitToQatar_${new Date().toISOString().split("T")[0]}.xlsx`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      toast.success("Laporan berhasil diunduh");
+    } catch (err) {
+      toast.error("Gagal mengunduh laporan");
+      console.error(err);
+    }
   };
 
   const handleRefresh = () => {
@@ -502,12 +524,30 @@ export default function AdminReportsPage() {
                 <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Performa Paket</h2>
                 <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mt-1">Top sales & pembatalan</p>
               </div>
-              <Button variant="ghost" size="sm" className="bg-transparent text-rose-800 font-bold gap-1 p-0 hover:bg-transparent hover:text-rose-950 shadow-none">
-                Detail <ChevronRight className="w-4 h-4" />
-              </Button>
+              <div className="flex items-center gap-3">
+                <div className="flex bg-slate-50 border border-slate-200 rounded-xl p-1 gap-0.5">
+                  {(["all", "full_package", "visa_only"] as const).map((tab) => (
+                    <div
+                      key={tab}
+                      role="button"
+                      onClick={() => setPackageFilter(tab)}
+                      className={`px-3 py-1 rounded-lg text-[10px] font-bold transition-colors cursor-pointer ${
+                        packageFilter === tab
+                          ? "bg-[#7a1f1f] text-white shadow-sm"
+                          : "text-slate-500 hover:text-slate-800"
+                      }`}
+                    >
+                      {tab === "all" ? "Semua" : tab === "full_package" ? "Exit to Qatar" : "Visa Only"}
+                    </div>
+                  ))}
+                </div>
+                <Button variant="ghost" size="sm" className="bg-transparent text-rose-800 font-bold gap-1 p-0 hover:bg-transparent hover:text-rose-950 shadow-none">
+                  Detail <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto overflow-y-auto max-h-[400px]">
               <table className="w-full">
                 <thead className="bg-transparent">
                   <tr className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
@@ -528,7 +568,7 @@ export default function AdminReportsPage() {
                         <span className="text-sm font-bold text-slate-600">{pkg.jamaah_count}</span>
                       </td>
                       <td className="py-4 text-right">
-                        <span className="text-sm font-bold text-slate-800">Rp{(pkg.revenue / 1000000000).toFixed(1)}M</span>
+                        <span className="text-sm font-bold text-slate-800">{formatRupiah(pkg.revenue)}</span>
                       </td>
                       <td className="py-4 text-center">
                         <div className="flex flex-col items-center">
@@ -567,27 +607,27 @@ export default function AdminReportsPage() {
                 <Plane className="w-40 h-40" />
               </div>
 
-              <h2 className="text-lg font-bold mb-6 flex items-center gap-2">
-                <PlayCircle className="w-5 h-5 text-rose-200" />
+              <h2 className="text-lg font-extrabold mb-6 flex items-center gap-2 text-white">
+                <PlayCircle className="w-5 h-5 text-rose-100" />
                 Operasional Hari Ini
               </h2>
 
               <div className="grid grid-cols-2 gap-4">
-                <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-sm border border-white/10">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-rose-200">Bus Aktif</p>
-                  <p className="text-2xl font-black mt-1">{ops?.active_buses || 0}</p>
+                <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-md border border-white/20">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-rose-100">Bus Aktif</p>
+                  <p className="text-2xl font-black mt-1 text-white">{ops?.active_buses || 0}</p>
                 </div>
-                <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-sm border border-white/10">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-rose-200">Total Check-in</p>
-                  <p className="text-2xl font-black mt-1">{ops?.total_checkin || 0}</p>
+                <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-md border border-white/20">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-rose-100">Total Check-in</p>
+                  <p className="text-2xl font-black mt-1 text-white">{ops?.total_checkin || 0}</p>
                 </div>
-                <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-sm border border-white/10">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-rose-200">Belum Check-in</p>
-                  <p className="text-2xl font-black mt-1 text-yellow-300">{ops?.pending_checkin || 0}</p>
+                <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-md border border-white/20">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-rose-100">Belum Check-in</p>
+                  <p className="text-2xl font-black mt-1 text-yellow-400">{ops?.pending_checkin || 0}</p>
                 </div>
-                <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-sm border border-white/10">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-rose-200">Boarding</p>
-                  <p className="text-2xl font-black mt-1">{ops?.boarding_packages || 0} Paket</p>
+                <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-md border border-white/20">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-rose-100">Boarding</p>
+                  <p className="text-2xl font-black mt-1 text-white">{ops?.boarding_packages || 0} Paket</p>
                 </div>
               </div>
             </div>

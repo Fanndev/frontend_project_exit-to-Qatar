@@ -90,44 +90,20 @@ const DEPARTURE_STATUS: Record<
   { label: string; color: string; bg: string; border: string; dot: string; icon: React.ReactNode }
 > = {
   upcoming: {
-    label: "Akan Datang",
-    color: "text-sky-700",
-    bg: "bg-sky-50",
-    border: "border-sky-200",
-    dot: "bg-sky-500",
-    icon: <Clock className="w-3.5 h-3.5" />,
-  },
-  boarding: {
-    label: "Boarding",
+    label: "Belum Berangkat",
     color: "text-amber-700",
     bg: "bg-amber-50",
     border: "border-amber-200",
     dot: "bg-amber-500",
-    icon: <Sparkles className="w-3.5 h-3.5" />,
+    icon: <Clock className="w-3.5 h-3.5" />,
   },
   departed: {
-    label: "Berangkat",
+    label: "Sudah Berangkat",
     color: "text-emerald-700",
     bg: "bg-emerald-50",
     border: "border-emerald-200",
     dot: "bg-emerald-500",
     icon: <Plane className="w-3.5 h-3.5" />,
-  },
-  returned: {
-    label: "Kembali",
-    color: "text-violet-700",
-    bg: "bg-violet-50",
-    border: "border-violet-200",
-    dot: "bg-violet-500",
-    icon: <Undo2 className="w-3.5 h-3.5" />,
-  },
-  cancelled: {
-    label: "Dibatalkan",
-    color: "text-red-600",
-    bg: "bg-red-50",
-    border: "border-red-200",
-    dot: "bg-red-500",
-    icon: <XCircle className="w-3.5 h-3.5" />,
   },
 };
 
@@ -550,11 +526,13 @@ function QRConfirmModal({
 
 const STATUS_OPTIONS: FilterOption[] = [
   { value: "", label: "Semua Status" },
-  { value: "upcoming", label: "Akan Datang" },
-  { value: "boarding", label: "Boarding" },
-  { value: "departed", label: "Berangkat" },
-  { value: "returned", label: "Kembali" },
-  { value: "cancelled", label: "Dibatalkan" },
+  { value: "upcoming", label: "Belum Berangkat" },
+  { value: "departed", label: "Sudah Berangkat" },
+];
+
+const SORT_OPTIONS: FilterOption[] = [
+  { value: "terdekat", label: "Tanggal Dekat" },
+  { value: "terjauh", label: "Tanggal Jauh" },
 ];
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
@@ -569,6 +547,7 @@ export default function AdminDeparturePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [filterDate, setFilterDate] = useState("");
+  const [sortBy, setSortBy] = useState("terdekat");
   const [refreshing, setRefreshing] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -599,10 +578,12 @@ export default function AdminDeparturePage() {
       const checkedInCount = pkgJamaah.filter(c => c.is_checked_in).length;
       
       const now = new Date();
+      now.setHours(0, 0, 0, 0);
       const departureDate = new Date(pkg.departure_date);
+      departureDate.setHours(0, 0, 0, 0);
+      
       let status: any = "upcoming";
-      if (departureDate.toDateString() === now.toDateString()) status = "boarding";
-      else if (departureDate < now) status = "departed";
+      if (departureDate < now) status = "departed";
 
       // Helper: get bus ID from jamaah (could be object or plain ID)
       const getBusId = (c: any): number => {
@@ -656,7 +637,7 @@ export default function AdminDeparturePage() {
   const applyFilters = useCallback(() => {
     let data = [...scheduleData];
     if (filterStatus) data = data.filter((d) => d.status === filterStatus);
-    if (filterDate) data = data.filter((d) => d.departure_date === filterDate);
+    if (filterDate) data = data.filter((d) => d.departure_date.startsWith(filterDate));
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       data = data.filter(
@@ -665,8 +646,15 @@ export default function AdminDeparturePage() {
           d.package_group.toLowerCase().includes(q)
       );
     }
+
+    if (sortBy === "terdekat") {
+      data.sort((a, b) => new Date(a.departure_date).getTime() - new Date(b.departure_date).getTime());
+    } else if (sortBy === "terjauh") {
+      data.sort((a, b) => new Date(b.departure_date).getTime() - new Date(a.departure_date).getTime());
+    }
+
     setRenderedData(data);
-  }, [scheduleData, filterStatus, filterDate, searchQuery]);
+  }, [scheduleData, filterStatus, filterDate, searchQuery, sortBy]);
 
   useEffect(() => {
     applyFilters();
@@ -735,14 +723,23 @@ export default function AdminDeparturePage() {
       }));
   }, [customers]);
 
-  // Unique dates for filter
-  const dateOptions: FilterOption[] = useMemo(() => [
-    { value: "", label: "Semua Tanggal" },
-    ...Array.from(new Set(scheduleData.map((d) => d.departure_date))).map((d) => ({
-      value: d,
-      label: new Date(d).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }),
-    }))
-  ], [scheduleData]);
+  // Unique months for filter
+  const dateOptions: FilterOption[] = useMemo(() => {
+    const months = Array.from(new Set(scheduleData.map((d) => d.departure_date.substring(0, 7))));
+    months.sort().reverse(); // Newest first
+
+    return [
+      { value: "", label: "Semua Bulan" },
+      ...months.map((m) => {
+        const [year, month] = m.split("-");
+        const date = new Date(parseInt(year), parseInt(month) - 1, 1);
+        return {
+          value: m,
+          label: date.toLocaleDateString("id-ID", { month: "long", year: "numeric" }),
+        };
+      })
+    ];
+  }, [scheduleData]);
 
   const activeFilterCount = [filterStatus, filterDate].filter(Boolean).length;
 
@@ -851,18 +848,31 @@ export default function AdminDeparturePage() {
                 {/* Filters Row */}
                 <div className="flex flex-wrap items-center gap-2">
                   <FilterDropdown
-                    label="Tanggal"
+                    label="Bulan"
                     value={filterDate}
                     options={dateOptions}
                     onChange={setFilterDate}
                     icon={<Clock className="w-3.5 h-3.5" />}
+                  />
+                  <FilterDropdown
+                    label="Status"
+                    value={filterStatus}
+                    options={STATUS_OPTIONS}
+                    onChange={setFilterStatus}
+                    icon={<Plane className="w-3.5 h-3.5" />}
+                  />
+                  <FilterDropdown
+                    label="Urutkan"
+                    value={sortBy}
+                    options={SORT_OPTIONS}
+                    onChange={setSortBy}
                   />
 
                   {/* Reset + Count */}
                   <div className="flex items-center gap-2 ml-auto">
                     {activeFilterCount > 0 && (
                       <button
-                        onClick={() => { setFilterStatus(""); setFilterDate(""); setSearchQuery(""); }}
+                        onClick={() => { setFilterStatus(""); setFilterDate(""); setSearchQuery(""); setSortBy("terdekat"); }}
                         className="flex items-center gap-1 text-xs text-[#7a1f1f] font-medium hover:underline"
                       >
                         <X className="w-3 h-3" /> Reset
@@ -878,9 +888,10 @@ export default function AdminDeparturePage() {
               {/* Data Table/Cards */}
               <div className="bg-transparent md:bg-white md:border md:border-slate-200 md:rounded-2xl md:shadow-sm md:overflow-hidden">
                 {/* Table Header */}
-                <div className="hidden md:grid grid-cols-[2fr_1fr_1fr_1fr_1.5fr] gap-4 px-5 py-3 border-b border-slate-100 text-[10px] text-gray-400 font-semibold uppercase tracking-wider">
+                <div className="hidden md:grid grid-cols-[2fr_1fr_1.5fr_1fr_1fr_1.5fr] gap-4 px-5 py-3 border-b border-slate-100 text-[10px] text-gray-400 font-semibold uppercase tracking-wider">
                   <span>Paket</span>
                   <span>Keberangkatan</span>
+                  <span>Status</span>
                   <span>Jamaah</span>
                   <span>Bus</span>
                   <span>Check-in</span>
@@ -899,7 +910,7 @@ export default function AdminDeparturePage() {
                       <div key={dep.id} className="bg-white border border-slate-200 md:border-none rounded-2xl md:rounded-none shadow-sm md:shadow-none overflow-hidden">
                         {/* ── Desktop Row ── */}
                         <div
-                          className="hidden md:grid md:grid-cols-[2fr_1fr_1fr_1fr_1.5fr] gap-4 px-5 py-4 items-center"
+                          className="hidden md:grid md:grid-cols-[2fr_1fr_1.5fr_1fr_1fr_1.5fr] gap-4 px-5 py-4 items-center"
                         >
                           {/* Package */}
                           <div className="flex items-center gap-3">
@@ -914,6 +925,10 @@ export default function AdminDeparturePage() {
                           {/* Date */}
                           <div className="text-sm text-gray-700 font-medium">
                             {new Date(dep.departure_date).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}
+                          </div>
+                          {/* Status */}
+                          <div>
+                            <StatusBadge status={dep.status} />
                           </div>
                           {/* Jamaah */}
                           <div className="text-sm font-semibold text-gray-800">
@@ -940,7 +955,10 @@ export default function AdminDeparturePage() {
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="font-bold text-gray-900 text-[14px] leading-snug">{dep.package_name}</div>
-                              <div className="text-[11px] text-gray-500 font-semibold mt-0.5">{dep.package_group}</div>
+                              <div className="flex items-center gap-2 mt-0.5">
+                                <div className="text-[11px] text-gray-500 font-semibold">{dep.package_group}</div>
+                                <div className="scale-75 origin-left"><StatusBadge status={dep.status} /></div>
+                              </div>
                             </div>
                           </div>
 

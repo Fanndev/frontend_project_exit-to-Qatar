@@ -623,14 +623,11 @@ export default function CustomerDetail() {
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                 <SectionTitle>Data Pribadi</SectionTitle>
                 <InfoRow icon={<User className="w-4 h-4" />} label="Nama Lengkap" value={customer.full_name} />
-                <InfoRow icon={<IdCard className="w-4 h-4" />} label="Nomor KTP" value={customer.ktp_number} />
                 <InfoRow icon={<User className="w-4 h-4" />} label="Jenis Kelamin" value={customer.gender === "male" ? "Laki-laki" : customer.gender === "female" ? "Perempuan" : customer.gender || "—"} />
                 <InfoRow icon={<MapPin className="w-4 h-4" />} label="Tempat Lahir" value={customer.place_of_birth} />
                 <InfoRow icon={<CalendarDays className="w-4 h-4" />} label="Tanggal Lahir" value={customer.date_of_birth ? new Date(customer.date_of_birth).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "—"} />
                 <InfoRow icon={<Phone className="w-4 h-4" />} label="No. HP" value={customer.phone} />
                 <InfoRow icon={<Mail className="w-4 h-4" />} label="Email" value={customer.email} />
-                <InfoRow icon={<MapPin className="w-4 h-4" />} label="Domisili" value={customer.domicile} />
-                <InfoRow icon={<Briefcase className="w-4 h-4" />} label="Profesi di Saudi" value={customer.profession_saudi} />
                 <InfoRow icon={<Globe className="w-4 h-4" />} label="Media Sosial" value={customer.social_media_link ? <a href={customer.social_media_link.startsWith("http") ? customer.social_media_link : `https://${customer.social_media_link}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">{customer.social_media_link}</a> : "—"} />
                 {customer.can_edit_data && (
                   <InfoRow icon={<ShieldCheck className="w-4 h-4" />} label="Akses Edit Mandiri" value={<span className="text-emerald-600 font-bold">🔓 Diizinkan (Open)</span>} />
@@ -689,7 +686,6 @@ export default function CustomerDetail() {
                  {/* Address & Emergency */}
                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                    <SectionTitle>Alamat & Kontak Darurat</SectionTitle>
-                   <InfoRow icon={<MapPin className="w-4 h-4" />} label="Alamat Saudi" value={customer.saudi_address} />
                    <InfoRow icon={<Phone className="w-4 h-4" />} label="Kontak Darurat (Indonesia)" value={customer.emergency_contact_indonesia} />
                  </div>
 
