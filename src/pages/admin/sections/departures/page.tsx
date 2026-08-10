@@ -563,7 +563,7 @@ export default function AdminDeparturePage() {
   // Map real data to UI structure
   const scheduleData: DepartureSchedule[] = useMemo(() => {
     return services
-      .filter(pkg => pkg.departure_date && pkg.has_full_package !== false)
+      .filter(pkg => pkg.departure_date && Number(pkg.price) > 0)
       .map(pkg => {
         const pkgId = Number(pkg.id);
         const pkgBuses = buses.filter(b => Number(b.package) === pkgId);
