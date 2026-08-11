@@ -21,6 +21,9 @@ const countryCodes: CountryCode[] = [
   { code: "+81", name: "Japan", flag: "🇯🇵" },
   { code: "+90", name: "Turkey", flag: "🇹🇷" },
   { code: "+971", name: "United Arab Emirates", flag: "🇦🇪" },
+  { code: "+967", name: "Yemen", flag: "🇾🇪" },
+  { code: "+962", name: "Jordan", flag: "🇯🇴" },
+  { code: "+20", name: "Egypt", flag: "🇪🇬" },
 ];
 
 interface InternationalPhoneInputProps {
