@@ -907,7 +907,11 @@ export default function AdminDeparturePage() {
                 ) : (
                   <div className="flex flex-col gap-4 md:block md:gap-0 md:divide-y md:divide-slate-100">
                     {renderedData.map((dep) => (
-                      <div key={dep.id} className="bg-white border border-slate-200 md:border-none rounded-2xl md:rounded-none shadow-sm md:shadow-none overflow-hidden">
+                      <div 
+                        key={dep.id} 
+                        onClick={() => navigate(`/admin/departures/${dep.id}`)}
+                        className="bg-white border border-slate-200 md:border-none rounded-2xl md:rounded-none shadow-sm md:shadow-none overflow-hidden cursor-pointer hover:bg-slate-50 transition-colors group relative"
+                      >
                         {/* ── Desktop Row ── */}
                         <div
                           className="hidden md:grid md:grid-cols-[2fr_1fr_1.5fr_1fr_1fr_1.5fr] gap-4 px-5 py-4 items-center"
@@ -941,8 +945,13 @@ export default function AdminDeparturePage() {
                             <span className="text-sm font-semibold text-gray-800">{dep.active_buses}/{dep.total_buses}</span>
                           </div>
                           {/* Check-in Progress */}
-                          <div>
-                            <ProgressBar current={dep.checked_in} total={dep.total_jamaah} />
+                          <div className="flex items-center justify-between gap-4">
+                            <div className="flex-1">
+                              <ProgressBar current={dep.checked_in} total={dep.total_jamaah} />
+                            </div>
+                            <div className="text-gray-300 group-hover:text-[#7a1f1f] transition-colors shrink-0">
+                              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            </div>
                           </div>
                         </div>
 
@@ -984,12 +993,18 @@ export default function AdminDeparturePage() {
                           </div>
 
                           {/* Bottom: Check-in progress */}
-                          <div>
-                            <div className="flex justify-between items-center mb-1">
-                              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Progres Check-in</span>
-                              <span className="text-[10px] font-bold text-slate-500">{Math.round((dep.checked_in / (dep.total_jamaah || 1)) * 100)}%</span>
+                          <div className="flex items-end justify-between gap-4">
+                            <div className="flex-1">
+                              <div className="flex justify-between items-center mb-1">
+                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Progres Check-in</span>
+                                <span className="text-[10px] font-bold text-slate-500">{Math.round((dep.checked_in / (dep.total_jamaah || 1)) * 100)}%</span>
+                              </div>
+                              <ProgressBar current={dep.checked_in} total={dep.total_jamaah} />
                             </div>
-                            <ProgressBar current={dep.checked_in} total={dep.total_jamaah} />
+                            <div className="flex items-center gap-1 text-[10px] font-bold text-[#7a1f1f] pb-0.5">
+                              Detail
+                              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            </div>
                           </div>
                         </div>
                       </div>

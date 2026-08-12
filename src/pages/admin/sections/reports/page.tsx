@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import AdminLayout from "../../../../layouts/AdminLayout";
 import api from "../../../../services/axios";
 import {
@@ -211,6 +211,19 @@ export default function AdminReportsPage() {
   const [revenueData, setRevenueData] = useState<RevenueData | null>(null);
   const [packagesData, setPackagesData] = useState<PackagePerformance[]>([]);
   const [packageFilter, setPackageFilter] = useState<string>("all");
+  const [packagePage, setPackagePage] = useState(1);
+  const itemsPerPage = 5;
+
+  useEffect(() => {
+    setPackagePage(1);
+  }, [packageFilter]);
+
+  const paginatedPackages = useMemo(() => {
+    const start = (packagePage - 1) * itemsPerPage;
+    return packagesData.slice(start, start + itemsPerPage);
+  }, [packagesData, packagePage]);
+
+  const totalPackagePages = Math.ceil(packagesData.length / itemsPerPage);
 
   const fetchDashboard = async () => {
     try {
@@ -228,8 +241,8 @@ export default function AdminReportsPage() {
 
   const fetchPackages = async (filterType: string = "all") => {
     try {
-      const typeParam = filterType !== "all" ? `?service_type=${filterType}` : "";
-      const res = await api.get(`/v1/admin/reports/packages/performance${typeParam}`);
+      const typeParam = filterType !== "all" ? `&service_type=${filterType}` : "";
+      const res = await api.get(`/v1/admin/reports/packages/performance?limit=100${typeParam}`);
       if (res.data.status === "success") setPackagesData(res.data.data);
     } catch (err) { console.error(err); }
   };
@@ -547,7 +560,7 @@ export default function AdminReportsPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto overflow-y-auto max-h-[400px]">
+            <div className="overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-transparent">
                   <tr className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
@@ -559,7 +572,7 @@ export default function AdminReportsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50">
-                  {packagesData.map((pkg, i) => (
+                  {paginatedPackages.map((pkg, i) => (
                     <tr key={i} className="group hover:bg-slate-50/50 transition-colors">
                       <td className="py-4">
                         <p className="text-sm font-bold text-slate-800">{pkg.name}</p>
@@ -593,9 +606,49 @@ export default function AdminReportsPage() {
                       </td>
                     </tr>
                   ))}
+                  {packagesData.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-slate-400 italic font-medium">
+                        Tidak ada data performa paket.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
+
+            {/* Pagination Controls */}
+            {totalPackagePages > 1 && (
+              <div className="flex items-center justify-between border-t border-slate-100 pt-4 mt-4">
+                <span className="text-xs text-slate-500 font-medium">
+                  Halaman {packagePage} dari {totalPackagePages}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setPackagePage(p => Math.max(1, p - 1))}
+                    disabled={packagePage === 1}
+                    className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${
+                      packagePage === 1
+                        ? "text-slate-300 bg-slate-50 cursor-not-allowed"
+                        : "text-slate-600 bg-slate-100 hover:bg-slate-200"
+                    }`}
+                  >
+                    Sebelumnya
+                  </button>
+                  <button
+                    onClick={() => setPackagePage(p => Math.min(totalPackagePages, p + 1))}
+                    disabled={packagePage === totalPackagePages}
+                    className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${
+                      packagePage === totalPackagePages
+                        ? "text-slate-300 bg-slate-50 cursor-not-allowed"
+                        : "text-slate-600 bg-slate-100 hover:bg-slate-200"
+                    }`}
+                  >
+                    Selanjutnya
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Operational & Activity */}

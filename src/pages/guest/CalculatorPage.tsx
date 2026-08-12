@@ -69,6 +69,7 @@ interface GuestJamaahDetail {
   has_ticket_document?: boolean;
   visa_document?: string | null;
   ticket_document?: string | null;
+  pending_payment_method?: string | null;
 }
 
 const INVOICE_STATUS_MAP: Record<string, { label: string; color: string; bg: string }> = {
@@ -419,15 +420,15 @@ const CalculatorPage: React.FC = () => {
         setTrackerError(response.data?.message || "Gagal memuat data tracker.");
       }
     } catch (err: any) {
-      const error = err as { response?: { status?: number; data?: { message?: string } } };
+      const error = err as { response?: { status?: number; data?: { message?: string, detail?: string } } };
       if (error.response?.status === 404) {
         setTrackerError(
-          err.response?.data?.message ||
+          error.response?.data?.message || error.response?.data?.detail ||
           "Nomor paspor tidak ditemukan, pastikan pendaftaran Anda valid."
         );
       } else {
         setTrackerError(
-          err.response?.data?.message ||
+          error.response?.data?.message || error.response?.data?.detail ||
           "Terjadi kesalahan koneksi. Silakan coba beberapa saat lagi."
         );
       }
@@ -1257,15 +1258,21 @@ const CalculatorPage: React.FC = () => {
                           {/* Tombol Bayar Sisa jika belum lunas & invoice ada */}
                           {trackerData.invoice_status !== 'fully_paid' && trackerData.invoice_number && !showPaymentForm && (
                             <div className="mt-3">
-                              <button
-                                onClick={() => {
-                                  setShowPaymentForm(true);
-                                  fetchBankAccounts();
-                                }}
-                                className="inline-flex items-center justify-center w-full py-2 px-4 border border-transparent rounded-lg shadow-sm text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors"
-                              >
-                                Bayar Sisa Tagihan
-                              </button>
+                              {trackerData.pending_payment_method === 'bayar_di_tempat' || trackerData.pending_payment_method === 'cash' ? (
+                                <div className="text-xs text-amber-700 bg-amber-50 p-3 rounded-lg border border-amber-200">
+                                  Menunggu verifikasi pembayaran <b>{trackerData.pending_payment_method === 'cash' ? 'Cash di Kantor' : 'Bayar di Tempat'}</b>.
+                                </div>
+                              ) : (
+                                <button
+                                  onClick={() => {
+                                    setShowPaymentForm(true);
+                                    fetchBankAccounts();
+                                  }}
+                                  className="inline-flex items-center justify-center w-full py-2 px-4 border border-transparent rounded-lg shadow-sm text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+                                >
+                                  Bayar Sisa Tagihan
+                                </button>
+                              )}
                             </div>
                           )}
                         </div>

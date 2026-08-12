@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import Swal from "sweetalert2";
 import {
   ChevronLeft,
   Receipt,
@@ -341,6 +342,13 @@ const PackagePaymentPage: React.FC = () => {
                   onClick={() => {
                     setPaymentMethod("bayar_di_tempat");
                     setPaymentType("full"); // bayar di tempat does not support DP
+                    Swal.fire({
+                      icon: 'info',
+                      title: 'Pengingat Pembayaran',
+                      text: 'Anda memilih Bayar di Tempat. Silakan siapkan uang tunai sesuai tagihan dan lakukan pembayaran saat keberangkatan kepada Admin kami.',
+                      confirmButtonText: 'Mengerti',
+                      confirmButtonColor: '#8B1E3F',
+                    });
                   }}
                   className={`p-6 rounded-[28px] border-2 text-left flex items-start gap-4 transition-all h-full relative ${
                     paymentMethod === "bayar_di_tempat"

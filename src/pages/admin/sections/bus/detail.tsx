@@ -84,26 +84,36 @@ export default function BusDetail() {
   const [bus, setBus] = useState<any>(null);
   const [jamaahList, setJamaahList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [hasNext, setHasNext] = useState(false);
+  const [hasPrev, setHasPrev] = useState(false);
 
   useEffect(() => {
     setLoading(true);
     api.get(`/v1/bus/${id}`)
       .then((res) => {
         setBus(res.data);
-        // Fetch jamaah on this bus
-        const packageId = res.data?.package;
-        if (packageId) {
-          api.get(`/v1/jamaah/?bus=${id}`)
-            .then((r) => {
-              const data = r.data?.results ?? r.data?.data ?? [];
-              setJamaahList(Array.isArray(data) ? data : []);
-            })
-            .catch(() => setJamaahList([]));
-        }
       })
       .catch(() => setBus(null))
       .finally(() => setLoading(false));
   }, [id]);
+
+  useEffect(() => {
+    if (bus?.package) {
+      api.get(`/v1/jamaah/?bus=${id}&page=${page}&page_size=50`)
+        .then((r) => {
+          const data = r.data?.results ?? r.data?.data ?? [];
+          setJamaahList(Array.isArray(data) ? data : []);
+          setHasNext(!!r.data?.next);
+          setHasPrev(!!r.data?.previous);
+        })
+        .catch(() => {
+          setJamaahList([]);
+          setHasNext(false);
+          setHasPrev(false);
+        });
+    }
+  }, [id, bus?.package, page]);
 
   const isActive = bus?.status === "active";
   const current = bus?.current_count ?? 0;
@@ -269,32 +279,57 @@ export default function BusDetail() {
                       <p className="text-sm">Belum ada jamaah terdaftar di bus ini</p>
                     </div>
                   ) : (
-                    <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
-                      {jamaahList.map((j: any, i: number) => (
-                        <div key={j.id ?? i} className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition-colors">
-                          <div className="h-8 w-8 rounded-full bg-gradient-to-br from-[#7a1f1f]/70 to-[#7a1f1f] flex items-center justify-center text-white text-xs font-bold uppercase shrink-0">
-                            {j.full_name?.charAt(0) ?? "?"}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-sm font-semibold text-gray-800 truncate">{j.full_name}</div>
-                            <div className="flex items-center gap-2 text-xs text-gray-400">
-                              {j.seat_number && <span>Kursi {j.seat_number}</span>}
-                              {j.phone && (
-                                <span className="flex items-center gap-1">
-                                  <Phone className="w-3 h-3" />{j.phone}
-                                </span>
-                              )}
+                    <>
+                      <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                        {jamaahList.map((j: any, i: number) => (
+                          <div key={j.id ?? i} className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition-colors">
+                            <div className="h-8 w-8 rounded-full bg-gradient-to-br from-[#7a1f1f]/70 to-[#7a1f1f] flex items-center justify-center text-white text-xs font-bold uppercase shrink-0">
+                              {j.full_name?.charAt(0) ?? "?"}
                             </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-sm font-semibold text-gray-800 truncate">{j.full_name}</div>
+                              <div className="flex items-center gap-2 text-xs text-gray-400">
+                                {j.seat_number && <span>Kursi {j.seat_number}</span>}
+                                {j.phone && (
+                                  <span className="flex items-center gap-1">
+                                    <Phone className="w-3 h-3" />{j.phone}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <button
+                              onClick={() => navigate(`/admin/customers/${j.id}`)}
+                              className="text-xs text-[#7a1f1f] font-semibold hover:underline shrink-0"
+                            >
+                              Detail
+                            </button>
                           </div>
-                          <button
-                            onClick={() => navigate(`/admin/customers/${j.id}`)}
-                            className="text-xs text-white hover:underline shrink-0"
+                        ))}
+                      </div>
+                      {(hasPrev || hasNext) && (
+                        <div className="px-5 py-3 border-t border-slate-100 flex items-center justify-between bg-slate-50">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="text-xs h-8"
+                            disabled={!hasPrev}
+                            onClick={() => setPage((p) => p - 1)}
                           >
-                            Detail
-                          </button>
+                            Sebelumnya
+                          </Button>
+                          <span className="text-xs text-gray-500 font-medium">Halaman {page}</span>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="text-xs h-8"
+                            disabled={!hasNext}
+                            onClick={() => setPage((p) => p + 1)}
+                          >
+                            Selanjutnya
+                          </Button>
                         </div>
-                      ))}
-                    </div>
+                      )}
+                    </>
                   )}
                 </div>
 

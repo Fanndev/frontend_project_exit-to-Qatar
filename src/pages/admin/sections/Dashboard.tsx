@@ -110,6 +110,20 @@ export default function DashboardAdminPage() {
   const [revenueData, setRevenueData] = useState<RevenueData | null>(null);
   const [packagesData, setPackagesData] = useState<PackagePerformance[]>([]);
   const [packageFilter, setPackageFilter] = useState<"all" | "full_package" | "visa_only">("all");
+  const [packagePage, setPackagePage] = useState(1);
+  const itemsPerPage = 5;
+
+  // Reset page when filter changes
+  useEffect(() => {
+    setPackagePage(1);
+  }, [packageFilter]);
+
+  const paginatedPackages = useMemo(() => {
+    const start = (packagePage - 1) * itemsPerPage;
+    return packagesData.slice(start, start + itemsPerPage);
+  }, [packagesData, packagePage]);
+
+  const totalPackagePages = Math.ceil(packagesData.length / itemsPerPage);
 
   // Fetch report APIs
   const fetchDashboard = async () => {
@@ -166,19 +180,21 @@ export default function DashboardAdminPage() {
     fetchAll();
   };
 
+  const kpi = dashboardData?.kpi;
+  const paymentDist = dashboardData?.payment_distribution || [];
+  const ops = dashboardData?.operational_today;
+  const logs = dashboardData?.activity_logs || [];
+
   // KPI mapping
-  const totalJamaah = customers?.length || 0;
+  // Use actual count from backend if available, fallback to customer store length
+  const totalJamaah = kpi?.total_jamaah?.value ?? (customers?.length || 0);
+  
   const pendingApprovalCount =
     customers?.filter((c: any) => c.status === "pending_approval")?.length || 0;
   const aktifPaket =
     services?.filter((s: any) => s.is_active || s.is_active === "true")?.length || 0;
   const totalStaff =
     staffs?.filter((s: any) => s.is_active || s.is_active === "true")?.length || 0;
-
-  const kpi = dashboardData?.kpi;
-  const paymentDist = dashboardData?.payment_distribution || [];
-  const ops = dashboardData?.operational_today;
-  const logs = dashboardData?.activity_logs || [];
   
   const totalPendapatan = useMemo(() => {
     return invoices?.reduce((sum: number, inv: any) => sum + (inv.total_amount || 0), 0) || 0;
@@ -501,7 +517,7 @@ export default function DashboardAdminPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50 font-semibold text-slate-700">
-                  {packagesData.map((pkg, idx) => (
+                  {paginatedPackages.map((pkg, idx) => (
                     <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
                       <td className="py-3 font-bold text-gray-900 truncate max-w-[200px]">{pkg.name}</td>
                       <td className="py-3 text-center">{pkg.jamaah_count} Pax</td>
@@ -517,6 +533,39 @@ export default function DashboardAdminPage() {
                 </tbody>
               </table>
             </div>
+
+            {/* Pagination Controls */}
+            {totalPackagePages > 1 && (
+              <div className="flex items-center justify-between border-t border-slate-100 pt-4 mt-2">
+                <span className="text-xs text-slate-500 font-medium">
+                  Halaman {packagePage} dari {totalPackagePages}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setPackagePage(p => Math.max(1, p - 1))}
+                    disabled={packagePage === 1}
+                    className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${
+                      packagePage === 1
+                        ? "text-slate-300 bg-slate-50 cursor-not-allowed"
+                        : "text-slate-600 bg-slate-100 hover:bg-slate-200"
+                    }`}
+                  >
+                    Sebelumnya
+                  </button>
+                  <button
+                    onClick={() => setPackagePage(p => Math.min(totalPackagePages, p + 1))}
+                    disabled={packagePage === totalPackagePages}
+                    className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${
+                      packagePage === totalPackagePages
+                        ? "text-slate-300 bg-slate-50 cursor-not-allowed"
+                        : "text-slate-600 bg-slate-100 hover:bg-slate-200"
+                    }`}
+                  >
+                    Selanjutnya
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* ── Activity Logs ── */}

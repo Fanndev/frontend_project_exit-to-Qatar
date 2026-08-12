@@ -1,6 +1,7 @@
+import React from "react";
 export interface ColumnConfig<T> {
   key: keyof T | "actions" | "checkbox";
-  label: string;
+  label: string | React.ReactNode;
   render?: (item: T) => React.ReactNode; // Untuk kustomisasi UI di dalam cell
 }
 

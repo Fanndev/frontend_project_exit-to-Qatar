@@ -53,6 +53,7 @@ import {
   Loader2,
   Download,
   MessageSquare,
+  Trash2,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import useCustomerStore from "../../../../stores/customerStore";
@@ -1623,6 +1624,37 @@ function ActionCell({
               </DropdownMenuItem>
             )}
 
+            <DropdownMenuSeparator className="bg-slate-100/50" />
+            <DropdownMenuItem
+              className="text-rose-600 hover:bg-rose-50 focus:bg-rose-50 cursor-pointer rounded-lg"
+              onSelect={(e) => {
+                e.preventDefault();
+                Swal.fire({
+                  title: 'Hapus Data Jamaah?',
+                  text: "Apakah Anda yakin ingin menghapus data ini? Data yang dihapus tidak dapat dikembalikan secara permanen.",
+                  icon: 'warning',
+                  showCancelButton: true,
+                  confirmButtonColor: '#EF4444',
+                  cancelButtonColor: '#64748b',
+                  confirmButtonText: 'Ya, Hapus!',
+                  cancelButtonText: 'Batal',
+                  reverseButtons: true,
+                }).then(async (result) => {
+                  if (result.isConfirmed) {
+                    setDropdownOpen(false);
+                    try {
+                      await api.delete(`/v1/jamaah/${item.id}/`);
+                      toast.success("Data jamaah berhasil dihapus.");
+                      onRefresh();
+                    } catch (err) {
+                      toast.error("Gagal menghapus data jamaah.");
+                    }
+                  }
+                });
+              }}
+            >
+              <Trash2 className="mr-2 h-4 w-4" /> Hapus Data
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

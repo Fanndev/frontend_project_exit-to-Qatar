@@ -10,8 +10,9 @@ import {
 } from "../../../../components/ui/dialog";
 import { useShallow } from "zustand/shallow";
 import { useEffect, useState, useCallback } from "react";
-import type { ColumnConfig } from "../../../../types/table";
+import type { ColumnConfig, BulkAction } from "../../../../types/table";
 import { toast } from "react-toastify";
+import Swal from "sweetalert2";
 import { MyTable } from "../../../../components/MyTable";
 import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
@@ -233,7 +234,7 @@ function StatusFilter({
 
 // ─── Method Filter Dropdown ───────────────────────────────────────────────────
 
-type MethodKey = "all" | "midtrans_qris" | "manual_qris" | "midtrans_va" | "bank_transfer" | "cash";
+type MethodKey = "all" | "midtrans_qris" | "manual_qris" | "midtrans_va" | "bank_transfer" | "bayar_di_tempat";
 
 const METHOD_FILTER_OPTIONS: { value: MethodKey; label: string }[] = [
   { value: "all", label: "Semua Metode" },
@@ -241,7 +242,7 @@ const METHOD_FILTER_OPTIONS: { value: MethodKey; label: string }[] = [
   { value: "manual_qris", label: "QRIS Manual" },
   { value: "midtrans_va", label: "Virtual Account" },
   { value: "bank_transfer", label: "Transfer Manual" },
-  { value: "cash", label: "Cash" },
+  { value: "bayar_di_tempat", label: "Bayar di Tempat" },
 ];
 
 function MethodFilter({
@@ -309,7 +310,7 @@ function MethodFilter({
                 {opt.value.includes("qris") && <QrCode className="w-3.5 h-3.5 text-gray-400" />}
                 {opt.value === "midtrans_va" && <CreditCard className="w-3.5 h-3.5 text-gray-400" />}
                 {opt.value === "bank_transfer" && <CreditCard className="w-3.5 h-3.5 text-gray-400" />}
-                {opt.value === "cash" && <Banknote className="w-3.5 h-3.5 text-gray-400" />}
+                {opt.value === "bayar_di_tempat" && <Banknote className="w-3.5 h-3.5 text-gray-400" />}
                 {opt.value === "all" && <span className="w-3.5 h-3.5 flex items-center justify-center"><ArrowDownUp className="w-3 h-3 text-gray-400" /></span>}
                 {opt.label}
               </button>
@@ -634,6 +635,12 @@ export default function AdminPaymentPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<StatusKey>("all");
   const [filterMethod, setFilterMethod] = useState<MethodKey>("all");
+  const [filterPackage, setFilterPackage] = useState<string>("all");
+  const [filterBus, setFilterBus] = useState<string>("all");
+
+  const [packagesData, setPackagesData] = useState<{id: number, name: string}[]>([]);
+  const [busesData, setBusesData] = useState<{id: number, bus_number: number}[]>([]);
+
   // renderedData = sumber tunggal kebenaran untuk tabel (diambil langsung dari API, bukan store)
   const [renderedData, setRenderedData] = useState<any[]>([]);
   const [pageLoading, setPageLoading] = useState(false);
@@ -655,12 +662,12 @@ export default function AdminPaymentPage() {
 
   // ── Build query string dari filter aktif ──
   const buildQueryParams = useCallback(
-    (status: StatusKey, method: MethodKey, search: string, page?: number) => {
+    (status: StatusKey, method: MethodKey, search: string, page?: number, pkgId?: string, busId?: string) => {
       const params = new URLSearchParams();
       if (status !== "all") params.set("status", status);
-      if (method !== "all") {
-        params.set("payment_method", method);
-      }
+      if (method !== "all") params.set("payment_method", method);
+      if (pkgId && pkgId !== "all") params.set("package_id", pkgId);
+      if (busId && busId !== "all") params.set("bus_id", busId);
       if (search.trim()) params.set("search", search.trim());
       if (invoiceParam) params.set("invoice", invoiceParam);
       if (page && page > 1) params.set("page", String(page));
@@ -672,10 +679,10 @@ export default function AdminPaymentPage() {
 
   // ── Fetch dari API (sumber tunggal untuk tabel) ──
   const fetchPage = useCallback(
-    async (status: StatusKey, method: MethodKey, search: string, page?: number) => {
+    async (status: StatusKey, method: MethodKey, search: string, page?: number, pkgId?: string, busId?: string) => {
       setPageLoading(true);
       try {
-        const qs = buildQueryParams(status, method, search, page);
+        const qs = buildQueryParams(status, method, search, page, pkgId, busId);
         const response = await api.get(`/v1/payment/?${qs}`);
         const rawData = response.data?.results ?? response.data?.data ?? (Array.isArray(response.data) ? response.data : []);
 
@@ -728,22 +735,55 @@ export default function AdminPaymentPage() {
 
   // Debounced search
   const debouncedFetch = useCallback(
-    debounce((status: StatusKey, method: MethodKey, search: string) => {
-      fetchPage(status, method, search);
+    debounce((status: StatusKey, method: MethodKey, search: string, pkgId: string, busId: string) => {
+      fetchPage(status, method, search, 1, pkgId, busId);
     }, 500),
     [fetchPage]
   );
 
+  // Fetch Packages
+  useEffect(() => {
+    const fetchPackages = async () => {
+      try {
+        const res = await api.get('/v1/paket/');
+        const data = res.data?.results || res.data?.data || [];
+        setPackagesData(data);
+      } catch (err) {
+        console.error("Gagal mengambil data paket", err);
+      }
+    };
+    fetchPackages();
+  }, []);
+
+  // Fetch Buses when package changes
+  useEffect(() => {
+    if (filterPackage !== "all") {
+      const fetchBuses = async () => {
+        try {
+          const res = await api.get(`/v1/bus/?package_id=${filterPackage}`);
+          const data = res.data?.results || res.data?.data || [];
+          setBusesData(data);
+        } catch (err) {
+          console.error("Gagal mengambil data bus", err);
+        }
+      };
+      fetchBuses();
+    } else {
+      setBusesData([]);
+      setFilterBus("all");
+    }
+  }, [filterPackage]);
+
   // Initial load
   useEffect(() => {
-    fetchPage(filterStatus, filterMethod, searchQuery);
+    fetchPage(filterStatus, filterMethod, searchQuery, 1, filterPackage, filterBus);
     getAllData(); // juga load store untuk stat cards
   }, []);
 
   // React ke perubahan filter (bukan bergantung pada payments store)
   useEffect(() => {
-    fetchPage(filterStatus, filterMethod, searchQuery);
-  }, [filterStatus, filterMethod, invoiceParam]);
+    fetchPage(filterStatus, filterMethod, searchQuery, 1, filterPackage, filterBus);
+  }, [filterStatus, filterMethod, filterPackage, filterBus, invoiceParam]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -753,8 +793,10 @@ export default function AdminPaymentPage() {
     setSearchQuery(newSearch);
     setFilterStatus(newStatus);
     setFilterMethod(newMethod);
+    setFilterPackage("all");
+    setFilterBus("all");
     await Promise.all([
-      fetchPage(newStatus, newMethod, newSearch),
+      fetchPage(newStatus, newMethod, newSearch, 1, "all", "all"),
       getAllData(),
     ]);
     setRefreshing(false);
@@ -762,8 +804,72 @@ export default function AdminPaymentPage() {
 
   const handleSearch = (val: string) => {
     setSearchQuery(val);
-    debouncedFetch(filterStatus, filterMethod, val);
+    debouncedFetch(filterStatus, filterMethod, val, filterPackage, filterBus);
   };
+
+  // ── Bulk Actions ──
+  const myBulkActions: BulkAction<any>[] = [
+    {
+      label: "Verifikasi Terpilih",
+      icon: <ShieldCheck className="w-4 h-4" />,
+      onAction: async (selectedItems, clearSelection) => {
+        const validIds = selectedItems
+          .filter(
+            (item) =>
+              item.status === "pending" &&
+              [
+                "bank_transfer",
+                "manual_qris",
+                "manual_transfer",
+                "cash",
+                "bayar_di_tempat",
+              ].includes(item.payment_method)
+          )
+          .map((i) => i.id);
+
+        if (validIds.length === 0) {
+          toast.info("Tidak ada pembayaran valid (menunggu verifikasi manual) yang dipilih.");
+          return;
+        }
+
+        const result = await Swal.fire({
+          title: "Verifikasi Massal",
+          text: `Apakah Anda yakin ingin memverifikasi ${validIds.length} pembayaran terpilih?`,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#7a1f1f",
+          cancelButtonColor: "#64748b",
+          confirmButtonText: "Ya, Verifikasi",
+          cancelButtonText: "Batal",
+          reverseButtons: true,
+        });
+
+        if (!result.isConfirmed) return;
+
+        try {
+          const res = await api.post("/v1/payment/bulk-verify/", {
+            payment_ids: validIds,
+            note: "Verifikasi massal oleh admin",
+          });
+          toast.success(res.data?.message || "Pembayaran berhasil diverifikasi");
+          if (clearSelection) clearSelection();
+          fetchPage(
+            filterStatus,
+            filterMethod,
+            searchQuery,
+            pagination.currentPage,
+            filterPackage,
+            filterBus
+          );
+          getAllData();
+        } catch (err: any) {
+          toast.error(
+            err.response?.data?.detail || "Gagal melakukan verifikasi massal"
+          );
+        }
+      },
+    },
+  ];
 
   // Pagination navigation — pakai fetchPage dengan page number
   const handlePagination = async (direction: "prev" | "next" | number) => {
@@ -772,7 +878,7 @@ export default function AdminPaymentPage() {
     else if (direction === "prev") targetPage = pagination.currentPage - 1;
     else targetPage = direction as number;
     if (targetPage < 1 || targetPage > pagination.totalPages) return;
-    await fetchPage(filterStatus, filterMethod, searchQuery, targetPage);
+    await fetchPage(filterStatus, filterMethod, searchQuery, targetPage, filterPackage, filterBus);
   };
 
   // ── Stats ──
@@ -787,6 +893,8 @@ export default function AdminPaymentPage() {
   const activeFilterCount = [
     filterStatus !== "all" ? 1 : 0,
     filterMethod !== "all" ? 1 : 0,
+    filterPackage !== "all" ? 1 : 0,
+    filterBus !== "all" ? 1 : 0,
   ].reduce((a, b) => a + b, 0);
 
   // ── Columns ──
@@ -877,7 +985,7 @@ export default function AdminPaymentPage() {
           </Button>
 
           {/* Verify button - only for pending manual payments */}
-          {item.status === "pending" && ["bank_transfer", "manual_qris", "manual_transfer", "cash"].includes(item.payment_method) && (
+          {item.status === "pending" && ["bank_transfer", "manual_qris", "manual_transfer", "cash", "bayar_di_tempat"].includes(item.payment_method) && (
             <Button
               id={`payment-verify-${item.id}`}
               size="icon"
@@ -977,6 +1085,35 @@ export default function AdminPaymentPage() {
                 setSearchQuery("");
               }}
             />
+            
+            <select
+              className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-700 outline-none focus:ring-2 focus:ring-[#7a1f1f]/20 h-[38px]"
+              value={filterPackage}
+              onChange={(e) => {
+                setFilterPackage(e.target.value);
+                setSearchQuery("");
+              }}
+            >
+              <option value="all">Semua Paket</option>
+              {packagesData.map(pkg => (
+                <option key={pkg.id} value={pkg.id}>{pkg.name}</option>
+              ))}
+            </select>
+            
+            <select
+              className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-700 outline-none focus:ring-2 focus:ring-[#7a1f1f]/20 h-[38px]"
+              value={filterBus}
+              onChange={(e) => {
+                setFilterBus(e.target.value);
+                setSearchQuery("");
+              }}
+              disabled={filterPackage === "all"}
+            >
+              <option value="all">Semua Bus</option>
+              {busesData.map(bus => (
+                <option key={bus.id} value={bus.id}>Bus {bus.bus_number}</option>
+              ))}
+            </select>
 
             {/* Reset + Count */}
             <div className="flex items-center gap-2">
@@ -985,8 +1122,10 @@ export default function AdminPaymentPage() {
                   onClick={() => {
                     setFilterStatus("all");
                     setFilterMethod("all");
+                    setFilterPackage("all");
+                    setFilterBus("all");
                     setSearchQuery("");
-                    fetchPage("all", "all", "");
+                    fetchPage("all", "all", "", 1, "all", "all");
                   }}
                   className="flex items-center gap-1 text-xs text-[#7a1f1f] font-medium hover:underline"
                 >
@@ -1010,6 +1149,7 @@ export default function AdminPaymentPage() {
             <MyTable
               columns={paymentColumns}
               data={renderedData}
+              bulkActions={myBulkActions}
               formURL="/admin/payments/form"
               detailURL="/admin/payments"
               showAddButton={false}
