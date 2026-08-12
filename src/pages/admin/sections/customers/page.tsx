@@ -1624,8 +1624,10 @@ function ActionCell({
               </DropdownMenuItem>
             )}
 
-            <DropdownMenuSeparator className="bg-slate-100/50" />
-            <DropdownMenuItem
+            {verificationStatus !== "verified" && (
+              <>
+                <DropdownMenuSeparator className="bg-slate-100/50" />
+                <DropdownMenuItem
               className="text-rose-600 hover:bg-rose-50 focus:bg-rose-50 cursor-pointer rounded-lg"
               onSelect={(e) => {
                 e.preventDefault();
@@ -1655,6 +1657,8 @@ function ActionCell({
             >
               <Trash2 className="mr-2 h-4 w-4" /> Hapus Data
             </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
