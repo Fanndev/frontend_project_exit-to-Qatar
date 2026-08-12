@@ -356,21 +356,13 @@ export default function CustomerForm() {
           {/* Section: Kontak */}
           <FormSection title="Kontak" icon={<Phone className="w-4 h-4" />}>
             <FormField label="Nomor HP" required>
-              <div className="flex items-center border border-slate-200 rounded-xl overflow-hidden focus-within:border-[#7a1f1f] focus-within:ring-2 focus-within:ring-[#7a1f1f]/15 transition-all">
-                <span className="px-3 py-2.5 bg-slate-50 text-sm text-gray-500 border-r border-slate-200 shrink-0 font-medium">+62</span>
-                <input
-                  type="tel"
-                  className="flex-1 px-3 py-2.5 text-sm focus:outline-none bg-white"
-                  placeholder="812-3456-7890"
-                  value={formData.phone.startsWith("0") ? formData.phone.slice(1) : formData.phone}
-                  onChange={e => {
-                    const raw = e.target.value.replace(/\D/g, "");
-                    // Store with leading 0 (Indonesian convention)
-                    set("phone", raw ? "0" + raw : "");
-                  }}
-                />
-              </div>
-              <p className="text-[10px] text-gray-400 mt-1">Masukkan nomor tanpa angka 0 di awal (contoh: 812-3456-7890)</p>
+              <input
+                type="tel"
+                className={inputCls}
+                placeholder="08xxxxxxxxx"
+                value={formData.phone}
+                onChange={e => set("phone", e.target.value.replace(/\D/g, ""))}
+              />
             </FormField>
             <FormField label="Email" required>
               <input
