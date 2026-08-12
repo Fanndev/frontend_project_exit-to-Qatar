@@ -22,6 +22,8 @@ export default function DepartureDetail() {
   const [jamaahList, setJamaahList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 25;
 
   useEffect(() => {
     const fetchData = async () => {
@@ -30,7 +32,7 @@ export default function DepartureDetail() {
         const [pkgRes, busRes, jamaahRes] = await Promise.all([
           api.get(`/v1/paket/${id}/`),
           api.get(`/v1/bus/?package=${id}`),
-          api.get(`/v1/jamaah/by-paket/?package_id=${id}`)
+          api.get(`/v1/jamaah/by-paket/?package_id=${id}&verified=true&page_size=500`)
         ]);
         // Package detail may be wrapped in {data: {...}} or direct
         const pkg = pkgRes.data?.data ?? pkgRes.data;
@@ -61,6 +63,9 @@ export default function DepartureDetail() {
     data.sort((a, b) => (a.full_name || "").localeCompare(b.full_name || ""));
     return data;
   }, [jamaahList, searchQuery]);
+
+  const totalPages = Math.ceil(filteredJamaah.length / pageSize);
+  const paginatedJamaah = filteredJamaah.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const jamaahColumns: ColumnConfig<any>[] = [
     {
@@ -240,7 +245,7 @@ export default function DepartureDetail() {
                 <input
                   className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-[#7a1f1f]"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
                   placeholder="Cari nama jamaah..."
                 />
               </div>
@@ -248,10 +253,37 @@ export default function DepartureDetail() {
 
             <MyTable
               columns={jamaahColumns}
-              data={filteredJamaah}
+              data={paginatedJamaah}
               bulkActions={[]}
               detailURL=""
             />
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between px-2 py-4 mt-2">
+                <span className="text-sm text-gray-500">
+                  Menampilkan {(currentPage - 1) * pageSize + 1} hingga {Math.min(currentPage * pageSize, filteredJamaah.length)} dari {filteredJamaah.length} jamaah
+                </span>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                    disabled={currentPage === 1}
+                  >
+                    Sebelumnya
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                    disabled={currentPage === totalPages}
+                  >
+                    Selanjutnya
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
