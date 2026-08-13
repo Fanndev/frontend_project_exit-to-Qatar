@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 import useServiceStore from "../../stores/serviceStore";
+import useSettingsStore from "../../stores/settingsStore";
 import api, { publicApi } from "../../services/axios";
 import { usePayment } from "../../hooks/usePayment";
 import { toast } from "react-toastify";
@@ -183,9 +184,25 @@ const CalculatorPage: React.FC = () => {
     }
   };
 
-  // --- Manual Calculator State (90-day local) ---
+  // --- Manual Calculator State ---
+  const { settings, fetchSettings } = useSettingsStore();
+
+  useEffect(() => {
+    fetchSettings();
+  }, [fetchSettings]);
+
+  const defaultDuration = settings.visa_default_active_days ? parseInt(settings.visa_default_active_days, 10) : 90;
+
   const [departureDate, setDepartureDate] = useState<string>("");
-  const [durationDays, setDurationDays] = useState<number>(90);
+  const [durationDays, setDurationDays] = useState<number>(defaultDuration);
+
+  // Update durationDays if settings are loaded and it's still default
+  useEffect(() => {
+    if (settings.visa_default_active_days) {
+      setDurationDays(parseInt(settings.visa_default_active_days, 10));
+    }
+  }, [settings.visa_default_active_days]);
+
   const [expiryDate, setExpiryDate] = useState<string>("");
   const [daysRemaining, setDaysRemaining] = useState<number | null>(null);
   const [status, setStatus] = useState<"aman" | "peringatan" | "bahaya" | "expired" | null>(null);
@@ -367,7 +384,7 @@ const CalculatorPage: React.FC = () => {
       borderColor: "border-slate-300/50",
       ringColor: "#64748b",
       iconColor: "text-slate-500",
-      description: "Visa paket ini telah melewati batas masa aktif 90 hari. Risiko overstay."
+      description: `Visa paket ini telah melewati batas masa aktif ${defaultDuration} hari. Risiko overstay.`
     },
     waiting: {
       label: "Menunggu Keberangkatan",
@@ -697,17 +714,17 @@ const CalculatorPage: React.FC = () => {
         );
       }
 
-      // Calculate Visa Countdown (departure_date + 90 days)
+      // Calculate Visa Countdown (departure_date + defaultDuration days)
       const depDate = new Date(packageCountdown.departure_date);
       depDate.setHours(0, 0, 0, 0);
 
-      const expDate = new Date(depDate.getTime() + 90 * 24 * 60 * 60 * 1000);
+      const expDate = new Date(depDate.getTime() + defaultDuration * 24 * 60 * 60 * 1000);
       expDate.setHours(0, 0, 0, 0);
 
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
-      let visaRemaining = 90;
+      let visaRemaining = defaultDuration;
       let visaStatusKey: "waiting" | "aman" | "peringatan" | "bahaya" | "expired" = "waiting";
 
       if (today >= depDate) {
@@ -976,9 +993,9 @@ const CalculatorPage: React.FC = () => {
                     const today = new Date();
                     today.setHours(0, 0, 0, 0);
                     const daysToDepart = Math.round((deptDate.getTime() - today.getTime()) / 86400000);
-                    // Estimasi visa expiry: departure + 90 hari
+                    // Estimasi visa expiry: departure + defaultDuration hari
                     const estVisaExpiry = new Date(deptDate);
-                    estVisaExpiry.setDate(estVisaExpiry.getDate() + 90);
+                    estVisaExpiry.setDate(estVisaExpiry.getDate() + defaultDuration);
                     const isDetrimentalSoon = daysToDepart <= 7 && daysToDepart > 0;
                     const colorSet = daysToDepart <= 0
                       ? { wrap: "bg-rose-50 border-rose-100 text-rose-800", icon: "bg-rose-100/80 text-rose-600" }
@@ -999,7 +1016,7 @@ const CalculatorPage: React.FC = () => {
                               Tanggal keberangkatan: {deptDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
                             </p>
                             <p className="text-[10px] opacity-70 mt-1">
-                              Estimasi visa aktif s/d: {estVisaExpiry.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })} (+90 hari)
+                              Estimasi visa aktif s/d: {estVisaExpiry.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })} (+{defaultDuration} hari)
                             </p>
                           </div>
                         </div>
@@ -1594,7 +1611,7 @@ const CalculatorPage: React.FC = () => {
                       </label>
                       <input
                         type="number"
-                        placeholder="90"
+                        placeholder={defaultDuration.toString()}
                         min="1"
                         max="365"
                         className="w-full bg-gray-50 border-none rounded-2xl py-3.5 px-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 text-sm font-medium text-gray-900 transition-all"
