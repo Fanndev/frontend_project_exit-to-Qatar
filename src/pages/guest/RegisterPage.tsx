@@ -113,6 +113,7 @@ const RegisterPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [blacklistModalOpen, setBlacklistModalOpen] = useState(false);
   const [blacklistMsg, setBlacklistMsg] = useState("");
+  const [selectedVariant, setSelectedVariant] = useState<any | null>(null);
 
   // ── SCREENS ──
   // "form"         → steps 1, 2, 3
@@ -313,6 +314,7 @@ const RegisterPage: React.FC = () => {
         passport_photo: passportPhoto!,
         payment_type: "full", // Will be overridden in payment page, setting default here
         service_type: "full_package",
+        variant_id: selectedVariant?.id || undefined,
         ...formData,
       });
     } catch (err: any) {
@@ -688,6 +690,15 @@ const RegisterPage: React.FC = () => {
   // ─────────────────────────────────────────────────────────────────────────────
   // RENDER: FORM (Steps 1, 2, 3)
   // ─────────────────────────────────────────────────────────────────────────────
+
+  const renderBenefitText = (text: string) => {
+    const regex = /(tiket pesawat|pesawat pp|pesawat)/gi;
+    const parts = text.split(regex);
+    return parts.map((part, i) =>
+      regex.test(part) ? <span key={i} className="font-extrabold text-gray-900">{part}</span> : part
+    );
+  };
+
   return (
     <>
       <div className="min-h-screen bg-[#FDFDFD] pb-32">
@@ -777,6 +788,68 @@ const RegisterPage: React.FC = () => {
                   </div>
                 )}
               </div>
+
+              {/* Pilihan Program Card */}
+              {selectedPaket?.variants && selectedPaket.variants.length > 0 && (
+                <div className="space-y-3 mt-6">
+                  <p className="text-sm font-bold text-gray-900 uppercase tracking-wider">Pilih Program</p>
+                  <div className="space-y-3">
+                    {selectedPaket.variants.map((v: any) => (
+                      <div
+                        key={v.id}
+                        onClick={() => setSelectedVariant(v)}
+                        className={`relative overflow-hidden rounded-[20px] border-2 ${selectedVariant?.id === v.id ? 'border-[#8B1E3F] bg-white ring-4 ring-[#8B1E3F]/10' : 'border-gray-200 bg-white hover:border-[#8B1E3F]/40'} p-5 cursor-pointer transition-all shadow-sm`}
+                      >
+                        <div className="flex justify-between items-start mb-3">
+                          <div>
+                            <span className="inline-block px-2 py-1 bg-gray-100 text-gray-600 text-[10px] font-bold uppercase tracking-wider rounded-md mb-2">{v.variant_type === 'visa_only' ? 'Visa Only' : 'Full Package'}</span>
+                            <h4 className="text-lg font-extrabold text-gray-900 leading-tight">{v.name}</h4>
+                          </div>
+                          <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${selectedVariant?.id === v.id ? 'border-[#8B1E3F] bg-[#8B1E3F]' : 'border-gray-300'}`}>
+                            {selectedVariant?.id === v.id && <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col md:flex-row justify-between gap-4 mt-4 pt-4 border-t border-dashed border-gray-200">
+                          <div className="flex-1">
+                            {v.benefits && (
+                              <ul className="text-sm text-gray-800 space-y-3 font-medium">
+                                {(Array.isArray(v.benefits) ? v.benefits : (v.benefits ? String(v.benefits).split('\n') : [])).filter(Boolean).map((benefit: string, idx: number) => {
+                                  const cleanText = benefit.replace(/^[\s\-\*\•]+/, '').trim();
+                                  if (!cleanText) return null;
+                                  return (
+                                    <li key={idx} className="flex items-start gap-3">
+                                      {cleanText.toLowerCase().includes('tidak') || cleanText.toLowerCase().includes('tanpa') ? (
+                                        <div className="mt-0.5 bg-gray-100 rounded-full p-0.5">
+                                          <svg className="w-3.5 h-3.5 text-gray-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>
+                                        </div>
+                                      ) : (
+                                        <div className="mt-0.5 bg-green-50 rounded-full p-0.5">
+                                          <svg className="w-3.5 h-3.5 text-green-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+                                        </div>
+                                      )}
+                                      <span className="leading-snug">{renderBenefitText(cleanText)}</span>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            )}
+                          </div>
+                          <div className="text-left md:text-right flex-shrink-0 bg-gray-50 md:bg-transparent p-3 md:p-0 rounded-xl">
+                            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Total Harga</p>
+                            <p className="text-xl font-black text-[#8B1E3F]">Rp {Number(v.price).toLocaleString('id-ID')}</p>
+                            {v.dp_amount ? (
+                              <p className="text-xs text-gray-500 font-bold mt-1">Bisa DP: Rp {Number(v.dp_amount).toLocaleString('id-ID')}</p>
+                            ) : (
+                              <p className="text-xs text-green-600 font-bold mt-1">Tanpa DP (Lunas)</p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Checkbox Persetujuan Syarat & Ketentuan */}
               <div className="flex items-start gap-3 p-5 bg-[#8B1E3F]/5 border border-[#8B1E3F]/10 rounded-[28px] mt-4">

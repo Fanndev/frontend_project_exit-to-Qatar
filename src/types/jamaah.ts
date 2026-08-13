@@ -65,6 +65,7 @@ export interface Jamaah {
 
 export interface JamaahRegistrationPayload {
   package_id: number;
+  variant_id?: number;
   full_name: string;
   ktp_number: string;
   phone: string;

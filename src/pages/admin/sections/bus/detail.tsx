@@ -100,12 +100,13 @@ export default function BusDetail() {
 
   useEffect(() => {
     if (bus?.package) {
-      api.get(`/v1/jamaah/?bus=${id}&page=${page}&page_size=50`)
+      api.get(`/v1/jamaah/?bus=${id}&status=active&page=${page}&page_size=50`)
         .then((r) => {
-          const data = r.data?.results ?? r.data?.data ?? [];
+          const data = r.data?.data ?? r.data?.results ?? [];
           setJamaahList(Array.isArray(data) ? data : []);
-          setHasNext(!!r.data?.next);
-          setHasPrev(!!r.data?.previous);
+          const pagination = r.data?.pagination || {};
+          setHasNext(!!(pagination.next || r.data?.next));
+          setHasPrev(!!(pagination.previous || r.data?.previous));
         })
         .catch(() => {
           setJamaahList([]);

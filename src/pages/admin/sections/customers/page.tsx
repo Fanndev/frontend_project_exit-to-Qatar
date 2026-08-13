@@ -2882,6 +2882,11 @@ export default function AdminCustomerPage() {
                 ? `Tahapan: ${getStageLabel(stage || 'preparation')}`
                 : (item.package_group ?? item.package?.group ?? "Reguler")}
             </div>
+            {item.variant_name && (
+              <span className="inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200 truncate max-w-full" title={item.variant_name}>
+                📦 {item.variant_name}
+              </span>
+            )}
           </div>
         );
       },

@@ -133,18 +133,6 @@ const FullPackageFields: FormFieldConfig[] = [
     },
   },
   {
-    name: "registration_start_date",
-    label: "Tanggal Mulai Pendaftaran (Buka)",
-    type: "date",
-    placeholder: "Pilih tanggal mulai...",
-  },
-  {
-    name: "registration_end_date",
-    label: "Tanggal Selesai Pendaftaran (Tutup)",
-    type: "date",
-    placeholder: "Pilih tanggal selesai...",
-  },
-  {
     name: "is_active",
     label: "Status Keaktifan",
     type: "boolean",
@@ -210,6 +198,17 @@ const VisaOnlyFields: FormFieldConfig[] = [
     },
   },
   {
+    name: "departure_date",
+    label: "Batas Daftar / Tanggal Mulai Proses (Tutup Otomatis)",
+    type: "date",
+    placeholder: "Pilih tanggal batas pendaftaran...",
+    required: true,
+    validate: (value) => {
+      if (!value) return "Tanggal batas daftar wajib diisi";
+      return null;
+    },
+  },
+  {
     name: "terms_and_conditions",
     label: "Syarat dan Ketentuan",
     type: "richtext",
@@ -225,18 +224,6 @@ const VisaOnlyFields: FormFieldConfig[] = [
       }
       return null;
     },
-  },
-  {
-    name: "registration_start_date",
-    label: "Tanggal Mulai Pendaftaran (Buka)",
-    type: "date",
-    placeholder: "Pilih tanggal mulai...",
-  },
-  {
-    name: "registration_end_date",
-    label: "Tanggal Selesai Pendaftaran (Tutup)",
-    type: "date",
-    placeholder: "Pilih tanggal selesai...",
   },
   {
     name: "is_active",
@@ -296,7 +283,7 @@ export default function ServiceForm() {
       payload.price = 0;
       payload.dp = null;
       payload.visa_dp = null;
-      payload.departure_date = todayStr; // Auto-set today to satisfy DB constraint
+      // departure_date diisi manual oleh admin (sebagai Batas Daftar / Tanggal Mulai Proses)
     } else {
       payload.visa_price = null;
       payload.visa_dp = null;

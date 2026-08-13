@@ -10,6 +10,7 @@ export interface Paket {
   terms_and_conditions: string;
   whatsapp_group: string;
   is_active: boolean;
+  variants?: any[];
   visa_price?: number;
   visa_dp?: number;
   package_type?: 'full_package' | 'visa_only';

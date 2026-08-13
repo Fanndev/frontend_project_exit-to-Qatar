@@ -31,10 +31,11 @@ const selectCls = `${inputCls} bg-white`;
 
 export default function NewJamaahForm({ onCancel }: { onCancel: () => void }) {
   const [isLoading, setIsLoading] = useState(false);
-  const [packagesList, setPackagesList] = useState<{ id: number; name: string; price?: string | number; visa_price?: string | number; dp?: string | number }[]>([]);
+  const [packagesList, setPackagesList] = useState<{ id: number; name: string; price?: string | number; visa_price?: string | number; dp?: string | number, variants?: any[] }[]>([]);
   
   const [formData, setFormData] = useState({
     package: "",
+    variant: "",
     service_type: "full_package",
     full_name: "",
     ktp_number: "",
@@ -110,7 +111,7 @@ export default function NewJamaahForm({ onCancel }: { onCancel: () => void }) {
             value={formData.service_type} 
             onChange={(e) => {
               const val = e.target.value;
-              setFormData(prev => ({ ...prev, service_type: val, package: "" }));
+              setFormData(prev => ({ ...prev, service_type: val, package: "", variant: "" }));
             }} 
             className={selectCls} 
             required
@@ -121,7 +122,7 @@ export default function NewJamaahForm({ onCancel }: { onCancel: () => void }) {
         </FormField>
         
         <FormField label="Pilih Paket" required>
-          <select value={formData.package} onChange={(e) => set("package", e.target.value)} className={selectCls} required>
+          <select value={formData.package} onChange={(e) => setFormData(prev => ({...prev, package: e.target.value, variant: ""}))} className={selectCls} required>
             <option value="">-- Pilih Paket --</option>
             {packagesList
               .filter(p => formData.service_type !== "visa_only" || ((p as any).visa_price && Number((p as any).visa_price) > 0))
@@ -130,6 +131,21 @@ export default function NewJamaahForm({ onCancel }: { onCancel: () => void }) {
               ))}
           </select>
         </FormField>
+        
+        {formData.package && (
+          <FormField label="Pilihan Program" required colSpan>
+            <select value={formData.variant} onChange={(e) => set("variant", e.target.value)} className={selectCls} required>
+              <option value="">-- Pilih Program --</option>
+              {packagesList.find(p => p.id.toString() === formData.package)?.variants
+                ?.filter((v: any) => v.variant_type === formData.service_type)
+                .map((v: any) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name} - Rp {Number(v.price).toLocaleString("id-ID")}
+                  </option>
+              ))}
+            </select>
+          </FormField>
+        )}
       </FormSection>
 
       <FormSection title="Identitas & Kontak" icon={<User className="w-5 h-5" />}>
@@ -150,40 +166,33 @@ export default function NewJamaahForm({ onCancel }: { onCancel: () => void }) {
           <input type="date" value={formData.date_of_birth} onChange={(e) => set("date_of_birth", e.target.value)} className={inputCls} required />
         </FormField>
         <FormField label="Nomor Telepon/WhatsApp" required>
-          <div className="flex items-center border border-slate-200 rounded-xl overflow-hidden focus-within:border-[#7a1f1f] focus-within:ring-2 focus-within:ring-[#7a1f1f]/15 transition-all">
-            <span className="px-3 py-2.5 bg-slate-50 text-sm text-gray-500 border-r border-slate-200 shrink-0 font-medium">+62</span>
-            <input 
-              type="tel"
-              className="flex-1 px-3 py-2.5 text-sm focus:outline-none bg-white"
-              placeholder="81234567890"
-              value={formData.phone.startsWith("0") ? formData.phone.slice(1) : formData.phone} 
-              onChange={(e) => {
-                const raw = e.target.value.replace(/\D/g, "");
-                set("phone", raw ? "0" + raw : "");
-              }} 
-            />
-          </div>
-          <p className="text-[10px] text-gray-400 mt-1">Masukkan nomor tanpa angka 0 di awal (contoh: 81234567890)</p>
+          <input 
+            type="tel"
+            className={inputCls}
+            placeholder="08xxxxxxxxx"
+            value={formData.phone} 
+            onChange={(e) => {
+              const raw = e.target.value.replace(/\D/g, "");
+              set("phone", raw);
+            }} 
+            required
+          />
         </FormField>
         <FormField label="Email" required>
           <input type="email" value={formData.email} onChange={(e) => set("email", e.target.value)} className={inputCls} required />
         </FormField>
         <FormField label="Kontak Darurat (Indonesia)" required>
-          <div className="flex items-center border border-slate-200 rounded-xl overflow-hidden focus-within:border-[#7a1f1f] focus-within:ring-2 focus-within:ring-[#7a1f1f]/15 transition-all">
-            <span className="px-3 py-2.5 bg-slate-50 text-sm text-gray-500 border-r border-slate-200 shrink-0 font-medium">+62</span>
-            <input 
-              type="tel"
-              className="flex-1 px-3 py-2.5 text-sm focus:outline-none bg-white"
-              placeholder="81234567890"
-              required
-              value={formData.emergency_contact_indonesia.startsWith("0") ? formData.emergency_contact_indonesia.slice(1) : formData.emergency_contact_indonesia} 
-              onChange={(e) => {
-                const raw = e.target.value.replace(/\D/g, "");
-                set("emergency_contact_indonesia", raw ? "0" + raw : "");
-              }} 
-            />
-          </div>
-          <p className="text-[10px] text-gray-400 mt-1">Masukkan nomor tanpa angka 0 di awal (contoh: 81234567890)</p>
+          <input 
+            type="tel"
+            className={inputCls}
+            placeholder="08xxxxxxxxx"
+            value={formData.emergency_contact_indonesia} 
+            onChange={(e) => {
+              const raw = e.target.value.replace(/\D/g, "");
+              set("emergency_contact_indonesia", raw);
+            }} 
+            required
+          />
         </FormField>
       </FormSection>
 

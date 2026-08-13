@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useBookingStore } from "../../stores/bookingStore";
 import {
@@ -642,10 +642,27 @@ const JadwalBus: React.FC = () => {
   const fullPackageCount = packages.filter((p) => !p.has_visa_only).length;
   const visaOnlyCount = packages.filter((p) => p.has_visa_only === true).length;
 
-  const allMonths = packages
-    .sort((a, b) => new Date(a.departure_date).getTime() - new Date(b.departure_date).getTime())
-    .map(p => getMonthName(p.departure_date));
-  const uniqueMonths = Array.from(new Set(allMonths));
+  const tabFilteredPackages = useMemo(() => {
+    return packages.filter((pkg) => {
+      if (activeTab === "full_package") return !pkg.has_visa_only;
+      if (activeTab === "visa_only") return pkg.has_visa_only === true;
+      return true;
+    });
+  }, [packages, activeTab]);
+
+  const uniqueMonths = useMemo(() => {
+    const allMonths = tabFilteredPackages
+      .sort((a, b) => new Date(a.departure_date).getTime() - new Date(b.departure_date).getTime())
+      .map(p => getMonthName(p.departure_date));
+    return Array.from(new Set(allMonths));
+  }, [tabFilteredPackages]);
+
+  useEffect(() => {
+    // If current selected month is not in the unique months for the active tab, reset to "all"
+    if (selectedMonth !== "all" && !uniqueMonths.includes(selectedMonth)) {
+      setSelectedMonth("all");
+    }
+  }, [uniqueMonths, selectedMonth]);
 
   // ─────────────────────────────────────────────────────────────────────────
   // RENDER

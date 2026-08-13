@@ -455,19 +455,39 @@ export default function AdminServicePage() {
     registration_end_date: '',
   });
 
+  // Variant rows state (only for new package creation)
+  const [variantRows, setVariantRows] = useState<Array<{
+    name: string;
+    price: string;
+    dp_amount: string;
+    variant_type: 'full_package' | 'visa_only';
+    benefits: string; // newline-separated
+  }>>([]);
+
+  const addVariantRow = () => setVariantRows(prev => [...prev, {
+    name: '', price: '', dp_amount: '', variant_type: packageType === 'visa_only' ? 'visa_only' : 'full_package', benefits: ''
+  }]);
+
+  const removeVariantRow = (idx: number) => setVariantRows(prev => prev.filter((_, i) => i !== idx));
+
+  const updateVariantRow = (idx: number, field: string, value: string) =>
+    setVariantRows(prev => prev.map((row, i) => i === idx ? { ...row, [field]: value } : row));
+
   useEffect(() => {
     if (selectedPkgForEdit) {
       const pType = selectedPkgForEdit.has_visa_only ? 'visa_only' : 'full_package';
       setPackageType(pType);
+
+      const parsePrice = (val: any) => val ? String(Math.round(parseFloat(val))) : '';
 
       setFormData({
         name: selectedPkgForEdit.name || '',
         group: selectedPkgForEdit.group || '',
         description: selectedPkgForEdit.description || '',
         departure_date: selectedPkgForEdit.departure_date ? String(selectedPkgForEdit.departure_date).split('T')[0] : '',
-        price: selectedPkgForEdit.price || '',
-        dp: selectedPkgForEdit.dp || '',
-        visa_price: selectedPkgForEdit.visa_price || '',
+        price: parsePrice(selectedPkgForEdit.price),
+        dp: parsePrice(selectedPkgForEdit.dp),
+        visa_price: parsePrice(selectedPkgForEdit.visa_price),
         package_stage: selectedPkgForEdit.package_stage || 'preparation',
         is_registration_closed: selectedPkgForEdit.is_registration_closed || false,
         whatsapp_group: selectedPkgForEdit.whatsapp_group || '',
@@ -546,14 +566,31 @@ export default function AdminServicePage() {
     }
 
     try {
-      let res;
+      let res: any;
       if (selectedPkgForEdit) {
         res = await useServiceStore.getState().updateData({ ...payload, id: selectedPkgForEdit.id });
       } else {
         res = await useServiceStore.getState().createData(payload);
+        // After package created, create variant rows if any
+        if (res && res.id && variantRows.length > 0) {
+          const variantPromises = variantRows
+            .filter(v => v.name.trim() && v.price)
+            .map(v => api.post('/v1/variants/', {
+              package: res.id,
+              name: v.name.trim(),
+              price: Number(String(v.price).replace(/\D/g, '')),
+              dp_amount: v.dp_amount ? Number(String(v.dp_amount).replace(/\D/g, '')) : null,
+              variant_type: v.variant_type,
+              benefits: v.benefits.split('\n').map((b: string) => b.trim()).filter(Boolean),
+              is_active: true,
+            }));
+          await Promise.allSettled(variantPromises);
+        }
       }
       if (res) {
+        setVariantRows([]);
         setIsAddModalOpen(false);
+        await useServiceStore.getState().getAllData();
       }
     } catch (err: any) {
       console.error(err);
@@ -707,13 +744,19 @@ export default function AdminServicePage() {
     {
       key: "departure_date", label: "Keberangkatan",
       render: (item) => {
-        if (item.has_visa_only) {
-          return (
-            <span className="text-xs text-gray-400 font-bold uppercase tracking-wider">—</span>
-          );
-        }
         const dd = new Date(item.departure_date);
         const isPast = dd < new Date();
+        if (item.has_visa_only) {
+          return (
+            <div className={`flex flex-col gap-0.5`}>
+              <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wider">Batas Daftar</span>
+              <div className={`flex items-center gap-1.5 text-sm font-medium ${isPast ? "text-red-500" : "text-gray-700"}`}>
+                <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+                {formatDate(item.departure_date)}
+              </div>
+            </div>
+          );
+        }
         return (
           <div className={`flex items-center gap-1.5 text-sm font-medium ${isPast ? "text-red-500" : "text-gray-700"}`}>
             <CalendarDays className="w-3.5 h-3.5 shrink-0" />
@@ -1176,6 +1219,15 @@ export default function AdminServicePage() {
                       <input type="date" name="departure_date" value={formData.departure_date} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2" />
                     </div>
                   )}
+                  {packageType === 'visa_only' && (
+                    <div>
+                      <label className="block font-medium text-gray-700 mb-1">
+                        Batas Daftar / Tanggal Mulai Proses *
+                        <span className="ml-1 text-[10px] text-amber-600 font-bold">(Pendaftaran otomatis tutup di tanggal ini)</span>
+                      </label>
+                      <input type="date" name="departure_date" value={formData.departure_date} onChange={handleInputChange} required className="w-full border border-amber-300 rounded-lg px-3 py-2 focus:ring-1 focus:ring-amber-400" />
+                    </div>
+                  )}
                   {packageType === 'full_package' && (
                     <div>
                       <label className="block font-medium text-gray-700 mb-1">Link Grup WhatsApp Paket</label>
@@ -1184,17 +1236,6 @@ export default function AdminServicePage() {
                   )}
                 </div>
 
-                {/* Row: Tanggal Buka & Tutup Pendaftaran */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block font-medium text-gray-700 mb-1">Tanggal Buka Pendaftaran (Opsional)</label>
-                    <input type="date" name="registration_start_date" value={formData.registration_start_date} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538]" />
-                  </div>
-                  <div>
-                    <label className="block font-medium text-gray-700 mb-1">Tanggal Tutup Pendaftaran (Opsional)</label>
-                    <input type="date" name="registration_end_date" value={formData.registration_end_date} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538]" />
-                  </div>
-                </div>
 
                 <div>
                   <label className="block font-medium text-gray-700 mb-1">Deskripsi Paket</label>
@@ -1270,6 +1311,86 @@ export default function AdminServicePage() {
                         <input type="text" disabled value="Strictly No-DP" className="w-full bg-gray-100 border rounded-lg px-3 py-2 text-gray-400 cursor-not-allowed font-medium text-center text-xs" />
                       </div>
                     </div>
+                  </div>
+                )}
+
+                {/* ── PILIHAN PROGRAM (VARIAN) — hanya saat tambah baru ── */}
+                {!selectedPkgForEdit && (
+                  <div className="space-y-3">
+                    <hr className="my-1" />
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-bold text-gray-800">Pilihan Program (Varian)</p>
+                        <p className="text-[11px] text-gray-400">Opsional — bisa ditambah/edit nanti di halaman detail paket</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={addVariantRow}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-[#8A1538] text-white text-xs font-bold rounded-lg hover:bg-[#6b1030] transition-all"
+                      >
+                        <span className="text-base leading-none">+</span> Tambah Pilihan
+                      </button>
+                    </div>
+
+                    {variantRows.length === 0 && (
+                      <p className="text-xs text-gray-400 italic text-center py-2">Belum ada pilihan program. Klik "+ Tambah Pilihan" untuk menambah.</p>
+                    )}
+
+                    {variantRows.map((v, idx) => (
+                      <div key={idx} className="border border-dashed border-gray-300 rounded-xl p-4 space-y-3 bg-gray-50/50 relative">
+                        <button
+                          type="button"
+                          onClick={() => removeVariantRow(idx)}
+                          className="absolute top-2 right-2 w-6 h-6 rounded-full bg-red-50 text-red-500 hover:bg-red-100 flex items-center justify-center text-xs font-black"
+                          title="Hapus varian ini"
+                        >✕</button>
+
+                        <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Pilihan #{idx + 1}</p>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="col-span-2">
+                            <label className="block text-xs font-medium text-gray-600 mb-1">Nama Pilihan *</label>
+                            <input
+                              type="text"
+                              value={v.name}
+                              onChange={e => updateVariantRow(idx, 'name', e.target.value)}
+                              className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-[#8A1538]"
+                              placeholder="e.g. Exit Qatar + Visa Umrah BRN 85 Hari"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">Harga *</label>
+                            <input
+                              type="text"
+                              value={v.price ? `Rp ${Number(String(v.price).replace(/\D/g,'')).toLocaleString('id-ID')}` : ''}
+                              onChange={e => updateVariantRow(idx, 'price', String(e.target.value).replace(/\D/g,''))}
+                              className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-[#8A1538]"
+                              placeholder="e.g. 5200000"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">DP (kosongkan = wajib lunas)</label>
+                            <input
+                              type="text"
+                              value={v.dp_amount ? `Rp ${Number(String(v.dp_amount).replace(/\D/g,'')).toLocaleString('id-ID')}` : ''}
+                              onChange={e => updateVariantRow(idx, 'dp_amount', String(e.target.value).replace(/\D/g,''))}
+                              className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-[#8A1538]"
+                              placeholder="Kosongkan = Tanpa DP"
+                            />
+                          </div>
+                          <div className="col-span-2">
+                            <label className="block text-xs font-medium text-gray-600 mb-1">Benefit / Fasilitas <span className="text-gray-400 font-normal">(satu per baris)</span></label>
+                            <textarea
+                              value={v.benefits}
+                              onChange={e => updateVariantRow(idx, 'benefits', e.target.value)}
+                              rows={3}
+                              className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-[#8A1538] resize-none"
+                              placeholder={`Tiket Pesawat PP\nAkomodasi Bintang 4\nMakan 3x Sehari`}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>

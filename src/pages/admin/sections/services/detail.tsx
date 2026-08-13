@@ -23,6 +23,7 @@ import {
   ExternalLink,
   Plus,
 } from "lucide-react";
+import ManageVariants from "./ManageVariants";
 
 // ─── Sub-components ──────────────────────────────────────────────────────────
 
@@ -62,12 +63,16 @@ export default function ServiceDetail() {
   const [service, setService] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const fetchService = () => {
     setLoading(true);
     api.get(`/v1/paket/${id}`)
       .then((res) => setService(res.data))
       .catch(() => setService(null))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    fetchService();
   }, [id]);
 
 
@@ -293,6 +298,9 @@ export default function ServiceDetail() {
                 </div>
               </div>
             </div>
+
+            {/* ── Variants Management ── */}
+            <ManageVariants packageId={id!} variants={service.variants || []} onUpdate={fetchService} />
 
             {/* ── Whatsapp Group (Full Paket only) ── */}
             {!isVisaOnly && service.whatsapp_group && (

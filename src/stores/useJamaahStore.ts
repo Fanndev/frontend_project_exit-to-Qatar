@@ -110,6 +110,8 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       set({ isLoading: true });
       const formData = new FormData();
       formData.append("package", payload.package_id.toString());
+      if (payload.variant_id) formData.append("variant", payload.variant_id.toString());
+      if (payload.variant_id) formData.append("variant_id", payload.variant_id.toString()); // For backward compatibility with some endpoints
       formData.append("full_name", payload.full_name);
       formData.append("ktp_number", payload.ktp_number);
       formData.append("phone", payload.phone);

@@ -25,47 +25,64 @@ export default function DepartureDetail() {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 25;
 
+  const [totalJamaah, setTotalJamaah] = useState(0);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  // Handle Search Debounce
   useEffect(() => {
-    const fetchData = async () => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+      setCurrentPage(1);
+    }, 500);
+    return () => clearTimeout(handler);
+  }, [searchQuery]);
+
+  // Initial Fetch (Package & Buses)
+  useEffect(() => {
+    const fetchPackageData = async () => {
       try {
         setLoading(true);
-        const [pkgRes, busRes, jamaahRes] = await Promise.all([
+        const [pkgRes, busRes] = await Promise.all([
           api.get(`/v1/paket/${id}/`),
-          api.get(`/v1/bus/?package=${id}`),
-          api.get(`/v1/jamaah/by-paket/?package_id=${id}&verified=true&page_size=500`)
+          api.get(`/v1/bus/?package=${id}`)
         ]);
-        // Package detail may be wrapped in {data: {...}} or direct
         const pkg = pkgRes.data?.data ?? pkgRes.data;
         setPackageData(pkg);
-        
-        // Handle bus endpoint which might return paginated or direct array
         const busData = busRes.data?.results ?? busRes.data?.data ?? (Array.isArray(busRes.data) ? busRes.data : []);
         setBuses(Array.isArray(busData) ? busData : []);
-
-        // Handle jamaah endpoint which might return paginated or direct array
-        const jData = jamaahRes.data?.results ?? jamaahRes.data?.data ?? (Array.isArray(jamaahRes.data) ? jamaahRes.data : []);
-        setJamaahList(Array.isArray(jData) ? jData : []);
       } catch (err) {
         console.error("Error fetching departure detail:", err);
       } finally {
         setLoading(false);
       }
     };
-    if (id) fetchData();
+    if (id) fetchPackageData();
   }, [id]);
 
-  const filteredJamaah = useMemo(() => {
-    let data = [...jamaahList];
-    if (searchQuery) {
-      data = data.filter(j => j.full_name?.toLowerCase().includes(searchQuery.toLowerCase()));
-    }
-    // Sort A-Z by default
-    data.sort((a, b) => (a.full_name || "").localeCompare(b.full_name || ""));
-    return data;
-  }, [jamaahList, searchQuery]);
+  // Fetch Jamaah list with server pagination
+  useEffect(() => {
+    if (!id) return;
+    const fetchJamaah = async () => {
+      try {
+        let url = `/v1/jamaah/by-paket/?package_id=${id}&verified=true&page=${currentPage}&page_size=${pageSize}`;
+        if (debouncedSearch) {
+          url += `&search=${encodeURIComponent(debouncedSearch)}`;
+        }
+        const res = await api.get(url);
+        const jData = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
+        setJamaahList(Array.isArray(jData) ? jData : []);
+        
+        const pagination = res.data?.pagination || {};
+        setTotalJamaah(pagination.count || jData.length);
+      } catch (err) {
+        console.error("Error fetching jamaah:", err);
+        setJamaahList([]);
+      }
+    };
+    fetchJamaah();
+  }, [id, currentPage, pageSize, debouncedSearch]);
 
-  const totalPages = Math.ceil(filteredJamaah.length / pageSize);
-  const paginatedJamaah = filteredJamaah.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const totalPages = Math.ceil(totalJamaah / pageSize);
 
   const jamaahColumns: ColumnConfig<any>[] = [
     {
@@ -142,7 +159,11 @@ export default function DepartureDetail() {
   }
 
   const isPastDeparture = new Date(packageData.departure_date) < new Date();
-  const checkedInCount = jamaahList.filter(j => j.is_checked_in).length;
+  
+  // Extract summary stats from backend
+  const checkedInCount = packageData.checked_in_count || 0;
+  // If no search, show total Jamaah in package, otherwise show matched count
+  const displayTotal = debouncedSearch ? totalJamaah : (packageData.quota ? packageData.quota - (packageData.sisa_quota || 0) : totalJamaah);
 
   return (
     <AdminLayout>
@@ -174,7 +195,7 @@ export default function DepartureDetail() {
               </div>
               <div className="flex gap-4 items-center bg-black/20 p-4 rounded-xl">
                 <div className="text-center px-4 border-r border-white/20">
-                  <div className="text-3xl font-bold">{jamaahList.length}</div>
+                  <div className="text-3xl font-bold">{displayTotal}</div>
                   <div className="text-xs uppercase tracking-wider opacity-80 mt-1">Total Jamaah</div>
                 </div>
                 <div className="text-center px-4">
@@ -197,13 +218,9 @@ export default function DepartureDetail() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {buses.map(bus => {
-                  // jamaah.bus can be object {id, bus_number} or plain integer FK
-                  const getBusId = (j: any): number => {
-                    if (typeof j.bus === 'object' && j.bus !== null) return Number(j.bus.id);
-                    return Number(j.bus) || 0;
-                  };
-                  const busJamaah = jamaahList.filter(j => getBusId(j) === bus.id);
-                  const busCheckedIn = busJamaah.filter(j => j.is_checked_in).length;
+                  // Using stats from backend directly
+                  const busCheckedIn = bus.checked_in_count || 0;
+                  const busTotal = bus.current_count || 0;
                   // Backend bus uses `status: "active"` not `is_active: true`
                   const isActive = bus.status === "active" || bus.is_active === true;
                   return (
@@ -218,13 +235,13 @@ export default function DepartureDetail() {
                       </div>
                       <div className="text-sm text-gray-600 space-y-1 mb-3">
                         <div className="flex justify-between"><span>Kapasitas:</span> <span>{bus.capacity} kursi</span></div>
-                        <div className="flex justify-between"><span>Terisi:</span> <span>{bus.current_count ?? busJamaah.length} jamaah</span></div>
+                        <div className="flex justify-between"><span>Terisi:</span> <span>{busTotal} jamaah</span></div>
                         <div className="flex justify-between font-medium"><span>Absensi:</span> <span className="text-emerald-600">{busCheckedIn} hadir</span></div>
                       </div>
                       <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
                         <div 
                           className="bg-emerald-500 h-full rounded-full transition-all" 
-                          style={{ width: `${busJamaah.length > 0 ? (busCheckedIn / busJamaah.length) * 100 : 0}%` }}
+                          style={{ width: `${busTotal > 0 ? (busCheckedIn / busTotal) * 100 : 0}%` }}
                         />
                       </div>
                     </div>
@@ -238,14 +255,14 @@ export default function DepartureDetail() {
           <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden p-5">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
               <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                <Users className="w-5 h-5 text-[#7a1f1f]" /> Data Jamaah ({filteredJamaah.length})
+                <Users className="w-5 h-5 text-[#7a1f1f]" /> Data Jamaah ({totalJamaah})
               </h3>
               <div className="relative w-full sm:w-64">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <input
                   className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-[#7a1f1f]"
                   value={searchQuery}
-                  onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                  onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cari nama jamaah..."
                 />
               </div>
@@ -253,7 +270,7 @@ export default function DepartureDetail() {
 
             <MyTable
               columns={jamaahColumns}
-              data={paginatedJamaah}
+              data={jamaahList}
               bulkActions={[]}
               detailURL=""
             />
@@ -262,7 +279,7 @@ export default function DepartureDetail() {
             {totalPages > 1 && (
               <div className="flex items-center justify-between px-2 py-4 mt-2">
                 <span className="text-sm text-gray-500">
-                  Menampilkan {(currentPage - 1) * pageSize + 1} hingga {Math.min(currentPage * pageSize, filteredJamaah.length)} dari {filteredJamaah.length} jamaah
+                  Menampilkan {(currentPage - 1) * pageSize + 1} hingga {Math.min(currentPage * pageSize, totalJamaah)} dari {totalJamaah} jamaah
                 </span>
                 <div className="flex gap-2">
                   <Button
