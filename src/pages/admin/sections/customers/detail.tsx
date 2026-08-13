@@ -566,7 +566,7 @@ export default function CustomerDetail() {
               {/* Quick stats row */}
               <div className={`grid grid-cols-2 ${customer?.service_type === "visa_only" ? "sm:grid-cols-2" : "sm:grid-cols-5"} divide-x divide-slate-100 border-t border-slate-100`}>
                 {[
-                  { label: "Paket", value: pkg.name ?? customer.package_name ?? "—" },
+                  { label: "Paket", value: (pkg.name ?? customer.package_name ?? "-") + (customer.variant_name ? ` (${customer.variant_name})` : "") },
                   ...(customer?.service_type !== "visa_only" ? [
                     {
                       label: "Tahapan Paket",
@@ -759,7 +759,7 @@ export default function CustomerDetail() {
                   </div>
                   <div>
                     <div className="font-semibold text-gray-800">{pkg.name ?? customer.package_name ?? "—"}</div>
-                    <div className="text-xs text-gray-400 mt-0.5">{pkg.group ?? "Reguler"}</div>
+                    <div className="text-xs text-gray-400 mt-0.5">{pkg.group ?? "Reguler"} {customer.variant_name && <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200">{customer.variant_name}</span>}</div>
                   </div>
                 </div>
                 {(pkg.departure_date ?? customer.package_departure_date) && (
