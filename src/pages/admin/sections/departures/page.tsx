@@ -573,7 +573,8 @@ export default function AdminDeparturePage() {
             ? Number((c.package as any).id)
             : Number(c.package ?? c.package_id);
           const isSpamOrCancelled = ["pending_approval", "rejected", "cancelled"].includes(c.status || "");
-          return custPkgId === pkgId && !isSpamOrCancelled;
+          // Exclude Visa Only jamaah because they don't participate in departure/buses
+          return custPkgId === pkgId && !isSpamOrCancelled && c.service_type !== "visa_only";
         });
       const checkedInCount = pkgJamaah.filter(c => c.is_checked_in).length;
       
@@ -703,11 +704,12 @@ export default function AdminDeparturePage() {
     setIsScannerOpen(true);
   };
 
-  // KPIs
-  const totalJamaah = scheduleData.reduce((s, d) => s + d.total_jamaah, 0);
-  const totalCheckedIn = scheduleData.reduce((s, d) => s + d.checked_in, 0);
+  // KPIs - Use renderedData so it reflects current filters/search!
+  const totalJamaah = renderedData.reduce((s, d) => s + d.total_jamaah, 0);
+  const totalCheckedIn = renderedData.reduce((s, d) => s + d.checked_in, 0);
   const totalNotChecked = totalJamaah - totalCheckedIn;
-  const totalActiveBuses = scheduleData.reduce((s, d) => s + d.active_buses, 0);
+  const totalActiveBuses = renderedData.reduce((s, d) => s + d.active_buses, 0);
+  const totalBuses = renderedData.reduce((s, d) => s + d.total_buses, 0);
 
   // Activities from real check-in logs
   const realActivities = useMemo(() => {
@@ -793,7 +795,7 @@ export default function AdminDeparturePage() {
               icon={<Users className="w-6 h-6 text-slate-600" />}
               label="Total Jamaah"
               value={totalJamaah}
-              sub={`${scheduleData.length} paket keberangkatan`}
+              sub={`${renderedData.length} paket keberangkatan`}
               color="border-slate-200"
             />
             <StatCard
@@ -814,7 +816,7 @@ export default function AdminDeparturePage() {
               icon={<BusIcon className="w-6 h-6 text-blue-600" />}
               label="Bus Aktif"
               value={totalActiveBuses}
-              sub={`${scheduleData.reduce((s, d) => s + d.total_buses, 0)} total bus`}
+              sub={`${totalBuses} total bus`}
               color="border-blue-200"
             />
           </div>

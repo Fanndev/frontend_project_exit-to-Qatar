@@ -285,6 +285,7 @@ export default function DepartureDetail() {
                   <Button
                     variant="outline"
                     size="sm"
+                    className="text-slate-700 hover:text-slate-900 hover:bg-slate-100 border-slate-200"
                     onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                     disabled={currentPage === 1}
                   >
@@ -293,6 +294,7 @@ export default function DepartureDetail() {
                   <Button
                     variant="outline"
                     size="sm"
+                    className="text-slate-700 hover:text-slate-900 hover:bg-slate-100 border-slate-200"
                     onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                     disabled={currentPage === totalPages}
                   >
