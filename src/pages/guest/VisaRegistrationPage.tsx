@@ -141,6 +141,12 @@ const VisaRegistrationPage: React.FC = () => {
   const [selectedVariant, setSelectedVariant] = useState<any | null>(null);
 
   useEffect(() => {
+    if (selectedPaket && selectedPaket.variants && selectedPaket.variants.length > 0 && !selectedVariant) {
+      setSelectedVariant(selectedPaket.variants[0]);
+    }
+  }, [selectedPaket, selectedVariant]);
+
+  useEffect(() => {
     if (selectedPaket) {
       const isDpAvailable = selectedPaket.dp ? parseFloat(selectedPaket.dp.toString()) > 0 : false;
       if (!isDpAvailable) {

@@ -115,6 +115,12 @@ const RegisterPage: React.FC = () => {
   const [blacklistMsg, setBlacklistMsg] = useState("");
   const [selectedVariant, setSelectedVariant] = useState<any | null>(null);
 
+  React.useEffect(() => {
+    if (selectedPaket && selectedPaket.variants && selectedPaket.variants.length > 0 && !selectedVariant) {
+      setSelectedVariant(selectedPaket.variants[0]);
+    }
+  }, [selectedPaket, selectedVariant]);
+
   // ── SCREENS ──
   // "form"         → steps 1, 2, 3
   // "payment_view" → tampilkan QR / VA / Cash instruksi
