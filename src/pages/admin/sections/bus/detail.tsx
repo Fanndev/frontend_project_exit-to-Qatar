@@ -100,7 +100,7 @@ export default function BusDetail() {
 
   useEffect(() => {
     if (bus?.package) {
-      api.get(`/v1/jamaah/?bus=${id}&status=active&page=${page}&page_size=50`)
+      api.get(`/v1/jamaah/?bus=${id}&page=${page}&page_size=50`)
         .then((r) => {
           const data = r.data?.data ?? r.data?.results ?? [];
           setJamaahList(Array.isArray(data) ? data : []);
@@ -261,11 +261,11 @@ export default function BusDetail() {
                   <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-4 flex-wrap">
                     <SectionTitle>Daftar Jamaah di Bus Ini</SectionTitle>
                     <div className="flex items-center gap-3">
-                      <span className="text-xs text-gray-400">{jamaahList.length} jamaah</span>
+                      <span className="text-xs text-gray-400">{bus?.current_count ?? jamaahList.length} jamaah</span>
                       <Button
                         size="sm"
                         variant="outline"
-                        className="text-xs gap-1.5 h-8"
+                        className="text-xs gap-1.5 h-8 text-slate-700 hover:text-slate-900 hover:bg-slate-100 border-slate-200"
                         onClick={() => navigate(`/admin/customers?package=${bus.package}&packageName=${encodeURIComponent(bus.package_name ?? "")}&bus=${bus.id}&busNumber=${bus.bus_number}`)}
                       >
                         <Users className="w-3.5 h-3.5" />
@@ -312,7 +312,7 @@ export default function BusDetail() {
                           <Button
                             variant="outline"
                             size="sm"
-                            className="text-xs h-8"
+                            className="text-xs h-8 text-slate-700 hover:text-slate-900 hover:bg-slate-100 border-slate-200"
                             disabled={!hasPrev}
                             onClick={() => setPage((p) => p - 1)}
                           >
@@ -322,7 +322,7 @@ export default function BusDetail() {
                           <Button
                             variant="outline"
                             size="sm"
-                            className="text-xs h-8"
+                            className="text-xs h-8 text-slate-700 hover:text-slate-900 hover:bg-slate-100 border-slate-200"
                             disabled={!hasNext}
                             onClick={() => setPage((p) => p + 1)}
                           >
