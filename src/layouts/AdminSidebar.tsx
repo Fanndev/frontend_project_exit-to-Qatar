@@ -16,6 +16,7 @@ import {
   Newspaper,
   ShieldAlert,
   Link2,
+  Settings,
 } from "lucide-react";
 import {
   Sidebar,
@@ -48,6 +49,7 @@ const navGroups: NavGroup[] = [
       { title: "Dashboard", icon: Home, path: "/admin/dashboard" },
       { title: "Staf", icon: IdCardLanyard, path: "/admin/staffs" },
       { title: "Pihak Ketiga", icon: Link2, path: "/admin/third-party" },
+      { title: "Pengaturan", icon: Settings, path: "/admin/settings" },
     ],
   },
   {

@@ -53,6 +53,7 @@ import {
 } from "./pages";
 import { MyPage } from "../pages/TestComponent";
 import NotFoundPage from "../pages/error/404";
+import AdminSettings from "../pages/admin/sections/settings/page";
 
 export default function Router() {
   return (
@@ -125,6 +126,7 @@ export default function Router() {
               <Route path="waves" element={<AdminWavesPage />} />
               {/* THIRD PARTY CONFIG ROUTES */}
               <Route path="third-party" element={<AdminThirdParty />} />
+              <Route path="settings" element={<AdminSettings />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </>
