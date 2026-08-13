@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import Swal from "sweetalert2";
 import {
   ChevronLeft,
@@ -24,6 +24,7 @@ type PaymentType = "dp" | "full";
 const PackagePaymentPage: React.FC = () => {
   const { invoice } = useParams<{ invoice: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { selectedPaket } = useBookingStore();
   const { selectPaymentMethod, isLoading } = useJamaahStore();
   const { uploadGenericProof, isLoading: isPaymentLoading } = usePaymentStore();
@@ -120,22 +121,37 @@ const PackagePaymentPage: React.FC = () => {
     );
   }
 
+  const selectedVariant = location.state?.selectedVariant;
+  const paymentInfo = location.state?.paymentInfo;
+
   const isVisaOnly = selectedPaket.has_visa_only === true;
-  const packagePrice = isVisaOnly ? (selectedPaket.visa_price ?? selectedPaket.price) : selectedPaket.price;
+  
+  // Gunakan harga dari paymentInfo (jika ada), atau harga varian, atau harga paket
+  const packagePrice = paymentInfo?.total_amount
+    ? parseFloat(paymentInfo.total_amount)
+    : selectedVariant 
+      ? parseFloat(selectedVariant.price)
+      : isVisaOnly ? (selectedPaket.visa_price ?? selectedPaket.price) : selectedPaket.price;
 
   // Set default payment type based on package
   useEffect(() => {
-    if (isVisaOnly) {
+    if (isVisaOnly || selectedVariant?.variant_type === 'visa_only') {
       setPaymentType("full");
     } else {
-      const isDpAvailable = selectedPaket.dp ? parseFloat(selectedPaket.dp.toString()) > 0 : false;
+      const dpValue = paymentInfo?.dp_amount 
+        ? parseFloat(paymentInfo.dp_amount)
+        : selectedVariant 
+          ? parseFloat(selectedVariant.dp_amount || '0')
+          : parseFloat(selectedPaket.dp?.toString() || '0');
+          
+      const isDpAvailable = dpValue > 0;
       if (!isDpAvailable) {
         setPaymentType("full");
       } else {
         setPaymentType("dp");
       }
     }
-  }, [selectedPaket, isVisaOnly]);
+  }, [selectedPaket, isVisaOnly, selectedVariant, paymentInfo]);
 
   const validateImage = (file: File) => {
     const validTypes = ["image/jpeg", "image/png", "image/webp", "image/jpg"];
@@ -210,7 +226,13 @@ const PackagePaymentPage: React.FC = () => {
     }
   };
 
-  const isDpAvailable = !isVisaOnly && selectedPaket.dp && parseFloat(selectedPaket.dp.toString()) > 0 && paymentMethod !== "bayar_di_tempat";
+  const dpValue = paymentInfo?.dp_amount 
+    ? parseFloat(paymentInfo.dp_amount)
+    : selectedVariant 
+      ? parseFloat(selectedVariant.dp_amount || '0')
+      : selectedPaket.dp ? parseFloat(selectedPaket.dp.toString()) : 0;
+      
+  const isDpAvailable = !(isVisaOnly || selectedVariant?.variant_type === 'visa_only') && dpValue > 0 && paymentMethod !== "bayar_di_tempat";
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] pb-32">
@@ -247,7 +269,14 @@ const PackagePaymentPage: React.FC = () => {
           <div className="space-y-4 pt-6 border-t border-dashed border-gray-200">
             <div className="flex justify-between items-center">
               <span className="text-sm font-medium text-gray-500">Paket Terpilih</span>
-              <span className="text-sm font-bold text-[#111]">{selectedPaket.name}</span>
+              <div className="text-right">
+                <span className="text-sm font-bold text-[#111]">{selectedPaket.name}</span>
+                {selectedVariant && (
+                  <div className="text-xs text-[#8B1E3F] font-bold mt-0.5 flex items-center justify-end gap-1">
+                    <span>📦</span> {selectedVariant.name}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -269,7 +298,7 @@ const PackagePaymentPage: React.FC = () => {
                   >
                     <span className="text-[10px] uppercase font-black tracking-widest opacity-85">Bayar DP</span>
                     <span className="text-lg font-black mt-4">
-                      {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(selectedPaket.dp)}
+                      {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(dpValue)}
                     </span>
                   </button>
                   <button

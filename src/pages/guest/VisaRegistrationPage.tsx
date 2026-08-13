@@ -368,7 +368,12 @@ const VisaRegistrationPage: React.FC = () => {
         paymentInfo: regRes?.data?.payment_info || regRes?.payment_info,
       });
 
-      navigate(`/package-payment/${invoiceData.invoiceNumber}`);
+      navigate(`/package-payment/${invoiceData.invoiceNumber}`, {
+        state: {
+          paymentInfo: regRes?.data?.payment_info || regRes?.payment_info,
+          selectedVariant: selectedVariant
+        }
+      });
     } catch (err: any) {
       console.error(err);
       setError(mapRegistrationError(err) || "Pendaftaran gagal. Silakan coba lagi.");

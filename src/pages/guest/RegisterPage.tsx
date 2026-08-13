@@ -348,7 +348,12 @@ const RegisterPage: React.FC = () => {
     });
 
     // Redirect to Payment Page
-    navigate(`/package-payment/${invoiceData.invoiceNumber}`);
+    navigate(`/package-payment/${invoiceData.invoiceNumber}`, {
+      state: {
+        paymentInfo: res?.data?.payment_info || res?.payment_info,
+        selectedVariant: selectedVariant
+      }
+    });
   };
 
   // ── UPLOAD BUKTI TRANSFER ─────────────────────────────────────────────────
