@@ -749,12 +749,12 @@ const RegisterPage: React.FC = () => {
                     <span className="text-[10px] font-black text-[#8B1E3F] bg-[#8B1E3F]/10 px-3 py-1 rounded-full uppercase tracking-wider">
                       Layanan Full Paket
                     </span>
-                    <h3 className="text-lg font-extrabold text-gray-900 mt-2">{selectedPaket.name}</h3>
+                    <h3 className="text-lg font-extrabold text-gray-900 mt-2">{selectedVariant?.name || selectedPaket.name}</h3>
                     <p className="text-xs text-gray-500 mt-1">Grup/Gelombang: <span className="font-semibold text-gray-700">{selectedPaket.group}</span></p>
                   </div>
                   <div className="text-right">
                     <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Harga Paket</p>
-                    <p className="text-lg font-black text-[#8B1E3F] mt-1">{selectedPaket.price ? `Rp ${Number(selectedPaket.price).toLocaleString("id-ID")}` : "Rp 0"}</p>
+                    <p className="text-lg font-black text-[#8B1E3F] mt-1">{(selectedVariant?.price || selectedPaket.price) ? `Rp ${Number(selectedVariant?.price || selectedPaket.price).toLocaleString("id-ID")}` : "Rp 0"}</p>
                   </div>
                 </div>
                 <div className="border-t border-[#8B1E3F]/10 pt-3">
