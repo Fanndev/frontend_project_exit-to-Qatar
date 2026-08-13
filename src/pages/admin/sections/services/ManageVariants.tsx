@@ -175,7 +175,7 @@ export default function ManageVariants({ packageId, variants, onUpdate }: { pack
                   </div>
                 </div>
                 <div className="flex flex-col gap-2 shrink-0">
-                  <Button variant="outline" size="sm" className="h-8 gap-2" onClick={() => handleEdit(v)}>
+                  <Button variant="outline" size="sm" className="h-8 gap-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 border-slate-200" onClick={() => handleEdit(v)}>
                     <Pencil className="w-3.5 h-3.5" /> Edit
                   </Button>
                   <Button variant="outline" size="sm" className="h-8 gap-2 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => handleDelete(v.id)} disabled={deleting === v.id}>
