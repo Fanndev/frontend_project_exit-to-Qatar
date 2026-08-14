@@ -12,7 +12,7 @@ const useBusStore = create<BusStore>((set, get) => ({
     try {
       set({ isLoading: true });
 
-      const response = await api.get("/v1/bus/?page_size=100");
+      const response = await api.get("/v1/bus/?page_size=10000");
       const payload = response.data?.results ?? response.data?.data ?? (Array.isArray(response.data) ? response.data : []);
 
       set({ isLoading: false, buses: Array.isArray(payload) ? payload : [] });
