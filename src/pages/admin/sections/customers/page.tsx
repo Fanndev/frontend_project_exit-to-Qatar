@@ -145,9 +145,11 @@ function FilterDropdown({
       {open && (
         <div className="absolute top-[calc(100%+6px)] left-0 z-50 min-w-[190px] rounded-xl shadow-xl py-1.5" style={{ background: "#ffffff", border: "1px solid #e2e8f0" }}>
           {options.map((opt) => (
-            <button
+            <div
               key={opt.value}
               onClick={() => { onChange(opt.value); setOpen(false); }}
+              role="button"
+              tabIndex={0}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -160,15 +162,16 @@ function FilterDropdown({
                 background: opt.value === value ? "#fff1f2" : "transparent",
                 color: opt.value === value ? "#7a1f1f" : "#374151",
                 fontWeight: opt.value === value ? 600 : 400,
+                cursor: "pointer"
               }}
-              onMouseEnter={(e) => { if (opt.value !== value) (e.currentTarget as HTMLButtonElement).style.background = "#f8fafc"; }}
-              onMouseLeave={(e) => { if (opt.value !== value) (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
+              onMouseEnter={(e) => { if (opt.value !== value) (e.currentTarget as HTMLDivElement).style.background = "#f8fafc"; }}
+              onMouseLeave={(e) => { if (opt.value !== value) (e.currentTarget as HTMLDivElement).style.background = "transparent"; }}
             >
               {opt.value === value
                 ? <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#7a1f1f", flexShrink: 0, display: "inline-block" }} />
                 : <span style={{ width: 6, height: 6, flexShrink: 0, display: "inline-block" }} />}
               {opt.label}
-            </button>
+            </div>
           ))}
         </div>
       )}
@@ -302,12 +305,14 @@ function PaketFilterDropdown({
               }) : "";
 
               return (
-                <button
+                <div
                   key={p.id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => { onChange(String(p.id), p.name, p); setDisplayLabel(p.name); setOpen(false); }}
                   className={[
-                    "flex flex-col gap-1 w-full text-left px-3.5 py-2.5 text-xs transition-colors border-b border-slate-50 last:border-0",
-                    isSelected ? "bg-rose-50/50" : "hover:bg-slate-50",
+                    "flex flex-col gap-1 w-full text-left px-3.5 py-2.5 text-xs transition-colors border-b border-slate-50 last:border-0 cursor-pointer",
+                    isSelected ? "bg-rose-50/50" : "bg-white hover:bg-slate-50",
                   ].join(" ")}
                 >
                   <div className="flex items-center gap-1.5">
@@ -327,7 +332,7 @@ function PaketFilterDropdown({
                       </span>
                     )}
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
@@ -771,9 +776,10 @@ function PindahPaketModal({
   onOpenChange: (v: boolean) => void;
   onDone: () => void;
 }) {
-  const [packages, setPackages] = useState<{ id: number; name: string; departure_date: string }[]>([]);
+  const [packages, setPackages] = useState<{ id: number; name: string; departure_date: string; variants: any[] }[]>([]);
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
 
@@ -792,14 +798,15 @@ function PindahPaketModal({
   }, []);
 
   useEffect(() => {
-    if (open) { fetchPackages(""); setSearch(""); setSelectedId(null); }
+    if (open) { fetchPackages(""); setSearch(""); setSelectedId(null); setSelectedVariantId(null); }
   }, [open, fetchPackages]);
 
   const handleSubmit = async () => {
     if (!selectedId) { toast.warn("Pilih paket tujuan terlebih dahulu."); return; }
+    if (!selectedVariantId) { toast.warn("Pilih varian paket terlebih dahulu."); return; }
     setLoading(true);
     try {
-      await api.patch(`/v1/jamaah/${item.id}/pindah-keberangkatan/`, { package: selectedId });
+      await api.patch(`/v1/jamaah/${item.id}/pindah-keberangkatan/`, { package: selectedId, variant: selectedVariantId });
       toast.success(`${item.full_name} berhasil dipindahkan ke paket baru!`);
       onDone();
       onOpenChange(false);
@@ -858,28 +865,66 @@ function PindahPaketModal({
               const isCurrent = item.package?.id === p.id || item.package_id === p.id;
               const isSelected = selectedId === p.id;
               return (
-                <button
+                <div
                   key={p.id}
-                  disabled={isCurrent}
-                  onClick={() => setSelectedId(p.id)}
                   className={[
-                    "flex items-center justify-between w-full text-left px-3 py-2.5 rounded-lg border text-sm transition-all",
+                    "flex flex-col w-full text-left rounded-lg border text-sm transition-all",
                     isCurrent
                       ? "bg-slate-50 text-gray-400 border-slate-100 cursor-not-allowed"
                       : isSelected
-                        ? "bg-[#7a1f1f]/5 text-[#7a1f1f] border-[#7a1f1f]/40 font-semibold ring-1 ring-[#7a1f1f]/30"
+                        ? "bg-[#7a1f1f]/5 text-[#7a1f1f] border-[#7a1f1f]/40 ring-1 ring-[#7a1f1f]/30"
                         : "bg-white text-gray-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50",
                   ].join(" ")}
                 >
-                  <div>
-                    <span className="font-medium">{p.name}</span>
-                    {isCurrent && <span className="ml-2 text-xs text-gray-400">(Saat ini)</span>}
-                    {p.departure_date && (
-                      <div className="text-xs text-gray-400 mt-0.5">{p.departure_date}</div>
-                    )}
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
+                      if (!isCurrent) {
+                        setSelectedId(p.id); setSelectedVariantId(null);
+                      }
+                    }}
+                    className={`flex items-center justify-between px-3 py-2.5 w-full text-left ${isCurrent ? "" : "cursor-pointer"}`}
+                  >
+                    <div>
+                      <span className="font-medium">{p.name}</span>
+                      {isCurrent && <span className="ml-2 text-xs text-gray-400">(Saat ini)</span>}
+                      {p.departure_date && (
+                        <div className="text-xs text-gray-400 mt-0.5">{p.departure_date}</div>
+                      )}
+                    </div>
+                    {isSelected && <Check className="w-4 h-4 text-[#7a1f1f] shrink-0" />}
                   </div>
-                  {isSelected && <Check className="w-4 h-4 text-[#7a1f1f] shrink-0" />}
-                </button>
+
+                  {isSelected && p.variants && p.variants.length > 0 && (
+                    <div className="px-3 pb-3 pt-1 border-t border-[#7a1f1f]/20 mt-1">
+                      <label className="text-xs font-semibold text-[#7a1f1f] mb-1.5 block">Pilih Varian (Wajib):</label>
+                      <div className="space-y-1.5">
+                        {p.variants.map((v: any) => (
+                          <label key={v.id} className="flex items-start gap-2 text-xs cursor-pointer">
+                            <input
+                              type="radio"
+                              name="variant"
+                              value={v.id}
+                              checked={selectedVariantId === v.id}
+                              onChange={() => setSelectedVariantId(v.id)}
+                              className="mt-0.5 text-[#7a1f1f] focus:ring-[#7a1f1f]"
+                            />
+                            <div className="text-gray-700 leading-tight">
+                              <span className="font-medium">{v.name}</span> <br/>
+                              <span className="text-gray-500">Rp {parseInt(v.price).toLocaleString('id-ID')}</span>
+                            </div>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {isSelected && (!p.variants || p.variants.length === 0) && (
+                    <div className="px-3 pb-3 text-xs text-red-500">
+                      Paket ini tidak memiliki varian yang aktif.
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
@@ -891,7 +936,7 @@ function PindahPaketModal({
           </DialogClose>
           <Button
             onClick={handleSubmit}
-            disabled={loading || !selectedId}
+            disabled={loading || !selectedId || !selectedVariantId}
             className="bg-[#7a1f1f] hover:bg-[#651818] text-white"
           >
             {loading ? "Memproses..." : "Pindahkan"}
@@ -1557,7 +1602,7 @@ function ActionCell({
               onSelect={() => { setDropdownOpen(false); setTimeout(() => setPindahPaketOpen(true), 80); }}
             >
               <ArrowRightLeft className="mr-2 h-4 w-4 text-blue-500" />
-              Pindah Paket
+              Pindah Paket dan Variant Paket
             </DropdownMenuItem>
 
             {activeService === 'paket' && (

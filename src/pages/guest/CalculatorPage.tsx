@@ -22,11 +22,10 @@ import {
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 import useServiceStore from "../../stores/serviceStore";
-import useSettingsStore from "../../stores/settingsStore";
+import { useSettingsStore } from "../../stores/settingsStore";
 import api, { publicApi } from "../../services/axios";
 import { usePayment } from "../../hooks/usePayment";
 import { toast } from "react-toastify";
-
 import { QRCodeSVG } from "qrcode.react";
 
 interface PackageCountdownData {
