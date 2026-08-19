@@ -790,33 +790,19 @@ export default function AdminDeparturePage() {
           </div>
 
           {/* ── KPI Cards ── */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-5 sm:mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5 sm:mb-6">
             <StatCard
-              icon={<Users className="w-6 h-6 text-slate-600" />}
-              label="Total Jamaah"
-              value={totalJamaah}
-              sub={`${renderedData.length} paket keberangkatan`}
+              icon={<Plane className="w-6 h-6 text-[#7a1f1f]" />}
+              label="Paket Keberangkatan"
+              value={`${renderedData.length} Paket`}
+              sub="Total jadwal keberangkatan aktif"
               color="border-slate-200"
             />
             <StatCard
-              icon={<UserCheck className="w-6 h-6 text-emerald-600" />}
-              label="Sudah Check-in"
-              value={totalCheckedIn}
-              sub={`${totalJamaah > 0 ? Math.round((totalCheckedIn / totalJamaah) * 100) : 0}% dari total`}
-              color="border-emerald-200"
-            />
-            <StatCard
-              icon={<UserX className="w-6 h-6 text-amber-500" />}
-              label="Belum Check-in"
-              value={totalNotChecked}
-              sub={totalNotChecked > 0 ? "Perlu follow-up" : "Semua sudah check-in"}
-              color="border-amber-200"
-            />
-            <StatCard
               icon={<BusIcon className="w-6 h-6 text-blue-600" />}
-              label="Bus Aktif"
-              value={totalActiveBuses}
-              sub={`${totalBuses} total bus`}
+              label="Armada Bus"
+              value={`${totalActiveBuses} Bus`}
+              sub={`${totalBuses} total bus terdaftar`}
               color="border-blue-200"
             />
           </div>
