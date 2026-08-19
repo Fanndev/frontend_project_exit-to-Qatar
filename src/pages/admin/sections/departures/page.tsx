@@ -567,6 +567,7 @@ export default function AdminDeparturePage() {
       .map(pkg => {
         const pkgId = Number(pkg.id);
         const pkgBuses = buses.filter(b => Number(b.package) === pkgId);
+        
         // Backend returns jamaah.package as plain integer ID (FK), not nested object
         const pkgJamaah = customers.filter(c => {
           const custPkgId = typeof c.package === 'object' && c.package !== null
@@ -576,33 +577,32 @@ export default function AdminDeparturePage() {
           // Exclude Visa Only jamaah because they don't participate in departure/buses
           return custPkgId === pkgId && !isSpamOrCancelled && c.service_type !== "visa_only";
         });
-      const checkedInCount = pkgJamaah.filter(c => c.is_checked_in).length;
-      
-      const now = new Date();
-      now.setHours(0, 0, 0, 0);
-      const departureDate = new Date(pkg.departure_date);
-      departureDate.setHours(0, 0, 0, 0);
-      
-      let status: any = "upcoming";
-      if (departureDate < now) status = "departed";
+        
+        const now = new Date();
+        now.setHours(0, 0, 0, 0);
+        const departureDate = new Date(pkg.departure_date);
+        departureDate.setHours(0, 0, 0, 0);
+        
+        let status: any = "upcoming";
+        if (departureDate < now) status = "departed";
 
-      // Helper: get bus ID from jamaah (could be object or plain ID)
-      const getBusId = (c: any): number => {
-        if (typeof c.bus === 'object' && c.bus !== null) return Number(c.bus.id);
-        return Number(c.bus) || 0;
-      };
+        // Helper: get bus ID from jamaah (could be object or plain ID)
+        const getBusId = (c: any): number => {
+          if (typeof c.bus === 'object' && c.bus !== null) return Number(c.bus.id);
+          return Number(c.bus) || 0;
+        };
 
-      return {
-        id: pkgId,
-        package_name: pkg.name,
-        package_group: pkg.group || "Reguler",
-        departure_date: String(pkg.departure_date),
-        total_jamaah: pkgJamaah.length,
-        total_buses: pkgBuses.length,
-        // Backend bus uses `status: "active"` not `is_active: true`
-        active_buses: pkgBuses.filter(b => (b as any).status === "active" || b.is_active === true).length,
-        checked_in: checkedInCount,
-        status: status,
+        return {
+          id: pkgId,
+          package_name: pkg.name,
+          package_group: pkg.group || "Reguler",
+          departure_date: String(pkg.departure_date),
+          total_jamaah: Number(pkg.total_jamaah || 0),
+          total_buses: pkgBuses.length,
+          // Backend bus uses `status: "active"` not `is_active: true`
+          active_buses: pkgBuses.filter(b => (b as any).status === "active" || b.is_active === true).length,
+          checked_in: Number(pkg.checked_in_count || 0),
+          status: status,
         buses: pkgBuses.map(b => ({
           id: b.id,
           bus_number: b.bus_number,
@@ -952,7 +952,7 @@ export default function AdminDeparturePage() {
                               <ProgressBar current={dep.checked_in} total={dep.total_jamaah} />
                             </div>
                             <div className="text-gray-300 group-hover:text-[#7a1f1f] transition-colors shrink-0">
-                              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                              <Eye className="w-4 h-4" />
                             </div>
                           </div>
                         </div>
@@ -1005,7 +1005,7 @@ export default function AdminDeparturePage() {
                             </div>
                             <div className="flex items-center gap-1 text-[10px] font-bold text-[#7a1f1f] pb-0.5">
                               Detail
-                              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                              <Eye className="w-3.5 h-3.5" />
                             </div>
                           </div>
                         </div>

@@ -8,11 +8,13 @@ import {
   Bus,
   Users,
   CalendarDays,
-  Search
+  Search,
+  Download
 } from "lucide-react";
 import { MyTable } from "../../../../components/MyTable";
 import type { ColumnConfig } from "../../../../types/table";
 import { formatDate } from "../../../../utils/formatDate";
+import { toast } from "react-toastify";
 
 export default function DepartureDetail() {
   const { id } = useParams();
@@ -27,6 +29,27 @@ export default function DepartureDetail() {
 
   const [totalJamaah, setTotalJamaah] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportPDF = async () => {
+    try {
+      setExporting(true);
+      toast.info("Sedang menyiapkan PDF...");
+      const res = await api.get(`/v1/jamaah/export-pdf/?package_id=${id}`, { responseType: "blob" });
+      const href = window.URL.createObjectURL(new Blob([res.data]));
+      const filename = `data-jamaah-paket-${id}.pdf`;
+      const a = Object.assign(document.createElement("a"), { href, download: filename });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast.success("PDF berhasil didownload!");
+    } catch (err) {
+      console.error("Gagal mengekspor PDF:", err);
+      toast.error("Gagal mengekspor PDF");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   // Handle Search Debounce
   useEffect(() => {
@@ -257,14 +280,24 @@ export default function DepartureDetail() {
               <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                 <Users className="w-5 h-5 text-[#7a1f1f]" /> Data Jamaah ({totalJamaah})
               </h3>
-              <div className="relative w-full sm:w-64">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <input
-                  className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-[#7a1f1f]"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari nama jamaah..."
-                />
+              <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto items-stretch sm:items-center">
+                <Button
+                  onClick={handleExportPDF}
+                  disabled={exporting}
+                  className="flex items-center justify-center gap-2 bg-[#7a1f1f] hover:bg-[#5f1717] text-white text-sm h-10 px-4 rounded-lg transition-all"
+                >
+                  <Download className="w-4 h-4" />
+                  {exporting ? "Mengunduh..." : "Export PDF"}
+                </Button>
+                <div className="relative w-full sm:w-64">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <input
+                    className="w-full pl-9 pr-3 py-2 h-10 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-[#7a1f1f]"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Cari nama jamaah..."
+                  />
+                </div>
               </div>
             </div>
 

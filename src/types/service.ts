@@ -34,4 +34,7 @@ export interface Service {
   created_at: string | Date | undefined;
   updated_at: string | Date | undefined;
   bus_count?: number;
+  total_jamaah?: number;
+  checked_in_count?: number;
+  sisa_quota?: number;
 }
