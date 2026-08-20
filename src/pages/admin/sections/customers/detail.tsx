@@ -3,6 +3,7 @@ import { QRCodeSVG } from "qrcode.react";
 import AdminLayout from "../../../../layouts/AdminLayout";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "../../../../services/axios";
+import { downloadTicketImage } from "../../../../utils/ticketGenerator";
 import { formatRupiah } from "../../../../utils/formatRupiah";
 import { Button } from "../../../../components/ui/button";
 import { toast } from "react-toastify";
@@ -228,78 +229,13 @@ export default function CustomerDetail() {
   };
 
   const handleDownloadQR = () => {
-    const svg = document.getElementById("admin-customer-qr-code");
-    if (!svg) {
-      toast.error("QR Code tidak ditemukan.");
-      return;
-    }
-    const svgData = new XMLSerializer().serializeToString(svg);
-    const canvas = document.createElement("canvas");
-    canvas.width = 400;
-    canvas.height = 550;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    // Fill background
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, 400, 550);
-
-    // Draw header brand/logo info
-    ctx.fillStyle = "#7a1f1f";
-    ctx.font = "bold 20px Inter, sans-serif";
-    ctx.fillText("EXIT TO QATAR", 40, 50);
-    ctx.font = "12px Inter, sans-serif";
-    ctx.fillStyle = "#888888";
-    ctx.fillText("by Misykat", 40, 70);
-
-    // Draw divider line
-    ctx.strokeStyle = "#eeeeee";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(40, 90);
-    ctx.lineTo(360, 90);
-    ctx.stroke();
-
-    // Load SVG into Image
-    const img = new Image();
-    img.onload = () => {
-      // Draw QR Code
-      ctx.drawImage(img, 100, 120, 200, 200);
-
-      // Draw details below QR
-      ctx.fillStyle = "#7a1f1f";
-      ctx.font = "bold 16px Inter, sans-serif";
-      ctx.fillText(customer?.full_name || "", 40, 370);
-
-      ctx.fillStyle = "#333333";
-      ctx.font = "12px Inter, sans-serif";
-      ctx.fillText(`Paket: ${customer?.package_name ?? (customer?.package && typeof customer.package === 'object' ? customer.package.name : "-")}`, 40, 400);
-      ctx.fillText(`Nomor Paspor: ${customer?.passport_number || "-"}`, 40, 420);
-      if (customer?.bus_number || customer?.seat_number) {
-        ctx.fillText(`Bus: ${customer.bus_number || "-"} — Kursi: ${customer.seat_number || "-"}`, 40, 440);
-      }
-
-      // Draw footer/watermark
-      ctx.fillStyle = "#bbbbbb";
-      ctx.font = "italic 10px Inter, sans-serif";
-      ctx.fillText("Tunjukkan QR Code ini kepada petugas saat check-in.", 40, 500);
-      ctx.fillText(`Dicetak: ${new Date().toLocaleDateString('id-ID')}`, 40, 520);
-
-      // Trigger download
-      try {
-        const pngUrl = canvas.toDataURL("image/png");
-        const downloadLink = document.createElement("a");
-        downloadLink.href = pngUrl;
-        downloadLink.download = `QR_Checkin_${customer?.full_name?.replace(/\s+/g, '_') || 'jamaah'}.png`;
-        document.body.appendChild(downloadLink);
-        downloadLink.click();
-        document.body.removeChild(downloadLink);
-      } catch (err) {
-        console.error(err);
-        toast.error("Gagal mendownload QR Code.");
-      }
-    };
-    img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
+    downloadTicketImage("admin-customer-qr-code", {
+      fullName: customer?.full_name || "",
+      packageName: customer?.package_name ?? (customer?.package && typeof customer.package === 'object' ? customer.package.name : "-"),
+      passportNumber: customer?.passport_number || "-",
+      busNumber: customer?.bus_number || null,
+      seatNumber: customer?.seat_number || null,
+    });
   };
 
   const fetchData = () => {
