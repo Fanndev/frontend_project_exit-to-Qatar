@@ -57,17 +57,17 @@ export const downloadTicketImage = (svgElementId: string, data: TicketData) => {
         ctx.fillStyle = "#111111";
         ctx.font = "bold 26px Inter, sans-serif";
 
-        // Row 1: Paket (Value Y: 1145)
-        ctx.fillText(data.packageName, 355, 1145);
+        // Row 1: Paket (Value Y: 1160)
+        ctx.fillText(data.packageName, 355, 1160);
 
-        // Row 2: Nomor Paspor (Value Y: 1230)
-        ctx.fillText(data.passportNumber, 355, 1230);
+        // Row 2: Nomor Paspor (Value Y: 1245)
+        ctx.fillText(data.passportNumber, 355, 1245);
 
-        // Row 3: Bus / Kursi (Value Y: 1322)
+        // Row 3: Bus / Kursi (Value Y: 1337)
         const busVal = (data.busNumber || data.seatNumber)
           ? `${data.busNumber || "-"} — KURSI: ${data.seatNumber || "-"}`
           : "-";
-        ctx.fillText(busVal, 355, 1322);
+        ctx.fillText(busVal, 355, 1337);
 
         // 4. Draw Printed Date (Value X: 230, Y: 1445)
         ctx.fillStyle = "#111111";
