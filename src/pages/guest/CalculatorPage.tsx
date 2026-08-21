@@ -14,6 +14,7 @@ import {
   CreditCard,
   Bus,
   Loader2,
+  CheckCircle,
   Building2,
   Upload,
   Download,
@@ -94,6 +95,12 @@ const CalculatorPage: React.FC = () => {
   const [editFormData, setEditFormData] = useState<any>({});
   const [editPassportPhoto, setEditPassportPhoto] = useState<File | null>(null);
   const [editKtpPhoto, setEditKtpPhoto] = useState<File | null>(null);
+
+  // --- Download Loading States ---
+  const [isDownloadingDoc, setIsDownloadingDoc] = useState<"visa" | "ticket" | null>(null);
+  const [isDownloadingQR, setIsDownloadingQR] = useState<boolean>(false);
+  const [downloadedDoc, setDownloadedDoc] = useState<"visa" | "ticket" | null>(null);
+  const [downloadedQR, setDownloadedQR] = useState<boolean>(false);
 
   // --- Payment Form State ---
   const { uploadProof, loading: isUploadingPayment } = usePayment();
@@ -502,6 +509,8 @@ const CalculatorPage: React.FC = () => {
   };
 
   const handleDownloadDoc = async (docType: "visa" | "ticket") => {
+    setIsDownloadingDoc(docType);
+    setDownloadedDoc(null);
     try {
       const response = await publicApi.post(
         `/v1/jamaah/guest-download-document/`,
@@ -528,20 +537,34 @@ const CalculatorPage: React.FC = () => {
       document.body.appendChild(link);
       link.click();
       link.remove();
+      setDownloadedDoc(docType);
+      setTimeout(() => setDownloadedDoc(null), 2500);
     } catch (err) {
       console.error(err);
       toast.error("Gagal mengunduh dokumen. Pastikan dokumen sudah diunggah oleh admin.");
+    } finally {
+      setIsDownloadingDoc(null);
     }
   };
 
-  const handleDownloadQR = () => {
-    downloadTicketImage("guest-qr-code", {
-      fullName: trackerData?.full_name || "",
-      packageName: trackerData?.package_name || "-",
-      passportNumber: trackerPassportNumber || "-",
-      busNumber: trackerData?.bus_number || null,
-      seatNumber: trackerData?.seat_number || null,
-    });
+  const handleDownloadQR = async () => {
+    setIsDownloadingQR(true);
+    setDownloadedQR(false);
+    try {
+      await downloadTicketImage("guest-qr-code", {
+        fullName: trackerData?.full_name || "",
+        packageName: trackerData?.package_name || "-",
+        passportNumber: trackerPassportNumber || "-",
+        busNumber: trackerData?.bus_number || null,
+        seatNumber: trackerData?.seat_number || null,
+      });
+      setDownloadedQR(true);
+      setTimeout(() => setDownloadedQR(false), 2500);
+    } catch {
+      // Error already handled via toast in downloadTicketImage
+    } finally {
+      setIsDownloadingQR(false);
+    }
   };
 
 
@@ -1044,17 +1067,43 @@ const CalculatorPage: React.FC = () => {
                       {trackerData.has_visa_document && (
                         <button 
                           onClick={() => handleDownloadDoc("visa")}
-                          className="flex items-center justify-center gap-2 p-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-700 hover:border-[#8A1538] hover:text-[#8A1538] transition-all shadow-sm"
+                          disabled={isDownloadingDoc === "visa"}
+                          className={`flex items-center justify-center gap-2 p-3 bg-white border rounded-xl text-xs font-bold transition-all shadow-sm ${
+                            downloadedDoc === "visa"
+                              ? "border-emerald-300 text-emerald-600 bg-emerald-50"
+                              : isDownloadingDoc === "visa"
+                                ? "border-gray-200 text-gray-400 cursor-wait"
+                                : "border-gray-200 text-gray-700 hover:border-[#8A1538] hover:text-[#8A1538]"
+                          }`}
                         >
-                          <FileText size={16} /> Unduh Dokumen Visa
+                          {isDownloadingDoc === "visa" ? (
+                            <><Loader2 size={16} className="animate-spin" /> Mengunduh Visa...</>
+                          ) : downloadedDoc === "visa" ? (
+                            <><CheckCircle size={16} /> Berhasil Diunduh!</>
+                          ) : (
+                            <><FileText size={16} /> Unduh Dokumen Visa</>
+                          )}
                         </button>
                       )}
                       {trackerData.has_ticket_document && (
                         <button 
                           onClick={() => handleDownloadDoc("ticket")}
-                          className="flex items-center justify-center gap-2 p-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-700 hover:border-[#8A1538] hover:text-[#8A1538] transition-all shadow-sm"
+                          disabled={isDownloadingDoc === "ticket"}
+                          className={`flex items-center justify-center gap-2 p-3 bg-white border rounded-xl text-xs font-bold transition-all shadow-sm ${
+                            downloadedDoc === "ticket"
+                              ? "border-emerald-300 text-emerald-600 bg-emerald-50"
+                              : isDownloadingDoc === "ticket"
+                                ? "border-gray-200 text-gray-400 cursor-wait"
+                                : "border-gray-200 text-gray-700 hover:border-[#8A1538] hover:text-[#8A1538]"
+                          }`}
                         >
-                          <Ticket size={16} /> Unduh Tiket Perjalanan
+                          {isDownloadingDoc === "ticket" ? (
+                            <><Loader2 size={16} className="animate-spin" /> Mengunduh Tiket...</>
+                          ) : downloadedDoc === "ticket" ? (
+                            <><CheckCircle size={16} /> Berhasil Diunduh!</>
+                          ) : (
+                            <><Ticket size={16} /> Unduh Tiket Perjalanan</>
+                          )}
                         </button>
                       )}
                     </div>
@@ -1303,9 +1352,22 @@ const CalculatorPage: React.FC = () => {
                           </span>
                           <button
                             onClick={handleDownloadQR}
-                            className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 bg-[#8A1538] hover:bg-[#720e2a] text-white text-xs font-bold rounded-xl shadow-md transition-all hover:scale-105"
+                            disabled={isDownloadingQR}
+                            className={`mt-2 inline-flex items-center gap-1.5 px-4 py-2 text-white text-xs font-bold rounded-xl shadow-md transition-all ${
+                              downloadedQR
+                                ? "bg-emerald-600 hover:bg-emerald-700"
+                                : isDownloadingQR
+                                  ? "bg-gray-400 cursor-wait"
+                                  : "bg-[#8A1538] hover:bg-[#720e2a] hover:scale-105"
+                            }`}
                           >
-                            <Download size={14} /> Download Kartu QR
+                            {isDownloadingQR ? (
+                              <><Loader2 size={14} className="animate-spin" /> Menyiapkan Tiket...</>
+                            ) : downloadedQR ? (
+                              <><CheckCircle size={14} /> Berhasil Diunduh!</>
+                            ) : (
+                              <><Download size={14} /> Download Kartu QR</>
+                            )}
                           </button>
                         </div>
                       ) : (
