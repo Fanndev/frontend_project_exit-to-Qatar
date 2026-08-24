@@ -60,6 +60,7 @@ interface JamaahManifestItem {
   status: string;
   invoice_status: string | null;
   seat_number?: number | null;
+  bus_number?: number | null;
   // Paginated DRF fields (when pagination is active)
   results?: JamaahManifestItem[];
 }
@@ -179,21 +180,13 @@ const VisaStatusBadge: React.FC<{ status: VisaTimelineItem["status"] }> = ({ sta
   );
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SUB-COMPONENT: BusScheduleTable
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Renders a premium-styled responsive Bus Schedule table.
- * Columns: Bus No. | Departure Time | Route Itinerary | Availability
- * Adapts: shows a full-width card stack on mobile, table on tablet+
- */
 const BusScheduleTable: React.FC<{
   schedules: BusScheduleEntry[];
   departureDate: string;
   quota: number;
   currentCount?: number;
-}> = ({ schedules, departureDate, quota, currentCount = 0 }) => {
+  jamaahList?: JamaahManifestItem[];
+}> = ({ schedules, departureDate, quota, currentCount = 0, jamaahList = [] }) => {
   const hasSchedules = schedules.length > 0;
   const occupancyPct = quota > 0 ? Math.round((currentCount / quota) * 100) : 0;
 
@@ -223,149 +216,102 @@ const BusScheduleTable: React.FC<{
         />
       </div>
 
-      {hasSchedules ? (
-        <>
-          {/* Desktop: Table */}
-          <div className="hidden sm:block overflow-hidden rounded-[20px] border border-gray-100 shadow-sm">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-[#8A1538] text-white">
-                  <th className="text-left px-5 py-3 text-[11px] font-black uppercase tracking-widest rounded-tl-[20px]">Bus No.</th>
-                  <th className="text-left px-5 py-3 text-[11px] font-black uppercase tracking-widest">Waktu Berangkat</th>
-                  <th className="text-left px-5 py-3 text-[11px] font-black uppercase tracking-widest">Rute Perjalanan</th>
-                  <th className="text-right px-5 py-3 text-[11px] font-black uppercase tracking-widest rounded-tr-[20px]">Kapasitas</th>
-                </tr>
-              </thead>
-              <tbody>
-                {schedules.map((s, idx) => (
-                  <tr
+      {/* Unified Departure & Bus Card */}
+      <div className="p-5 rounded-[20px] bg-[#FDFBF7] border border-[#F5F1EB] shadow-sm">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-[#8A1538] text-white flex items-center justify-center shrink-0 shadow-md">
+            <Bus size={22} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-[11px] font-black uppercase tracking-wider text-gray-400 mb-0.5">Jadwal Keberangkatan</p>
+            <p className="text-[15px] font-black text-[#111] leading-tight">{formatIndoDate(departureDate)}</p>
+          </div>
+        </div>
+
+        {/* Route info strip */}
+        <div className="mt-4 grid grid-cols-3 gap-3">
+          {[
+            { label: "Asal", value: "Aziziyyah, Makkah", icon: <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg> },
+            { label: "Destinasi", value: "Doha, Qatar", icon: <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg> },
+            { label: "Tujuan", value: "Aziziyyah, Makkah", icon: <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8B1E3F" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg> },
+          ].map(({ label, value, icon }) => (
+            <div key={label} className="text-center p-2.5 bg-white rounded-xl border border-gray-100 shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
+              <div className="flex justify-center mb-1">{icon}</div>
+              <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">{label}</p>
+              <p className="text-[12px] font-black text-gray-800 leading-tight">{value}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Bus Breakdown Section */}
+        {hasSchedules ? (
+          <div className="mt-5 pt-4 border-t border-dashed border-[#E5DFD5]">
+            <p className="text-[11px] font-black uppercase tracking-wider text-gray-400 mb-3">Detail Jumlah Penumpang Per Bus</p>
+            <div className="space-y-3">
+              {schedules.map((s) => {
+                // Calculate count from jamaahList to ensure 100% synchronization
+                const busCount = jamaahList.filter(
+                  (j) => j.bus_number === s.bus_number
+                ).length;
+                const busPct = s.capacity > 0 ? Math.round((busCount / s.capacity) * 100) : 0;
+                const isBusFull = busCount >= s.capacity;
+
+                return (
+                  <div
                     key={s.bus_number}
-                    className={`border-t border-gray-50 transition-colors ${
-                      s.status === "cancelled" ? "opacity-40" :
-                      idx % 2 === 0 ? "bg-white" : "bg-[#FDFBF7]"
+                    className={`p-3 bg-white rounded-xl border transition-all ${
+                      s.status === "cancelled"
+                        ? "border-rose-100 bg-rose-50/20 opacity-60"
+                        : "border-gray-100 hover:border-[#8A1538]/20 hover:shadow-sm"
                     }`}
                   >
-                    <td className="px-5 py-4">
+                    <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-xl bg-[#8A1538]/10 text-[#8A1538] flex items-center justify-center font-black text-[13px]">
+                        <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-black text-[12px] ${
+                          s.status === "cancelled"
+                            ? "bg-rose-100 text-rose-600"
+                            : "bg-[#8A1538]/10 text-[#8A1538]"
+                        }`}>
                           {s.bus_number}
                         </div>
-                        {s.status === "cancelled" && (
-                          <span className="text-[10px] font-black uppercase text-rose-500 tracking-wider">Batal</span>
-                        )}
+                        <div>
+                          <p className="text-[12px] font-black text-gray-800">Bus {s.bus_number}</p>
+                          {s.status === "cancelled" && (
+                            <span className="text-[9px] font-black uppercase text-rose-500">Dibatalkan</span>
+                          )}
+                        </div>
                       </div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-1.5 text-gray-900 font-bold text-[13px]">
-                        <Clock size={13} className="text-[#D4AF37] shrink-0" />
-                        {s.departure_time
-                          ? new Date(s.departure_time).toLocaleString("id-ID", {
-                              day: "numeric", month: "short", year: "numeric",
-                              hour: "2-digit", minute: "2-digit"
-                            })
-                          : formatIndoDate(departureDate)}
-                      </div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <p className="text-[13px] font-medium text-gray-700 max-w-[160px] line-clamp-2">{s.route_itinerary}</p>
-                    </td>
-                    <td className="px-5 py-4 text-right">
-                      <div className="inline-flex items-center gap-1">
-                        <span className={`text-[13px] font-black ${
-                          s.current_count >= s.capacity ? "text-rose-500" : "text-gray-900"
-                        }`}>
-                          {s.current_count}/{s.capacity}
+                      <div className="text-right">
+                        <span className={`text-[12px] font-black ${isBusFull ? "text-rose-500" : "text-[#8A1538]"}`}>
+                          {busCount} / {s.capacity} Penumpang
                         </span>
-                        {s.current_count >= s.capacity && (
-                          <span className="text-[10px] font-extrabold text-rose-500 uppercase">Penuh</span>
-                        )}
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </div>
 
-          {/* Mobile: Card Stack */}
-          <div className="sm:hidden space-y-3">
-            {schedules.map((s) => (
-              <div
-                key={s.bus_number}
-                className={`p-4 rounded-[18px] border transition-all ${
-                  s.status === "cancelled"
-                    ? "bg-gray-50 border-gray-100 opacity-50"
-                    : "bg-white border-gray-100 shadow-sm hover:shadow-md"
-                }`}
-              >
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-9 h-9 rounded-xl bg-[#8A1538] text-white flex items-center justify-center font-black text-sm shadow-sm">
-                      {s.bus_number}
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">Bus {s.bus_number}</p>
-                      {s.status === "cancelled" && (
-                        <span className="text-[10px] font-black uppercase text-rose-500">Dibatalkan</span>
-                      )}
-                    </div>
+                    {/* Mini progress bar for this bus */}
+                    {s.status !== "cancelled" && (
+                      <div className="h-1 w-full bg-gray-100 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            isBusFull ? "bg-rose-500" :
+                            busPct >= 85 ? "bg-amber-400" :
+                            "bg-emerald-500"
+                          }`}
+                          style={{ width: `${Math.min(busPct, 100)}%` }}
+                        />
+                      </div>
+                    )}
                   </div>
-                  <span className={`text-[11px] font-black px-2.5 py-1 rounded-full border ${
-                    s.current_count >= s.capacity
-                      ? "bg-rose-50 text-rose-500 border-rose-100"
-                      : "bg-emerald-50 text-emerald-600 border-emerald-100"
-                  }`}>
-                    {s.current_count >= s.capacity ? "Penuh" : `${s.capacity - s.current_count} Tersisa`}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 text-[13px] font-medium text-gray-700 mb-2">
-                  <Clock size={13} className="text-[#D4AF37] shrink-0" />
-                  {s.departure_time
-                    ? new Date(s.departure_time).toLocaleString("id-ID", {
-                        day: "numeric", month: "short", year: "numeric",
-                        hour: "2-digit", minute: "2-digit"
-                      })
-                    : formatIndoDate(departureDate)}
-                </div>
-                <div className="flex items-start gap-1.5 text-[12px] font-medium text-gray-500">
-                  <MapPin size={12} className="text-[#D4AF37] shrink-0 mt-0.5" />
-                  {s.route_itinerary}
-                </div>
-              </div>
-            ))}
-          </div>
-        </>
-      ) : (
-        /* No detailed bus data yet — show departure overview card */
-        <div className="p-5 rounded-[20px] bg-[#FDFBF7] border border-[#F5F1EB]">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#8A1538] text-white flex items-center justify-center shrink-0 shadow-md">
-              <Bus size={22} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[11px] font-black uppercase tracking-wider text-gray-400 mb-0.5">Jadwal Keberangkatan</p>
-              <p className="text-[15px] font-black text-[#111] leading-tight">{formatIndoDate(departureDate)}</p>
+                );
+              })}
             </div>
           </div>
-          {/* Route info strip */}
-          <div className="mt-4 grid grid-cols-3 gap-3">
-            {[
-              { label: "Asal", value: "Aziziyyah, Makkah", icon: <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg> },
-              { label: "Destinasi", value: "Doha, Qatar", icon: <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg> },
-              { label: "Tujuan", value: "Aziziyyah, Makkah", icon: <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8B1E3F" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg> },
-            ].map(({ label, value, icon }) => (
-              <div key={label} className="text-center p-3 bg-white rounded-xl border border-gray-100 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
-                <div className="flex justify-center mb-1">{icon}</div>
-                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">{label}</p>
-                <p className="text-[13px] font-black text-gray-800">{value}</p>
-              </div>
-            ))}
-          </div>
-          <p className="text-[11px] text-gray-400 font-medium text-center mt-3">
+        ) : (
+          <p className="text-[11px] text-gray-400 font-medium text-center mt-3.5">
             Informasi armada bus detail akan tersedia setelah konfirmasi jadwal operasional.
           </p>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };
@@ -403,6 +349,13 @@ const JadwalBus: React.FC = () => {
   // AbortController refs – prevent stale/infinite requests
   const jamaahAbortRef = useRef<AbortController | null>(null);
   const visaAbortRef = useRef<AbortController | null>(null);
+
+  const activeManifestJamaah = useMemo(() => {
+    return jamaahList.filter(j => 
+      ["registered", "active", "departed", "returned"].includes(j.status) && 
+      j.seat_number != null
+    );
+  }, [jamaahList]);
 
   // ── Fetch Package List ──────────────────────────────────────────────────────
   useEffect(() => {
@@ -1035,7 +988,7 @@ const JadwalBus: React.FC = () => {
                         </p>
                       </div>
                       <div className="bg-[#8A1538]/10 text-[#8A1538] px-3 py-1 rounded-full text-[12px] font-black border border-[#8A1538]/10">
-                        Terisi {jamaahList.filter(j => ["registered","active","departed","returned"].includes(j.status) && j.seat_number != null).length} / {selectedPackage.quota}
+                        Terisi {activeManifestJamaah.length} / {selectedPackage.quota}
                       </div>
                     </div>
 
@@ -1048,13 +1001,13 @@ const JadwalBus: React.FC = () => {
                       <div className="py-6 text-center text-xs text-rose-500 font-medium bg-rose-50 rounded-2xl">
                         {jamaahError}
                       </div>
-                    ) : jamaahList.filter(j => ["registered","active","departed","returned"].includes(j.status) && j.seat_number != null).length === 0 ? (
+                    ) : activeManifestJamaah.length === 0 ? (
                       <div className="py-8 text-center text-xs text-gray-400">
                         Belum ada penumpang terdaftar di paket ini.
                       </div>
                     ) : (
                       <div className="space-y-3 max-h-[260px] overflow-y-auto pr-1 no-scrollbar">
-                        {jamaahList.filter(j => ["registered","active","departed","returned"].includes(j.status) && j.seat_number != null).map((jamaah) => {
+                        {activeManifestJamaah.map((jamaah) => {
                           // Prioritize full_name (now returned by backend), fallback gracefully
                           const displayName =
                             jamaah.full_name ||
@@ -1115,10 +1068,7 @@ const JadwalBus: React.FC = () => {
                     <div className="pt-5 border-t border-dashed border-gray-100">
                       <BusScheduleTable
                         schedules={
-                          /* Map bus data from package if available.
-                             The backend currently doesn't nest buses[] inside
-                             the paket list endpoint; this is ready to receive
-                             that data once added. */
+                          /* Map bus data from package if available. */
                           (selectedPackage as any).buses
                             ? (selectedPackage as any).buses.map((b: any) => ({
                                 bus_number: b.bus_number,
@@ -1132,7 +1082,8 @@ const JadwalBus: React.FC = () => {
                         }
                         departureDate={selectedPackage.departure_date}
                         quota={selectedPackage.quota}
-                        currentCount={jamaahList.length}
+                        currentCount={activeManifestJamaah.length}
+                        jamaahList={activeManifestJamaah}
                       />
                     </div>
                   </div>
