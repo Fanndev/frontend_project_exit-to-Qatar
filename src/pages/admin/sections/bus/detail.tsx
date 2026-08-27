@@ -281,31 +281,76 @@ export default function BusDetail() {
                     </div>
                   ) : (
                     <>
-                      <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
-                        {jamaahList.map((j: any, i: number) => (
-                          <div key={j.id ?? i} className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition-colors">
-                            <div className="h-8 w-8 rounded-full bg-gradient-to-br from-[#7a1f1f]/70 to-[#7a1f1f] flex items-center justify-center text-white text-xs font-bold uppercase shrink-0">
-                              {j.full_name?.charAt(0) ?? "?"}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="text-sm font-semibold text-gray-800 truncate">{j.full_name}</div>
-                              <div className="flex items-center gap-2 text-xs text-gray-400">
-                                {j.seat_number && <span>Kursi {j.seat_number}</span>}
-                                {j.phone && (
-                                  <span className="flex items-center gap-1">
-                                    <Phone className="w-3 h-3" />{j.phone}
-                                  </span>
-                                )}
+                      <div className="divide-y divide-slate-100 max-h-[480px] overflow-y-auto">
+                        {jamaahList.map((j: any, i: number) => {
+                          const rowNumber = (page - 1) * 50 + (i + 1);
+                          const isConfirmed = j.departure_confirmation === "confirmed";
+                          const isUnable = j.departure_confirmation === "unable";
+                          
+                          // Label Status Siap Berangkat
+                          let statusBadge = (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                              Belum Siap
+                            </span>
+                          );
+                          if (isConfirmed) {
+                            statusBadge = (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                Siap Berangkat
+                              </span>
+                            );
+                          } else if (isUnable) {
+                            statusBadge = (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
+                                Batal Berangkat
+                              </span>
+                            );
+                          }
+
+                          return (
+                            <div key={j.id ?? i} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 hover:bg-slate-50 transition-colors">
+                              <div className="flex items-start gap-3.5 flex-1 min-w-0">
+                                {/* Nomor Urut Bulatan */}
+                                <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 text-xs font-black shrink-0 border border-slate-200">
+                                  {rowNumber}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-sm font-black text-gray-800 tracking-tight">{j.full_name}</span>
+                                    <span className="text-[10px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full capitalize">
+                                      {j.gender === "male" ? "Laki-laki" : j.gender === "female" ? "Perempuan" : "—"}
+                                    </span>
+                                    {statusBadge}
+                                  </div>
+                                  
+                                  {/* Info Detail Paket & Varian */}
+                                  <p className="text-[11px] text-gray-500 font-medium mt-1">
+                                    <span className="font-bold text-[#8B1E3F]">{j.package_name || "Tanpa Paket"}</span>
+                                    {j.variant_name && <span className="text-gray-400"> • {j.variant_name}</span>}
+                                  </p>
+
+                                  <div className="flex items-center gap-3 text-xs text-gray-400 mt-0.5">
+                                    {j.seat_number && <span className="font-semibold text-gray-600 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100">Kursi {j.seat_number}</span>}
+                                    {j.phone && (
+                                      <span className="flex items-center gap-1">
+                                        <Phone className="w-3 h-3" />{j.phone}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="flex items-center justify-end sm:justify-start shrink-0">
+                                <span
+                                  role="button"
+                                  onClick={() => navigate(`/admin/customers/${j.id}`)}
+                                  className="text-xs text-[#8B1E3F] font-black hover:underline cursor-pointer bg-transparent border-none outline-none hover:text-rose-900"
+                                >
+                                  Detail
+                                </span>
                               </div>
                             </div>
-                            <button
-                              onClick={() => navigate(`/admin/customers/${j.id}`)}
-                              className="text-xs text-[#7a1f1f] font-semibold hover:underline shrink-0"
-                            >
-                              Detail
-                            </button>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                       {(hasPrev || hasNext) && (
                         <div className="px-5 py-3 border-t border-slate-100 flex items-center justify-between bg-slate-50">
