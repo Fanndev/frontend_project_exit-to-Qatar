@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import {
   CheckCircle2,
   Circle,
@@ -336,7 +336,7 @@ const DepartureChecklistPanel: React.FC<DepartureChecklistPanelProps> = ({ data,
           description="Dokumen visa Hayya Qatar sudah diterima dan diperiksa."
           icon={<ShieldCheck size={17} />}
           checked={data.checklist_visa ?? false}
-          isNA={data.checklist_visa === null && !isPlaneBus}
+          isNA={false}
           isLoading={loadingField === "checklist_visa"}
           onChange={(val) => handleChecklistChange("checklist_visa", val)}
         />
