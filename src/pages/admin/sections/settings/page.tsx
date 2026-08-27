@@ -1,8 +1,9 @@
 ﻿import React, { useEffect, useState } from "react";
-import { Settings, Save, MessageSquare, Info, ChevronDown, ChevronUp } from "lucide-react";
+import { Settings, Save, MessageSquare, Info } from "lucide-react";
 import { useSettingsStore } from "../../../../stores/settingsStore";
 import { Button } from "../../../../components/ui/button";
 import AdminLayout from "../../../../layouts/AdminLayout";
+import { TemplateSection } from "../../../../components/admin/TemplateSection";
 
 const DEFAULT_WA_REGISTRATION = "Assalamualaikum, {{name}} 🕌\n\n✅ PENDAFTARAN BERHASIL!\n\n📋 DETAIL PENDAFTARAN\n* Paket: {{package_name}}\n* No. Invoice: {{invoice_number}}\n\n💳 TAGIHAN PEMBAYARAN\n* Total: {{total_amount}}\n* Down Payment: {{dp_amount}}\n\n{{bank_info}}📌 CARA PEMBAYARAN\n1. Transfer sesuai nominal ke rekening di atas.\n2. Simpan bukti transfer.\n3. Upload bukti transfer melalui website untuk proses konfirmasi.\n\n💵 PEMBAYARAN DI TEMPAT\nJika memilih pembayaran di tempat, mohon menyiapkan uang pas sesuai nominal pembayaran agar proses pembayaran lebih cepat dan tidak perlu menunggu kembalian.\n\n⚠️ Segera lakukan pembayaran agar pendaftaran dan kursi Anda dapat segera dikonfirmasi.\n\nJazakumullahu khairan 🙏\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 const DEFAULT_WA_PROOF_UPLOADED = "Assalamualaikum, {{name}}! 🙏\n\n📋 BUKTI TRANSFER TELAH DITERIMA 📄\n\n* Invoice: {{invoice_number}}\n* Nominal: {{amount}}\n* Status: ⏳ Menunggu Verifikasi\n\nTerima kasih telah mengirimkan bukti transfer. 🙏\n\n📌 Selanjutnya:\nTim Exit By Misykat akan segera melakukan verifikasi pembayaran.\n\nJika membutuhkan bantuan, silakan hubungi:\n\n👤 Alya Fathiah Lestari\n💬 https://wa.me/6282148578305\n\nTerima kasih atas perhatian dan kerja samanya.🙏😇\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
@@ -19,56 +20,6 @@ const DEFAULT_WA_VISA_SEDANG = "Assalamualaikum, {{name}}\n\nPeringatan: Masa ak
 const DEFAULT_WA_VISA_KERAS = "Assalamualaikum, {{name}}\n\nPERINGATAN KERAS: Masa aktif visa Anda HAMPIR HABIS!\n\nSisa Masa Berlaku: *{{days_remaining}} Hari*\nTanggal Kedaluwarsa: {{visa_expiry_date}}\n\nMohon segera mengurus kepulangan atau perpanjangan visa Anda.\n\nJazakumullahu khairan,\nEXIT BY MISYKAT";
 const DEFAULT_WA_PENDING_REMINDER = "Assalamu'alaikum, *{{name}}*.\n\n📋 Invoice Anda *{{invoice_number}}* masih pending.\n⏰ Sudah {{days_ago}} hari sejak pendaftaran.\n\nSegera lakukan pembayaran untuk mengamankan kursi Anda.\nJika tidak ada konfirmasi dalam {{days_left}} hari, pendaftaran akan dibatalkan.\n\n📞 Hubungi kami: {{company_wa}}\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 const DEFAULT_WA_PENDING_CANCEL = "Assalamu'alaikum, *{{name}}*.\n\n❌ Mohon maaf, pendaftaran Anda telah dibatalkan.\n📋 Invoice: *{{invoice_number}}*\nAlasan: Tidak ada konfirmasi pembayaran dalam {{days_pending}} hari.\n\nAnda dapat mendaftar kembali kapan saja.\n📞 Hubungi kami: {{company_wa}}\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
-
-interface TemplateSectionProps {
-  label: string;
-  description: string;
-  name: string;
-  value: string;
-  onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
-  placeholders: string[];
-  rows?: number;
-  badge?: string;
-  badgeColor?: string;
-}
-
-const TemplateSection: React.FC<TemplateSectionProps> = ({
-  label, description, name, value, onChange, placeholders, rows = 7, badge, badgeColor = "bg-blue-100 text-blue-700",
-}) => {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="border border-gray-100 rounded-2xl overflow-hidden">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between px-5 py-4 bg-gray-50/70 hover:bg-gray-50 transition-colors text-left"
-      >
-        <div className="flex items-center gap-3">
-          {badge && <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badgeColor}`}>{badge}</span>}
-          <div>
-            <p className="text-sm font-bold text-gray-800">{label}</p>
-            <p className="text-xs text-gray-500">{description}</p>
-          </div>
-        </div>
-        {open ? <ChevronUp size={16} className="text-gray-400 shrink-0 ml-2" /> : <ChevronDown size={16} className="text-gray-400 shrink-0 ml-2" />}
-      </button>
-      {open && (
-        <div className="px-5 pb-5 pt-3 bg-white">
-          <textarea
-            name={name} value={value} onChange={onChange} rows={rows}
-            className="w-full p-3 rounded-xl border border-gray-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 focus:border-[#8B1E3F] transition-all resize-y"
-          />
-          <div className="flex gap-1.5 items-start mt-2 text-[10px] text-gray-500 bg-gray-50 p-2 rounded-lg border border-gray-100">
-            <Info size={14} className="shrink-0 text-sky-500 mt-0.5" />
-            <span>Placeholders: {placeholders.map((p) => (
-              <code key={p} className="bg-white px-1 py-0.5 rounded mr-1 font-bold">{`{{${p}}}`}</code>
-            ))}</span>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
 
 const SettingsPage = () => {
   const { settings, fetchSettings, updateSettings, isLoading } = useSettingsStore();
@@ -280,9 +231,12 @@ const SettingsPage = () => {
               {/* 4. Pengingat Visa */}
               <div>
                 <h3 className="text-lg font-bold text-gray-900 mb-1">Template Pengingat Visa</h3>
-                <p className="text-xs text-gray-500 mb-5">
-                  Dikirim otomatis oleh sistem ketika sisa masa aktif visa jamaah mencapai batas yang dikonfigurasi di tab{" "}
-                  <button type="button" onClick={() => setActiveTab("system")} className="text-[#8B1E3F] underline font-semibold">Pengaturan Sistem</button>.
+                <p className="text-xs text-gray-500 mb-5 flex items-center flex-wrap gap-1 font-medium">
+                  <span>Dikirim otomatis oleh sistem ketika sisa masa aktif visa jamaah mencapai batas yang dikonfigurasi di tab</span>
+                  <button type="button" onClick={() => setActiveTab("system")} className="text-[#8B1E3F] hover:text-rose-900 underline font-black bg-transparent border-none p-0 cursor-pointer">
+                    Pengaturan Sistem &amp; Visa
+                  </button>
+                  .
                 </p>
                 <div className="space-y-3">
                   <TemplateSection label="Peringatan Awal Visa" description={`Dikirim saat sisa masa aktif visa ≤ ${formData.VISA_REMINDER_DAYS_LEVEL_1} hari.`} name="WA_TEMPLATE_VISA_AWAL" value={formData.WA_TEMPLATE_VISA_AWAL} onChange={handleChange} placeholders={["name","days_remaining","visa_expiry_date"]} badge="Celery" badgeColor="bg-sky-100 text-sky-700" />
