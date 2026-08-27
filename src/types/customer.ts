@@ -124,4 +124,21 @@ export interface Customer {
   has_ticket_document?: boolean;
   visa_document?: string;
   ticket_document?: string;
+
+  // — H-7 Departure Checklist (Fase Persiapan — tersedia kapan saja)
+  checklist_ktp?: boolean;
+  checklist_passport?: boolean;
+  checklist_payment?: boolean;
+  checklist_bus_seat?: boolean | null;        // null = N/A (visa_only)
+  checklist_flight_ticket?: boolean | null;   // null = N/A (full_package)
+  checklist_visa?: boolean | null;            // null = N/A (full_package)
+
+  // — H-7 Konfirmasi Final (hanya aktif saat is_h7_window = true)
+  departure_confirmation?: "pending" | "confirmed" | "unable";
+  departure_confirmed_at?: string | null;
+
+  // — Computed dari backend
+  days_to_departure?: number | null;
+  is_h7_window?: boolean;
+  all_checklist_complete?: boolean;
 }

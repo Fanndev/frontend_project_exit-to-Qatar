@@ -19,9 +19,12 @@ import {
   Upload,
   Download,
   X,
-  Ticket
+  Ticket,
+  Stamp,
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
+import DepartureChecklistPanel from "../../components/guest/DepartureChecklistPanel";
+import type { ChecklistData } from "../../components/guest/DepartureChecklistPanel";
 import useServiceStore from "../../stores/serviceStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import api, { publicApi } from "../../services/axios";
@@ -95,6 +98,10 @@ const CalculatorPage: React.FC = () => {
   const [editFormData, setEditFormData] = useState<any>({});
   const [editPassportPhoto, setEditPassportPhoto] = useState<File | null>(null);
   const [editKtpPhoto, setEditKtpPhoto] = useState<File | null>(null);
+
+  // --- Departure Checklist State ---
+  const [checklistData, setChecklistData] = useState<ChecklistData | null>(null);
+  const [isLoadingChecklist, setIsLoadingChecklist] = useState<boolean>(false);
 
   // --- Download Loading States ---
   const [isDownloadingDoc, setIsDownloadingDoc] = useState<"visa" | "ticket" | null>(null);
@@ -352,6 +359,24 @@ const CalculatorPage: React.FC = () => {
     setTrackerError(null);
     setShowPaymentForm(false);
     setTransferProof(null);
+    setChecklistData(null);
+  };
+
+  // --- Fetch Checklist Data (dipanggil saat trackerData ditemukan) ---
+  const fetchChecklistData = async (passportNumber: string) => {
+    setIsLoadingChecklist(true);
+    try {
+      const res = await publicApi.get(`/v1/guest/departure-checklist/`, {
+        params: { passport_number: passportNumber },
+      });
+      if (res.data?.status && res.data?.data) {
+        setChecklistData(res.data.data as ChecklistData);
+      }
+    } catch {
+      // Checklist tidak tersedia untuk jamaah ini — tidak perlu error
+    } finally {
+      setIsLoadingChecklist(false);
+    }
   };
 
 
@@ -440,6 +465,8 @@ const CalculatorPage: React.FC = () => {
         if (data.invoice_id) {
           fetchPaymentHistories(data.invoice_id);
         }
+        // Muat data checklist kesiapan keberangkatan
+        fetchChecklistData(trackerPassportNumber.trim());
       } else {
         setTrackerError(response.data?.message || "Gagal memuat data tracker.");
       }
@@ -1229,6 +1256,20 @@ const CalculatorPage: React.FC = () => {
                   </div>
                 )}
 
+                {/* ── Checklist Kesiapan Keberangkatan H-7 ── */}
+                {isLoadingChecklist && (
+                  <div className="mt-6 flex items-center gap-2 text-sm text-gray-400 p-4 bg-gray-50 rounded-2xl border border-gray-100">
+                    <Loader2 size={14} className="animate-spin" /> Memuat data checklist keberangkatan...
+                  </div>
+                )}
+                {!isLoadingChecklist && checklistData && (
+                  <DepartureChecklistPanel
+                    data={checklistData}
+                    onChecklistUpdated={(updated) =>
+                      setChecklistData((prev) => prev ? { ...prev, ...updated } : prev)
+                    }
+                  />
+                )}
                 {trackerData.type === 'full_package' && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
                     {/* Info Pembayaran & Keberangkatan */}
