@@ -30,14 +30,26 @@ export default function DepartureDetail() {
   const [totalJamaah, setTotalJamaah] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [exporting, setExporting] = useState(false);
+  const [selectedBusId, setSelectedBusId] = useState("");
 
   const handleExportPDF = async () => {
     try {
       setExporting(true);
       toast.info("Sedang menyiapkan PDF...");
-      const res = await api.get(`/v1/jamaah/export-pdf/?package_id=${id}`, { responseType: "blob" });
+      let url = `/v1/jamaah/export-pdf/?package_id=${id}&verified=true`;
+      if (selectedBusId) {
+        url += `&bus=${selectedBusId}`;
+      }
+      const res = await api.get(url, { responseType: "blob" });
       const href = window.URL.createObjectURL(new Blob([res.data]));
-      const filename = `data-jamaah-paket-${id}.pdf`;
+      
+      let filename = `data-jamaah-paket-${id}.pdf`;
+      if (selectedBusId) {
+        const targetBus = buses.find(b => b.id.toString() === selectedBusId.toString());
+        const busNum = targetBus ? targetBus.bus_number : selectedBusId;
+        filename = `data-jamaah-paket-${id}-bus-${busNum}.pdf`;
+      }
+
       const a = Object.assign(document.createElement("a"), { href, download: filename });
       document.body.appendChild(a);
       a.click();
@@ -91,6 +103,9 @@ export default function DepartureDetail() {
         if (debouncedSearch) {
           url += `&search=${encodeURIComponent(debouncedSearch)}`;
         }
+        if (selectedBusId) {
+          url += `&bus=${selectedBusId}`;
+        }
         const res = await api.get(url);
         const jData = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
         setJamaahList(Array.isArray(jData) ? jData : []);
@@ -103,7 +118,7 @@ export default function DepartureDetail() {
       }
     };
     fetchJamaah();
-  }, [id, currentPage, pageSize, debouncedSearch]);
+  }, [id, currentPage, pageSize, debouncedSearch, selectedBusId]);
 
   const totalPages = Math.ceil(totalJamaah / pageSize);
 
@@ -281,14 +296,33 @@ export default function DepartureDetail() {
                 <Users className="w-5 h-5 text-[#7a1f1f]" /> Data Jamaah ({totalJamaah})
               </h3>
               <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto items-stretch sm:items-center">
+                
+                {/* Filter Armada Bus Dropdown */}
+                <select
+                  value={selectedBusId}
+                  onChange={(e) => {
+                    setSelectedBusId(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="h-10 px-3 border border-slate-300 rounded-lg text-sm bg-white text-gray-800 font-bold focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 cursor-pointer"
+                >
+                  <option value="">Semua Bus (Armada)</option>
+                  {buses.map((bus) => (
+                    <option key={bus.id} value={bus.id.toString()}>
+                      Bus {bus.bus_number} ({bus.current_count || 0} Terisi)
+                    </option>
+                  ))}
+                </select>
+
                 <Button
                   onClick={handleExportPDF}
                   disabled={exporting}
-                  className="flex items-center justify-center gap-2 bg-[#7a1f1f] hover:bg-[#5f1717] text-white text-sm h-10 px-4 rounded-lg transition-all"
+                  className="flex items-center justify-center gap-2 bg-[#7a1f1f] hover:bg-[#5f1717] text-white text-sm h-10 px-4 rounded-lg transition-all font-bold"
                 >
                   <Download className="w-4 h-4" />
                   {exporting ? "Mengunduh..." : "Export PDF"}
                 </Button>
+
                 <div className="relative w-full sm:w-64">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                   <input
