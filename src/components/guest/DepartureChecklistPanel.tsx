@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import {
   CheckCircle2,
   Circle,
@@ -13,6 +13,7 @@ import {
   CalendarCheck,
   Loader2,
   ShieldCheck,
+  Calendar,
 } from "lucide-react";
 import { publicApi } from "../../services/axios";
 import { toast } from "react-toastify";
@@ -25,6 +26,7 @@ export interface ChecklistData {
   package_name: string | null;
   departure_date: string | null;
   service_type: "full_package" | "visa_only";
+  variant_type?: string | null;
   bus_number?: number | null;
   seat_number?: number | null;
   checklist_ktp: boolean;
@@ -33,6 +35,9 @@ export interface ChecklistData {
   checklist_bus_seat: boolean | null;
   checklist_flight_ticket: boolean | null;
   checklist_visa: boolean | null;
+  flight_departure_at?: string | null;
+  checklist_void_ticket?: boolean | null;
+  checklist_hotel_booking?: boolean | null;
   days_to_departure: number | null;
   is_h7_window: boolean;
   all_checklist_complete: boolean;
@@ -135,8 +140,12 @@ const ChecklistItem: React.FC<{
 const DepartureChecklistPanel: React.FC<DepartureChecklistPanelProps> = ({ data, onChecklistUpdated }) => {
   const [loadingField, setLoadingField] = useState<string | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
+  const [flightTime, setFlightTime] = useState(
+    data.flight_departure_at ? data.flight_departure_at.slice(0, 16) : ""
+  );
 
-  const isFullPackage = data.service_type === "full_package";
+  const isPlaneBus = data.variant_type === "plane_bus";
+  const isFullPackage = data.service_type === "full_package" && !isPlaneBus;
 
   // Tombol Konfirmasi aktif hanya jika: H-7 window terbuka DAN semua checklist sudah ✓
   const canConfirm =
@@ -156,6 +165,26 @@ const DepartureChecklistPanel: React.FC<DepartureChecklistPanelProps> = ({ data,
       }
     } catch (err: any) {
       toast.error(err.response?.data?.message || "Gagal memperbarui checklist.");
+    } finally {
+      setLoadingField(null);
+    }
+  };
+
+  const handleFlightTimeChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setFlightTime(val);
+    if (!val) return;
+    setLoadingField("flight_departure_at");
+    try {
+      const res = await publicApi.patch(`/v1/guest/departure-checklist/${data.id}/`, {
+        flight_departure_at: val,
+      });
+      if (res.data?.status) {
+        onChecklistUpdated(res.data.data);
+        toast.success("Waktu penerbangan berhasil disimpan.");
+      }
+    } catch (err: any) {
+      toast.error("Gagal menyimpan waktu penerbangan.");
     } finally {
       setLoadingField(null);
     }
@@ -261,7 +290,7 @@ const DepartureChecklistPanel: React.FC<DepartureChecklistPanelProps> = ({ data,
             <span className="font-black">
               Keberangkatan {data.days_to_departure === 0 ? "hari ini" : `dalam ${data.days_to_departure} hari`}!
             </span>{" "}
-            Segera centang semua item persiapan di bawah agar Anda bisa melakukan konfirmasi keberangkatan.
+            Segera lengkapi semua item persiapan di bawah agar Anda bisa melakukan konfirmasi keberangkatan.
           </p>
         </div>
       )}
@@ -285,19 +314,23 @@ const DepartureChecklistPanel: React.FC<DepartureChecklistPanelProps> = ({ data,
 
       {/* Checklist Items */}
       <div className="p-4 space-y-2.5">
-        <ChecklistItem
-          id="checklist-ktp"
-          label="Data KTP & Identitas Diri"
-          description="Pastikan KTP Anda masih berlaku dan data terisi lengkap di sistem."
-          icon={<FileText size={17} />}
-          checked={data.checklist_ktp}
-          isNA={false}
-          isLoading={loadingField === "checklist_ktp"}
-          onChange={(val) => handleChecklistChange("checklist_ktp", val)}
-        />
+        {/* KTP dihilangkan sesuai request */}
+        {!isPlaneBus && (
+          <ChecklistItem
+            id="checklist-ktp"
+            label="Data KTP & Identitas Diri"
+            description="Pastikan KTP Anda masih berlaku dan data terisi lengkap di sistem."
+            icon={<FileText size={17} />}
+            checked={data.checklist_ktp}
+            isNA={false}
+            isLoading={loadingField === "checklist_ktp"}
+            onChange={(val) => handleChecklistChange("checklist_ktp", val)}
+          />
+        )}
+
         <ChecklistItem
           id="checklist-passport"
-          label="Dokumen Paspor"
+          label="1. Dokumen Paspor"
           description="Paspor masih berlaku min. 6 bulan dari tanggal keberangkatan."
           icon={<Stamp size={17} />}
           checked={data.checklist_passport}
@@ -305,52 +338,124 @@ const DepartureChecklistPanel: React.FC<DepartureChecklistPanelProps> = ({ data,
           isLoading={loadingField === "checklist_passport"}
           onChange={(val) => handleChecklistChange("checklist_passport", val)}
         />
+
+        <ChecklistItem
+          id="checklist-visa"
+          label="2. Visa Hayya To Qatar"
+          description="Dokumen visa Hayya Qatar sudah diterima dan diperiksa."
+          icon={<ShieldCheck size={17} />}
+          checked={data.checklist_visa ?? false}
+          isNA={data.checklist_visa === null && !isPlaneBus}
+          isLoading={loadingField === "checklist_visa"}
+          onChange={(val) => handleChecklistChange("checklist_visa", val)}
+        />
+
         <ChecklistItem
           id="checklist-payment"
-          label="Pelunasan Pembayaran"
-          description="Invoice sudah berstatus lunas (fully paid)."
+          label="3. Pembayaran"
+          description="Invoice tagihan pendaftaran sudah berstatus lunas (fully paid)."
           icon={<CreditCard size={17} />}
           checked={data.checklist_payment}
           isNA={false}
           isAutoFilled={true}
           onChange={() => {}}
         />
+
+        {/* Khusus Plane Bus: Input tanggal dan jam Tiket Keberangkatan */}
+        {isPlaneBus && (
+          <div className="flex flex-col gap-2 p-3.5 rounded-2xl border bg-white border-slate-200">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 bg-slate-100 text-slate-500">
+                <Calendar size={17} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-gray-800">4. Tiket Keberangkatan ke Qatar</p>
+                <p className="text-[11px] text-gray-500 mt-0.5">Input tanggal &amp; jam keberangkatan pesawat Anda.</p>
+              </div>
+            </div>
+            <div className="mt-2 pl-12">
+              <input
+                type="datetime-local"
+                value={flightTime}
+                onChange={handleFlightTimeChange}
+                disabled={loadingField === "flight_departure_at"}
+                className="w-full p-2 text-xs border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#8A1538]"
+              />
+              {loadingField === "flight_departure_at" && (
+                <span className="text-[10px] text-gray-400 mt-1 flex items-center gap-1">
+                  <Loader2 size={10} className="animate-spin text-[#8A1538]" /> Menyimpan...
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Khusus Plane Bus: Void Ticket */}
+        {isPlaneBus && (
+          <ChecklistItem
+            id="checklist-void-ticket"
+            label="5. Tiket Void Keluar Qatar"
+            description="Konfirmasi kesiapan tiket keluar Qatar (tiket dummy/void)."
+            icon={<Ticket size={17} />}
+            checked={data.checklist_void_ticket ?? false}
+            isNA={false}
+            isLoading={loadingField === "checklist_void_ticket"}
+            onChange={(val) => handleChecklistChange("checklist_void_ticket", val)}
+          />
+        )}
+
+        {/* Khusus Plane Bus: Hotel Booking */}
+        {isPlaneBus && (
+          <ChecklistItem
+            id="checklist-hotel-booking"
+            label="6. Bokingan Hotel"
+            description="Bokingan hotel siap (mohon minta/tanyakan detail ke Admin)."
+            icon={<FileText size={17} />}
+            checked={data.checklist_hotel_booking ?? false}
+            isNA={false}
+            isLoading={loadingField === "checklist_hotel_booking"}
+            onChange={(val) => handleChecklistChange("checklist_hotel_booking", val)}
+          />
+        )}
+
+        {/* Default Full Package Bus & Seat */}
         <ChecklistItem
           id="checklist-bus-seat"
           label="Konfirmasi Bus & Kursi"
-          description={`Bus ${data.bus_number ?? "-"}, Kursi ${data.seat_number ?? "-"}. Catat nomor bus dan kursi Anda.`}
+          description={`Bus ${data.bus_number ?? "-"}, Kursi ${data.seat_number ?? "-"}.`}
           icon={<Bus size={17} />}
           checked={data.checklist_bus_seat ?? false}
           isNA={data.checklist_bus_seat === null}
           isLoading={loadingField === "checklist_bus_seat"}
           onChange={(val) => handleChecklistChange("checklist_bus_seat", val)}
         />
+
+        {/* Default Visa Only Ticket */}
         <ChecklistItem
           id="checklist-flight-ticket"
           label="Tiket Penerbangan"
           description="Pastikan tiket pesawat sudah diterima dan sesuai tanggal keberangkatan."
           icon={<Ticket size={17} />}
           checked={data.checklist_flight_ticket ?? false}
-          isNA={data.checklist_flight_ticket === null}
+          isNA={data.checklist_flight_ticket === null || isPlaneBus}
           isLoading={loadingField === "checklist_flight_ticket"}
           onChange={(val) => handleChecklistChange("checklist_flight_ticket", val)}
-        />
-        <ChecklistItem
-          id="checklist-visa"
-          label="Dokumen Visa"
-          description="Nomor visa dan dokumen visa sudah diterima dan diperiksa."
-          icon={<ShieldCheck size={17} />}
-          checked={data.checklist_visa ?? false}
-          isNA={data.checklist_visa === null}
-          isLoading={loadingField === "checklist_visa"}
-          onChange={(val) => handleChecklistChange("checklist_visa", val)}
         />
 
         {/* Progress Bar */}
         <div className="pt-2">
           {(() => {
-            const items = isFullPackage
-              ? [data.checklist_ktp, data.checklist_passport, data.checklist_payment, data.checklist_bus_seat]
+            const items = isPlaneBus
+              ? [
+                  data.checklist_passport,
+                  data.checklist_visa,
+                  data.checklist_payment,
+                  !!data.flight_departure_at,
+                  data.checklist_void_ticket,
+                  data.checklist_hotel_booking,
+                ]
+              : isFullPackage
+              ? [data.checklist_passport, data.checklist_visa, data.checklist_payment, data.checklist_bus_seat]
               : [data.checklist_ktp, data.checklist_passport, data.checklist_payment, data.checklist_flight_ticket, data.checklist_visa];
             const total = items.length;
             const done = items.filter(Boolean).length;
@@ -397,7 +502,7 @@ const DepartureChecklistPanel: React.FC<DepartureChecklistPanelProps> = ({ data,
               <>
                 <Plane size={16} />
                 {canConfirm
-                  ? "Konfirmasi Keberangkatan"
+                  ? "Konfirmasi Siap Berangkat"
                   : data.is_h7_window
                   ? "Lengkapi Semua Checklist Dulu"
                   : "Tersedia pada H-7 Keberangkatan"}
