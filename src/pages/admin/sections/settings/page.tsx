@@ -1,81 +1,74 @@
-import React, { useEffect, useState } from "react";
-import { Settings, Save, MessageSquare, AlertCircle, Info } from "lucide-react";
+﻿import React, { useEffect, useState } from "react";
+import { Settings, Save, MessageSquare, Info, ChevronDown, ChevronUp } from "lucide-react";
 import { useSettingsStore } from "../../../../stores/settingsStore";
 import { Button } from "../../../../components/ui/button";
 import AdminLayout from "../../../../layouts/AdminLayout";
 
-const DEFAULT_WA_REGISTRATION = `Assalamualaikum, {{name}} 🕌
+const DEFAULT_WA_REGISTRATION = "Assalamualaikum, {{name}} 🕌\n\n✅ PENDAFTARAN BERHASIL!\n\n📋 DETAIL PENDAFTARAN\n* Paket: {{package_name}}\n* No. Invoice: {{invoice_number}}\n\n💳 TAGIHAN PEMBAYARAN\n* Total: {{total_amount}}\n* Down Payment: {{dp_amount}}\n\n{{bank_info}}📌 CARA PEMBAYARAN\n1. Transfer sesuai nominal ke rekening di atas.\n2. Simpan bukti transfer.\n3. Upload bukti transfer melalui website untuk proses konfirmasi.\n\n💵 PEMBAYARAN DI TEMPAT\nJika memilih pembayaran di tempat, mohon menyiapkan uang pas sesuai nominal pembayaran agar proses pembayaran lebih cepat dan tidak perlu menunggu kembalian.\n\n⚠️ Segera lakukan pembayaran agar pendaftaran dan kursi Anda dapat segera dikonfirmasi.\n\nJazakumullahu khairan 🙏\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
+const DEFAULT_WA_PROOF_UPLOADED = "Assalamualaikum, {{name}}! 🙏\n\n📋 BUKTI TRANSFER TELAH DITERIMA 📄\n\n* Invoice: {{invoice_number}}\n* Nominal: {{amount}}\n* Status: ⏳ Menunggu Verifikasi\n\nTerima kasih telah mengirimkan bukti transfer. 🙏\n\n📌 Selanjutnya:\nTim Exit By Misykat akan segera melakukan verifikasi pembayaran.\n\nJika membutuhkan bantuan, silakan hubungi:\n\n👤 Alya Fathiah Lestari\n💬 https://wa.me/6282148578305\n\nTerima kasih atas perhatian dan kerja samanya.🙏😇\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
+const DEFAULT_WA_PAYMENT_DP = "Assalamu'alaikum, *{{name}}*! 🕌\n\n✅ *DP berhasil diterima!*\n\n📋 *Detail Pembayaran:*\n• Invoice: {{invoice_number}}\n• Nominal: *{{amount}}*\n• Tipe: DP\n\n💳 Sisa pembayaran: *{{remaining_amount}}*\nSilakan lunasi sebelum jatuh tempo.\n\n{{whatsapp_group}}\nJazakumullah khairan 🙏\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
+const DEFAULT_WA_PAYMENT_FULL = "PENDAFTARAN ANDA TELAH DISETUJUI & DIKONFIRMASI!\n\n📋 DETAIL PENDAFTARAN\n* Paket: {{package_name}}\n* Tanggal Keberangkatan: {{departure_date}}\n* No. Invoice: {{invoice_number}}\n* Bus: {{bus_name}}\n* No. Kursi: {{seat_number}}\n\n✅ PEMBAYARAN TELAH DIKONFIRMASI\n\nPembayaran Anda telah berhasil diverifikasi oleh sistem.\n\n📋 INFORMASI KEBERANGKATAN\n\n📍 Titik Kumpul:\nhttps://maps.app.goo.gl/cygDdk65iAyzfhJBA?g_st=ic\n\n🕔 Jam Keberangkatan:\n17.00 SLT (Saudi Local Time) 🇸🇦\n\n⏳ Wajib Tiba:\n1 jam sebelum keberangkatan, paling lambat 16.00 SLT\n\n🕌 PERSIAPAN SEBELUM BERANGKAT\n\nJangan lupa menunaikan shalat Ashar terlebih dahulu sebelum berangkat. 🤲\n\n📱 GRUP WHATSAPP KEBERANGKATAN\n\n🔗 Link Grup WhatsApp:\n{{whatsapp_group}}\n\nMohon hadir tepat waktu.\n\nJazakumullahu khairan 🙏\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
+const DEFAULT_WA_INSTALLMENT = "Assalamu'alaikum, *{{name}}*! 🕌\n\n✅ *Pembayaran Cicilan Berhasil Diterima!*\n\n📋 *Detail Transaksi:*\n• Paket: {{package_name}}\n• Invoice: {{invoice_number}}\n• Nominal Cicilan: *{{amount}}*\n• Sisa Tagihan: *{{remaining_amount}}*\n\nTerima kasih atas pembayaran Anda.\n\nJazakumullah khairan 🙏\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
+const DEFAULT_WA_PAYMENT_FAILED = "Assalamu'alaikum, {{name}}.\n\n❌ PENDAFTARAN BELUM TERKONFIRMASI\n\nMohon maaf, pendaftaran Anda untuk:\n\n📋 Paket: {{package_name}}\n\nbelum dapat kami konfirmasi.\n\n📝 Keterangan:\n{{reason}}\n\n➡️ LANJUTAN:\nSilakan buka data pribadi Anda di Lacak Visa untuk melakukan perbaikan.\n\nJika membutuhkan bantuan:\n👤 Alya Fathiah Lestari\n💬 https://wa.me/6282148578305\n\nTerima kasih.🙏\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
+const DEFAULT_WA_CANCELLED = "Assalamualaikum, *{{name}}*.\n\n❌ PENDAFTARAN BELUM TERKONFIRMASI\n\nMohon maaf, pendaftaran Anda untuk:\n\n📋 Paket: {{package_name}}\n\nbelum dapat kami konfirmasi.\n\n📝 Keterangan:\n{{reason}}\n\n➡️ LANJUTAN:\nSilakan buka data pribadi Anda di Lacak Visa.\n\nJika membutuhkan bantuan:\n👤 Alya Fathiah Lestari\n💬 https://wa.me/6282148578305\n\nTerima kasih.🙏\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
+const DEFAULT_WA_TRANSFER = "Assalamu'alaikum, *{{name}}*! 🕌\n\n✅ *Pindah Paket Berhasil!*\n\n📋 *Detail Perubahan:*\n• Paket Lama: {{old_package_name}}\n• Paket Baru: *{{new_package_name}}*\n• Tanggal Berangkat: {{new_departure_date}}\n• Nomor Bus: {{bus_number}}\n• Nomor Kursi: {{seat_number}}\n\n💳 *Info Pembayaran:*\n• Total: {{total_amount}}\n• Sisa: *{{remaining_amount}}*\n\nSegera lunasi pembayaran Anda untuk mendapatkan QR Code.\n\nJazakumullah khairan 🙏\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
+const DEFAULT_WA_REFUND_APPROVED = "Assalamu'alaikum, *{{name}}*! 🕌\n\n✅ *Permintaan Refund Disetujui!*\n\n📋 *Detail Refund:*\n• Invoice: {{invoice_number}}\n• Jumlah Refund: *{{amount}}*\n\nDana akan segera dikembalikan.\n\nJazakumullah khairan 🙏\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
+const DEFAULT_WA_REFUND_REJECTED = "Assalamu'alaikum, *{{name}}*.\n\n❌ Mohon maaf, permintaan refund Anda *tidak dapat diproses.*\n\n📋 *Detail:*\n• Invoice: {{invoice_number}}\n• Jumlah yang Diminta: {{amount}}\n\n📝 *Alasan:* {{reason}}\n\nJika ada pertanyaan:\n📞 {{company_wa}}\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
+const DEFAULT_WA_VISA_AWAL = "Assalamualaikum, {{name}}\n\nPemberitahuan: Masa aktif visa Anda akan segera berakhir.\n\nSisa Masa Berlaku: *{{days_remaining}} Hari*\nTanggal Kedaluwarsa: {{visa_expiry_date}}\n\nMohon segera mengurus kepulangan atau perpanjangan visa Anda.\n\nJazakumullahu khairan,\nEXIT BY MISYKAT";
+const DEFAULT_WA_VISA_SEDANG = "Assalamualaikum, {{name}}\n\nPeringatan: Masa aktif visa Anda tinggal sebentar lagi.\n\nSisa Masa Berlaku: *{{days_remaining}} Hari*\nTanggal Kedaluwarsa: {{visa_expiry_date}}\n\nMohon segera mengurus kepulangan atau perpanjangan visa Anda.\n\nJazakumullahu khairan,\nEXIT BY MISYKAT";
+const DEFAULT_WA_VISA_KERAS = "Assalamualaikum, {{name}}\n\nPERINGATAN KERAS: Masa aktif visa Anda HAMPIR HABIS!\n\nSisa Masa Berlaku: *{{days_remaining}} Hari*\nTanggal Kedaluwarsa: {{visa_expiry_date}}\n\nMohon segera mengurus kepulangan atau perpanjangan visa Anda.\n\nJazakumullahu khairan,\nEXIT BY MISYKAT";
+const DEFAULT_WA_PENDING_REMINDER = "Assalamu'alaikum, *{{name}}*.\n\n📋 Invoice Anda *{{invoice_number}}* masih pending.\n⏰ Sudah {{days_ago}} hari sejak pendaftaran.\n\nSegera lakukan pembayaran untuk mengamankan kursi Anda.\nJika tidak ada konfirmasi dalam {{days_left}} hari, pendaftaran akan dibatalkan.\n\n📞 Hubungi kami: {{company_wa}}\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
+const DEFAULT_WA_PENDING_CANCEL = "Assalamu'alaikum, *{{name}}*.\n\n❌ Mohon maaf, pendaftaran Anda telah dibatalkan.\n📋 Invoice: *{{invoice_number}}*\nAlasan: Tidak ada konfirmasi pembayaran dalam {{days_pending}} hari.\n\nAnda dapat mendaftar kembali kapan saja.\n📞 Hubungi kami: {{company_wa}}\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 
-✅ PENDAFTARAN BERHASIL!
+interface TemplateSectionProps {
+  label: string;
+  description: string;
+  name: string;
+  value: string;
+  onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  placeholders: string[];
+  rows?: number;
+  badge?: string;
+  badgeColor?: string;
+}
 
-📋 DETAIL PENDAFTARAN
-* Paket: {{package_name}}
-* No. Invoice: {{invoice_number}}
-
-💳 TAGIHAN PEMBAYARAN
-* Total: {{total_amount}}
-* Down Payment: {{dp_amount}}
-
-📌 CARA PEMBAYARAN
-1. Transfer sesuai nominal ke rekening di atas.
-2. Simpan bukti transfer.
-3. Upload bukti transfer melalui website untuk proses konfirmasi.
-
-💵 PEMBAYARAN DI TEMPAT
-Jika memilih pembayaran di tempat, mohon menyiapkan uang pas sesuai nominal pembayaran agar proses pembayaran lebih cepat dan tidak perlu menunggu kembalian.
-
-⚠️ Segera lakukan pembayaran agar pendaftaran dan kursi Anda dapat segera dikonfirmasi.
-
-Jazakumullahu khairan 🙏
-
-EXIT BY MISYKAT
-Exit Hemat, Perjalanan Hebat.`;
-
-const DEFAULT_WA_PROOF_UPLOADED = `Assalamualaikum, {{name}}! 🙏
-
-📋 BUKTI TRANSFER TELAH DITERIMA 📄
-
-* Invoice: {{invoice_number}}
-* Nominal: {{amount}}
-* Status: ⏳ Menunggu Verifikasi
-
-Terima kasih telah mengirimkan bukti transfer. 🙏
-
-📌 Selanjutnya:
-Tim Exit By Misykat akan segera melakukan verifikasi pembayaran. Setelah pembayaran berhasil diverifikasi, Anda akan menerima notifikasi konfirmasi.
-
-Jika membutuhkan bantuan, silakan hubungi:
-
-👤 Alya Fathiah Lestari
-💬 https://wa.me/6282148578305
-
-Terima kasih atas perhatian dan kerja samanya.🙏😇
-
-🇶🇦 EXIT QATAR BY MISYKAT
-🚌 Exit Hemat, Perjalanan Hebat`;
-
-const DEFAULT_WA_PENDING_REMINDER = `Assalamu'alaikum, *{{name}}*.
-
-📋 Invoice Anda *{{invoice_number}}* masih pending.
-⏰ Sudah {{days_ago}} hari sejak pendaftaran.
-
-Segera lakukan pembayaran untuk mengamankan kursi Anda.
-Jika tidak ada konfirmasi dalam {{days_left}} hari, pendaftaran akan dibatalkan.
-
-📞 Hubungi kami: {{company_wa}}
-EXIT BY MISYKAT
-Exit Hemat, Perjalanan Hebat.`;
-
-const DEFAULT_WA_PENDING_CANCEL = `Assalamu'alaikum, *{{name}}*.
-
-❌ Mohon maaf, pendaftaran Anda telah dibatalkan.
-📋 Invoice: *{{invoice_number}}*
-Alasan: Tidak ada konfirmasi pembayaran dalam {{days_pending}} hari.
-
-Anda dapat mendaftar kembali kapan saja.
-📞 Hubungi kami: {{company_wa}}
-EXIT BY MISYKAT
-Exit Hemat, Perjalanan Hebat.`;
+const TemplateSection: React.FC<TemplateSectionProps> = ({
+  label, description, name, value, onChange, placeholders, rows = 7, badge, badgeColor = "bg-blue-100 text-blue-700",
+}) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="border border-gray-100 rounded-2xl overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center justify-between px-5 py-4 bg-gray-50/70 hover:bg-gray-50 transition-colors text-left"
+      >
+        <div className="flex items-center gap-3">
+          {badge && <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badgeColor}`}>{badge}</span>}
+          <div>
+            <p className="text-sm font-bold text-gray-800">{label}</p>
+            <p className="text-xs text-gray-500">{description}</p>
+          </div>
+        </div>
+        {open ? <ChevronUp size={16} className="text-gray-400 shrink-0 ml-2" /> : <ChevronDown size={16} className="text-gray-400 shrink-0 ml-2" />}
+      </button>
+      {open && (
+        <div className="px-5 pb-5 pt-3 bg-white">
+          <textarea
+            name={name} value={value} onChange={onChange} rows={rows}
+            className="w-full p-3 rounded-xl border border-gray-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 focus:border-[#8B1E3F] transition-all resize-y"
+          />
+          <div className="flex gap-1.5 items-start mt-2 text-[10px] text-gray-500 bg-gray-50 p-2 rounded-lg border border-gray-100">
+            <Info size={14} className="shrink-0 text-sky-500 mt-0.5" />
+            <span>Placeholders: {placeholders.map((p) => (
+              <code key={p} className="bg-white px-1 py-0.5 rounded mr-1 font-bold">{`{{${p}}}`}</code>
+            ))}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const SettingsPage = () => {
   const { settings, fetchSettings, updateSettings, isLoading } = useSettingsStore();
@@ -92,13 +85,22 @@ const SettingsPage = () => {
     AUTO_CANCEL_DAYS: "7",
     WA_TEMPLATE_REGISTRATION: DEFAULT_WA_REGISTRATION,
     WA_TEMPLATE_PROOF_UPLOADED: DEFAULT_WA_PROOF_UPLOADED,
+    WA_TEMPLATE_PAYMENT_DP: DEFAULT_WA_PAYMENT_DP,
+    WA_TEMPLATE_PAYMENT_FULL: DEFAULT_WA_PAYMENT_FULL,
+    WA_TEMPLATE_INSTALLMENT: DEFAULT_WA_INSTALLMENT,
+    WA_TEMPLATE_PAYMENT_FAILED: DEFAULT_WA_PAYMENT_FAILED,
+    WA_TEMPLATE_CANCELLED: DEFAULT_WA_CANCELLED,
+    WA_TEMPLATE_TRANSFER: DEFAULT_WA_TRANSFER,
+    WA_TEMPLATE_REFUND_APPROVED: DEFAULT_WA_REFUND_APPROVED,
+    WA_TEMPLATE_REFUND_REJECTED: DEFAULT_WA_REFUND_REJECTED,
+    WA_TEMPLATE_VISA_AWAL: DEFAULT_WA_VISA_AWAL,
+    WA_TEMPLATE_VISA_SEDANG: DEFAULT_WA_VISA_SEDANG,
+    WA_TEMPLATE_VISA_KERAS: DEFAULT_WA_VISA_KERAS,
     WA_TEMPLATE_PENDING_REMINDER: DEFAULT_WA_PENDING_REMINDER,
     WA_TEMPLATE_PENDING_CANCEL: DEFAULT_WA_PENDING_CANCEL,
   });
 
-  useEffect(() => {
-    fetchSettings();
-  }, []);
+  useEffect(() => { fetchSettings(); }, []);
 
   useEffect(() => {
     if (Object.keys(settings).length > 0) {
@@ -113,6 +115,17 @@ const SettingsPage = () => {
         AUTO_CANCEL_DAYS: settings.AUTO_CANCEL_DAYS || "7",
         WA_TEMPLATE_REGISTRATION: settings.WA_TEMPLATE_REGISTRATION || DEFAULT_WA_REGISTRATION,
         WA_TEMPLATE_PROOF_UPLOADED: settings.WA_TEMPLATE_PROOF_UPLOADED || DEFAULT_WA_PROOF_UPLOADED,
+        WA_TEMPLATE_PAYMENT_DP: settings.WA_TEMPLATE_PAYMENT_DP || DEFAULT_WA_PAYMENT_DP,
+        WA_TEMPLATE_PAYMENT_FULL: settings.WA_TEMPLATE_PAYMENT_FULL || DEFAULT_WA_PAYMENT_FULL,
+        WA_TEMPLATE_INSTALLMENT: settings.WA_TEMPLATE_INSTALLMENT || DEFAULT_WA_INSTALLMENT,
+        WA_TEMPLATE_PAYMENT_FAILED: settings.WA_TEMPLATE_PAYMENT_FAILED || DEFAULT_WA_PAYMENT_FAILED,
+        WA_TEMPLATE_CANCELLED: settings.WA_TEMPLATE_CANCELLED || DEFAULT_WA_CANCELLED,
+        WA_TEMPLATE_TRANSFER: settings.WA_TEMPLATE_TRANSFER || DEFAULT_WA_TRANSFER,
+        WA_TEMPLATE_REFUND_APPROVED: settings.WA_TEMPLATE_REFUND_APPROVED || DEFAULT_WA_REFUND_APPROVED,
+        WA_TEMPLATE_REFUND_REJECTED: settings.WA_TEMPLATE_REFUND_REJECTED || DEFAULT_WA_REFUND_REJECTED,
+        WA_TEMPLATE_VISA_AWAL: settings.WA_TEMPLATE_VISA_AWAL || DEFAULT_WA_VISA_AWAL,
+        WA_TEMPLATE_VISA_SEDANG: settings.WA_TEMPLATE_VISA_SEDANG || DEFAULT_WA_VISA_SEDANG,
+        WA_TEMPLATE_VISA_KERAS: settings.WA_TEMPLATE_VISA_KERAS || DEFAULT_WA_VISA_KERAS,
         WA_TEMPLATE_PENDING_REMINDER: settings.WA_TEMPLATE_PENDING_REMINDER || DEFAULT_WA_PENDING_REMINDER,
         WA_TEMPLATE_PENDING_CANCEL: settings.WA_TEMPLATE_PENDING_CANCEL || DEFAULT_WA_PENDING_CANCEL,
       });
@@ -123,9 +136,7 @@ const SettingsPage = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSave = async () => {
-    await updateSettings(formData);
-  };
+  const handleSave = async () => { await updateSettings(formData); };
 
   return (
     <AdminLayout>
@@ -140,92 +151,45 @@ const SettingsPage = () => {
           </div>
         </div>
 
-        {/* Tab Switcher */}
         <div className="flex border-b border-gray-200">
-          <div
-            role="button"
-            onClick={() => setActiveTab("system")}
-            className={`flex items-center gap-2 py-3 px-6 font-bold text-sm border-b-2 transition-all cursor-pointer bg-transparent ${
-              activeTab === "system"
-                ? "border-[#8B1E3F] text-[#8B1E3F]"
-                : "border-transparent text-gray-500 hover:text-gray-700"
-            }`}
-          >
-            <Settings size={18} />
-            Pengaturan Sistem & Visa
-          </div>
-          <div
-            role="button"
-            onClick={() => setActiveTab("whatsapp")}
-            className={`flex items-center gap-2 py-3 px-6 font-bold text-sm border-b-2 transition-all cursor-pointer bg-transparent ${
-              activeTab === "whatsapp"
-                ? "border-[#8B1E3F] text-[#8B1E3F]"
-                : "border-transparent text-gray-500 hover:text-gray-700"
-            }`}
-          >
-            <MessageSquare size={18} />
-            Template WhatsApp
-          </div>
+          {(["system", "whatsapp"] as const).map((tab) => (
+            <div key={tab} role="button" onClick={() => setActiveTab(tab)}
+              className={`flex items-center gap-2 py-3 px-6 font-bold text-sm border-b-2 transition-all cursor-pointer bg-transparent ${
+                activeTab === tab ? "border-[#8B1E3F] text-[#8B1E3F]" : "border-transparent text-gray-500 hover:text-gray-700"
+              }`}>
+              {tab === "system" ? <><Settings size={18} /> Pengaturan Sistem &amp; Visa</> : <><MessageSquare size={18} /> Template WhatsApp</>}
+            </div>
+          ))}
         </div>
 
         <div className="bg-white rounded-[32px] p-8 border border-gray-100 shadow-sm w-full">
+
           {activeTab === "system" && (
             <div className="space-y-6">
               <h3 className="text-lg font-bold text-gray-900 mb-6 border-b pb-4">Pengaturan Visa</h3>
-
               <div className="space-y-5">
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-1">Default Masa Aktif Visa (Hari)</label>
                   <p className="text-xs text-gray-500 mb-2">Angka ini digunakan sebagai batas default masa aktif visa setelah keberangkatan.</p>
-                  <input
-                    type="number"
-                    name="DEFAULT_VISA_DAYS"
-                    value={formData.DEFAULT_VISA_DAYS}
-                    onChange={handleChange}
-                    className="w-full sm:w-1/2 p-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 focus:border-[#8B1E3F] transition-all bg-gray-50/50"
-                  />
+                  <input type="number" name="DEFAULT_VISA_DAYS" value={formData.DEFAULT_VISA_DAYS} onChange={handleChange}
+                    className="w-full sm:w-1/2 p-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 focus:border-[#8B1E3F] transition-all bg-gray-50/50" />
                 </div>
-
                 <div className="pt-4 border-t border-dashed">
                   <label className="block text-sm font-bold text-gray-700 mb-1">Pengingat Masa Aktif Visa (Hari)</label>
                   <p className="text-xs text-gray-500 mb-3">Notifikasi WhatsApp otomatis akan dikirim ke jamaah ketika sisa masa aktif visa mencapai angka-angka di bawah ini.</p>
-                  
                   <div className="space-y-3">
-                    <div className="flex items-center gap-3">
-                      <span className="w-32 text-sm font-medium text-gray-600">Peringatan Awal</span>
-                      <input
-                        type="number"
-                        name="VISA_REMINDER_DAYS_LEVEL_1"
-                        value={formData.VISA_REMINDER_DAYS_LEVEL_1}
-                        onChange={handleChange}
-                        className="w-24 p-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 focus:border-[#8B1E3F] text-center"
-                      />
-                      <span className="text-sm text-gray-500">Hari</span>
-                    </div>
-                    
-                    <div className="flex items-center gap-3">
-                      <span className="w-32 text-sm font-medium text-gray-600">Peringatan Sedang</span>
-                      <input
-                        type="number"
-                        name="VISA_REMINDER_DAYS_LEVEL_2"
-                        value={formData.VISA_REMINDER_DAYS_LEVEL_2}
-                        onChange={handleChange}
-                        className="w-24 p-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-yellow-500/20 focus:border-yellow-500 text-center"
-                      />
-                      <span className="text-sm text-gray-500">Hari</span>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <span className="w-32 text-sm font-medium text-gray-600">Peringatan Keras</span>
-                      <input
-                        type="number"
-                        name="VISA_REMINDER_DAYS_LEVEL_3"
-                        value={formData.VISA_REMINDER_DAYS_LEVEL_3}
-                        onChange={handleChange}
-                        className="w-24 p-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-center"
-                      />
-                      <span className="text-sm text-gray-500">Hari</span>
-                    </div>
+                    {[
+                      { label: "Peringatan Awal", name: "VISA_REMINDER_DAYS_LEVEL_1", ring: "focus:ring-[#8B1E3F]/20 focus:border-[#8B1E3F]" },
+                      { label: "Peringatan Sedang", name: "VISA_REMINDER_DAYS_LEVEL_2", ring: "focus:ring-yellow-500/20 focus:border-yellow-500" },
+                      { label: "Peringatan Keras", name: "VISA_REMINDER_DAYS_LEVEL_3", ring: "focus:ring-red-500/20 focus:border-red-500" },
+                    ].map((item) => (
+                      <div key={item.name} className="flex items-center gap-3">
+                        <span className="w-36 text-sm font-medium text-gray-600">{item.label}</span>
+                        <input type="number" name={item.name} value={formData[item.name as keyof typeof formData]} onChange={handleChange}
+                          className={`w-24 p-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 ${item.ring} text-center`} />
+                        <span className="text-sm text-gray-500">Hari</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -234,137 +198,99 @@ const SettingsPage = () => {
 
           {activeTab === "whatsapp" && (
             <div className="space-y-8">
-              {/* Auto Cancel Section */}
-              <div className="border-b pb-6">
-                <h3 className="text-lg font-bold text-gray-900 mb-2">Sistem Auto-Cancel & Reminder Pembayaran</h3>
+
+              {/* 1. Auto-Cancel & Reminder */}
+              <div className="border-b pb-8">
+                <h3 className="text-lg font-bold text-gray-900 mb-1">Sistem Auto-Cancel &amp; Reminder Pembayaran</h3>
                 <p className="text-xs text-gray-500 mb-6">Konfigurasi batas waktu dan pesan peringatan/pembatalan otomatis untuk tagihan pending.</p>
-                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Reminder Config */}
                   <div className="bg-gray-50/50 p-5 rounded-2xl border border-gray-100">
                     <div className="flex justify-between items-center mb-4">
                       <label className="text-sm font-bold text-gray-700">Pengingat Pembayaran Pending</label>
-                      <select
-                        name="ENABLE_PENDING_REMINDER"
-                        value={formData.ENABLE_PENDING_REMINDER}
-                        onChange={handleChange}
-                        className="p-1.5 rounded-lg border border-gray-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]/20"
-                      >
-                        <option value="false">Nonaktif</option>
-                        <option value="true">Aktif</option>
+                      <select name="ENABLE_PENDING_REMINDER" value={formData.ENABLE_PENDING_REMINDER} onChange={handleChange}
+                        className="p-1.5 rounded-lg border border-gray-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]/20">
+                        <option value="false">Nonaktif</option><option value="true">Aktif</option>
                       </select>
                     </div>
                     <div className="mb-4">
                       <label className="block text-xs font-semibold text-gray-600 mb-1">Kirim Pengingat Setelah (Hari)</label>
-                      <input
-                        type="number"
-                        name="PENDING_REMINDER_DAYS"
-                        value={formData.PENDING_REMINDER_DAYS}
-                        onChange={handleChange}
-                        className="w-full p-2 rounded-xl border border-gray-200 text-sm"
-                      />
+                      <input type="number" name="PENDING_REMINDER_DAYS" value={formData.PENDING_REMINDER_DAYS} onChange={handleChange} className="w-full p-2 rounded-xl border border-gray-200 text-sm" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-gray-600 mb-1">Template WhatsApp Pengingat</label>
-                      <textarea
-                        name="WA_TEMPLATE_PENDING_REMINDER"
-                        value={formData.WA_TEMPLATE_PENDING_REMINDER}
-                        onChange={handleChange}
-                        rows={6}
-                        className="w-full p-3 rounded-xl border border-gray-200 text-xs font-mono"
-                      />
+                      <textarea name="WA_TEMPLATE_PENDING_REMINDER" value={formData.WA_TEMPLATE_PENDING_REMINDER} onChange={handleChange} rows={6} className="w-full p-3 rounded-xl border border-gray-200 text-xs font-mono" />
                       <div className="flex gap-1.5 items-start mt-2 text-[10px] text-gray-500 bg-white p-2 rounded-lg border border-gray-100">
                         <Info size={14} className="shrink-0 text-sky-500 mt-0.5" />
                         <span>Placeholders: <code className="bg-gray-50 px-1 py-0.5 font-bold">{"{{name}}"}</code>, <code className="bg-gray-50 px-1 py-0.5 font-bold">{"{{invoice_number}}"}</code>, <code className="bg-gray-50 px-1 py-0.5 font-bold">{"{{days_ago}}"}</code>, <code className="bg-gray-50 px-1 py-0.5 font-bold">{"{{days_left}}"}</code>, <code className="bg-gray-50 px-1 py-0.5 font-bold">{"{{company_wa}}"}</code></span>
                       </div>
                     </div>
                   </div>
-
-                  {/* Auto Cancel Config */}
                   <div className="bg-gray-50/50 p-5 rounded-2xl border border-gray-100">
                     <div className="flex justify-between items-center mb-4">
                       <label className="text-sm font-bold text-gray-700">Pembatalan Otomatis (Auto-Cancel)</label>
-                      <select
-                        name="ENABLE_AUTO_CANCEL"
-                        value={formData.ENABLE_AUTO_CANCEL}
-                        onChange={handleChange}
-                        className="p-1.5 rounded-lg border border-gray-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]/20"
-                      >
-                        <option value="false">Nonaktif</option>
-                        <option value="true">Aktif</option>
+                      <select name="ENABLE_AUTO_CANCEL" value={formData.ENABLE_AUTO_CANCEL} onChange={handleChange}
+                        className="p-1.5 rounded-lg border border-gray-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]/20">
+                        <option value="false">Nonaktif</option><option value="true">Aktif</option>
                       </select>
                     </div>
-                     <div className="mb-4">
+                    <div className="mb-4">
                       <label className="block text-xs font-bold text-gray-700 mb-1">Batalkan Otomatis Setelah Lewat Tanggal Keberangkatan</label>
                       <p className="text-[10px] text-gray-500 mb-2">Tagihan pending akan otomatis dibatalkan ketika hari ini melewati tanggal keberangkatan paket.</p>
                       <label className="block text-[11px] font-semibold text-gray-600 mb-1">Fallback Batas Hari (Jika Tanggal Keberangkatan Kosong)</label>
-                      <input
-                        type="number"
-                        name="AUTO_CANCEL_DAYS"
-                        value={formData.AUTO_CANCEL_DAYS}
-                        onChange={handleChange}
-                        className="w-full p-2 rounded-xl border border-gray-200 text-sm"
-                      />
+                      <input type="number" name="AUTO_CANCEL_DAYS" value={formData.AUTO_CANCEL_DAYS} onChange={handleChange} className="w-full p-2 rounded-xl border border-gray-200 text-sm" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-gray-600 mb-1">Template WhatsApp Pembatalan</label>
-                      <textarea
-                        name="WA_TEMPLATE_PENDING_CANCEL"
-                        value={formData.WA_TEMPLATE_PENDING_CANCEL}
-                        onChange={handleChange}
-                        rows={6}
-                        className="w-full p-3 rounded-xl border border-gray-200 text-xs font-mono"
-                      />
+                      <textarea name="WA_TEMPLATE_PENDING_CANCEL" value={formData.WA_TEMPLATE_PENDING_CANCEL} onChange={handleChange} rows={6} className="w-full p-3 rounded-xl border border-gray-200 text-xs font-mono" />
                       <div className="flex gap-1.5 items-start mt-2 text-[10px] text-gray-500 bg-white p-2 rounded-lg border border-gray-100">
                         <Info size={14} className="shrink-0 text-sky-500 mt-0.5" />
-                        <span>Placeholders: <code className="bg-gray-50 px-1 py-0.5 font-bold">{"{{name}}"}</code>, <code className="bg-gray-50 px-1 py-0.5 font-bold">{"{{invoice_number}}"}</code>, <code className="bg-gray-50 px-1 py-0.5 font-bold">{"{{days_pending}}"}</code> (berisi tanggal keberangkatan/batas hari), <code className="bg-gray-50 px-1 py-0.5 font-bold">{"{{company_wa}}"}</code></span>
+                        <span>Placeholders: <code className="bg-gray-50 px-1 py-0.5 font-bold">{"{{name}}"}</code>, <code className="bg-gray-50 px-1 py-0.5 font-bold">{"{{invoice_number}}"}</code>, <code className="bg-gray-50 px-1 py-0.5 font-bold">{"{{days_pending}}"}</code>, <code className="bg-gray-50 px-1 py-0.5 font-bold">{"{{company_wa}}"}</code></span>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* General WhatsApp Templates */}
-              <div>
-                <h3 className="text-lg font-bold text-gray-900 mb-2">Template Pesan Sistem Lainnya</h3>
-                <p className="text-xs text-gray-500 mb-6">Pesan otomatis yang dipicu oleh tindakan pengguna (pendaftaran atau verifikasi transfer).</p>
-
-                <div className="space-y-6">
-                  {/* Registration Success */}
-                  <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-1">Notifikasi Pendaftaran Berhasil</label>
-                    <p className="text-xs text-gray-500 mb-2">Dikirimkan langsung setelah jamaah melakukan pengisian form pendaftaran.</p>
-                    <textarea
-                      name="WA_TEMPLATE_REGISTRATION"
-                      value={formData.WA_TEMPLATE_REGISTRATION}
-                      onChange={handleChange}
-                      rows={8}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-xs font-mono"
-                    />
-                    <div className="flex gap-1.5 items-start mt-2 text-[10px] text-gray-500 bg-gray-50 p-2 rounded-lg">
-                      <Info size={14} className="shrink-0 text-sky-500 mt-0.5" />
-                      <span>Placeholders: <code className="bg-white px-1 py-0.5">{"{{name}}"}</code>, <code className="bg-white px-1 py-0.5">{"{{package_name}}"}</code>, <code className="bg-white px-1 py-0.5">{"{{invoice_number}}"}</code>, <code className="bg-white px-1 py-0.5">{"{{total_amount}}"}</code>, <code className="bg-white px-1 py-0.5">{"{{dp_amount}}"}</code>, <code className="bg-white px-1 py-0.5">{"{{bank_info}}"}</code></span>
-                    </div>
-                  </div>
-
-                  {/* Proof Uploaded */}
-                  <div className="pt-6 border-t border-dashed">
-                    <label className="block text-sm font-bold text-gray-700 mb-1">Notifikasi Bukti Transfer Diterima</label>
-                    <p className="text-xs text-gray-500 mb-2">Dikirimkan setelah jamaah mengunggah bukti pembayaran via website dan sedang menunggu verifikasi admin.</p>
-                    <textarea
-                      name="WA_TEMPLATE_PROOF_UPLOADED"
-                      value={formData.WA_TEMPLATE_PROOF_UPLOADED}
-                      onChange={handleChange}
-                      rows={8}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-xs font-mono"
-                    />
-                    <div className="flex gap-1.5 items-start mt-2 text-[10px] text-gray-500 bg-gray-50 p-2 rounded-lg">
-                      <Info size={14} className="shrink-0 text-sky-500 mt-0.5" />
-                      <span>Placeholders: <code className="bg-white px-1 py-0.5">{"{{name}}"}</code>, <code className="bg-white px-1 py-0.5">{"{{invoice_number}}"}</code>, <code className="bg-white px-1 py-0.5">{"{{amount}}"}</code></span>
-                    </div>
-                  </div>
+              {/* 2. Pendaftaran & Pembayaran */}
+              <div className="border-b pb-8">
+                <h3 className="text-lg font-bold text-gray-900 mb-1">Template Pendaftaran &amp; Pembayaran</h3>
+                <p className="text-xs text-gray-500 mb-5">Pesan otomatis yang dikirim pada setiap tahap transaksi jamaah. Klik untuk membuka &amp; mengedit.</p>
+                <div className="space-y-3">
+                  <TemplateSection label="Pendaftaran Berhasil" description="Dikirim segera setelah jamaah berhasil mengisi form pendaftaran." name="WA_TEMPLATE_REGISTRATION" value={formData.WA_TEMPLATE_REGISTRATION} onChange={handleChange} placeholders={["name","package_name","invoice_number","total_amount","dp_amount","bank_info"]} badge="Otomatis" badgeColor="bg-green-100 text-green-700" rows={10} />
+                  <TemplateSection label="Bukti Transfer Diterima" description="Dikirim setelah jamaah mengunggah bukti transfer, menunggu verifikasi admin." name="WA_TEMPLATE_PROOF_UPLOADED" value={formData.WA_TEMPLATE_PROOF_UPLOADED} onChange={handleChange} placeholders={["name","invoice_number","amount"]} badge="Otomatis" badgeColor="bg-green-100 text-green-700" />
+                  <TemplateSection label="DP Diterima" description="Dikirim setelah pembayaran down payment dikonfirmasi oleh sistem." name="WA_TEMPLATE_PAYMENT_DP" value={formData.WA_TEMPLATE_PAYMENT_DP} onChange={handleChange} placeholders={["name","invoice_number","amount","remaining_amount","whatsapp_group"]} badge="Otomatis" badgeColor="bg-green-100 text-green-700" />
+                  <TemplateSection label="Pembayaran Lunas / Konfirmasi Keberangkatan" description="Dikirim setelah pembayaran penuh dikonfirmasi — berisi info bus, kursi, dan titik kumpul." name="WA_TEMPLATE_PAYMENT_FULL" value={formData.WA_TEMPLATE_PAYMENT_FULL} onChange={handleChange} placeholders={["package_name","departure_date","invoice_number","bus_name","seat_number","whatsapp_group"]} badge="Otomatis" badgeColor="bg-green-100 text-green-700" rows={14} />
+                  <TemplateSection label="Cicilan Diterima" description="Dikirim setiap kali pembayaran cicilan (installment) berhasil dikonfirmasi." name="WA_TEMPLATE_INSTALLMENT" value={formData.WA_TEMPLATE_INSTALLMENT} onChange={handleChange} placeholders={["name","package_name","invoice_number","amount","remaining_amount"]} badge="Otomatis" badgeColor="bg-green-100 text-green-700" />
+                  <TemplateSection label="Transfer Ditolak" description="Dikirim ketika admin menolak bukti transfer yang diunggah jamaah." name="WA_TEMPLATE_PAYMENT_FAILED" value={formData.WA_TEMPLATE_PAYMENT_FAILED} onChange={handleChange} placeholders={["name","package_name","reason"]} badge="Admin" badgeColor="bg-orange-100 text-orange-700" />
                 </div>
               </div>
+
+              {/* 3. Status Jamaah */}
+              <div className="border-b pb-8">
+                <h3 className="text-lg font-bold text-gray-900 mb-1">Template Status Jamaah</h3>
+                <p className="text-xs text-gray-500 mb-5">Pesan yang dikirim saat terjadi perubahan status atau tindakan admin pada data jamaah.</p>
+                <div className="space-y-3">
+                  <TemplateSection label="Pendaftaran Dibatalkan" description="Dikirim saat admin membatalkan pendaftaran jamaah secara manual." name="WA_TEMPLATE_CANCELLED" value={formData.WA_TEMPLATE_CANCELLED} onChange={handleChange} placeholders={["name","package_name","reason"]} badge="Admin" badgeColor="bg-orange-100 text-orange-700" />
+                  <TemplateSection label="Pindah Paket Berhasil" description="Dikirim setelah jamaah berhasil dipindahkan ke paket keberangkatan lain." name="WA_TEMPLATE_TRANSFER" value={formData.WA_TEMPLATE_TRANSFER} onChange={handleChange} placeholders={["name","old_package_name","new_package_name","new_departure_date","bus_number","seat_number","total_amount","remaining_amount"]} badge="Admin" badgeColor="bg-orange-100 text-orange-700" />
+                  <TemplateSection label="Refund Disetujui" description="Dikirim ketika admin menyetujui permintaan refund jamaah." name="WA_TEMPLATE_REFUND_APPROVED" value={formData.WA_TEMPLATE_REFUND_APPROVED} onChange={handleChange} placeholders={["name","invoice_number","amount"]} badge="Admin" badgeColor="bg-orange-100 text-orange-700" />
+                  <TemplateSection label="Refund Ditolak" description="Dikirim ketika admin menolak permintaan refund jamaah." name="WA_TEMPLATE_REFUND_REJECTED" value={formData.WA_TEMPLATE_REFUND_REJECTED} onChange={handleChange} placeholders={["name","invoice_number","amount","reason","company_wa"]} badge="Admin" badgeColor="bg-orange-100 text-orange-700" />
+                </div>
+              </div>
+
+              {/* 4. Pengingat Visa */}
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 mb-1">Template Pengingat Visa</h3>
+                <p className="text-xs text-gray-500 mb-5">
+                  Dikirim otomatis oleh sistem ketika sisa masa aktif visa jamaah mencapai batas yang dikonfigurasi di tab{" "}
+                  <button type="button" onClick={() => setActiveTab("system")} className="text-[#8B1E3F] underline font-semibold">Pengaturan Sistem</button>.
+                </p>
+                <div className="space-y-3">
+                  <TemplateSection label="Peringatan Awal Visa" description={`Dikirim saat sisa masa aktif visa ≤ ${formData.VISA_REMINDER_DAYS_LEVEL_1} hari.`} name="WA_TEMPLATE_VISA_AWAL" value={formData.WA_TEMPLATE_VISA_AWAL} onChange={handleChange} placeholders={["name","days_remaining","visa_expiry_date"]} badge="Celery" badgeColor="bg-sky-100 text-sky-700" />
+                  <TemplateSection label="Peringatan Sedang Visa" description={`Dikirim saat sisa masa aktif visa ≤ ${formData.VISA_REMINDER_DAYS_LEVEL_2} hari.`} name="WA_TEMPLATE_VISA_SEDANG" value={formData.WA_TEMPLATE_VISA_SEDANG} onChange={handleChange} placeholders={["name","days_remaining","visa_expiry_date"]} badge="Celery" badgeColor="bg-yellow-100 text-yellow-700" />
+                  <TemplateSection label="Peringatan Keras Visa" description={`Dikirim saat sisa masa aktif visa ≤ ${formData.VISA_REMINDER_DAYS_LEVEL_3} hari.`} name="WA_TEMPLATE_VISA_KERAS" value={formData.WA_TEMPLATE_VISA_KERAS} onChange={handleChange} placeholders={["name","days_remaining","visa_expiry_date"]} badge="Celery" badgeColor="bg-red-100 text-red-700" />
+                </div>
+              </div>
+
             </div>
           )}
 
