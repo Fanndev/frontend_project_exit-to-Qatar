@@ -262,8 +262,11 @@ const DepartureChecklistPanel: React.FC<DepartureChecklistPanelProps> = ({ data,
         <div className="flex-1 min-w-0">
           <h3 className="text-white font-black text-sm tracking-wide uppercase">Checklist Kesiapan Keberangkatan</h3>
           <p className="text-white/70 text-xs font-medium truncate">
-            {data.package_name || "Paket Perjalanan"} —{" "}
-            {data.departure_date ? formatDate(data.departure_date) : "-"}
+            {data.package_name || "Paket Perjalanan"}
+            {data.departure_date && 
+             !(data.package_name && data.package_name.includes(new Date(data.departure_date).getFullYear().toString())) && (
+              <> — {formatDate(data.departure_date)}</>
+            )}
           </p>
         </div>
         {data.days_to_departure !== null && (
