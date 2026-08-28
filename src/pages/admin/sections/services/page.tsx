@@ -38,6 +38,7 @@ import { formatRupiah } from "../../../../utils/formatRupiah";
 import { formatDate } from "../../../../utils/formatDate";
 import type { Service } from "../../../../types/service";
 import api from "../../../../services/axios";
+import GregorianDatePicker from "../../../../components/GregorianDatePicker";
 
 // ─── Filter Dropdown ─────────────────────────────────────────────────────────
 
@@ -1065,7 +1066,7 @@ export default function AdminServicePage() {
             {activeFilterCount > 0 && (
               <button
                 onClick={() => { setFilterStatus("all"); setFilterType("all"); setFilterStage("all"); setSortBy("newest"); }}
-                className="flex items-center gap-1 text-sm text-[#7a1f1f] font-medium hover:underline"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" /> Reset
               </button>
@@ -1216,7 +1217,10 @@ export default function AdminServicePage() {
                   {packageType === 'full_package' && (
                     <div>
                       <label className="block font-medium text-gray-700 mb-1">Tanggal Keberangkatan *</label>
-                      <input type="date" name="departure_date" value={formData.departure_date} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2" />
+                      <GregorianDatePicker
+                        value={formData.departure_date}
+                        onChange={(val) => setFormData(prev => ({ ...prev, departure_date: val }))}
+                      />
                     </div>
                   )}
                   {packageType === 'visa_only' && (
@@ -1225,7 +1229,11 @@ export default function AdminServicePage() {
                         Batas Daftar / Tanggal Mulai Proses *
                         <span className="ml-1 text-[10px] text-amber-600 font-bold">(Pendaftaran otomatis tutup di tanggal ini)</span>
                       </label>
-                      <input type="date" name="departure_date" value={formData.departure_date} onChange={handleInputChange} required className="w-full border border-amber-300 rounded-lg px-3 py-2 focus:ring-1 focus:ring-amber-400" />
+                      <GregorianDatePicker
+                        value={formData.departure_date}
+                        onChange={(val) => setFormData(prev => ({ ...prev, departure_date: val }))}
+                        borderColorClass="border-amber-300 focus-within:border-amber-500"
+                      />
                     </div>
                   )}
                   {packageType === 'full_package' && (

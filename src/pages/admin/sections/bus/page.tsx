@@ -737,15 +737,16 @@ export default function AdminBusPage() {
               onChange={handlePackageChange}
             />
             {(filterStatus || selectedPackageId) && (
-              <button
+              <span
+                role="button"
                 onClick={() => {
                   setFilterStatus("");
                   handlePackageChange("");
                 }}
-                className="flex items-center gap-1 text-sm text-[#7a1f1f] font-medium hover:underline"
+                className="flex items-center gap-1 text-sm text-[#8B1E3F] hover:text-rose-900 font-bold hover:underline cursor-pointer bg-transparent border-none outline-none"
               >
                 <X className="w-3.5 h-3.5" /> Reset Semua Filter
-              </button>
+              </span>
             )}
             <span className="ml-auto text-xs text-gray-400">
               {renderedData.length} bus displayed

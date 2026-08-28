@@ -330,21 +330,23 @@ const DepartureChecklistPanel: React.FC<DepartureChecklistPanelProps> = ({ data,
         />
 
         {/* 2. Visa Hayya To Qatar */}
-        <ChecklistItem
-          id="checklist-visa"
-          label="2. Visa Hayya To Qatar"
-          description="Dokumen visa Hayya Qatar sudah diterima dan diperiksa."
-          icon={<ShieldCheck size={17} />}
-          checked={data.checklist_visa ?? false}
-          isNA={false}
-          isLoading={loadingField === "checklist_visa"}
-          onChange={(val) => handleChecklistChange("checklist_visa", val)}
-        />
+        {!isVisaOnly && (
+          <ChecklistItem
+            id="checklist-visa"
+            label="2. Visa Hayya To Qatar"
+            description="Dokumen visa Hayya Qatar sudah diterima dan diperiksa."
+            icon={<ShieldCheck size={17} />}
+            checked={data.checklist_visa ?? false}
+            isNA={false}
+            isLoading={loadingField === "checklist_visa"}
+            onChange={(val) => handleChecklistChange("checklist_visa", val)}
+          />
+        )}
 
         {/* 3. Pembayaran */}
         <ChecklistItem
           id="checklist-payment"
-          label="3. Pembayaran"
+          label={isVisaOnly ? "2. Pembayaran" : "3. Pembayaran"}
           description="Invoice tagihan pendaftaran sudah berstatus lunas (fully paid)."
           icon={<CreditCard size={17} />}
           checked={data.checklist_payment}
@@ -387,7 +389,7 @@ const DepartureChecklistPanel: React.FC<DepartureChecklistPanelProps> = ({ data,
         {isVisaOnly && (
           <ChecklistItem
             id="checklist-flight-ticket"
-            label="4. Tiket Penerbangan"
+            label="3. Tiket PP"
             description="Pastikan tiket pesawat sudah diterima dan sesuai tanggal keberangkatan."
             icon={<Ticket size={17} />}
             checked={data.checklist_flight_ticket ?? false}
@@ -427,7 +429,7 @@ const DepartureChecklistPanel: React.FC<DepartureChecklistPanelProps> = ({ data,
         {isFullPackage && (
           <ChecklistItem
             id="checklist-bus-seat"
-            label="4. Konfirmasi Bus & Kursi"
+            label="4. Konfirmasi Siap Berangkat"
             description={`Bus ${data.bus_number ?? "-"}, Kursi ${data.seat_number ?? "-"}.`}
             icon={<Bus size={17} />}
             checked={data.checklist_bus_seat ?? false}
@@ -451,7 +453,7 @@ const DepartureChecklistPanel: React.FC<DepartureChecklistPanelProps> = ({ data,
                 ]
               : isFullPackage
               ? [data.checklist_passport, data.checklist_visa, data.checklist_payment, data.checklist_bus_seat]
-              : [data.checklist_passport, data.checklist_visa, data.checklist_payment, data.checklist_flight_ticket];
+              : [data.checklist_passport, data.checklist_payment, data.checklist_flight_ticket];
             const total = items.length;
             const done = items.filter(Boolean).length;
             const pct = total > 0 ? Math.round((done / total) * 100) : 0;
