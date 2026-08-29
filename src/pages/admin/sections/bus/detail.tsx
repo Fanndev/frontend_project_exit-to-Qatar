@@ -261,7 +261,12 @@ export default function BusDetail() {
                   <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-4 flex-wrap">
                     <SectionTitle>Daftar Jamaah di Bus Ini</SectionTitle>
                     <div className="flex items-center gap-3">
-                      <span className="text-xs text-gray-400">{bus?.current_count ?? jamaahList.length} jamaah</span>
+                      <span className="text-xs text-gray-500 font-medium">{bus?.current_count ?? jamaahList.length} jamaah</span>
+                      {jamaahList.length > 0 && (
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          ✓ {jamaahList.filter((j: any) => j.departure_confirmation === "confirmed" || Boolean(j.departure_confirmed_at)).length} Siap Berangkat
+                        </span>
+                      )}
                       <Button
                         size="sm"
                         variant="outline"
@@ -284,7 +289,7 @@ export default function BusDetail() {
                       <div className="divide-y divide-slate-100 max-h-[480px] overflow-y-auto">
                         {jamaahList.map((j: any, i: number) => {
                           const rowNumber = (page - 1) * 50 + (i + 1);
-                          const isConfirmed = j.departure_confirmation === "confirmed";
+                          const isConfirmed = j.departure_confirmation === "confirmed" || Boolean(j.departure_confirmed_at);
                           const isUnable = j.departure_confirmation === "unable";
                           
                           // Label Status Siap Berangkat

@@ -121,10 +121,10 @@ const Home: React.FC = () => {
               fasilitator berpengalaman untuk Re-entry visa.
             </p>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+            <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center lg:justify-start gap-4">
               <Link
                 to="/jadwal-bus"
-                className="w-full sm:w-auto bg-[#8A1538] hover:bg-[#8A1538] text-center justify-center text-white px-8 py-4 rounded-full font-bold text-[16px] shadow-xl hover:shadow-yellow-900/20 active:scale-95 transition-all"
+                className="w-full sm:w-auto bg-[#8A1538] hover:bg-[#70112d] text-center justify-center text-white px-8 py-4 rounded-full font-bold text-[16px] shadow-xl hover:shadow-yellow-900/20 active:scale-95 transition-all"
               >
                 Pilih Jadwal Keberangkatan
               </Link>
@@ -133,6 +133,12 @@ const Home: React.FC = () => {
                 className="w-full sm:w-auto bg-white/10 hover:bg-white/20 backdrop-blur-md justify-center text-center border border-white/30 text-white px-8 py-4 rounded-full font-bold text-[16px] transition-all"
               >
                 Informasi Terkini
+              </Link>
+              <Link
+                to="/calculator"
+                className="w-full sm:w-auto bg-[#8A1538]/90 hover:bg-[#8A1538] backdrop-blur-md justify-center text-center border border-rose-400/40 text-white px-8 py-4 rounded-full font-bold text-[16px] shadow-lg transition-all"
+              >
+                Cek In Bus Online
               </Link>
             </div>
           </div>

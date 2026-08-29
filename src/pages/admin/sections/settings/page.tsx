@@ -1,5 +1,7 @@
-﻿import React, { useEffect, useState } from "react";
-import { Settings, Save, MessageSquare, Info } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Settings, Save, MessageSquare, Info, Send } from "lucide-react";
+import { toast } from "react-toastify";
+import api from "../../../../services/axios";
 import { useSettingsStore } from "../../../../stores/settingsStore";
 import { Button } from "../../../../components/ui/button";
 import AdminLayout from "../../../../layouts/AdminLayout";
@@ -20,6 +22,13 @@ const DEFAULT_WA_VISA_SEDANG = "Assalamualaikum, {{name}}\n\nPeringatan: Masa ak
 const DEFAULT_WA_VISA_KERAS = "Assalamualaikum, {{name}}\n\nPERINGATAN KERAS: Masa aktif visa Anda HAMPIR HABIS!\n\nSisa Masa Berlaku: *{{days_remaining}} Hari*\nTanggal Kedaluwarsa: {{visa_expiry_date}}\n\nMohon segera mengurus kepulangan atau perpanjangan visa Anda.\n\nJazakumullahu khairan,\nEXIT BY MISYKAT";
 const DEFAULT_WA_PENDING_REMINDER = "Assalamu'alaikum, *{{name}}*.\n\n📋 Invoice Anda *{{invoice_number}}* masih pending.\n⏰ Sudah {{days_ago}} hari sejak pendaftaran.\n\nSegera lakukan pembayaran untuk mengamankan kursi Anda.\nJika tidak ada konfirmasi dalam {{days_left}} hari, pendaftaran akan dibatalkan.\n\n📞 Hubungi kami: {{company_wa}}\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 const DEFAULT_WA_PENDING_CANCEL = "Assalamu'alaikum, *{{name}}*.\n\n❌ Mohon maaf, pendaftaran Anda telah dibatalkan.\n📋 Invoice: *{{invoice_number}}*\nAlasan: Tidak ada konfirmasi pembayaran dalam {{days_pending}} hari.\n\nAnda dapat mendaftar kembali kapan saja.\n📞 Hubungi kami: {{company_wa}}\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
+
+const DEFAULT_WA_STAGE_PREPARATION = "Assalamu'alaikum, *{{name}}*! 🕌\n\n📢 *PEMBARUAN TAHAPAN PAKET PERJALANAN*\n\n• Paket: *{{package_name}}*\n• Tahapan Status: *Persiapan*\n\nPaket perjalanan Anda saat ini telah memasuki tahap *Persiapan*. Tim kami sedang menyiapkan segala kebutuhan perjalanan Anda.\n\nJazakumullah khairan 🙏\nEXIT BY MISYKAT";
+const DEFAULT_WA_STAGE_DATA_VERIFICATION = "Assalamu'alaikum, *{{name}}*! 🕌\n\n📢 *PEMBARUAN TAHAPAN PAKET PERJALANAN*\n\n• Paket: *{{package_name}}*\n• Tahapan Status: *Verifikasi Data*\n\nPaket perjalanan Anda saat ini memasuki tahap *Verifikasi Data*. Mohon periksa kembali kelengkapan paspor dan data pribadi Anda.\n\nJazakumullah khairan 🙏\nEXIT BY MISYKAT";
+const DEFAULT_WA_STAGE_DEPARTURE_PREPARATION = "Assalamu'alaikum, *{{name}}*! 🕌\n\n📢 *PEMBARUAN TAHAPAN PAKET PERJALANAN*\n\n• Paket: *{{package_name}}*\n• Tahapan Status: *Persiapan Keberangkatan*\n\nBerikut barang dan dokumen yang wajib dipersiapkan sebelum hari H keberangkatan:\n1. Paspor asli & dokumen identitas (KTP/KK)\n2. Pakaian ihram / pakaian secukupnya\n3. Obat-obatan pribadi\n4. Pelunasan tagihan & konfirmasi siap berangkat di website\n\nJazakumullah khairan 🙏\nEXIT BY MISYKAT";
+const DEFAULT_WA_STAGE_IN_JOURNEY = "Assalamu'alaikum, *{{name}}*! 🕌\n\n📢 *PEMBARUAN TAHAPAN PAKET PERJALANAN*\n\n• Paket: *{{package_name}}*\n• Tahapan Status: *Dalam Perjalanan*\n\nSelamat menikmati perjalanan Anda! Semoga perjalanan ini lancar, aman, dan diberikan keberkahan oleh Allah SWT. 🤲\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
+const DEFAULT_WA_STAGE_JOURNEY_COMPLETED = "Assalamu'alaikum, *{{name}}*! 🕌\n\n📢 *PEMBARUAN TAHAPAN PAKET PERJALANAN*\n\n• Paket: *{{package_name}}*\n• Tahapan Status: *Selesai*\n\nPerjalanan paket ini telah resmi *Selesai*. Terima kasih telah memercayakan perjalanan Anda bersama EXIT BY MISYKAT! 🙏\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
+const DEFAULT_WA_STAGE_VISA_COUNTING = "Assalamu'alaikum, *{{name}}*! 🕌\n\n📢 *PEMBARUAN TAHAPAN PAKET PERJALANAN*\n\n• Paket: *{{package_name}}*\n• Tahapan Status: *Hitung Masa Aktif Visa*\n\nMasa aktif visa Anda telah mulai dihitung. Silakan cek detail visa Anda di menu Lacak Visa.\n\nJazakumullah khairan 🙏\nEXIT BY MISYKAT";
 
 const SettingsPage = () => {
   const { settings, fetchSettings, updateSettings, isLoading } = useSettingsStore();
@@ -49,6 +58,12 @@ const SettingsPage = () => {
     WA_TEMPLATE_VISA_KERAS: DEFAULT_WA_VISA_KERAS,
     WA_TEMPLATE_PENDING_REMINDER: DEFAULT_WA_PENDING_REMINDER,
     WA_TEMPLATE_PENDING_CANCEL: DEFAULT_WA_PENDING_CANCEL,
+    WA_TEMPLATE_STAGE_PREPARATION: DEFAULT_WA_STAGE_PREPARATION,
+    WA_TEMPLATE_STAGE_DATA_VERIFICATION: DEFAULT_WA_STAGE_DATA_VERIFICATION,
+    WA_TEMPLATE_STAGE_DEPARTURE_PREPARATION: DEFAULT_WA_STAGE_DEPARTURE_PREPARATION,
+    WA_TEMPLATE_STAGE_IN_JOURNEY: DEFAULT_WA_STAGE_IN_JOURNEY,
+    WA_TEMPLATE_STAGE_JOURNEY_COMPLETED: DEFAULT_WA_STAGE_JOURNEY_COMPLETED,
+    WA_TEMPLATE_STAGE_VISA_COUNTING: DEFAULT_WA_STAGE_VISA_COUNTING,
   });
 
   useEffect(() => { fetchSettings(); }, []);
@@ -79,6 +94,12 @@ const SettingsPage = () => {
         WA_TEMPLATE_VISA_KERAS: settings.WA_TEMPLATE_VISA_KERAS || DEFAULT_WA_VISA_KERAS,
         WA_TEMPLATE_PENDING_REMINDER: settings.WA_TEMPLATE_PENDING_REMINDER || DEFAULT_WA_PENDING_REMINDER,
         WA_TEMPLATE_PENDING_CANCEL: settings.WA_TEMPLATE_PENDING_CANCEL || DEFAULT_WA_PENDING_CANCEL,
+        WA_TEMPLATE_STAGE_PREPARATION: settings.WA_TEMPLATE_STAGE_PREPARATION || DEFAULT_WA_STAGE_PREPARATION,
+        WA_TEMPLATE_STAGE_DATA_VERIFICATION: settings.WA_TEMPLATE_STAGE_DATA_VERIFICATION || DEFAULT_WA_STAGE_DATA_VERIFICATION,
+        WA_TEMPLATE_STAGE_DEPARTURE_PREPARATION: settings.WA_TEMPLATE_STAGE_DEPARTURE_PREPARATION || DEFAULT_WA_STAGE_DEPARTURE_PREPARATION,
+        WA_TEMPLATE_STAGE_IN_JOURNEY: settings.WA_TEMPLATE_STAGE_IN_JOURNEY || DEFAULT_WA_STAGE_IN_JOURNEY,
+        WA_TEMPLATE_STAGE_JOURNEY_COMPLETED: settings.WA_TEMPLATE_STAGE_JOURNEY_COMPLETED || DEFAULT_WA_STAGE_JOURNEY_COMPLETED,
+        WA_TEMPLATE_STAGE_VISA_COUNTING: settings.WA_TEMPLATE_STAGE_VISA_COUNTING || DEFAULT_WA_STAGE_VISA_COUNTING,
       });
     }
   }, [settings]);
@@ -229,7 +250,7 @@ const SettingsPage = () => {
               </div>
 
               {/* 4. Pengingat Visa */}
-              <div>
+              <div className="border-b pb-8">
                 <h3 className="text-lg font-bold text-gray-900 mb-1">Template Pengingat Visa</h3>
                 <p className="text-xs text-gray-500 mb-5 flex items-center flex-wrap gap-1 font-medium">
                   <span>Dikirim otomatis oleh sistem ketika sisa masa aktif visa jamaah mencapai batas yang dikonfigurasi di tab</span>
@@ -242,6 +263,22 @@ const SettingsPage = () => {
                   <TemplateSection label="Peringatan Awal Visa" description={`Dikirim saat sisa masa aktif visa ≤ ${formData.VISA_REMINDER_DAYS_LEVEL_1} hari.`} name="WA_TEMPLATE_VISA_AWAL" value={formData.WA_TEMPLATE_VISA_AWAL} onChange={handleChange} placeholders={["name","days_remaining","visa_expiry_date"]} badge="Celery" badgeColor="bg-sky-100 text-sky-700" />
                   <TemplateSection label="Peringatan Sedang Visa" description={`Dikirim saat sisa masa aktif visa ≤ ${formData.VISA_REMINDER_DAYS_LEVEL_2} hari.`} name="WA_TEMPLATE_VISA_SEDANG" value={formData.WA_TEMPLATE_VISA_SEDANG} onChange={handleChange} placeholders={["name","days_remaining","visa_expiry_date"]} badge="Celery" badgeColor="bg-yellow-100 text-yellow-700" />
                   <TemplateSection label="Peringatan Keras Visa" description={`Dikirim saat sisa masa aktif visa ≤ ${formData.VISA_REMINDER_DAYS_LEVEL_3} hari.`} name="WA_TEMPLATE_VISA_KERAS" value={formData.WA_TEMPLATE_VISA_KERAS} onChange={handleChange} placeholders={["name","days_remaining","visa_expiry_date"]} badge="Celery" badgeColor="bg-red-100 text-red-700" />
+                </div>
+              </div>
+
+              {/* 5. Tahapan Status Paket */}
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 mb-1">Template Tahapan Status Paket</h3>
+                <p className="text-xs text-gray-500 mb-5">Pesan otomatis yang dikirimkan ke jemaah ketika Admin mengubah Tahapan Status Paket Perjalanan di menu Data Services.</p>
+                <div className="space-y-3">
+                  <TemplateSection label="Tahap 1: Persiapan" description="Dikirim ke jemaah saat tahapan paket diubah ke Persiapan." name="WA_TEMPLATE_STAGE_PREPARATION" value={formData.WA_TEMPLATE_STAGE_PREPARATION} onChange={handleChange} placeholders={["name","package_name"]} badge="Otomatis" badgeColor="bg-[#8B1E3F]/10 text-[#8B1E3F]" />
+                  <TemplateSection label="Tahap 2: Verifikasi Data" description="Dikirim ke jemaah saat tahapan paket diubah ke Verifikasi Data." name="WA_TEMPLATE_STAGE_DATA_VERIFICATION" value={formData.WA_TEMPLATE_STAGE_DATA_VERIFICATION} onChange={handleChange} placeholders={["name","package_name"]} badge="Otomatis" badgeColor="bg-[#8B1E3F]/10 text-[#8B1E3F]" />
+
+                  <TemplateSection label="Tahap 3: Persiapan Keberangkatan" description="Dikirim otomatis ke jemaah saat tahapan paket diubah ke Persiapan Keberangkatan." name="WA_TEMPLATE_STAGE_DEPARTURE_PREPARATION" value={formData.WA_TEMPLATE_STAGE_DEPARTURE_PREPARATION} onChange={handleChange} placeholders={["name","package_name"]} badge="Otomatis" badgeColor="bg-[#8B1E3F]/10 text-[#8B1E3F]" rows={8} />
+
+                  <TemplateSection label="Tahap 4: Dalam Perjalanan (Departed)" description="Dikirim ke jemaah saat tahapan paket diubah ke Dalam Perjalanan." name="WA_TEMPLATE_STAGE_IN_JOURNEY" value={formData.WA_TEMPLATE_STAGE_IN_JOURNEY} onChange={handleChange} placeholders={["name","package_name"]} badge="Otomatis" badgeColor="bg-green-100 text-green-700" />
+                  <TemplateSection label="Tahap 5: Perjalanan Selesai (Returned)" description="Dikirim ke jemaah saat tahapan paket diubah ke Selesai." name="WA_TEMPLATE_STAGE_JOURNEY_COMPLETED" value={formData.WA_TEMPLATE_STAGE_JOURNEY_COMPLETED} onChange={handleChange} placeholders={["name","package_name"]} badge="Otomatis" badgeColor="bg-green-100 text-green-700" />
+                  <TemplateSection label="Tahap Visa: Hitung Masa Aktif Visa" description="Dikirim ke jemaah visa-only saat tahapan paket diubah ke Hitung Masa Aktif Visa." name="WA_TEMPLATE_STAGE_VISA_COUNTING" value={formData.WA_TEMPLATE_STAGE_VISA_COUNTING} onChange={handleChange} placeholders={["name","package_name"]} badge="Otomatis" badgeColor="bg-sky-100 text-sky-700" />
                 </div>
               </div>
 

@@ -32,6 +32,7 @@ export interface ChecklistData {
   checklist_ktp: boolean;
   checklist_passport: boolean;
   checklist_payment: boolean;
+  is_paid_online?: boolean;
   checklist_bus_seat: boolean | null;
   checklist_flight_ticket: boolean | null;
   checklist_visa: boolean | null;
@@ -75,9 +76,10 @@ const ChecklistItem: React.FC<{
   checked: boolean;
   isNA: boolean;
   isAutoFilled?: boolean;
+  badgeLabel?: string;
   isLoading?: boolean;
   onChange: (val: boolean) => void;
-}> = ({ id, label, description, icon, checked, isNA, isAutoFilled = false, isLoading = false, onChange }) => {
+}> = ({ id, label, description, icon, checked, isNA, isAutoFilled = false, badgeLabel, isLoading = false, onChange }) => {
   if (isNA) return null;
 
   return (
@@ -101,11 +103,15 @@ const ChecklistItem: React.FC<{
       <div className="flex-1 min-w-0">
         <p className={`text-sm font-bold ${checked ? "text-emerald-800" : "text-gray-800"}`}>
           {label}
-          {isAutoFilled && (
+          {isAutoFilled ? (
             <span className="ml-2 text-[10px] font-bold bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded-full uppercase tracking-wider">
               otomatis
             </span>
-          )}
+          ) : badgeLabel && checked ? (
+            <span className="ml-2 text-[10px] font-bold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full uppercase tracking-wider">
+              {badgeLabel}
+            </span>
+          ) : null}
         </p>
         <p className="text-[11px] text-gray-500 mt-0.5">{description}</p>
       </div>
@@ -350,12 +356,20 @@ const DepartureChecklistPanel: React.FC<DepartureChecklistPanelProps> = ({ data,
         <ChecklistItem
           id="checklist-payment"
           label={isVisaOnly ? "2. Pembayaran" : "3. Pembayaran"}
-          description="Invoice tagihan pendaftaran sudah berstatus lunas (fully paid)."
+          description={
+            data.is_paid_online
+              ? "Invoice tagihan pendaftaran telah lunas otomatis (fully paid)."
+              : data.checklist_payment
+              ? "Siap melakukan pembayaran Cash di Tempat saat keberangkatan."
+              : "Belum lunas online. Centang jika Anda memilih pembayaran Cash di Tempat."
+          }
           icon={<CreditCard size={17} />}
           checked={data.checklist_payment}
           isNA={false}
-          isAutoFilled={true}
-          onChange={() => {}}
+          isAutoFilled={data.is_paid_online ?? false}
+          badgeLabel="Cash di Tempat"
+          isLoading={loadingField === "checklist_payment"}
+          onChange={(val) => handleChecklistChange("checklist_payment", val)}
         />
 
         {/* 4. Tiket Keberangkatan (Hanya opsi berangkat dengan pesawat) */}

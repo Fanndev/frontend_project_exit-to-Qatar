@@ -66,6 +66,7 @@ export default function Router() {
             <Route path="/infoterkini" element={<InfoTerkiniPage />} />
             <Route path="/infoterkini/:id" element={<InfoTerkiniDetailPage />} />
             <Route path="/calculator" element={<CalculatorPage />} />
+            <Route path="/lacak-visa" element={<CalculatorPage />} />
             <Route path="/kontak" element={<KontakPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/invoice-detail" element={<InvoiceDetailPage />} />

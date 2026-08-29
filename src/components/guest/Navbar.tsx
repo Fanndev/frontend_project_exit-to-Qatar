@@ -111,34 +111,34 @@ const Navbar: React.FC<NavbarProps> = ({ activeKey }) => {
       </nav>
 
       {/* --- MOBILE BOTTOM NAVIGATION --- */}
-      <nav className="fixed lg:hidden bottom-0 w-full bg-[#8A1538] text-white/60 z-50 border-t border-[#8A1538]/20 flex justify-around items-center pt-3 pb-8 px-2 max-w-md mx-auto left-0 right-0 rounded-t-[24px] shadow-[0_-8px_20px_rgba(0,0,0,0.15)]">
+      <nav className="fixed lg:hidden bottom-0 w-full bg-[#8A1538] text-white z-50 border-t border-white/10 flex justify-around items-center pt-2.5 pb-7 px-1 max-w-md mx-auto left-0 right-0 rounded-t-[24px] shadow-[0_-8px_25px_rgba(0,0,0,0.25)]">
         {/* Beranda */}
         <Link to="/" className="flex flex-col items-center justify-center w-[64px] gap-1">
-          <HomeIcon size={22} className={activeKey === "beranda" ? "text-white" : "text-white/60"} strokeWidth={1.5} />
-          <span className={`text-[10px] leading-none ${activeKey === "beranda" ? "text-white font-bold" : "font-medium"}`}>Beranda</span>
+          <HomeIcon size={22} className={activeKey === "beranda" ? "text-amber-300 drop-shadow-sm" : "text-white/80"} strokeWidth={activeKey === "beranda" ? 2.2 : 1.8} />
+          <span className={`text-[11px] leading-tight ${activeKey === "beranda" ? "text-amber-300 font-black drop-shadow-sm" : "text-white/90 font-bold"}`}>Beranda</span>
         </Link>
-        {/* Jadwal Bus */}
+        {/* Jadwal Bus / Layanan */}
         <Link to="/jadwal-bus" className="flex flex-col items-center justify-center w-[64px] gap-1">
-          <Calendar size={22} className={activeKey === "jadwal-bus" ? "text-white" : "text-white/60"} strokeWidth={1.5} />
-          <span className={`text-[10px] leading-none ${activeKey === "jadwal-bus" ? "text-white font-bold" : "font-medium"}`}>Layanan</span>
+          <Calendar size={22} className={activeKey === "jadwal-bus" ? "text-amber-300 drop-shadow-sm" : "text-white/80"} strokeWidth={activeKey === "jadwal-bus" ? 2.2 : 1.8} />
+          <span className={`text-[11px] leading-tight ${activeKey === "jadwal-bus" ? "text-amber-300 font-black drop-shadow-sm" : "text-white/90 font-bold"}`}>Layanan</span>
         </Link>
-        {/* Destinasi */}
+        {/* Info Terkini */}
         <Link to="/infoterkini" className="flex flex-col items-center justify-center w-[64px] gap-1">
-          <Compass size={22} className={activeKey === "info terkini" ? "text-white" : "text-white/60"} strokeWidth={1.5} />
-          <span className={`text-[10px] leading-none ${activeKey === "info terkini" ? "text-white font-bold" : "font-medium"}`}>Info Terkini</span>
+          <Compass size={22} className={activeKey === "info terkini" ? "text-amber-300 drop-shadow-sm" : "text-white/80"} strokeWidth={activeKey === "info terkini" ? 2.2 : 1.8} />
+          <span className={`text-[11px] leading-tight ${activeKey === "info terkini" ? "text-amber-300 font-black drop-shadow-sm" : "text-white/90 font-bold"}`}>Info Terkini</span>
         </Link>
-        {/* Kalkulator */}
+        {/* Lacak Visa */}
         <Link to="/calculator" className="flex flex-col items-center justify-center w-[64px] gap-1">
-          <Timer size={22} className={activeKey === "calculator" ? "text-white" : "text-white/60"} strokeWidth={1.5} />
-          <span className={`text-[10px] leading-none ${activeKey === "calculator" ? "text-white font-bold" : "font-medium"}`}>Lacak Visa</span>
+          <Timer size={22} className={activeKey === "calculator" ? "text-amber-300 drop-shadow-sm" : "text-white/80"} strokeWidth={activeKey === "calculator" ? 2.2 : 1.8} />
+          <span className={`text-[11px] leading-tight ${activeKey === "calculator" ? "text-amber-300 font-black drop-shadow-sm" : "text-white/90 font-bold"}`}>Lacak Visa</span>
         </Link>
         {/* Kontak */}
         <Link to="/kontak" className="flex flex-col items-center justify-center w-[64px] gap-1">
-          <MessageCircle size={22} className={activeKey === "kontak" ? "text-white" : "text-white/60"} strokeWidth={1.5} />
-          <span className={`text-[10px] leading-none ${activeKey === "kontak" ? "text-white font-bold" : "font-medium"}`}>Kontak</span>
+          <MessageCircle size={22} className={activeKey === "kontak" ? "text-amber-300 drop-shadow-sm" : "text-white/80"} strokeWidth={activeKey === "kontak" ? 2.2 : 1.8} />
+          <span className={`text-[11px] leading-tight ${activeKey === "kontak" ? "text-amber-300 font-black drop-shadow-sm" : "text-white/90 font-bold"}`}>Kontak</span>
         </Link>
         {/* Home Indicator */}
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[134px] h-[5px] bg-white/20 rounded-full"></div>
+        <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-[134px] h-[4px] bg-white/30 rounded-full"></div>
       </nav>
     </>
   );

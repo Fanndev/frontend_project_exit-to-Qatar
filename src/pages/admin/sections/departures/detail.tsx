@@ -148,6 +148,35 @@ export default function DepartureDetail() {
       ),
     },
     {
+      key: "departure_confirmation",
+      label: "Status Kesiapan",
+      render: (item) => {
+        const isConfirmed = item.departure_confirmation === "confirmed" || Boolean(item.departure_confirmed_at);
+        const isUnable = item.departure_confirmation === "unable";
+        if (isConfirmed) {
+          return (
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              Siap Berangkat
+            </span>
+          );
+        } else if (isUnable) {
+          return (
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-300 whitespace-nowrap">
+              <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
+              Batal Berangkat
+            </span>
+          );
+        }
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+            Belum Siap
+          </span>
+        );
+      },
+    },
+    {
       key: "is_checked_in",
       label: "Status Absensi",
       render: (item) => (
@@ -200,6 +229,7 @@ export default function DepartureDetail() {
   
   // Extract summary stats from backend
   const checkedInCount = packageData.checked_in_count || 0;
+  const confirmedCount = jamaahList.filter(j => j.departure_confirmation === "confirmed" || Boolean(j.departure_confirmed_at)).length;
   // If no search, show total Jamaah in package, otherwise show matched count
   const displayTotal = debouncedSearch ? totalJamaah : (packageData.quota ? packageData.quota - (packageData.sisa_quota || 0) : totalJamaah);
 
@@ -235,6 +265,10 @@ export default function DepartureDetail() {
                 <div className="text-center px-4 border-r border-white/20">
                   <div className="text-3xl font-bold">{displayTotal}</div>
                   <div className="text-xs uppercase tracking-wider opacity-80 mt-1">Total Jamaah</div>
+                </div>
+                <div className="text-center px-4 border-r border-white/20">
+                  <div className="text-3xl font-bold text-emerald-300">{confirmedCount}</div>
+                  <div className="text-xs uppercase tracking-wider opacity-80 mt-1">Siap Berangkat</div>
                 </div>
                 <div className="text-center px-4">
                   <div className="text-3xl font-bold">{checkedInCount}</div>
