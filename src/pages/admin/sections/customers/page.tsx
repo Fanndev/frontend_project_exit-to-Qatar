@@ -1750,12 +1750,12 @@ function ActionCell({
               placeholder="Masukkan alasan pembatalan..."
             />
           </div>
-          <DialogFooter className="border-t pt-3">
+          <DialogFooter className="border-t border-slate-100 pt-3 flex items-center justify-end gap-2">
             <DialogClose asChild>
-              <Button variant="outline" disabled={cancelLoading}>Batal</Button>
+              <Button variant="outline" disabled={cancelLoading} className="px-4 py-2 bg-white text-slate-700 border border-slate-300 font-bold hover:bg-slate-100 shadow-sm">Batal</Button>
             </DialogClose>
             <Button
-              variant="destructive"
+              className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white font-bold shadow-md transition-all border-none"
               onClick={async () => {
                 if (!cancelReason.trim()) { toast.warn("Alasan pembatalan wajib diisi."); return; }
                 setCancelLoading(true);
@@ -1798,12 +1798,12 @@ function ActionCell({
               placeholder="Masukkan alasan blacklist..."
             />
           </div>
-          <DialogFooter className="border-t pt-3">
+          <DialogFooter className="border-t border-slate-100 pt-3 flex items-center justify-end gap-2">
             <DialogClose asChild>
-              <Button variant="outline" disabled={blacklistLoading}>Batal</Button>
+              <Button variant="outline" disabled={blacklistLoading} className="px-4 py-2 bg-white text-slate-700 border border-slate-300 font-bold hover:bg-slate-100 shadow-sm">Batal</Button>
             </DialogClose>
             <Button
-              className="bg-red-700 hover:bg-red-800 text-white"
+              className="px-5 py-2 bg-red-700 hover:bg-red-800 text-white font-bold shadow-md transition-all border-none"
               onClick={async () => {
                 if (!blacklistReason.trim()) { toast.warn("Alasan blacklist wajib diisi."); return; }
                 setBlacklistLoading(true);
@@ -1846,14 +1846,14 @@ function ActionCell({
               className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 resize-none"
             />
           </div>
-          <DialogFooter className="pt-2 border-t border-slate-100">
+          <DialogFooter className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
             <DialogClose asChild>
-              <Button variant="outline" disabled={rejectLoading}>Batal</Button>
+              <Button variant="outline" disabled={rejectLoading} className="px-4 py-2 bg-white text-slate-700 border border-slate-300 font-bold hover:bg-slate-100 shadow-sm">Batal</Button>
             </DialogClose>
             <Button
               onClick={handleReject}
               disabled={rejectLoading || !rejectReason.trim()}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white font-bold shadow-md transition-all border-none"
             >
               {rejectLoading ? "Memproses..." : "Tolak & Kirim Notifikasi"}
             </Button>
