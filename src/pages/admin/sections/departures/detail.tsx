@@ -1,6 +1,6 @@
 import AdminLayout from "../../../../layouts/AdminLayout";
 import { useParams, useNavigate } from "react-router-dom";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useCallback } from "react";
 import api from "../../../../services/axios";
 import { Button } from "../../../../components/ui/button";
 import {
@@ -15,6 +15,14 @@ import { MyTable } from "../../../../components/MyTable";
 import type { ColumnConfig } from "../../../../types/table";
 import { formatDate } from "../../../../utils/formatDate";
 import { toast } from "react-toastify";
+import { CustomSelect } from "../../../../components/ui/custom-select";
+
+const PAYMENT_STATUS_OPTIONS = [
+  { value: "pending", label: "⏳ BELUM LUNAS", dotColor: "bg-amber-500" },
+  { value: "dp_paid", label: "💰 DP LUNAS", dotColor: "bg-blue-500" },
+  { value: "fully_paid", label: "✅ LUNAS (FULLY PAID)", dotColor: "bg-emerald-500" },
+  { value: "cancelled", label: "❌ DIBATALKAN", dotColor: "bg-red-500" },
+];
 
 export default function DepartureDetail() {
   const { id } = useParams();
@@ -31,6 +39,68 @@ export default function DepartureDetail() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [exporting, setExporting] = useState(false);
   const [selectedBusId, setSelectedBusId] = useState("");
+  const [updatingStatusIds, setUpdatingStatusIds] = useState<Record<number, boolean>>({});
+
+  // Persistent checklist state (stored in localStorage per package)
+  const storageKey = `departure_${id}_checked_jamaah`;
+  const [checkedJamaahIds, setCheckedJamaahIds] = useState<(string | number)[]>(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
+
+  const handleSelectionChange = (newIds: (string | number)[]) => {
+    setCheckedJamaahIds(newIds);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(newIds));
+    } catch (e) {
+      console.error("Failed to save checked jamaah to localStorage:", e);
+    }
+  };
+
+  const fetchJamaah = useCallback(async () => {
+    if (!id) return;
+    try {
+      let url = `/v1/jamaah/by-paket/?package_id=${id}&verified=true&page=${currentPage}&page_size=${pageSize}`;
+      if (debouncedSearch) {
+        url += `&search=${encodeURIComponent(debouncedSearch)}`;
+      }
+      if (selectedBusId) {
+        url += `&bus=${selectedBusId}`;
+      }
+      const res = await api.get(url);
+      const jData = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
+      setJamaahList(Array.isArray(jData) ? jData : []);
+      
+      const pagination = res.data?.pagination || {};
+      setTotalJamaah(pagination.count || jData.length);
+    } catch (err) {
+      console.error("Error fetching jamaah:", err);
+      setJamaahList([]);
+    }
+  }, [id, currentPage, pageSize, debouncedSearch, selectedBusId]);
+
+  const handleInvoiceStatusChange = async (item: any, newStatus: string) => {
+    const invoiceId = item.invoice?.id || item.invoice_id || item.invoice;
+    if (!invoiceId || typeof invoiceId === 'object') {
+      toast.error("Data invoice tidak ditemukan untuk jamaah ini.");
+      return;
+    }
+    const targetId = Number(item.id);
+    setUpdatingStatusIds(prev => ({ ...prev, [targetId]: true }));
+    try {
+      await api.patch(`/v1/invoice/${invoiceId}/`, { status: newStatus });
+      toast.success(`Status pembayaran berhasil diubah.`);
+      await fetchJamaah();
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "Gagal mengubah status pembayaran.");
+    } finally {
+      setUpdatingStatusIds(prev => ({ ...prev, [targetId]: false }));
+    }
+  };
 
   const handleExportPDF = async () => {
     try {
@@ -96,42 +166,32 @@ export default function DepartureDetail() {
 
   // Fetch Jamaah list with server pagination
   useEffect(() => {
-    if (!id) return;
-    const fetchJamaah = async () => {
-      try {
-        let url = `/v1/jamaah/by-paket/?package_id=${id}&verified=true&page=${currentPage}&page_size=${pageSize}`;
-        if (debouncedSearch) {
-          url += `&search=${encodeURIComponent(debouncedSearch)}`;
-        }
-        if (selectedBusId) {
-          url += `&bus=${selectedBusId}`;
-        }
-        const res = await api.get(url);
-        const jData = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
-        setJamaahList(Array.isArray(jData) ? jData : []);
-        
-        const pagination = res.data?.pagination || {};
-        setTotalJamaah(pagination.count || jData.length);
-      } catch (err) {
-        console.error("Error fetching jamaah:", err);
-        setJamaahList([]);
-      }
-    };
     fetchJamaah();
-  }, [id, currentPage, pageSize, debouncedSearch, selectedBusId]);
-
-  const totalPages = Math.ceil(totalJamaah / pageSize);
+  }, [fetchJamaah]);
 
   const jamaahColumns: ColumnConfig<any>[] = [
     {
       key: "full_name",
       label: "Nama Jamaah",
-      render: (item) => (
-        <div>
-          <div className="font-semibold text-gray-900 text-sm">{item.full_name}</div>
-          <div className="text-xs text-gray-400 mt-0.5">{item.phone}</div>
-        </div>
-      ),
+      render: (item) => {
+        const variantName =
+          item.variant_name ||
+          (typeof item.variant === "object" ? item.variant?.name : item.variant) ||
+          item.package_variant_name ||
+          item.variant_title ||
+          (item.service_type === "visa_only"
+            ? "Visa Only"
+            : item.service_type === "full_package"
+            ? "Full Package"
+            : "-");
+
+        return (
+          <div>
+            <div className="font-semibold text-gray-900 text-sm">{item.full_name}</div>
+            <div className="text-xs text-gray-500 font-medium mt-0.5">{variantName}</div>
+          </div>
+        );
+      },
     },
     {
       key: "bus",
@@ -146,6 +206,40 @@ export default function DepartureDetail() {
           </div>
         </div>
       ),
+    },
+    {
+      key: "payment_status",
+      label: "Status Pembayaran",
+      render: (item) => {
+        const currentStatus = item.invoice?.status || item.payment_status || "pending";
+        const isLoading = !!updatingStatusIds[Number(item.id)];
+        const invoiceId = item.invoice?.id || item.invoice_id || (typeof item.invoice === "number" || typeof item.invoice === "string" ? item.invoice : null);
+
+        const getPaymentBadgeClass = (val: string) => {
+          if (val === "fully_paid") return "bg-emerald-50 text-emerald-700 border-emerald-200";
+          if (val === "dp_paid") return "bg-blue-50 text-blue-700 border-blue-200";
+          if (val === "pending") return "bg-amber-50 text-amber-700 border-amber-200";
+          if (val === "cancelled") return "bg-red-50 text-red-700 border-red-200";
+          return "bg-slate-50 text-slate-700 border-slate-200";
+        };
+
+        return (
+          <div className="flex items-center gap-1.5 min-w-[180px]" onClick={(e) => e.stopPropagation()}>
+            {isLoading ? (
+              <span className="w-4 h-4 border-2 border-[#7a1f1f]/30 border-t-[#7a1f1f] rounded-full animate-spin shrink-0" />
+            ) : (
+              <span className="text-xs shrink-0">💳</span>
+            )}
+            <CustomSelect
+              value={currentStatus}
+              options={PAYMENT_STATUS_OPTIONS}
+              disabled={isLoading || !invoiceId}
+              onChange={(val) => handleInvoiceStatusChange(item, val)}
+              getBadgeClass={getPaymentBadgeClass}
+            />
+          </div>
+        );
+      },
     },
     {
       key: "departure_confirmation",
@@ -192,15 +286,6 @@ export default function DepartureDetail() {
           </span>
         )
       ),
-    },
-    {
-      key: "check_in_time",
-      label: "Waktu Absensi",
-      render: (item) => (
-        <div className="text-sm text-gray-600">
-          {item.check_in_time ? new Date(item.check_in_time).toLocaleString("id-ID") : "-"}
-        </div>
-      ),
     }
   ];
 
@@ -232,6 +317,8 @@ export default function DepartureDetail() {
   const confirmedCount = jamaahList.filter(j => j.departure_confirmation === "confirmed" || Boolean(j.departure_confirmed_at)).length;
   // If no search, show total Jamaah in package, otherwise show matched count
   const displayTotal = debouncedSearch ? totalJamaah : (packageData.quota ? packageData.quota - (packageData.sisa_quota || 0) : totalJamaah);
+
+  const totalPages = Math.ceil(totalJamaah / pageSize);
 
   return (
     <AdminLayout>
@@ -374,6 +461,9 @@ export default function DepartureDetail() {
               data={jamaahList}
               bulkActions={[]}
               detailURL=""
+              selectedIds={checkedJamaahIds}
+              onSelectionChange={handleSelectionChange}
+              disableBulkActionBar={true}
             />
 
             {/* Pagination Controls */}

@@ -1377,12 +1377,20 @@ const CalculatorPage: React.FC = () => {
                             </span>
                           )}
                         </div>
-                      ) : trackerData.qr_token ? (
+                      ) : (
+                        Boolean(trackerData.qr_token) &&
+                        trackerData.status !== "pending_approval" &&
+                        trackerData.status !== "unverified" &&
+                        trackerData.status !== "cancelled" &&
+                        trackerData.status !== "rejected" &&
+                        trackerData.status !== "blacklist" &&
+                        trackerData.invoice_status === "fully_paid"
+                      ) ? (
                         <div className="flex flex-col items-center gap-3">
                           <div className="bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
                             <QRCodeSVG
                               id="guest-qr-code"
-                              value={trackerData.qr_token}
+                              value={trackerData.qr_token!}
                               size={140}
                               level="H"
                               includeMargin
@@ -1415,7 +1423,11 @@ const CalculatorPage: React.FC = () => {
                         <div className="flex flex-col items-center gap-2 py-4">
                           <AlertCircle size={36} className="text-amber-500" />
                           <span className="text-amber-700 font-bold text-sm">QR Belum Tersedia</span>
-                          <span className="text-xs text-amber-600">Pastikan pembayaran Anda sudah lunas.</span>
+                          <span className="text-xs text-amber-600 leading-relaxed px-2">
+                            {trackerData.status === "pending_approval" || trackerData.status === "unverified"
+                              ? "Pendaftaran Anda masih dalam antrean verifikasi & persetujuan admin."
+                              : "Barcode QR absensi hanya aktif setelah disetujui admin dan pembayaran lunas."}
+                          </span>
                         </div>
                       )}
                     </div>

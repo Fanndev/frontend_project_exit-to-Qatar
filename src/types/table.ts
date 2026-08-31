@@ -20,6 +20,9 @@ export interface DynamicTableProps<T> {
   showAddButton?: boolean;
   rowClassName?: (item: T) => string;
   onRowClick?: (item: T) => void;
+  selectedIds?: (string | number)[];
+  onSelectionChange?: (selectedIds: (string | number)[]) => void;
+  disableBulkActionBar?: boolean;
 }
 export interface BulkAction<T> {
   label: string;

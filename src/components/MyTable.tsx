@@ -32,21 +32,37 @@ export function MyTable<T extends { id: string | number }>({
   showAddButton = true,
   rowClassName,
   onRowClick,
+  selectedIds: controlledSelectedIds,
+  onSelectionChange,
+  disableBulkActionBar = false,
 }: DynamicTableProps<T>) {
   const navigate = useNavigate();
-  const [selectedIds, setSelectedIds] = useState<(string | number)[]>([]);
+  const [internalSelectedIds, setInternalSelectedIds] = useState<(string | number)[]>([]);
+
+  const selectedIds = controlledSelectedIds !== undefined ? controlledSelectedIds : internalSelectedIds;
+
+  const setSelectedIdsHelper = (newIds: (string | number)[] | ((prev: (string | number)[]) => (string | number)[])) => {
+    if (typeof newIds === "function") {
+      const next = newIds(selectedIds);
+      if (onSelectionChange) onSelectionChange(next);
+      else setInternalSelectedIds(next);
+    } else {
+      if (onSelectionChange) onSelectionChange(newIds);
+      else setInternalSelectedIds(newIds);
+    }
+  };
 
   const selectedItems = data.filter((item) => selectedIds.includes(item.id));
-  const clearSelection = () => setSelectedIds([]);
+  const clearSelection = () => setSelectedIdsHelper([]);
 
   const toggleSelectAll = () => {
-    setSelectedIds(
+    setSelectedIdsHelper(
       selectedIds.length === data.length ? [] : data.map((item) => item.id),
     );
   };
 
   const toggleSelectOne = (id: string | number) => {
-    setSelectedIds((prev) =>
+    setSelectedIdsHelper((prev) =>
       prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
     );
   };
@@ -73,7 +89,7 @@ export function MyTable<T extends { id: string | number }>({
       )}
 
       {/* ── Bulk Action Bar ───────────────────────────────────────────────── */}
-      {selectedIds.length > 0 && (
+      {!disableBulkActionBar && selectedIds.length > 0 && (
         <div className="flex items-center justify-between p-3.5 bg-rose-50/60 border border-[#7a1f1f]/20 rounded-2xl shadow-sm backdrop-blur-sm animate-in slide-in-from-top-4 duration-200">
           <div className="flex items-center gap-3">
             <span className="text-sm font-bold text-[#7a1f1f]">

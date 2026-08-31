@@ -475,6 +475,28 @@ function QRConfirmModal({
               </div>
             </div>
 
+            {/* Approval warning */}
+            {(customer.status === "pending_approval" || customer.status === "unverified" || (customer.status && !["registered", "active", "departed", "returned"].includes(customer.status.toLowerCase()))) && (
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-start gap-2.5 text-xs text-amber-800">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold">Belum Disetujui (Unverified)</p>
+                  <p className="text-amber-700 mt-0.5">Jamaah ini belum di-approve di sistem. Mohon approve pendaftaran jamaah terlebih dahulu di menu Customer sebelum melakukan absensi.</p>
+                </div>
+              </div>
+            )}
+
+            {/* Payment unpaid warning */}
+            {customer.invoice?.status !== "fully_paid" && customer.invoice_status !== "fully_paid" && customer.payment_status !== "fully_paid" && (
+              <div className="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 flex items-start gap-2.5 text-xs text-rose-800">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold">Pembayaran Belum Lunas</p>
+                  <p className="text-rose-700 mt-0.5">Status pembayaran jamaah ini belum LUNAS. Mohon lunaskan tagihan pembayaran terlebih dahulu di menu Pembayaran / Customer.</p>
+                </div>
+              </div>
+            )}
+
             {/* Check-in status warning */}
             {customer.is_checked_in && (
               <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-3.5 flex items-start gap-2.5 text-xs text-emerald-800">
@@ -490,15 +512,25 @@ function QRConfirmModal({
 
         <div className="flex flex-col gap-2 mt-4 pt-2 border-t border-slate-100">
           {!isNotFound && !customer.is_checked_in && (
-            <div
-              role="button"
-              onClick={isCheckingIn ? undefined : handleConfirm}
-              className={`w-full bg-[#7a1f1f] hover:bg-[#631818] text-white font-bold h-11 rounded-xl shadow-sm text-sm flex items-center justify-center cursor-pointer transition-colors ${
-                isCheckingIn ? "opacity-50 cursor-not-allowed" : ""
-              }`}
-            >
-              {isCheckingIn ? "Memproses..." : "Konfirmasi Check-In Hadir"}
-            </div>
+            customer.status === "pending_approval" || customer.status === "unverified" || (customer.status && !["registered", "active", "departed", "returned"].includes(customer.status.toLowerCase())) ? (
+              <div className="w-full bg-slate-200 text-slate-500 font-bold h-11 rounded-xl text-xs flex items-center justify-center cursor-not-allowed">
+                Belum Di-approve Admin
+              </div>
+            ) : (customer.invoice?.status !== "fully_paid" && customer.invoice_status !== "fully_paid" && customer.payment_status !== "fully_paid") ? (
+              <div className="w-full bg-rose-100 text-rose-600 font-bold h-11 rounded-xl text-xs flex items-center justify-center cursor-not-allowed">
+                Pembayaran Belum Lunas
+              </div>
+            ) : (
+              <div
+                role="button"
+                onClick={isCheckingIn ? undefined : handleConfirm}
+                className={`w-full bg-[#7a1f1f] hover:bg-[#631818] text-white font-bold h-11 rounded-xl shadow-sm text-sm flex items-center justify-center cursor-pointer transition-colors ${
+                  isCheckingIn ? "opacity-50 cursor-not-allowed" : ""
+                }`}
+              >
+                {isCheckingIn ? "Memproses..." : "Konfirmasi Check-In Hadir"}
+              </div>
+            )
           )}
           <div className="flex gap-2 w-full">
             <div

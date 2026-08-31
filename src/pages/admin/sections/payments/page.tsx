@@ -34,6 +34,7 @@ import {
   ReceiptText,
   Undo2,
   FileCheck2,
+  Download,
 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { formatRupiah } from "../../../../utils/formatRupiah";
@@ -807,11 +808,62 @@ export default function AdminPaymentPage() {
     debouncedFetch(filterStatus, filterMethod, val, filterPackage, filterBus);
   };
 
+  const handleDownloadProof = async (item: any) => {
+    if (!item.transfer_proof) {
+      toast.info("Pembayaran ini tidak memiliki file bukti transfer.");
+      return;
+    }
+    const fullUrl = item.transfer_proof.startsWith("http")
+      ? item.transfer_proof
+      : `${(api.defaults.baseURL ?? "").replace(/\/api\/?$/, "")}${item.transfer_proof.startsWith("/") ? "" : "/"}${item.transfer_proof}`;
+    try {
+      toast.info(`Mengunduh bukti transfer ${item.jamaah_name || item.invoice_number || ""}...`);
+      const res = await fetch(fullUrl);
+      const blob = await res.blob();
+      const href = window.URL.createObjectURL(blob);
+      const ext = fullUrl.split('.').pop()?.split('?')[0] || 'jpg';
+      const filename = `bukti-tf-${item.jamaah_name ? item.jamaah_name.replace(/\s+/g, '_') : 'jamaah'}-${item.invoice_number || item.id}.${ext}`;
+      
+      const a = Object.assign(document.createElement("a"), { href, download: filename });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(href);
+      toast.success("Bukti transfer berhasil diunduh.");
+    } catch (err) {
+      console.error("Gagal mengunduh bukti transfer:", err);
+      // Fallback direct open
+      window.open(fullUrl, "_blank");
+    }
+  };
+
   // ── Bulk Actions ──
   const myBulkActions: BulkAction<any>[] = [
     {
+      label: "Download Bukti Transfer Terpilih",
+      icon: <Download className="w-4 h-4 text-blue-600" />,
+      onAction: async (selectedItems, clearSelection) => {
+        const itemsWithProof = selectedItems.filter(item => Boolean(item.transfer_proof));
+        if (itemsWithProof.length === 0) {
+          toast.info("Tidak ada pembayaran terpilih yang memiliki file bukti transfer.");
+          return;
+        }
+
+        toast.info(`Memproses unduhan ${itemsWithProof.length} bukti transfer...`);
+        let downloadedCount = 0;
+        for (const item of itemsWithProof) {
+          await handleDownloadProof(item);
+          downloadedCount++;
+          // Delay singkat antar download agar browser tidak memblokir multiple downloads
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
+        toast.success(`${downloadedCount} bukti transfer berhasil diunduh.`);
+        if (clearSelection) clearSelection();
+      }
+    },
+    {
       label: "Verifikasi Terpilih",
-      icon: <ShieldCheck className="w-4 h-4" />,
+      icon: <ShieldCheck className="w-4 h-4 text-emerald-600" />,
       onAction: async (selectedItems, clearSelection) => {
         const validIds = selectedItems
           .filter(
@@ -957,6 +1009,20 @@ export default function AdminPaymentPage() {
       label: "Aksi",
       render: (item) => (
         <div className="flex gap-1.5">
+          {/* Download Proof (if available) */}
+          {item.transfer_proof && (
+            <Button
+              id={`payment-download-${item.id}`}
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8 border border-blue-200 bg-blue-50 hover:bg-blue-100 hover:border-blue-300"
+              title="Download Bukti Transfer"
+              onClick={() => handleDownloadProof(item)}
+            >
+              <Download className="w-4 h-4 text-blue-600" />
+            </Button>
+          )}
+
           {/* Detail */}
           <Button
             id={`payment-detail-${item.id}`}

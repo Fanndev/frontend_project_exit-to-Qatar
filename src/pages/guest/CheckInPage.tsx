@@ -30,7 +30,7 @@ const formatDate = (dateString: string) => {
 };
 
 const CheckInPage: React.FC = () => {
-  const { currentJamaah, selectedPaket } = useBookingStore();
+  const { currentJamaah, selectedPaket, currentInvoice } = useBookingStore();
   const navigate = useNavigate();
 
   if (!currentJamaah || !selectedPaket) {
@@ -49,8 +49,11 @@ const CheckInPage: React.FC = () => {
     );
   }
 
-  // ✅ QR Token hanya valid jika invoice fully_paid
-  const hasValidQrToken = currentJamaah.qr_token && currentJamaah.qr_token !== "PENDING";
+  // ✅ QR Token hanya valid jika disetujui (approved) oleh admin DAN invoice fully_paid
+  const invoiceStatus = currentInvoice?.status || currentJamaah.invoice?.status || (currentJamaah as any).payment_status;
+  const isFullyPaid = invoiceStatus === "fully_paid";
+  const isApprovedStatus = currentJamaah.status && ["registered", "active", "departed", "returned"].includes(currentJamaah.status.toLowerCase());
+  const hasValidQrToken = currentJamaah.qr_token && currentJamaah.qr_token !== "PENDING" && isApprovedStatus && isFullyPaid;
   // Deteksi has_visa_only dari paket — sembunyikan info bus/kursi jika iya
   const isVisaOnly = (selectedPaket as any).has_visa_only === true;
 
@@ -156,7 +159,9 @@ const CheckInPage: React.FC = () => {
                 <div className="text-center">
                   <p className="text-sm font-black text-amber-800">QR Ticket Belum Tersedia</p>
                   <p className="text-[10px] text-amber-600/80 mt-1 leading-relaxed">
-                    Tiket QR akan aktif setelah pembayaran lunas (fully paid) dikonfirmasi oleh admin.
+                    {currentJamaah.status === "pending_approval"
+                      ? "Pendaftaran Anda sedang menunggu persetujuan (approval) oleh admin."
+                      : "Tiket QR akan aktif setelah pendaftaran disetujui admin dan pembayaran lunas."}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 bg-amber-200/50 px-3 py-1.5 rounded-full">

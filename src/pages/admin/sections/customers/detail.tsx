@@ -33,7 +33,8 @@ import {
   Download,
   X,
   FileText,
-  Upload
+  Upload,
+  AlertCircle
 } from "lucide-react";
 import VerifyPaymentModal from "./VerifyPaymentModal";
 
@@ -648,7 +649,9 @@ export default function CustomerDetail() {
                         </div>
                       </div>
                       
-                      {customer.qr_token && (
+                      {customer.qr_token &&
+                      customer.status && ["registered", "active", "departed", "returned"].includes(customer.status.toLowerCase()) &&
+                      (customer.invoice?.status === "fully_paid" || customer.payment_status === "fully_paid") && (
                         <Button
                           variant="outline"
                           size="sm"
@@ -661,7 +664,9 @@ export default function CustomerDetail() {
                       )}
                     </div>
 
-                    {customer.qr_token && (
+                    {customer.qr_token &&
+                    customer.status && ["registered", "active", "departed", "returned"].includes(customer.status.toLowerCase()) &&
+                    (customer.invoice?.status === "fully_paid" || customer.payment_status === "fully_paid") ? (
                       <div className="flex items-center gap-4 bg-slate-50 rounded-xl p-3 border border-slate-100/60">
                         <div className="bg-white p-2 rounded-lg border border-slate-200 shadow-sm shrink-0">
                           <QRCodeSVG
@@ -677,7 +682,17 @@ export default function CustomerDetail() {
                           <span className="block text-[10px] text-gray-400 font-semibold mt-0.5 truncate">Token: {customer.qr_token}</span>
                         </div>
                       </div>
-                    )}
+                    ) : customer.status === "pending_approval" ? (
+                      <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                        <span><strong>Belum Approved:</strong> Approve jamaah terlebih dahulu di status pendaftaran untuk mengaktifkan QR Absensi.</span>
+                      </div>
+                    ) : (customer.invoice?.status !== "fully_paid" && customer.payment_status !== "fully_paid") ? (
+                      <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                        <span><strong>Pembayaran Belum Lunas:</strong> QR Code Absensi hanya aktif jika status pembayaran sudah LUNAS (Fully Paid).</span>
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               </div>
