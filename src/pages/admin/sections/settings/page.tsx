@@ -286,10 +286,10 @@ const SettingsPage = () => {
                       <button
                         type="button"
                         onClick={() => setIsPreparationModalOpen(true)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#8B1E3F] hover:bg-rose-900 text-white text-xs font-bold shadow-sm transition-all cursor-pointer border-none"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl !bg-[#8B1E3F] hover:!bg-[#6e1531] !text-white text-xs font-extrabold shadow-md transition-all cursor-pointer border border-[#6e1531] select-none"
                       >
-                        <Send className="w-3.5 h-3.5" />
-                        <span>Kirim Notifikasi per Paket</span>
+                        <Send className="w-3.5 h-3.5 text-white" />
+                        <span className="text-white">Kirim Notifikasi per Paket</span>
                       </button>
                     }
                   />
