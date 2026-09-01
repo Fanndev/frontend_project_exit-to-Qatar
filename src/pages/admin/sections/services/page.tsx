@@ -676,18 +676,59 @@ export default function AdminServicePage() {
     // Optimistically update local state
     setRenderedData(prev => prev.map(p => p.id === packageId ? { ...p, [fieldName]: newStage } : p));
     try {
-      await api.patch(`/v1/paket/${packageId}/`, { [fieldName]: newStage });
-      toast.success("Tahapan progres sukses diperbarui dan disinkronkan ke seluruh jamaah.");
-      await getAllData();
+      const payload: Record<string, any> = { [fieldName]: newStage };
+      let success = false;
+
+      try {
+        await api.patch(`/v1/paket/${packageId}/`, payload);
+        success = true;
+      } catch (patchErr: any) {
+        console.warn("Primary PATCH failed, attempting store update fallback...", patchErr);
+        try {
+          await useServiceStore.getState().updateData({ id: packageId, ...payload });
+          success = true;
+        } catch (storeErr) {
+          if (newStage === "journey_completed") {
+            try {
+              await api.post(`/v1/paket/${packageId}/complete/`);
+              success = true;
+            } catch (compErr) {
+              throw patchErr;
+            }
+          } else {
+            throw patchErr;
+          }
+        }
+      }
+
+      if (success) {
+        if (newStage === "journey_completed") {
+          toast.success("✅ Perjalanan paket berhasil diselesaikan!");
+        } else {
+          toast.success("Tahapan progres sukses diperbarui dan disinkronkan ke seluruh jamaah.");
+        }
+        await getAllData();
+      }
     } catch (err: any) {
       console.error("Error updating stage:", err);
-      const errMsg =
-        err?.response?.data?.detail ||
-        err?.response?.data?.message ||
-        err?.response?.data?.package_stage?.[0] ||
-        (typeof err?.response?.data === 'string' ? err.response.data : null) ||
-        err?.message ||
-        "Gagal memperbarui tahapan progres.";
+      let errMsg = "Gagal memperbarui tahapan progres.";
+      if (err?.response?.data) {
+        if (typeof err.response.data === "string") {
+          errMsg = err.response.data;
+        } else if (typeof err.response.data === "object") {
+          const keys = Object.keys(err.response.data);
+          if (keys.length > 0) {
+            const firstVal = err.response.data[keys[0]];
+            errMsg = Array.isArray(firstVal)
+              ? `${keys[0]}: ${firstVal[0]}`
+              : typeof firstVal === "string"
+              ? `${keys[0]}: ${firstVal}`
+              : JSON.stringify(err.response.data);
+          }
+        }
+      } else if (err?.message) {
+        errMsg = err.message;
+      }
       toast.error(errMsg);
       await getAllData();
     } finally {
@@ -1578,6 +1619,21 @@ export default function AdminServicePage() {
                       </label>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
+                      <div className="col-span-2">
+                        <label className="block text-xs font-medium text-gray-600 mb-1">Tahapan Status Paket</label>
+                        <select
+                          name="package_stage"
+                          value={formData.package_stage}
+                          onChange={handleInputChange}
+                          className="w-full border rounded-lg px-3 py-2 text-sm bg-white focus:ring-1 focus:ring-[#8A1538]"
+                        >
+                          <option value="preparation">Tahap 1: Persiapan</option>
+                          <option value="data_verification">Tahap 2: Verifikasi Data</option>
+                          <option value="departure_preparation">Tahap 3: Persiapan Keberangkatan</option>
+                          <option value="in_journey">Tahap 4: Sedang Dalam Perjalanan</option>
+                          <option value="journey_completed">Tahap 5: Perjalanan Telah Selesai</option>
+                        </select>
+                      </div>
                       <div>
                         <label className="block text-xs font-medium text-gray-600 mb-1">Harga Penuh (Rupiah/Real) *</label>
                         <input type="text" name="price" value={formatCurrency(formData.price)} onChange={handleInputChange} required={packageType === 'full_package'} className="w-full border rounded-lg px-3 py-2" placeholder="e.g. 35000000" />
