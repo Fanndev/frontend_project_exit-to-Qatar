@@ -48,6 +48,15 @@ const READINESS_STATUS_OPTIONS = [
   { value: "unable", label: "❌ Batal Berangkat", dotColor: "bg-red-500" },
 ];
 
+export const resolveUrl = (src: string) => {
+  if (!src) return "";
+  if (src.startsWith("http://") || src.startsWith("https://") || src.startsWith("blob:") || src.startsWith("data:")) {
+    return src;
+  }
+  const apiBase = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api").replace(/\/api\/?$/, "");
+  return `${apiBase}${src.startsWith("/") ? "" : "/"}${src}`;
+};
+
 export default function DepartureDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -69,6 +78,7 @@ export default function DepartureDetail() {
   const [updatingReadinessIds, setUpdatingReadinessIds] = useState<Record<number, boolean>>({});
   const [selectedPassportJamaah, setSelectedPassportJamaah] = useState<any>(null);
   const [isPassportModalOpen, setIsPassportModalOpen] = useState(false);
+  const [loadingPassportDetail, setLoadingPassportDetail] = useState(false);
 
   // Persistent checklist state (stored in localStorage per package)
   const storageKey = `departure_${id}_checked_jamaah`;
@@ -87,6 +97,42 @@ export default function DepartureDetail() {
       localStorage.setItem(storageKey, JSON.stringify(newIds));
     } catch (e) {
       console.error("Failed to save checked jamaah to localStorage:", e);
+    }
+  };
+
+  const handleOpenPassportModal = async (item: any) => {
+    setSelectedPassportJamaah(item);
+    setIsPassportModalOpen(true);
+    setLoadingPassportDetail(true);
+
+    try {
+      let detailData: any = null;
+      try {
+        const res = await api.get(`/v1/jamaah/${item.id}/`);
+        detailData = res.data?.data ?? res.data;
+      } catch (err1) {
+        try {
+          const res2 = await api.get(`/v1/customer/${item.id}/`);
+          detailData = res2.data?.data ?? res2.data;
+        } catch (err2) {
+          console.warn("Could not fetch extra jamaah detail:", err2);
+        }
+      }
+
+      if (detailData && typeof detailData === "object") {
+        setSelectedPassportJamaah((prev: any) => ({
+          ...prev,
+          ...detailData,
+          passport_photo: detailData.passport_photo || detailData.passport_image || detailData.photo_passport || detailData.passport_file || detailData.passport_scan || prev?.passport_photo,
+          passport_photo_endorse: detailData.passport_photo_endorse || detailData.passport_endorse || detailData.endorse_passport_photo || prev?.passport_photo_endorse,
+          passport_number: detailData.passport_number || detailData.passport_no || detailData.nomor_paspor || prev?.passport_number,
+          place_of_issue: detailData.place_of_issue || detailData.passport_place_of_issue || detailData.tempat_terbit || prev?.place_of_issue,
+          passport_issue_date: detailData.passport_issue_date || detailData.passport_issued_date || detailData.issue_date || prev?.passport_issue_date,
+          passport_expiry_date: detailData.passport_expiry_date || detailData.passport_expiry || detailData.expiry_date || prev?.passport_expiry_date,
+        }));
+      }
+    } finally {
+      setLoadingPassportDetail(false);
     }
   };
 
@@ -421,20 +467,30 @@ export default function DepartureDetail() {
       key: "passport_action",
       label: "Paspor",
       render: (item) => {
-        const hasPassport = Boolean(item.passport_photo || item.passport_number);
-        const passportPhotoUrl = item.passport_photo || null;
+        const hasPassport = Boolean(
+          item.passport_photo ||
+          item.passport_image ||
+          item.photo_passport ||
+          item.passport_number ||
+          item.no_passport
+        );
+        const passportPhotoUrl =
+          item.passport_photo ||
+          item.passport_image ||
+          item.photo_passport ||
+          item.passport_file ||
+          null;
 
         return (
           <div className="flex items-center justify-center">
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                setSelectedPassportJamaah(item);
-                setIsPassportModalOpen(true);
+                handleOpenPassportModal(item);
               }}
               title="Lihat Detail & Foto Paspor"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer ${
-                passportPhotoUrl
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer ${
+                hasPassport
                   ? "bg-rose-50 text-[#7a1f1f] hover:bg-[#7a1f1f] hover:text-white border border-rose-200 hover:border-[#7a1f1f]"
                   : "bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200"
               }`}
@@ -767,6 +823,13 @@ export default function DepartureDetail() {
 
           {selectedPassportJamaah && (
             <div className="space-y-4 py-2">
+              {loadingPassportDetail && (
+                <div className="flex items-center justify-center gap-2 py-2 px-3 bg-amber-50 text-amber-800 rounded-xl text-xs font-semibold animate-pulse border border-amber-200">
+                  <span className="w-3.5 h-3.5 border-2 border-amber-600/30 border-t-amber-600 rounded-full animate-spin" />
+                  <span>Memuat berkas dokumen paspor terbaru...</span>
+                </div>
+              )}
+
               {/* Detail Identitas Ringkas */}
               <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 grid grid-cols-2 gap-3 text-xs">
                 <div>
@@ -776,82 +839,112 @@ export default function DepartureDetail() {
                 <div>
                   <span className="text-gray-400 font-semibold block text-[10px] uppercase">Nomor Paspor</span>
                   <span className="font-bold text-[#7a1f1f] text-sm">
-                    {selectedPassportJamaah.passport_number || "-"}
+                    {selectedPassportJamaah.passport_number || selectedPassportJamaah.no_passport || selectedPassportJamaah.nomor_paspor || "-"}
                   </span>
                 </div>
                 <div>
                   <span className="text-gray-400 font-semibold block text-[10px] uppercase">Tempat / Tgl Terbit</span>
                   <span className="font-semibold text-gray-800">
-                    {selectedPassportJamaah.place_of_issue || "-"} / {selectedPassportJamaah.passport_issue_date ? formatDate(selectedPassportJamaah.passport_issue_date) : "-"}
+                    {selectedPassportJamaah.place_of_issue || selectedPassportJamaah.tempat_terbit || "-"} / {selectedPassportJamaah.passport_issue_date ? formatDate(selectedPassportJamaah.passport_issue_date) : selectedPassportJamaah.tgl_terbit ? formatDate(selectedPassportJamaah.tgl_terbit) : "-"}
                   </span>
                 </div>
                 <div>
                   <span className="text-gray-400 font-semibold block text-[10px] uppercase">Masa Berlaku (Expiry)</span>
                   <span className="font-semibold text-gray-800">
-                    {selectedPassportJamaah.passport_expiry_date ? formatDate(selectedPassportJamaah.passport_expiry_date) : "-"}
+                    {selectedPassportJamaah.passport_expiry_date ? formatDate(selectedPassportJamaah.passport_expiry_date) : selectedPassportJamaah.passport_expiry ? formatDate(selectedPassportJamaah.passport_expiry) : "-"}
                   </span>
                 </div>
               </div>
 
               {/* Foto Paspor Utama */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-gray-700 flex items-center gap-1.5">
-                    <FileText className="w-4 h-4 text-[#7a1f1f]" /> Foto Halaman Utama Paspor
-                  </span>
-                  {selectedPassportJamaah.passport_photo && (
-                    <a
-                      href={selectedPassportJamaah.passport_photo}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-bold text-[#7a1f1f] hover:underline inline-flex items-center gap-1"
-                    >
-                      Buka Gambar Penuh <ExternalLink className="w-3 h-3" />
-                    </a>
-                  )}
-                </div>
+              {(() => {
+                const rawPhoto =
+                  selectedPassportJamaah.passport_photo ||
+                  selectedPassportJamaah.passport_image ||
+                  selectedPassportJamaah.photo_passport ||
+                  selectedPassportJamaah.passport_file ||
+                  selectedPassportJamaah.passport_scan ||
+                  selectedPassportJamaah.passport ||
+                  selectedPassportJamaah.customer?.passport_photo;
+                const photoUrl = resolveUrl(rawPhoto);
 
-                {selectedPassportJamaah.passport_photo ? (
-                  <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 group shadow-inner">
-                    <img
-                      src={selectedPassportJamaah.passport_photo}
-                      alt={`Paspor ${selectedPassportJamaah.full_name}`}
-                      className="w-full max-h-80 object-contain mx-auto transition-transform duration-300 group-hover:scale-105"
-                    />
+                return (
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-bold text-gray-700 flex items-center gap-1.5">
+                        <FileText className="w-4 h-4 text-[#7a1f1f]" /> Foto Halaman Utama Paspor
+                      </span>
+                      {photoUrl && (
+                        <a
+                          href={photoUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-bold text-[#7a1f1f] hover:underline inline-flex items-center gap-1"
+                        >
+                          Buka Gambar Penuh <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+
+                    {photoUrl ? (
+                      <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 group shadow-inner">
+                        <img
+                          src={photoUrl}
+                          alt={`Paspor ${selectedPassportJamaah.full_name}`}
+                          className="w-full max-h-80 object-contain mx-auto transition-transform duration-300 group-hover:scale-105"
+                          onError={(e) => {
+                            // Fallback jika url gagal dimuat
+                            console.warn("Passport image failed to load:", photoUrl);
+                          }}
+                        />
+                      </div>
+                    ) : (
+                      <div className="border border-dashed border-slate-300 rounded-2xl p-8 text-center text-gray-400 text-xs bg-slate-50">
+                        <IdCard className="w-8 h-8 mx-auto mb-2 opacity-30 text-gray-500" />
+                        Foto paspor belum diunggah untuk jamaah ini.
+                      </div>
+                    )}
                   </div>
-                ) : (
-                  <div className="border border-dashed border-slate-300 rounded-2xl p-8 text-center text-gray-400 text-xs bg-slate-50">
-                    <IdCard className="w-8 h-8 mx-auto mb-2 opacity-30 text-gray-500" />
-                    Foto paspor belum diunggah untuk jamaah ini.
-                  </div>
-                )}
-              </div>
+                );
+              })()}
 
               {/* Foto Endorse Paspor jika ada */}
-              {selectedPassportJamaah.passport_photo_endorse && (
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-gray-700 flex items-center gap-1.5">
-                      <FileText className="w-4 h-4 text-[#7a1f1f]" /> Foto Halaman Endorse Paspor
-                    </span>
-                    <a
-                      href={selectedPassportJamaah.passport_photo_endorse}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-bold text-[#7a1f1f] hover:underline inline-flex items-center gap-1"
-                    >
-                      Buka Gambar Penuh <ExternalLink className="w-3 h-3" />
-                    </a>
+              {(() => {
+                const rawEndorse =
+                  selectedPassportJamaah.passport_photo_endorse ||
+                  selectedPassportJamaah.passport_endorse ||
+                  selectedPassportJamaah.endorse_passport_photo ||
+                  selectedPassportJamaah.endorse_photo ||
+                  selectedPassportJamaah.customer?.passport_photo_endorse;
+                const endorseUrl = resolveUrl(rawEndorse);
+
+                if (!endorseUrl) return null;
+
+                return (
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-bold text-gray-700 flex items-center gap-1.5">
+                        <FileText className="w-4 h-4 text-[#7a1f1f]" /> Foto Halaman Endorse Paspor
+                      </span>
+                      <a
+                        href={endorseUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-bold text-[#7a1f1f] hover:underline inline-flex items-center gap-1"
+                      >
+                        Buka Gambar Penuh <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                    <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 group shadow-inner">
+                      <img
+                        src={endorseUrl}
+                        alt={`Endorse Paspor ${selectedPassportJamaah.full_name}`}
+                        className="w-full max-h-64 object-contain mx-auto transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </div>
                   </div>
-                  <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 group shadow-inner">
-                    <img
-                      src={selectedPassportJamaah.passport_photo_endorse}
-                      alt={`Endorse Paspor ${selectedPassportJamaah.full_name}`}
-                      className="w-full max-h-64 object-contain mx-auto transition-transform duration-300 group-hover:scale-105"
-                    />
-                  </div>
-                </div>
-              )}
+                );
+              })()}
             </div>
           )}
         </DialogContent>
