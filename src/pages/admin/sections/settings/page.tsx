@@ -6,6 +6,7 @@ import { useSettingsStore } from "../../../../stores/settingsStore";
 import { Button } from "../../../../components/ui/button";
 import AdminLayout from "../../../../layouts/AdminLayout";
 import { TemplateSection } from "../../../../components/admin/TemplateSection";
+import { SendPreparationBroadcastModal } from "../../../../components/admin/SendPreparationBroadcastModal";
 
 const DEFAULT_WA_REGISTRATION = "Assalamualaikum, {{name}} 🕌\n\n✅ PENDAFTARAN BERHASIL!\n\n📋 DETAIL PENDAFTARAN\n* Paket: {{package_name}}\n* No. Invoice: {{invoice_number}}\n\n💳 TAGIHAN PEMBAYARAN\n* Total: {{total_amount}}\n* Down Payment: {{dp_amount}}\n\n{{bank_info}}📌 CARA PEMBAYARAN\n1. Transfer sesuai nominal ke rekening di atas.\n2. Simpan bukti transfer.\n3. Upload bukti transfer melalui website untuk proses konfirmasi.\n\n💵 PEMBAYARAN DI TEMPAT\nJika memilih pembayaran di tempat, mohon menyiapkan uang pas sesuai nominal pembayaran agar proses pembayaran lebih cepat dan tidak perlu menunggu kembalian.\n\n⚠️ Segera lakukan pembayaran agar pendaftaran dan kursi Anda dapat segera dikonfirmasi.\n\nJazakumullahu khairan 🙏\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 const DEFAULT_WA_PROOF_UPLOADED = "Assalamualaikum, {{name}}! 🙏\n\n📋 BUKTI TRANSFER TELAH DITERIMA 📄\n\n* Invoice: {{invoice_number}}\n* Nominal: {{amount}}\n* Status: ⏳ Menunggu Verifikasi\n\nTerima kasih telah mengirimkan bukti transfer. 🙏\n\n📌 Selanjutnya:\nTim Exit By Misykat akan segera melakukan verifikasi pembayaran.\n\nJika membutuhkan bantuan, silakan hubungi:\n\n👤 Alya Fathiah Lestari\n💬 https://wa.me/6282148578305\n\nTerima kasih atas perhatian dan kerja samanya.🙏😇\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
@@ -33,6 +34,7 @@ const DEFAULT_WA_STAGE_VISA_COUNTING = "Assalamu'alaikum, *{{name}}*! 🕌\n\n�
 const SettingsPage = () => {
   const { settings, fetchSettings, updateSettings, isLoading } = useSettingsStore();
   const [activeTab, setActiveTab] = useState<"system" | "whatsapp">("system");
+  const [isPreparationModalOpen, setIsPreparationModalOpen] = useState(false);
 
   const [formData, setFormData] = useState({
     DEFAULT_VISA_DAYS: "85",
@@ -269,16 +271,33 @@ const SettingsPage = () => {
               {/* 5. Tahapan Status Paket */}
               <div>
                 <h3 className="text-lg font-bold text-gray-900 mb-1">Template Tahapan Status Paket</h3>
-                <p className="text-xs text-gray-500 mb-5">Pesan otomatis yang dikirimkan ke jemaah ketika Admin mengubah Tahapan Status Paket Perjalanan di menu Data Services.</p>
+                <p className="text-xs text-gray-500 mb-5">Pesan tahapan paket perjalanan ke jamaah. Khusus Tahap 1: Persiapan dikirimkan secara manual per paket.</p>
                 <div className="space-y-3">
-                  <TemplateSection label="Tahap 1: Persiapan" description="Dikirim ke jemaah saat tahapan paket diubah ke Persiapan." name="WA_TEMPLATE_STAGE_PREPARATION" value={formData.WA_TEMPLATE_STAGE_PREPARATION} onChange={handleChange} placeholders={["name","package_name"]} badge="Otomatis" badgeColor="bg-[#8B1E3F]/10 text-[#8B1E3F]" />
-                  <TemplateSection label="Tahap 2: Verifikasi Data" description="Dikirim ke jemaah saat tahapan paket diubah ke Verifikasi Data." name="WA_TEMPLATE_STAGE_DATA_VERIFICATION" value={formData.WA_TEMPLATE_STAGE_DATA_VERIFICATION} onChange={handleChange} placeholders={["name","package_name"]} badge="Otomatis" badgeColor="bg-[#8B1E3F]/10 text-[#8B1E3F]" />
-
-                  <TemplateSection label="Tahap 3: Persiapan Keberangkatan" description="Dikirim otomatis ke jemaah saat tahapan paket diubah ke Persiapan Keberangkatan." name="WA_TEMPLATE_STAGE_DEPARTURE_PREPARATION" value={formData.WA_TEMPLATE_STAGE_DEPARTURE_PREPARATION} onChange={handleChange} placeholders={["name","package_name"]} badge="Otomatis" badgeColor="bg-[#8B1E3F]/10 text-[#8B1E3F]" rows={8} />
-
-                  <TemplateSection label="Tahap 4: Dalam Perjalanan (Departed)" description="Dikirim ke jemaah saat tahapan paket diubah ke Dalam Perjalanan." name="WA_TEMPLATE_STAGE_IN_JOURNEY" value={formData.WA_TEMPLATE_STAGE_IN_JOURNEY} onChange={handleChange} placeholders={["name","package_name"]} badge="Otomatis" badgeColor="bg-green-100 text-green-700" />
-                  <TemplateSection label="Tahap 5: Perjalanan Selesai (Returned)" description="Dikirim ke jemaah saat tahapan paket diubah ke Selesai." name="WA_TEMPLATE_STAGE_JOURNEY_COMPLETED" value={formData.WA_TEMPLATE_STAGE_JOURNEY_COMPLETED} onChange={handleChange} placeholders={["name","package_name"]} badge="Otomatis" badgeColor="bg-green-100 text-green-700" />
-                  <TemplateSection label="Tahap Visa: Hitung Masa Aktif Visa" description="Dikirim ke jemaah visa-only saat tahapan paket diubah ke Hitung Masa Aktif Visa." name="WA_TEMPLATE_STAGE_VISA_COUNTING" value={formData.WA_TEMPLATE_STAGE_VISA_COUNTING} onChange={handleChange} placeholders={["name","package_name"]} badge="Otomatis" badgeColor="bg-sky-100 text-sky-700" />
+                  <TemplateSection
+                    label="Tahap 1: Persiapan"
+                    description="Pesan manual yang dikirim ke jamaah per paket. Gunakan tombol di samping untuk mencari paket dan mengirimkan notifikasi."
+                    name="WA_TEMPLATE_STAGE_PREPARATION"
+                    value={formData.WA_TEMPLATE_STAGE_PREPARATION}
+                    onChange={handleChange}
+                    placeholders={["name","package_name"]}
+                    badge="Manual"
+                    badgeColor="bg-amber-100 text-amber-800"
+                    actionButton={
+                      <button
+                        type="button"
+                        onClick={() => setIsPreparationModalOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#8B1E3F] hover:bg-rose-900 text-white text-xs font-bold shadow-sm transition-all cursor-pointer border-none"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>Kirim Notifikasi per Paket</span>
+                      </button>
+                    }
+                  />
+                  <TemplateSection label="Tahap 2: Verifikasi Data" description="Dikirim ke jamaah saat tahapan paket diubah ke Verifikasi Data." name="WA_TEMPLATE_STAGE_DATA_VERIFICATION" value={formData.WA_TEMPLATE_STAGE_DATA_VERIFICATION} onChange={handleChange} placeholders={["name","package_name"]} badge="Otomatis" badgeColor="bg-[#8B1E3F]/10 text-[#8B1E3F]" />
+                  <TemplateSection label="Tahap 3: Persiapan Keberangkatan" description="Dikirim otomatis ke jamaah saat tahapan paket diubah ke Persiapan Keberangkatan." name="WA_TEMPLATE_STAGE_DEPARTURE_PREPARATION" value={formData.WA_TEMPLATE_STAGE_DEPARTURE_PREPARATION} onChange={handleChange} placeholders={["name","package_name"]} badge="Otomatis" badgeColor="bg-[#8B1E3F]/10 text-[#8B1E3F]" rows={8} />
+                  <TemplateSection label="Tahap 4: Dalam Perjalanan (Departed)" description="Dikirim ke jamaah saat tahapan paket diubah ke Dalam Perjalanan." name="WA_TEMPLATE_STAGE_IN_JOURNEY" value={formData.WA_TEMPLATE_STAGE_IN_JOURNEY} onChange={handleChange} placeholders={["name","package_name"]} badge="Otomatis" badgeColor="bg-green-100 text-green-700" />
+                  <TemplateSection label="Tahap 5: Perjalanan Selesai (Returned)" description="Dikirim ke jamaah saat tahapan paket diubah ke Selesai." name="WA_TEMPLATE_STAGE_JOURNEY_COMPLETED" value={formData.WA_TEMPLATE_STAGE_JOURNEY_COMPLETED} onChange={handleChange} placeholders={["name","package_name"]} badge="Otomatis" badgeColor="bg-green-100 text-green-700" />
+                  <TemplateSection label="Tahap Visa: Hitung Masa Aktif Visa" description="Dikirim ke jamaah visa-only saat tahapan paket diubah ke Hitung Masa Aktif Visa." name="WA_TEMPLATE_STAGE_VISA_COUNTING" value={formData.WA_TEMPLATE_STAGE_VISA_COUNTING} onChange={handleChange} placeholders={["name","package_name"]} badge="Otomatis" badgeColor="bg-sky-100 text-sky-700" />
                 </div>
               </div>
 
@@ -293,6 +312,12 @@ const SettingsPage = () => {
           </div>
         </div>
       </div>
+
+      <SendPreparationBroadcastModal
+        open={isPreparationModalOpen}
+        onOpenChange={setIsPreparationModalOpen}
+        templateMessage={formData.WA_TEMPLATE_STAGE_PREPARATION}
+      />
     </AdminLayout>
   );
 };

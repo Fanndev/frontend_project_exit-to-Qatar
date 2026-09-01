@@ -27,6 +27,7 @@ export interface CustomerStore {
   isLoading: boolean;
   isError: boolean;
   customers: Customer[];
+  totalCount?: number;
   getAllData: () => Promise<void>;
   createData: (data: any) => Promise<void>;
   updateData: (data: any) => Promise<void>;

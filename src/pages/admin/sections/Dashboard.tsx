@@ -97,7 +97,7 @@ export default function DashboardAdminPage() {
   const navigate = useNavigate();
 
   // Stores
-  const { customers, getAllData: getCustomers } = useCustomerStore() as any;
+  const { customers, totalCount, getAllData: getCustomers } = useCustomerStore() as any;
   const { services, getAllData: getServices } = useServiceStore() as any;
   const { invoices, getAllData: getInvoices } = useInvoiceStore() as any;
   const { staffs, getAllData: getStaffs } = useStaffStore() as any;
@@ -105,6 +105,7 @@ export default function DashboardAdminPage() {
   // Local report states
   const [revenueTab, setRevenueTab] = useState<"daily" | "weekly" | "monthly">("monthly");
   const [refreshing, setRefreshing] = useState(false);
+  const [directPendingCount, setDirectPendingCount] = useState<number | null>(null);
 
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [revenueData, setRevenueData] = useState<RevenueData | null>(null);
@@ -150,6 +151,18 @@ export default function DashboardAdminPage() {
     } catch (err) { console.error(err); }
   };
 
+  const fetchPendingApprovals = async () => {
+    try {
+      const res = await api.get("/v1/jamaah/?status=pending_approval&page_size=1");
+      const count = res.data?.pagination?.count ?? res.data?.count;
+      if (typeof count === "number") {
+        setDirectPendingCount(count);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   const fetchAll = async () => {
     setRefreshing(true);
     await Promise.all([
@@ -159,7 +172,8 @@ export default function DashboardAdminPage() {
       getStaffs(),
       fetchDashboard(),
       fetchRevenue(revenueTab),
-      fetchPackages(packageFilter)
+      fetchPackages(packageFilter),
+      fetchPendingApprovals(),
     ]);
     setRefreshing(false);
   };
@@ -180,25 +194,61 @@ export default function DashboardAdminPage() {
     fetchAll();
   };
 
-  const kpi = dashboardData?.kpi;
+  const kpi = dashboardData?.kpi as any;
   const paymentDist = dashboardData?.payment_distribution || [];
   const ops = dashboardData?.operational_today;
   const logs = dashboardData?.activity_logs || [];
 
-  // KPI mapping
-  // Use actual count from backend if available, fallback to customer store length
-  const totalJamaah = kpi?.total_jamaah?.value ?? (customers?.length || 0);
-  
-  const pendingApprovalCount =
-    customers?.filter((c: any) => c.status === "pending_approval")?.length || 0;
+  const totalJamaahFromPackages = useMemo(() => {
+    return packagesData.reduce((acc, p) => acc + (p.jamaah_count || 0), 0);
+  }, [packagesData]);
+
+  // Robust total jamaah calculation
+  const totalJamaah = useMemo(() => {
+    // 1. Total all jamaah from backend KPI if present (> 0)
+    if (kpi?.total_all_jamaah?.value !== undefined && kpi?.total_all_jamaah?.value !== null && kpi.total_all_jamaah.value > 0) {
+      return kpi.total_all_jamaah.value;
+    }
+    // 2. Pagination total count from customer store
+    if (typeof totalCount === "number" && totalCount > 0) {
+      return totalCount;
+    }
+    // 3. Customer store array length
+    if (customers && customers.length > 0) {
+      return customers.length;
+    }
+    // 4. Sum of all package performance pax
+    if (totalJamaahFromPackages > 0) {
+      return totalJamaahFromPackages;
+    }
+    // 5. Backend KPI total_jamaah (or 0)
+    return kpi?.total_jamaah?.value ?? 0;
+  }, [kpi, totalCount, customers, totalJamaahFromPackages]);
+
+  const pendingApprovalCount = useMemo(() => {
+    if (directPendingCount !== null) {
+      return directPendingCount;
+    }
+    if (kpi?.pending_approval?.value !== undefined && kpi?.pending_approval?.value !== null) {
+      return kpi.pending_approval.value;
+    }
+    return customers?.filter((c: any) => c.status === "pending_approval")?.length || 0;
+  }, [directPendingCount, kpi, customers]);
+
   const aktifPaket =
-    services?.filter((s: any) => s.is_active || s.is_active === "true")?.length || 0;
+    kpi?.active_packages?.value ??
+    (services?.filter((s: any) => s.is_active || s.is_active === "true")?.length || 0);
+
   const totalStaff =
-    staffs?.filter((s: any) => s.is_active || s.is_active === "true")?.length || 0;
-  
+    kpi?.active_staff?.value ??
+    (staffs?.filter((s: any) => s.is_active || s.is_active === "true")?.length || 0);
+
   const totalPendapatan = useMemo(() => {
+    if (kpi?.total_all_revenue?.value !== undefined && kpi?.total_all_revenue?.value !== null && kpi.total_all_revenue.value > 0) {
+      return kpi.total_all_revenue.value;
+    }
     return invoices?.reduce((sum: number, inv: any) => sum + (inv.total_amount || 0), 0) || 0;
-  }, [invoices]);
+  }, [kpi, invoices]);
 
   const revenueDisplay = formatRupiah(totalPendapatan).replace("Rp", "").trim();
 

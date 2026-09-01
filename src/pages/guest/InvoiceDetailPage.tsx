@@ -130,7 +130,12 @@ const InvoiceDetailPage: React.FC = () => {
           <div className="flex justify-between items-start mb-8 relative z-10">
             <div>
               <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Total Tagihan</p>
-              <h2 className="text-4xl font-black text-[#111]">Rp {Number(currentInvoice.total_amount).toLocaleString("id-ID")}</h2>
+              <div className="flex flex-col sm:flex-row sm:items-baseline gap-2">
+                <h2 className="text-3xl sm:text-4xl font-black text-[#111]">Rp {Number(currentInvoice.total_amount).toLocaleString("id-ID")}</h2>
+                <span className="inline-flex items-center gap-1 text-sm font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-lg border border-amber-200 self-start sm:self-auto">
+                  🇸🇦 SAR {Math.round(Number(currentInvoice.total_amount) / 4200).toLocaleString('id-ID')}
+                </span>
+              </div>
             </div>
             <div className="bg-[#8B1E3F]/10 text-[#8B1E3F] p-3 rounded-2xl">
               <Receipt size={24} />
@@ -165,6 +170,7 @@ const InvoiceDetailPage: React.FC = () => {
             >
               <span className={`text-[10px] font-black uppercase tracking-widest ${paymentType === "full" ? "text-[#8B1E3F]" : "text-gray-400"}`}>Bayar Lunas</span>
               <span className="text-lg font-black text-[#111]">Rp {Number(currentInvoice.remaining_amount ?? currentInvoice.total_amount).toLocaleString("id-ID")}</span>
+              <span className="text-xs font-bold text-amber-700">🇸🇦 SAR {Math.round(Number(currentInvoice.remaining_amount ?? currentInvoice.total_amount) / 4200).toLocaleString('id-ID')}</span>
             </button>
             <button 
               onClick={() => setPaymentType("dp")}
@@ -174,6 +180,7 @@ const InvoiceDetailPage: React.FC = () => {
                 {(currentInvoice.total_amount - (currentInvoice.remaining_amount ?? currentInvoice.total_amount)) >= currentInvoice.dp_amount ? "Bayar Sebagian" : "Bayar DP"}
               </span>
               <span className="text-lg font-black text-[#111]">Rp {Number(currentInvoice.dp_amount).toLocaleString("id-ID")}</span>
+              <span className="text-xs font-bold text-amber-700">🇸🇦 SAR {Math.round(Number(currentInvoice.dp_amount) / 4200).toLocaleString('id-ID')}</span>
             </button>
           </div>
         </div>

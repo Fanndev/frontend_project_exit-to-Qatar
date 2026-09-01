@@ -794,9 +794,17 @@ const VisaRegistrationPage: React.FC = () => {
                         </div>
                         <div className="text-left md:text-right flex-shrink-0 bg-gray-50 md:bg-transparent p-3 md:p-0 rounded-xl">
                           <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Total Harga</p>
-                          <p className="text-xl font-black text-[#8A1538]">{formatPrice(v.price)}</p>
+                          <div className="flex flex-col md:items-end gap-1">
+                            <p className="text-xl font-black text-[#8A1538]">{formatPrice(v.price)}</p>
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/80">
+                              🇸🇦 SAR {Math.round(Number(v.price) / 4200).toLocaleString('id-ID')}
+                            </span>
+                          </div>
                           {v.dp_amount ? (
-                            <p className="text-xs text-gray-500 font-bold mt-1">Bisa DP: {formatPrice(v.dp_amount)}</p>
+                            <p className="text-xs text-gray-500 font-bold mt-1.5">
+                              Bisa DP: {formatPrice(v.dp_amount)}{" "}
+                              <span className="text-amber-700 font-semibold">(SAR {Math.round(Number(v.dp_amount) / 4200).toLocaleString('id-ID')})</span>
+                            </p>
                           ) : (
                             <p className="text-xs text-green-600 font-bold mt-1">Tanpa DP (Lunas)</p>
                           )}

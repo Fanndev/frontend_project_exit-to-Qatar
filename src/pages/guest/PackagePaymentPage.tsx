@@ -259,7 +259,12 @@ const PackagePaymentPage: React.FC = () => {
           <div className="flex justify-between items-start mb-8 relative z-10">
             <div>
               <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Total Harga Paket</p>
-              <h2 className="text-4xl font-black text-[#111]">Rp {Number(packagePrice).toLocaleString('id-ID')}</h2>
+              <div className="flex flex-col sm:flex-row sm:items-baseline gap-2">
+                <h2 className="text-3xl sm:text-4xl font-black text-[#111]">Rp {Number(packagePrice).toLocaleString('id-ID')}</h2>
+                <span className="inline-flex items-center gap-1 text-sm font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-lg border border-amber-200 self-start sm:self-auto">
+                  🇸🇦 SAR {Math.round(Number(packagePrice) / 4200).toLocaleString('id-ID')}
+                </span>
+              </div>
             </div>
             <div className="bg-[#8B1E3F]/10 text-[#8B1E3F] p-3 rounded-2xl">
               <Receipt size={24} />
@@ -297,9 +302,14 @@ const PackagePaymentPage: React.FC = () => {
                       }`}
                   >
                     <span className="text-[10px] uppercase font-black tracking-widest opacity-85">Bayar DP</span>
-                    <span className="text-lg font-black mt-4">
-                      {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(dpValue)}
-                    </span>
+                    <div className="mt-3">
+                      <span className="text-lg font-black block">
+                        {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(dpValue)}
+                      </span>
+                      <span className={`text-xs block mt-0.5 font-bold ${paymentType === 'dp' ? 'text-amber-200' : 'text-amber-700'}`}>
+                        🇸🇦 SAR {Math.round(dpValue / 4200).toLocaleString('id-ID')}
+                      </span>
+                    </div>
                   </button>
                   <button
                     type="button"
@@ -310,9 +320,14 @@ const PackagePaymentPage: React.FC = () => {
                       }`}
                   >
                     <span className="text-[10px] uppercase font-black tracking-widest opacity-85">Bayar Lunas</span>
-                    <span className="text-lg font-black mt-4">
-                      {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(packagePrice)}
-                    </span>
+                    <div className="mt-3">
+                      <span className="text-lg font-black block">
+                        {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(packagePrice)}
+                      </span>
+                      <span className={`text-xs block mt-0.5 font-bold ${paymentType === 'full' ? 'text-amber-200' : 'text-amber-700'}`}>
+                        🇸🇦 SAR {Math.round(packagePrice / 4200).toLocaleString('id-ID')}
+                      </span>
+                    </div>
                   </button>
                 </>
               ) : (
@@ -322,9 +337,14 @@ const PackagePaymentPage: React.FC = () => {
                   className={`col-span-2 p-5 rounded-[28px] border text-left flex flex-col justify-between transition-all bg-[#8B1E3F] text-white border-[#8B1E3F] shadow-lg shadow-rose-900/15`}
                 >
                   <span className="text-[10px] uppercase font-black tracking-widest opacity-85">Bayar Lunas</span>
-                  <span className="text-lg font-black mt-4">
-                    {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(packagePrice)}
-                  </span>
+                  <div className="mt-3">
+                    <span className="text-lg font-black block">
+                      {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(packagePrice)}
+                    </span>
+                    <span className="text-xs text-amber-200 block mt-0.5 font-bold">
+                      🇸🇦 SAR {Math.round(packagePrice / 4200).toLocaleString('id-ID')}
+                    </span>
+                  </div>
                 </button>
               )}
             </div>

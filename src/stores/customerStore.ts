@@ -8,15 +8,18 @@ const useCustomerStore = create<CustomerStore>((set, get) => ({
   isLoading: false,
   isError: false,
   customers: [],
+  totalCount: 0,
 
   getAllData: async () => {
     try {
       set({ isLoading: true });
       const response = await api.get("/v1/jamaah/?page_size=10000");
       const payload = response.data?.results ?? response.data?.data ?? (Array.isArray(response.data) ? response.data : []);
+      const count = response.data?.pagination?.count ?? response.data?.count ?? (Array.isArray(payload) ? payload.length : 0);
       set({
         isLoading: false,
         customers: Array.isArray(payload) ? payload : [],
+        totalCount: typeof count === "number" ? count : (Array.isArray(payload) ? payload.length : 0),
       });
     } catch (e) {
       set({ isError: true, isLoading: false });

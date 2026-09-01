@@ -9,19 +9,40 @@ import {
   Users,
   CalendarDays,
   Search,
-  Download
+  Download,
+  IdCard,
+  FileText,
+  ExternalLink,
+  CreditCard,
+  Banknote,
+  Coins,
+  UserCheck
 } from "lucide-react";
 import { MyTable } from "../../../../components/MyTable";
 import type { ColumnConfig } from "../../../../types/table";
 import { formatDate } from "../../../../utils/formatDate";
+import { formatRupiah } from "../../../../utils/formatRupiah";
 import { toast } from "react-toastify";
 import { CustomSelect } from "../../../../components/ui/custom-select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription
+} from "../../../../components/ui/dialog";
 
 const PAYMENT_STATUS_OPTIONS = [
   { value: "pending", label: "⏳ BELUM LUNAS", dotColor: "bg-amber-500" },
   { value: "dp_paid", label: "💰 DP LUNAS", dotColor: "bg-blue-500" },
   { value: "fully_paid", label: "✅ LUNAS (FULLY PAID)", dotColor: "bg-emerald-500" },
   { value: "cancelled", label: "❌ DIBATALKAN", dotColor: "bg-red-500" },
+];
+
+const READINESS_STATUS_OPTIONS = [
+  { value: "pending", label: "⏳ Belum Siap", dotColor: "bg-amber-500" },
+  { value: "confirmed", label: "✅ Siap Berangkat", dotColor: "bg-emerald-500" },
+  { value: "unable", label: "❌ Batal Berangkat", dotColor: "bg-red-500" },
 ];
 
 export default function DepartureDetail() {
@@ -40,6 +61,9 @@ export default function DepartureDetail() {
   const [exporting, setExporting] = useState(false);
   const [selectedBusId, setSelectedBusId] = useState("");
   const [updatingStatusIds, setUpdatingStatusIds] = useState<Record<number, boolean>>({});
+  const [updatingReadinessIds, setUpdatingReadinessIds] = useState<Record<number, boolean>>({});
+  const [selectedPassportJamaah, setSelectedPassportJamaah] = useState<any>(null);
+  const [isPassportModalOpen, setIsPassportModalOpen] = useState(false);
 
   // Persistent checklist state (stored in localStorage per package)
   const storageKey = `departure_${id}_checked_jamaah`;
@@ -102,6 +126,23 @@ export default function DepartureDetail() {
     }
   };
 
+  const handleReadinessStatusChange = async (item: any, newStatus: string) => {
+    const targetId = Number(item.id);
+    setUpdatingReadinessIds(prev => ({ ...prev, [targetId]: true }));
+    try {
+      await api.patch(`/v1/jamaah/${targetId}/`, {
+        departure_confirmation: newStatus,
+        departure_confirmed_at: newStatus === "confirmed" ? (item.departure_confirmed_at || new Date().toISOString()) : null
+      });
+      toast.success(`Status kesiapan ${item.full_name || "jamaah"} berhasil diubah.`);
+      await fetchJamaah();
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "Gagal mengubah status kesiapan.");
+    } finally {
+      setUpdatingReadinessIds(prev => ({ ...prev, [targetId]: false }));
+    }
+  };
+
   const handleExportPDF = async () => {
     try {
       setExporting(true);
@@ -114,20 +155,18 @@ export default function DepartureDetail() {
       const href = window.URL.createObjectURL(new Blob([res.data]));
       
       let filename = `data-jamaah-paket-${id}.pdf`;
-      if (selectedBusId) {
-        const targetBus = buses.find(b => b.id.toString() === selectedBusId.toString());
-        const busNum = targetBus ? targetBus.bus_number : selectedBusId;
-        filename = `data-jamaah-paket-${id}-bus-${busNum}.pdf`;
-      }
-
-      const a = Object.assign(document.createElement("a"), { href, download: filename });
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      toast.success("PDF berhasil didownload!");
-    } catch (err) {
-      console.error("Gagal mengekspor PDF:", err);
-      toast.error("Gagal mengekspor PDF");
+      const response = await api.get(url, { responseType: "blob" });
+      const blob = new Blob([response.data], { type: "application/pdf" });
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = `Manifest_Keberangkatan_${packageData?.name || id}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      toast.success("PDF berhasil diunduh.");
+    } catch (error) {
+      toast.error("Gagal mengekspor PDF.");
     } finally {
       setExporting(false);
     }
@@ -138,7 +177,7 @@ export default function DepartureDetail() {
     const handler = setTimeout(() => {
       setDebouncedSearch(searchQuery);
       setCurrentPage(1);
-    }, 500);
+    }, 400);
     return () => clearTimeout(handler);
   }, [searchQuery]);
 
@@ -208,6 +247,64 @@ export default function DepartureDetail() {
       ),
     },
     {
+      key: "nominal_payment",
+      label: "Nominal Tagihan",
+      render: (item) => {
+        const totalAmount = Number(
+          item.invoice?.total_amount ||
+          item.total_amount ||
+          item.variant_price ||
+          item.variant?.price ||
+          packageData?.price ||
+          0
+        );
+        const remainingAmount =
+          item.invoice?.remaining_amount !== undefined && item.invoice?.remaining_amount !== null
+            ? Number(item.invoice.remaining_amount)
+            : null;
+        const dpAmount =
+          item.invoice?.dp_amount !== undefined && item.invoice?.dp_amount !== null
+            ? Number(item.invoice.dp_amount)
+            : null;
+
+        const currentStatus = item.invoice?.status || item.payment_status || "pending";
+        const isDpPaid = currentStatus === "dp_paid";
+
+        // Kurs konversi referensi: 1 SAR ≈ Rp 4.200
+        const sarTotal = Math.round(totalAmount / 4200);
+
+        return (
+          <div className="flex flex-col gap-1 min-w-[155px]">
+            {/* Baris Nominal IDR (Rupiah) */}
+            <div className="flex items-center gap-1.5 text-xs font-bold text-gray-900">
+              <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold tracking-tight">
+                RP
+              </span>
+              <span>{formatRupiah(totalAmount)}</span>
+            </div>
+
+            {/* Baris Nominal SAR (Saudi Riyal) */}
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-700">
+              <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-extrabold tracking-tight">
+                SAR
+              </span>
+              <span>SAR {sarTotal.toLocaleString("id-ID")}</span>
+            </div>
+
+            {/* Sub-info rincian jika status DP / Ada sisa */}
+            {isDpPaid && dpAmount !== null && (
+              <div className="text-[10px] font-medium text-blue-700 bg-blue-50/80 px-2 py-0.5 rounded-md border border-blue-100 mt-0.5">
+                <div>DP: {formatRupiah(dpAmount)}</div>
+                {remainingAmount !== null && remainingAmount > 0 && (
+                  <div className="text-gray-500 font-normal">Sisa: {formatRupiah(remainingAmount)}</div>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      },
+    },
+    {
       key: "payment_status",
       label: "Status Pembayaran",
       render: (item) => {
@@ -228,7 +325,7 @@ export default function DepartureDetail() {
             {isLoading ? (
               <span className="w-4 h-4 border-2 border-[#7a1f1f]/30 border-t-[#7a1f1f] rounded-full animate-spin shrink-0" />
             ) : (
-              <span className="text-xs shrink-0">💳</span>
+              <CreditCard className="w-3.5 h-3.5 text-[#7a1f1f] shrink-0" />
             )}
             <CustomSelect
               value={currentStatus}
@@ -245,28 +342,36 @@ export default function DepartureDetail() {
       key: "departure_confirmation",
       label: "Status Kesiapan",
       render: (item) => {
-        const isConfirmed = item.departure_confirmation === "confirmed" || Boolean(item.departure_confirmed_at);
-        const isUnable = item.departure_confirmation === "unable";
-        if (isConfirmed) {
-          return (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              Siap Berangkat
-            </span>
-          );
-        } else if (isUnable) {
-          return (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-300 whitespace-nowrap">
-              <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
-              Batal Berangkat
-            </span>
-          );
-        }
+        const currentStatus =
+          item.departure_confirmation === "confirmed" || Boolean(item.departure_confirmed_at)
+            ? "confirmed"
+            : item.departure_confirmation === "unable"
+            ? "unable"
+            : "pending";
+
+        const isLoading = !!updatingReadinessIds[Number(item.id)];
+
+        const getReadinessBadgeClass = (val: string) => {
+          if (val === "confirmed") return "bg-emerald-50 text-emerald-700 border-emerald-200";
+          if (val === "unable") return "bg-red-50 text-red-700 border-red-200";
+          return "bg-amber-50 text-amber-700 border-amber-200";
+        };
+
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-            Belum Siap
-          </span>
+          <div className="flex items-center gap-1.5 min-w-[175px]" onClick={(e) => e.stopPropagation()}>
+            {isLoading ? (
+              <span className="w-4 h-4 border-2 border-[#7a1f1f]/30 border-t-[#7a1f1f] rounded-full animate-spin shrink-0" />
+            ) : (
+              <UserCheck className="w-3.5 h-3.5 text-[#7a1f1f] shrink-0" />
+            )}
+            <CustomSelect
+              value={currentStatus}
+              options={READINESS_STATUS_OPTIONS}
+              disabled={isLoading}
+              onChange={(val) => handleReadinessStatusChange(item, val)}
+              getBadgeClass={getReadinessBadgeClass}
+            />
+          </div>
         );
       },
     },
@@ -286,6 +391,35 @@ export default function DepartureDetail() {
           </span>
         )
       ),
+    },
+    {
+      key: "passport_action",
+      label: "Paspor",
+      render: (item) => {
+        const hasPassport = Boolean(item.passport_photo || item.passport_number);
+        const passportPhotoUrl = item.passport_photo || null;
+
+        return (
+          <div className="flex items-center justify-center">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setSelectedPassportJamaah(item);
+                setIsPassportModalOpen(true);
+              }}
+              title="Lihat Detail & Foto Paspor"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer ${
+                passportPhotoUrl
+                  ? "bg-rose-50 text-[#7a1f1f] hover:bg-[#7a1f1f] hover:text-white border border-rose-200 hover:border-[#7a1f1f]"
+                  : "bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200"
+              }`}
+            >
+              <IdCard className="w-4 h-4 shrink-0" />
+              <span>Lihat Paspor</span>
+            </button>
+          </div>
+        );
+      },
     }
   ];
 
@@ -497,6 +631,113 @@ export default function DepartureDetail() {
           </div>
         </div>
       </div>
+
+      {/* ── Modal Preview Paspor Jamaah ── */}
+      <Dialog open={isPassportModalOpen} onOpenChange={setIsPassportModalOpen}>
+        <DialogContent className="max-w-md md:max-w-xl max-h-[90vh] overflow-y-auto bg-white rounded-3xl p-6 border border-slate-100 shadow-2xl">
+          <DialogHeader className="border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2 text-[#7a1f1f]">
+              <IdCard className="w-6 h-6" />
+              <DialogTitle className="text-lg font-bold text-gray-900">
+                Dokumen Paspor Jamaah
+              </DialogTitle>
+            </div>
+            <DialogDescription className="text-xs text-gray-500 font-medium">
+              Informasi data paspor dan berkas lampiran resmi jamaah
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedPassportJamaah && (
+            <div className="space-y-4 py-2">
+              {/* Detail Identitas Ringkas */}
+              <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <span className="text-gray-400 font-semibold block text-[10px] uppercase">Nama Lengkap</span>
+                  <span className="font-bold text-gray-900 text-sm">{selectedPassportJamaah.full_name}</span>
+                </div>
+                <div>
+                  <span className="text-gray-400 font-semibold block text-[10px] uppercase">Nomor Paspor</span>
+                  <span className="font-bold text-[#7a1f1f] text-sm">
+                    {selectedPassportJamaah.passport_number || "-"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-gray-400 font-semibold block text-[10px] uppercase">Tempat / Tgl Terbit</span>
+                  <span className="font-semibold text-gray-800">
+                    {selectedPassportJamaah.place_of_issue || "-"} / {selectedPassportJamaah.passport_issue_date ? formatDate(selectedPassportJamaah.passport_issue_date) : "-"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-gray-400 font-semibold block text-[10px] uppercase">Masa Berlaku (Expiry)</span>
+                  <span className="font-semibold text-gray-800">
+                    {selectedPassportJamaah.passport_expiry_date ? formatDate(selectedPassportJamaah.passport_expiry_date) : "-"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Foto Paspor Utama */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold text-gray-700 flex items-center gap-1.5">
+                    <FileText className="w-4 h-4 text-[#7a1f1f]" /> Foto Halaman Utama Paspor
+                  </span>
+                  {selectedPassportJamaah.passport_photo && (
+                    <a
+                      href={selectedPassportJamaah.passport_photo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-bold text-[#7a1f1f] hover:underline inline-flex items-center gap-1"
+                    >
+                      Buka Gambar Penuh <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+
+                {selectedPassportJamaah.passport_photo ? (
+                  <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 group shadow-inner">
+                    <img
+                      src={selectedPassportJamaah.passport_photo}
+                      alt={`Paspor ${selectedPassportJamaah.full_name}`}
+                      className="w-full max-h-80 object-contain mx-auto transition-transform duration-300 group-hover:scale-105"
+                    />
+                  </div>
+                ) : (
+                  <div className="border border-dashed border-slate-300 rounded-2xl p-8 text-center text-gray-400 text-xs bg-slate-50">
+                    <IdCard className="w-8 h-8 mx-auto mb-2 opacity-30 text-gray-500" />
+                    Foto paspor belum diunggah untuk jamaah ini.
+                  </div>
+                )}
+              </div>
+
+              {/* Foto Endorse Paspor jika ada */}
+              {selectedPassportJamaah.passport_photo_endorse && (
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold text-gray-700 flex items-center gap-1.5">
+                      <FileText className="w-4 h-4 text-[#7a1f1f]" /> Foto Halaman Endorse Paspor
+                    </span>
+                    <a
+                      href={selectedPassportJamaah.passport_photo_endorse}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-bold text-[#7a1f1f] hover:underline inline-flex items-center gap-1"
+                    >
+                      Buka Gambar Penuh <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                  <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 group shadow-inner">
+                    <img
+                      src={selectedPassportJamaah.passport_photo_endorse}
+                      alt={`Endorse Paspor ${selectedPassportJamaah.full_name}`}
+                      className="w-full max-h-64 object-contain mx-auto transition-transform duration-300 group-hover:scale-105"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </AdminLayout>
   );
 }
