@@ -148,41 +148,55 @@ export const SendPreparationBroadcastModal: React.FC<SendPreparationBroadcastMod
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="sm:max-w-[620px] p-6 max-h-[90vh] flex flex-col"
+        showCloseButton={false}
+        className="!bg-white !text-slate-900 border border-slate-200 shadow-2xl rounded-2xl sm:max-w-[640px] p-0 overflow-hidden max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <DialogHeader className="shrink-0 pb-2 border-b border-gray-100">
-          <div className="flex items-center justify-between">
-            <DialogTitle className="text-lg font-black text-gray-900 flex items-center gap-2">
-              <MessageSquare className="w-5 h-5 text-[#8B1E3F]" />
-              Kirim Notifikasi Tahap Persiapan per Paket (Manual)
-            </DialogTitle>
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center text-[#8B1E3F] shrink-0">
+              <MessageSquare className="w-4 h-4 text-[#8B1E3F]" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-slate-900 leading-snug">
+                Kirim Notifikasi Tahap Persiapan per Paket
+              </h3>
+              <p className="text-xs text-slate-500 font-normal">
+                Cari &amp; pilih paket untuk mengirim pesan WhatsApp tahap persiapan ke jamaah.
+              </p>
+            </div>
           </div>
-          <DialogDescription className="text-xs text-gray-500 font-medium mt-1">
-            Cari dan pilih paket keberangkatan satu per satu untuk mengirimkan pesan WhatsApp tahap persiapan ke seluruh jamaah yang terdaftar.
-          </DialogDescription>
-        </DialogHeader>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer bg-transparent border-0"
+            title="Tutup"
+          >
+            <X className="w-5 h-5 text-slate-500" />
+          </button>
+        </div>
 
-        <div className="flex-1 overflow-y-auto space-y-4 py-3 pr-1">
+        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 bg-white">
           {/* Step 1: Search and Select Package */}
           <div>
-            <label className="text-xs font-bold text-gray-700 uppercase tracking-wider block mb-1.5">
+            <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block mb-1.5">
               1. Cari &amp; Pilih Paket Keberangkatan
             </label>
             <div className="relative mb-2">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Ketik nama paket atau tanggal (misal: Agustus, Ramadhan, dll)..."
-                className="w-full pl-9 pr-8 py-2.5 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-[#8B1E3F] focus:ring-1 focus:ring-[#8B1E3F]/20 font-medium transition-all"
+                placeholder="Ketik nama paket atau tanggal keberangkatan..."
+                className="w-full pl-10 pr-9 py-2.5 border border-slate-300 rounded-xl text-xs bg-slate-50/70 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#8B1E3F] focus:ring-2 focus:ring-[#8B1E3F]/20 font-medium transition-all"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 bg-transparent border-0 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -190,59 +204,62 @@ export const SendPreparationBroadcastModal: React.FC<SendPreparationBroadcastMod
             </div>
 
             {/* List of matched packages */}
-            <div className="max-h-40 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 bg-white">
+            <div className="max-h-48 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 bg-white shadow-inner">
               {loadingPackages ? (
-                <div className="py-6 text-center text-xs text-gray-400">Memuat daftar paket...</div>
+                <div className="py-6 text-center text-xs text-slate-400 font-medium">
+                  Memuat daftar paket keberangkatan...
+                </div>
               ) : filteredPackages.length === 0 ? (
-                <div className="py-6 text-center text-xs text-gray-400">Tidak ada paket yang cocok</div>
+                <div className="py-6 text-center text-xs text-slate-400 font-medium">
+                  Tidak ada paket yang sesuai dengan pencarian
+                </div>
               ) : (
                 filteredPackages.map((pkg) => {
                   const isSelected = selectedPackage?.id === pkg.id;
                   const isJustSent = sentSuccessPackageId === pkg.id;
                   return (
-                    <button
+                    <div
                       key={pkg.id}
-                      type="button"
                       onClick={() => handleSelectPackage(pkg)}
-                      className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between text-xs transition-colors ${
+                      className={`w-full text-left px-4 py-3 flex items-center justify-between text-xs transition-colors cursor-pointer select-none ${
                         isSelected
-                          ? "bg-[#8B1E3F]/10 text-[#8B1E3F] font-bold"
-                          : "hover:bg-slate-50 text-gray-700"
+                          ? "!bg-rose-50/80 border-l-4 !border-l-[#8B1E3F]"
+                          : "bg-white hover:bg-slate-50"
                       }`}
                     >
-                      <div className="min-w-0 pr-2">
-                        <div className="font-bold truncate flex items-center gap-1.5">
-                          <span>{pkg.name}</span>
+                      <div className="min-w-0 pr-3">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className={`font-bold text-sm ${isSelected ? "text-[#8B1E3F]" : "text-slate-900"}`}>
+                            {pkg.name}
+                          </span>
                           {pkg.has_visa_only && (
-                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-bold">
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold border border-amber-200">
                               Visa Only
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-gray-400 font-normal flex items-center gap-2 mt-0.5">
-                          <span className="flex items-center gap-1">
-                            <CalendarDays className="w-3 h-3" />
-                            {pkg.departure_date ? formatDate(pkg.departure_date) : "Tanpa Tanggal"}
-                          </span>
+                        <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5 mt-1">
+                          <CalendarDays className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <span>{pkg.departure_date ? formatDate(pkg.departure_date) : "Tanggal Belum Ditentukan"}</span>
                         </div>
                       </div>
                       <div className="shrink-0 flex items-center gap-2">
                         {isJustSent && (
-                          <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full font-bold border border-emerald-200">
-                            <CheckCircle2 className="w-3 h-3" /> Terkirim
+                          <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full font-bold border border-emerald-200 shadow-xs">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Terkirim
                           </span>
                         )}
                         <span
-                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold ${
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs ${
                             isSelected
                               ? "bg-[#8B1E3F] text-white"
-                              : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                              : "bg-slate-100 text-slate-700 hover:bg-[#8B1E3F] hover:text-white border border-slate-200"
                           }`}
                         >
-                          {isSelected ? "Terpilih" : "Pilih"}
+                          {isSelected ? "Terpilih ✓" : "Pilih"}
                         </span>
                       </div>
-                    </button>
+                    </div>
                   );
                 })
               )}
@@ -251,19 +268,20 @@ export const SendPreparationBroadcastModal: React.FC<SendPreparationBroadcastMod
 
           {/* Step 2: Selected Package Summary & Jamaah List */}
           {selectedPackage && (
-            <div className="bg-rose-50/60 border border-rose-200/80 rounded-2xl p-3.5 space-y-2.5">
-              <div className="flex items-start justify-between gap-2">
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+              <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#8B1E3F]">
-                    Paket Terpilih
+                    Paket yang Dipilih
                   </div>
-                  <div className="text-sm font-bold text-gray-900">{selectedPackage.name}</div>
-                  <div className="text-xs text-gray-500 font-medium flex items-center gap-2 mt-0.5">
-                    <span>📅 {selectedPackage.departure_date ? formatDate(selectedPackage.departure_date) : "-"}</span>
+                  <div className="text-sm font-bold text-slate-900 mt-0.5">{selectedPackage.name}</div>
+                  <div className="text-xs text-slate-600 font-medium flex items-center gap-1.5 mt-1">
+                    <CalendarDays className="w-3.5 h-3.5 text-slate-400" />
+                    <span>{selectedPackage.departure_date ? formatDate(selectedPackage.departure_date) : "-"}</span>
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-xs font-bold text-gray-800 shadow-sm">
+                <div className="text-right shrink-0">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800 shadow-xs">
                     <Users className="w-3.5 h-3.5 text-[#8B1E3F]" />
                     <span>
                       {loadingJamaah ? "Memuat jamaah..." : `${jamaahList.length} Jamaah Terdaftar`}
@@ -274,14 +292,19 @@ export const SendPreparationBroadcastModal: React.FC<SendPreparationBroadcastMod
 
               {/* Jamaah Names Preview */}
               {jamaahList.length > 0 ? (
-                <div className="bg-white/80 rounded-xl p-2 border border-rose-100 text-[11px] text-gray-600 font-medium leading-relaxed">
-                  <span className="font-bold text-gray-800">Daftar Penerima: </span>
+                <div className="bg-white rounded-xl p-3 border border-slate-200 text-xs text-slate-700 font-medium leading-relaxed shadow-xs">
+                  <span className="font-bold text-slate-900">Penerima Pesan: </span>
                   {jamaahList.slice(0, 5).map((j) => j.full_name).join(", ")}
-                  {jamaahList.length > 5 && ` (+${jamaahList.length - 5} jamaah lainnya)`}
+                  {jamaahList.length > 5 && (
+                    <span className="text-slate-500 font-normal">
+                      {` (+${jamaahList.length - 5} jamaah lainnya)`}
+                    </span>
+                  )}
                 </div>
               ) : !loadingJamaah ? (
-                <div className="text-xs text-amber-700 bg-amber-50 p-2 rounded-xl border border-amber-200 font-medium">
-                  ⚠️ Belum ada jamaah yang terdaftar atau terverifikasi pada paket ini.
+                <div className="text-xs text-amber-800 bg-amber-50 p-2.5 rounded-xl border border-amber-200 font-medium flex items-center gap-2">
+                  <span>⚠️</span>
+                  <span>Belum ada jamaah yang terdaftar atau terverifikasi pada paket ini.</span>
                 </div>
               ) : null}
             </div>
@@ -291,10 +314,10 @@ export const SendPreparationBroadcastModal: React.FC<SendPreparationBroadcastMod
           {selectedPackage && (
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">
+                <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                   2. Isi Pesan WhatsApp Tahap Persiapan
                 </label>
-                <span className="text-[11px] text-gray-400 font-medium">
+                <span className="text-xs text-slate-400 font-medium">
                   {message.length} karakter
                 </span>
               </div>
@@ -303,30 +326,30 @@ export const SendPreparationBroadcastModal: React.FC<SendPreparationBroadcastMod
                 onChange={(e) => setMessage(e.target.value)}
                 rows={7}
                 placeholder="Tulis pesan persiapan..."
-                className="w-full p-3.5 text-xs font-mono border border-slate-200 rounded-2xl bg-slate-50/50 focus:bg-white focus:outline-none focus:border-[#8B1E3F] focus:ring-1 focus:ring-[#8B1E3F]/20 resize-none transition-all leading-relaxed text-gray-800"
+                className="w-full p-3.5 text-xs font-mono border border-slate-300 rounded-2xl bg-white text-slate-900 focus:outline-none focus:border-[#8B1E3F] focus:ring-2 focus:ring-[#8B1E3F]/20 resize-none transition-all leading-relaxed shadow-inner"
               />
-              <p className="text-[10px] text-gray-400 mt-1 font-medium">
-                💡 Placeholder <code className="bg-slate-100 px-1 py-0.5 rounded text-[#8B1E3F] font-bold">{"{{name}}"}</code> otomatis digantikan nama jamaah masing-masing saat pengiriman.
+              <p className="text-[11px] text-slate-500 mt-1.5 font-medium">
+                💡 Placeholder <code className="bg-slate-100 text-[#8B1E3F] px-1.5 py-0.5 rounded border border-slate-200 font-bold">{"{{name}}"}</code> otomatis digantikan nama masing-masing jamaah saat terkirim.
               </p>
             </div>
           )}
         </div>
 
-        <DialogFooter className="shrink-0 border-t pt-3 flex sm:justify-between items-center gap-2">
-          <Button
+        {/* Footer */}
+        <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 shrink-0">
+          <button
             type="button"
-            variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="text-xs text-gray-600 rounded-xl"
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition-all cursor-pointer shadow-xs"
           >
             Tutup
-          </Button>
+          </button>
           {selectedPackage && (
-            <Button
+            <button
               type="button"
               disabled={sending || loadingJamaah || jamaahList.length === 0}
               onClick={handleSendBroadcast}
-              className="bg-[#8B1E3F] hover:bg-rose-900 text-white text-xs font-bold rounded-xl px-5 py-2.5 flex items-center gap-2 shadow-sm"
+              className="bg-[#8B1E3F] hover:bg-[#6e1531] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl px-5 py-2.5 flex items-center gap-2 shadow-md transition-all cursor-pointer border border-[#6e1531]"
             >
               {sending ? (
                 <>
@@ -335,13 +358,13 @@ export const SendPreparationBroadcastModal: React.FC<SendPreparationBroadcastMod
                 </>
               ) : (
                 <>
-                  <Send className="w-3.5 h-3.5" />
+                  <Send className="w-3.5 h-3.5 text-white" />
                   <span>Kirim ke {jamaahList.length} Jamaah Paket Ini</span>
                 </>
               )}
-            </Button>
+            </button>
           )}
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );

@@ -511,50 +511,67 @@ function PackageStageBroadcastModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[560px] p-6" onClick={(e) => e.stopPropagation()}>
-        <DialogHeader>
-          <DialogTitle className="text-xl font-black text-gray-900 flex items-center gap-2">
-            <MessageSquare className="w-5 h-5 text-[#8B1E3F]" />
-            Kirim Pesan Tahapan Paket (Manual)
-          </DialogTitle>
-          <DialogDescription className="text-xs text-gray-500 font-medium">
-            Kirimkan pesan pembaruan tahapan persiapan/keberangkatan WhatsApp ke seluruh jamaah di paket{" "}
-            <span className="font-bold text-[#8B1E3F]">"{packageItem?.name}"</span> secara manual.
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent
+        showCloseButton={false}
+        className="!bg-white !text-slate-900 border border-slate-200 shadow-2xl rounded-2xl sm:max-w-[580px] p-0 overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center text-[#8B1E3F] shrink-0">
+              <MessageSquare className="w-4 h-4 text-[#8B1E3F]" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-slate-900 leading-snug">
+                Kirim Pesan Tahapan Paket (Manual)
+              </h3>
+              <p className="text-xs text-slate-500 font-normal">
+                Pembaruan tahapan WA ke jamaah paket <span className="font-bold text-[#8B1E3F]">"{packageItem?.name}"</span>
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer bg-transparent border-0"
+            title="Tutup"
+          >
+            <X className="w-5 h-5 text-slate-500" />
+          </button>
+        </div>
 
-        <div className="space-y-4 py-2">
+        <div className="space-y-4 px-6 py-4 bg-white">
           {/* Penerima Info */}
-          <div className="bg-rose-50/70 border border-rose-100 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#8B1E3F]/10 flex items-center justify-center text-[#8B1E3F] shrink-0">
-                <Users className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#8B1E3F] shrink-0 shadow-xs">
+                <Users className="w-4 h-4 text-[#8B1E3F]" />
               </div>
               <div>
-                <div className="text-xs font-bold text-gray-900">
+                <div className="text-xs font-bold text-slate-900">
                   {loadingJamaah ? "Memeriksa jamaah..." : `${jamaahList.length} Jamaah Terdaftar`}
                 </div>
-                <div className="text-[11px] text-gray-500 font-medium truncate max-w-[280px]">
+                <div className="text-xs text-slate-500 font-medium truncate max-w-[280px] mt-0.5">
                   {jamaahList.length > 0
                     ? jamaahList.slice(0, 3).map((j) => j.full_name).join(", ") + (jamaahList.length > 3 ? ` +${jamaahList.length - 3} lainnya` : "")
                     : "Belum ada jamaah"}
                 </div>
               </div>
             </div>
-            <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-[#8B1E3F] text-white tracking-wider uppercase">
+            <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-[#8B1E3F] text-white tracking-wider uppercase shadow-xs">
               Paket Aktif
             </span>
           </div>
 
           {/* Pilih Tahapan */}
           <div>
-            <label className="text-xs font-bold text-gray-700 uppercase tracking-wider block mb-1.5">
+            <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block mb-1.5">
               Pilih Tahapan Progres *
             </label>
             <select
               value={selectedStage}
               onChange={(e) => handleStageChange(e.target.value)}
-              className="w-full h-10 px-3 border border-slate-200 rounded-xl text-xs font-semibold bg-white text-gray-800 focus:outline-none focus:border-[#8B1E3F] focus:ring-1 focus:ring-[#8B1E3F]/20 cursor-pointer shadow-sm"
+              className="w-full h-10 px-3 border border-slate-300 rounded-xl text-xs font-semibold bg-white text-slate-900 focus:outline-none focus:border-[#8B1E3F] focus:ring-2 focus:ring-[#8B1E3F]/20 cursor-pointer shadow-xs"
             >
               <option value="preparation">Tahap 1: Persiapan</option>
               <option value="data_verification">Tahap 2: Verifikasi Data</option>
@@ -570,10 +587,10 @@ function PackageStageBroadcastModal({
           {/* Textarea Composer */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-bold text-gray-700 uppercase tracking-wider">
+              <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                 Isi Pesan WhatsApp *
               </label>
-              <span className="text-[11px] text-gray-400 font-medium">
+              <span className="text-xs text-slate-400 font-medium">
                 {message.length} karakter
               </span>
             </div>
@@ -582,28 +599,27 @@ function PackageStageBroadcastModal({
               onChange={(e) => setMessage(e.target.value)}
               rows={8}
               placeholder="Tulis pesan..."
-              className="w-full p-3.5 text-xs font-mono border border-slate-200 rounded-2xl bg-slate-50/50 focus:bg-white focus:outline-none focus:border-[#8B1E3F] focus:ring-1 focus:ring-[#8B1E3F]/20 resize-none transition-all leading-relaxed"
+              className="w-full p-3.5 text-xs font-mono border border-slate-300 rounded-2xl bg-white text-slate-900 focus:outline-none focus:border-[#8B1E3F] focus:ring-2 focus:ring-[#8B1E3F]/20 resize-none transition-all leading-relaxed shadow-inner"
             />
-            <p className="text-[10px] text-gray-400 mt-1 font-medium">
-              💡 Gunakan format WhatsApp: *tebal*, _miring_. Tag <code className="bg-slate-100 px-1 py-0.5 rounded text-[#8B1E3F] font-bold">{"{{name}}"}</code> akan disesuaikan dengan nama jamaah masing-masing.
+            <p className="text-[11px] text-slate-500 mt-1.5 font-medium">
+              💡 Placeholder <code className="bg-slate-100 text-[#8B1E3F] px-1.5 py-0.5 rounded border border-slate-200 font-bold">{"{{name}}"}</code> otomatis digantikan nama jamaah masing-masing.
             </p>
           </div>
         </div>
 
-        <DialogFooter className="border-t pt-3 flex sm:justify-between items-center gap-2">
-          <Button
+        <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 shrink-0">
+          <button
             type="button"
-            variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="text-xs text-gray-600 rounded-xl"
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition-all cursor-pointer shadow-xs"
           >
             Batal
-          </Button>
-          <Button
+          </button>
+          <button
             type="button"
             disabled={sending || loadingJamaah || jamaahList.length === 0}
             onClick={handleSendBroadcast}
-            className="bg-[#8B1E3F] hover:bg-rose-900 text-white text-xs font-bold rounded-xl px-5 py-2.5 flex items-center gap-2 shadow-sm"
+            className="bg-[#8B1E3F] hover:bg-[#6e1531] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl px-5 py-2.5 flex items-center gap-2 shadow-md transition-all cursor-pointer border border-[#6e1531]"
           >
             {sending ? (
               <>
@@ -612,12 +628,12 @@ function PackageStageBroadcastModal({
               </>
             ) : (
               <>
-                <Send className="w-3.5 h-3.5" />
+                <Send className="w-3.5 h-3.5 text-white" />
                 <span>Kirim ke {jamaahList.length} Jamaah</span>
               </>
             )}
-          </Button>
-        </DialogFooter>
+          </button>
+        </div>
       </DialogContent>
     </Dialog>
   );
