@@ -16,7 +16,10 @@ import {
   CreditCard,
   Banknote,
   Coins,
-  UserCheck
+  UserCheck,
+  SlidersHorizontal,
+  RotateCcw,
+  X
 } from "lucide-react";
 import { MyTable } from "../../../../components/MyTable";
 import type { ColumnConfig } from "../../../../types/table";
@@ -60,6 +63,8 @@ export default function DepartureDetail() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [exporting, setExporting] = useState(false);
   const [selectedBusId, setSelectedBusId] = useState("");
+  const [selectedReadiness, setSelectedReadiness] = useState("");
+  const [selectedCheckInStatus, setSelectedCheckInStatus] = useState("");
   const [updatingStatusIds, setUpdatingStatusIds] = useState<Record<number, boolean>>({});
   const [updatingReadinessIds, setUpdatingReadinessIds] = useState<Record<number, boolean>>({});
   const [selectedPassportJamaah, setSelectedPassportJamaah] = useState<any>(null);
@@ -95,17 +100,37 @@ export default function DepartureDetail() {
       if (selectedBusId) {
         url += `&bus=${selectedBusId}`;
       }
+      if (selectedReadiness) {
+        url += `&departure_confirmation=${encodeURIComponent(selectedReadiness)}`;
+      }
+      if (selectedCheckInStatus === "checked_in") {
+        url += `&is_checked_in=true`;
+      } else if (selectedCheckInStatus === "not_checked_in") {
+        url += `&is_checked_in=false`;
+      }
       const res = await api.get(url);
-      const jData = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
-      setJamaahList(Array.isArray(jData) ? jData : []);
+      let jData = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
+      let arr = Array.isArray(jData) ? jData : [];
+
+      // Client-side fallback filter if backend does not filter them directly
+      if (selectedReadiness) {
+        arr = arr.filter((j: any) => (j.departure_confirmation || "pending") === selectedReadiness);
+      }
+      if (selectedCheckInStatus === "checked_in") {
+        arr = arr.filter((j: any) => Boolean(j.is_checked_in));
+      } else if (selectedCheckInStatus === "not_checked_in") {
+        arr = arr.filter((j: any) => !j.is_checked_in);
+      }
+
+      setJamaahList(arr);
       
       const pagination = res.data?.pagination || {};
-      setTotalJamaah(pagination.count || jData.length);
+      setTotalJamaah(pagination.count || arr.length);
     } catch (err) {
       console.error("Error fetching jamaah:", err);
       setJamaahList([]);
     }
-  }, [id, currentPage, pageSize, debouncedSearch, selectedBusId]);
+  }, [id, currentPage, pageSize, debouncedSearch, selectedBusId, selectedReadiness, selectedCheckInStatus]);
 
   const handleInvoiceStatusChange = async (item: any, newStatus: string) => {
     const invoiceId = item.invoice?.id || item.invoice_id || item.invoice;
@@ -454,142 +479,235 @@ export default function DepartureDetail() {
 
   const totalPages = Math.ceil(totalJamaah / pageSize);
 
+  const isAnyFilterActive = Boolean(
+    searchQuery || selectedBusId || selectedReadiness || selectedCheckInStatus
+  );
+
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setDebouncedSearch("");
+    setSelectedBusId("");
+    setSelectedReadiness("");
+    setSelectedCheckInStatus("");
+    setCurrentPage(1);
+  };
+
   return (
     <AdminLayout>
-      <div className="container mx-auto py-8 max-w-5xl">
-        <div className="flex items-center justify-between mb-6">
+      <div className="w-full space-y-6 pb-12">
+        <div className="flex items-center justify-between">
           <button
             onClick={() => navigate("/admin/departures")}
-            className="flex items-center gap-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors"
+            className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-[#7a1f1f] bg-white hover:bg-slate-50 border border-slate-200 px-4 py-2 rounded-xl transition-all shadow-xs"
           >
-            <ArrowLeft className="w-4 h-4" />
-            Kembali ke Jadwal Keberangkatan
+            <ArrowLeft className="w-4 h-4 text-[#7a1f1f]" />
+            <span>Kembali ke Jadwal Keberangkatan</span>
           </button>
         </div>
 
-        <div className="space-y-6">
-          {/* Header Card */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="bg-gradient-to-r from-[#7a1f1f] to-[#9b2c2c] px-6 py-6 text-white flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <div className="text-white/60 text-xs font-semibold uppercase tracking-widest mb-1">
-                  Paket Keberangkatan
-                </div>
-                <h1 className="text-2xl font-bold text-white">{packageData.name}</h1>
-                <div className="flex items-center gap-2 mt-2 opacity-90 text-sm">
-                  <CalendarDays className="w-4 h-4" />
-                  {formatDate(packageData.departure_date)}
-                  {isPastDeparture && <span className="ml-2 bg-red-500/20 px-2 py-0.5 rounded text-xs">Sudah Berlalu</span>}
-                </div>
+        {/* ── 1. Hero Summary Card ── */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden w-full">
+          <div className="bg-gradient-to-r from-[#7a1f1f] to-[#9b2c2c] px-6 py-6 text-white flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div>
+              <div className="text-white/70 text-xs font-semibold uppercase tracking-widest mb-1">
+                Paket Keberangkatan
               </div>
-              <div className="flex gap-4 items-center bg-black/20 p-4 rounded-xl">
-                <div className="text-center px-4 border-r border-white/20">
-                  <div className="text-3xl font-bold">{displayTotal}</div>
-                  <div className="text-xs uppercase tracking-wider opacity-80 mt-1">Total Jamaah</div>
-                </div>
-                <div className="text-center px-4 border-r border-white/20">
-                  <div className="text-3xl font-bold text-emerald-300">{confirmedCount}</div>
-                  <div className="text-xs uppercase tracking-wider opacity-80 mt-1">Siap Berangkat</div>
-                </div>
-                <div className="text-center px-4">
-                  <div className="text-3xl font-bold">{checkedInCount}</div>
-                  <div className="text-xs uppercase tracking-wider opacity-80 mt-1">Checked-in</div>
-                </div>
+              <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">{packageData.name}</h1>
+              <div className="flex items-center gap-2 mt-2 opacity-90 text-sm font-medium">
+                <CalendarDays className="w-4 h-4" />
+                <span>{formatDate(packageData.departure_date)}</span>
+                {isPastDeparture && <span className="ml-2 bg-red-500/20 text-red-100 border border-red-400/30 px-2 py-0.5 rounded-full text-xs font-bold">Sudah Berlalu</span>}
+              </div>
+            </div>
+            <div className="flex flex-wrap sm:flex-nowrap gap-3 items-center bg-black/20 backdrop-blur-xs p-3.5 rounded-2xl border border-white/10">
+              <div className="text-center px-4 border-r border-white/20">
+                <div className="text-2xl md:text-3xl font-extrabold">{displayTotal}</div>
+                <div className="text-[11px] uppercase tracking-wider opacity-80 mt-0.5">Total Jamaah</div>
+              </div>
+              <div className="text-center px-4 border-r border-white/20">
+                <div className="text-2xl md:text-3xl font-extrabold text-emerald-300">{confirmedCount}</div>
+                <div className="text-[11px] uppercase tracking-wider opacity-80 mt-0.5">Siap Berangkat</div>
+              </div>
+              <div className="text-center px-4">
+                <div className="text-2xl md:text-3xl font-extrabold text-sky-300">{checkedInCount}</div>
+                <div className="text-[11px] uppercase tracking-wider opacity-80 mt-0.5">Checked-in</div>
               </div>
             </div>
           </div>
+        </div>
 
-          {/* List of Buses Cards */}
-          <div>
-            <h3 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
-              <Bus className="w-5 h-5 text-[#7a1f1f]" /> Armada Bus ({buses.length})
-            </h3>
-            {buses.length === 0 ? (
-              <div className="bg-slate-50 border border-dashed border-slate-200 rounded-xl p-6 text-center text-gray-500">
-                Belum ada bus yang ditugaskan untuk paket ini.
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {buses.map(bus => {
-                  // Using stats from backend directly
-                  const busCheckedIn = bus.checked_in_count || 0;
-                  const busTotal = bus.current_count || 0;
-                  // Backend bus uses `status: "active"` not `is_active: true`
-                  const isActive = bus.status === "active" || bus.is_active === true;
-                  return (
-                    <div key={bus.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="font-bold text-lg text-gray-900">Bus {bus.bus_number}</span>
-                        {isActive ? (
-                          <span className="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-medium">Aktif</span>
-                        ) : (
-                          <span className="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded-full font-medium">Batal</span>
-                        )}
-                      </div>
-                      <div className="text-sm text-gray-600 space-y-1 mb-3">
-                        <div className="flex justify-between"><span>Kapasitas:</span> <span>{bus.capacity} kursi</span></div>
-                        <div className="flex justify-between"><span>Terisi:</span> <span>{busTotal} jamaah</span></div>
-                        <div className="flex justify-between font-medium"><span>Absensi:</span> <span className="text-emerald-600">{busCheckedIn} hadir</span></div>
-                      </div>
-                      <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                        <div 
-                          className="bg-emerald-500 h-full rounded-full transition-all" 
-                          style={{ width: `${busTotal > 0 ? (busCheckedIn / busTotal) * 100 : 0}%` }}
-                        />
-                      </div>
+        {/* ── 2. List of Buses Cards ── */}
+        <div className="w-full">
+          <h3 className="text-base font-bold text-gray-900 mb-3 flex items-center gap-2">
+            <Bus className="w-5 h-5 text-[#7a1f1f]" /> Armada Bus Keberangkatan ({buses.length})
+          </h3>
+          {buses.length === 0 ? (
+            <div className="bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-6 text-center text-gray-500 text-sm">
+              Belum ada bus yang ditugaskan untuk paket ini.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {buses.map(bus => {
+                const busCheckedIn = bus.checked_in_count || 0;
+                const busTotal = bus.current_count || 0;
+                const isActive = bus.status === "active" || bus.is_active === true;
+                return (
+                  <div key={bus.id} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs hover:border-slate-300 transition-all">
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="font-bold text-base text-gray-900">Bus {bus.bus_number}</span>
+                      {isActive ? (
+                        <span className="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full font-bold">Aktif</span>
+                      ) : (
+                        <span className="text-[11px] bg-red-50 text-red-700 border border-red-200 px-2 py-0.5 rounded-full font-bold">Batal</span>
+                      )}
                     </div>
-                  );
-                })}
+                    <div className="text-xs text-gray-600 space-y-1.5 mb-3">
+                      <div className="flex justify-between"><span>Kapasitas:</span> <span className="font-semibold">{bus.capacity} kursi</span></div>
+                      <div className="flex justify-between"><span>Terisi:</span> <span className="font-semibold">{busTotal} jamaah</span></div>
+                      <div className="flex justify-between font-medium"><span>Absensi:</span> <span className="text-emerald-700 font-bold">{busCheckedIn} hadir</span></div>
+                    </div>
+                    <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                      <div 
+                        className="bg-emerald-500 h-full rounded-full transition-all" 
+                        style={{ width: `${busTotal > 0 ? (busCheckedIn / busTotal) * 100 : 0}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* ── 3. Panel Kontrol Filter Terpisah ── */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs w-full space-y-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center text-[#7a1f1f]">
+                <SlidersHorizontal className="w-4 h-4" />
               </div>
-            )}
-          </div>
-
-          {/* Jamaah Table */}
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden p-5">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
-              <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                <Users className="w-5 h-5 text-[#7a1f1f]" /> Data Jamaah ({totalJamaah})
-              </h3>
-              <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto items-stretch sm:items-center">
-                
-                {/* Filter Armada Bus Dropdown */}
-                <select
-                  value={selectedBusId}
-                  onChange={(e) => {
-                    setSelectedBusId(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="h-10 px-3 border border-slate-300 rounded-lg text-sm bg-white text-gray-800 font-bold focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 cursor-pointer"
-                >
-                  <option value="">Semua Bus (Armada)</option>
-                  {buses.map((bus) => (
-                    <option key={bus.id} value={bus.id.toString()}>
-                      Bus {bus.bus_number} ({bus.current_count || 0} Terisi)
-                    </option>
-                  ))}
-                </select>
-
-                <Button
-                  onClick={handleExportPDF}
-                  disabled={exporting}
-                  className="flex items-center justify-center gap-2 bg-[#7a1f1f] hover:bg-[#5f1717] text-white text-sm h-10 px-4 rounded-lg transition-all font-bold"
-                >
-                  <Download className="w-4 h-4" />
-                  {exporting ? "Mengunduh..." : "Export PDF"}
-                </Button>
-
-                <div className="relative w-full sm:w-64">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    className="w-full pl-9 pr-3 py-2 h-10 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-[#7a1f1f]"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari nama jamaah..."
-                  />
-                </div>
+              <div>
+                <h4 className="text-sm font-bold text-slate-900">Filter &amp; Pencarian Data Jamaah</h4>
+                <p className="text-xs text-slate-500 font-normal">Saring dan temukan data jamaah secara cepat dan akurat</p>
               </div>
             </div>
+            <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+              {isAnyFilterActive && (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-all cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset Filter</span>
+                </button>
+              )}
+              <Button
+                onClick={handleExportPDF}
+                disabled={exporting}
+                className="flex items-center justify-center gap-2 bg-[#7a1f1f] hover:bg-[#5f1717] text-white text-xs h-9 px-4 rounded-xl transition-all font-bold shadow-xs"
+              >
+                <Download className="w-4 h-4" />
+                {exporting ? "Menyiapkan PDF..." : "Export Manifest PDF"}
+              </Button>
+            </div>
+          </div>
 
+          {/* Grid Filter Controls */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+            {/* 1. Search Box */}
+            <div className="relative">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <input
+                className="w-full pl-10 pr-8 py-2 border border-slate-300 rounded-xl text-xs bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#7a1f1f] focus:ring-2 focus:ring-[#7a1f1f]/20 font-medium transition-all"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari nama jamaah..."
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* 2. Filter Armada Bus */}
+            <div>
+              <select
+                value={selectedBusId}
+                onChange={(e) => {
+                  setSelectedBusId(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="w-full py-2 px-3 border border-slate-300 rounded-xl text-xs bg-white text-slate-900 font-bold focus:outline-none focus:border-[#7a1f1f] focus:ring-2 focus:ring-[#7a1f1f]/20 cursor-pointer shadow-xs"
+              >
+                <option value="">🚌 Semua Bus (Armada)</option>
+                {buses.map((bus) => (
+                  <option key={bus.id} value={bus.id.toString()}>
+                    Bus {bus.bus_number} ({bus.current_count || 0}/{bus.capacity} Terisi)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* 3. Filter Status Kesiapan */}
+            <div>
+              <select
+                value={selectedReadiness}
+                onChange={(e) => {
+                  setSelectedReadiness(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="w-full py-2 px-3 border border-slate-300 rounded-xl text-xs bg-white text-slate-900 font-bold focus:outline-none focus:border-[#7a1f1f] focus:ring-2 focus:ring-[#7a1f1f]/20 cursor-pointer shadow-xs"
+              >
+                <option value="">🎯 Semua Status Kesiapan</option>
+                <option value="confirmed">✅ Siap Berangkat</option>
+                <option value="pending">⏳ Belum Siap</option>
+                <option value="unable">❌ Batal Berangkat</option>
+              </select>
+            </div>
+
+            {/* 4. Filter Status Absensi */}
+            <div>
+              <select
+                value={selectedCheckInStatus}
+                onChange={(e) => {
+                  setSelectedCheckInStatus(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="w-full py-2 px-3 border border-slate-300 rounded-xl text-xs bg-white text-slate-900 font-bold focus:outline-none focus:border-[#7a1f1f] focus:ring-2 focus:ring-[#7a1f1f]/20 cursor-pointer shadow-xs"
+              >
+                <option value="">📋 Semua Status Absensi</option>
+                <option value="checked_in">🟢 Sudah Hadir (Checked-in)</option>
+                <option value="not_checked_in">⚪ Belum Hadir</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* ── 4. Card Tabel Data Jamaah (Melebar Full-Width) ── */}
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden p-6 w-full">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-5 gap-3 border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#7a1f1f]/10 border border-[#7a1f1f]/20 flex items-center justify-center text-[#7a1f1f]">
+                <Users className="w-5 h-5 text-[#7a1f1f]" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Daftar Manifest Jamaah Keberangkatan
+                </h3>
+                <p className="text-xs text-slate-500 font-medium">
+                  Menampilkan {jamaahList.length} dari total {totalJamaah} jamaah terdaftar
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="w-full overflow-x-auto">
             <MyTable
               columns={jamaahColumns}
               data={jamaahList}
@@ -599,36 +717,36 @@ export default function DepartureDetail() {
               onSelectionChange={handleSelectionChange}
               disableBulkActionBar={true}
             />
-
-            {/* Pagination Controls */}
-            {totalPages > 1 && (
-              <div className="flex items-center justify-between px-2 py-4 mt-2">
-                <span className="text-sm text-gray-500">
-                  Menampilkan {(currentPage - 1) * pageSize + 1} hingga {Math.min(currentPage * pageSize, totalJamaah)} dari {totalJamaah} jamaah
-                </span>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="text-slate-700 hover:text-slate-900 hover:bg-slate-100 border-slate-200"
-                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                    disabled={currentPage === 1}
-                  >
-                    Sebelumnya
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="text-slate-700 hover:text-slate-900 hover:bg-slate-100 border-slate-200"
-                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                    disabled={currentPage === totalPages}
-                  >
-                    Selanjutnya
-                  </Button>
-                </div>
-              </div>
-            )}
           </div>
+
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between px-2 py-4 mt-4 border-t border-slate-100">
+              <span className="text-xs font-semibold text-slate-500">
+                Menampilkan {(currentPage - 1) * pageSize + 1} hingga {Math.min(currentPage * pageSize, totalJamaah)} dari {totalJamaah} jamaah
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-slate-700 hover:text-slate-900 hover:bg-slate-100 border-slate-200 rounded-xl text-xs font-bold"
+                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                  disabled={currentPage === 1}
+                >
+                  Sebelumnya
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-slate-700 hover:text-slate-900 hover:bg-slate-100 border-slate-200 rounded-xl text-xs font-bold"
+                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                  disabled={currentPage === totalPages}
+                >
+                  Selanjutnya
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
