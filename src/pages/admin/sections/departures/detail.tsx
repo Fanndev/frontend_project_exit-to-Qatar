@@ -34,6 +34,8 @@ import {
   DialogTitle,
   DialogDescription
 } from "../../../../components/ui/dialog";
+import EditDpModal from "../../../../components/admin/EditDpModal";
+import { Pencil } from "lucide-react";
 
 const PAYMENT_STATUS_OPTIONS = [
   { value: "pending", label: "⏳ BELUM LUNAS", dotColor: "bg-amber-500" },
@@ -79,6 +81,8 @@ export default function DepartureDetail() {
   const [selectedPassportJamaah, setSelectedPassportJamaah] = useState<any>(null);
   const [isPassportModalOpen, setIsPassportModalOpen] = useState(false);
   const [loadingPassportDetail, setLoadingPassportDetail] = useState(false);
+  const [dpModalOpen, setDpModalOpen] = useState(false);
+  const [selectedDpItem, setSelectedDpItem] = useState<any>(null);
 
   // Persistent checklist state (stored in localStorage per package)
   const storageKey = `departure_${id}_checked_jamaah`;
@@ -136,6 +140,16 @@ export default function DepartureDetail() {
     }
   };
 
+  const handleOpenDpModal = (item: any) => {
+    const invoiceId = item.invoice?.id || item.invoice_id || (typeof item.invoice === "number" || typeof item.invoice === "string" ? item.invoice : null);
+    if (!invoiceId) {
+      toast.error("Data invoice tidak ditemukan untuk jamaah ini.");
+      return;
+    }
+    setSelectedDpItem(item);
+    setDpModalOpen(true);
+  };
+
   const fetchJamaah = useCallback(async () => {
     if (!id) return;
     try {
@@ -182,6 +196,10 @@ export default function DepartureDetail() {
     const invoiceId = item.invoice?.id || item.invoice_id || item.invoice;
     if (!invoiceId || typeof invoiceId === 'object') {
       toast.error("Data invoice tidak ditemukan untuk jamaah ini.");
+      return;
+    }
+    if (newStatus === "dp_paid") {
+      handleOpenDpModal(item);
       return;
     }
     const targetId = Number(item.id);
@@ -364,12 +382,28 @@ export default function DepartureDetail() {
 
             {/* Sub-info rincian jika status DP / Ada sisa */}
             {isDpPaid && dpAmount !== null && (
-              <div className="text-[10px] font-medium text-blue-700 bg-blue-50/80 px-2 py-0.5 rounded-md border border-blue-100 mt-0.5">
-                <div>DP: {formatRupiah(dpAmount)}</div>
-                {remainingAmount !== null && remainingAmount > 0 && (
-                  <div className="text-gray-500 font-normal">Sisa: {formatRupiah(remainingAmount)}</div>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleOpenDpModal(item);
+                }}
+                title="Klik untuk ubah nominal DP & mata uang"
+                className="group/dp text-[10px] text-left font-medium text-blue-700 bg-blue-50 hover:bg-blue-100/90 px-2 py-1 rounded-md border border-blue-200/80 mt-0.5 transition-all flex items-center justify-between gap-1 shadow-2xs hover:shadow-xs w-full"
+              >
+                <div>
+                  <div className="font-bold flex items-center gap-1">
+                    <span>DP: {formatRupiah(dpAmount)}</span>
+                    <span className="text-amber-700 font-semibold text-[9px]">(SAR {Math.round(dpAmount / 4200).toLocaleString("id-ID")})</span>
+                  </div>
+                  {remainingAmount !== null && remainingAmount > 0 && (
+                    <div className="text-gray-500 font-normal text-[9px]">Sisa: {formatRupiah(remainingAmount)}</div>
+                  )}
+                </div>
+                <span className="text-blue-500 group-hover/dp:text-blue-700 opacity-60 group-hover/dp:opacity-100 transition-opacity shrink-0 ml-1">
+                  <Pencil size={11} />
+                </span>
+              </button>
             )}
           </div>
         );
@@ -949,6 +983,50 @@ export default function DepartureDetail() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Modal Edit Nominal DP & Status Pembayaran */}
+      {selectedDpItem && (
+        <EditDpModal
+          open={dpModalOpen}
+          onOpenChange={(open) => {
+            setDpModalOpen(open);
+            if (!open) setSelectedDpItem(null);
+          }}
+          invoiceId={
+            selectedDpItem.invoice?.id ||
+            selectedDpItem.invoice_id ||
+            (typeof selectedDpItem.invoice === "number" || typeof selectedDpItem.invoice === "string"
+              ? selectedDpItem.invoice
+              : null)
+          }
+          jamaahName={selectedDpItem.full_name || "Jamaah"}
+          variantName={
+            selectedDpItem.variant_name ||
+            (typeof selectedDpItem.variant === "object" ? selectedDpItem.variant?.name : selectedDpItem.variant) ||
+            selectedDpItem.package_variant_name ||
+            packageData?.name ||
+            ""
+          }
+          busSeatInfo={`Bus ${selectedDpItem.bus_number || (typeof selectedDpItem.bus === "object" ? selectedDpItem.bus?.bus_number : selectedDpItem.bus) || "-"} • Kursi ${selectedDpItem.seat_number || "-"}`}
+          totalAmount={Number(
+            selectedDpItem.invoice?.total_amount ||
+            selectedDpItem.total_amount ||
+            selectedDpItem.variant_price ||
+            selectedDpItem.variant?.price ||
+            packageData?.price ||
+            0
+          )}
+          initialDpAmount={
+            selectedDpItem.invoice?.dp_amount !== undefined && selectedDpItem.invoice?.dp_amount !== null
+              ? Number(selectedDpItem.invoice.dp_amount)
+              : null
+          }
+          currentStatus={selectedDpItem.invoice?.status || selectedDpItem.payment_status || "pending"}
+          onSuccess={async () => {
+            await fetchJamaah();
+          }}
+        />
+      )}
     </AdminLayout>
   );
 }

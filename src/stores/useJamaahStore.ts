@@ -345,12 +345,7 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       const response = await publicApi.post("/v1/jamaah/pre-check/", payload);
       return response.data;
     } catch (e: any) {
-      const errStr = JSON.stringify(e.response?.data || "");
-      if (errStr.toLowerCase().includes("blacklist")) {
-        throw e;
-      }
-      handleApiError(e, "Gagal melakukan pengecekan KTP");
-      return null;
+      throw e;
     } finally {
       set({ isLoading: false });
     }

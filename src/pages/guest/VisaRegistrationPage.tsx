@@ -30,6 +30,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from "../../components/ui/dialog";
+import { parseRegistrationError } from "../../utils/registrationError";
+import DuplicateDataModal from "../../components/guest/DuplicateDataModal";
 import { useJamaahStore } from "../../stores/useJamaahStore";
 import usePaymentStore from "../../stores/paymentStore";
 import api from "../../services/axios";
@@ -101,6 +103,9 @@ const VisaRegistrationPage: React.FC = () => {
   const [isCopied, setIsCopied] = useState(false);
   const [blacklistModalOpen, setBlacklistModalOpen] = useState(false);
   const [blacklistMsg, setBlacklistMsg] = useState("");
+  const [duplicateModalOpen, setDuplicateModalOpen] = useState(false);
+  const [duplicateMsg, setDuplicateMsg] = useState("");
+  const [duplicateField, setDuplicateField] = useState("");
 
   // ── STEP 1 DATA ──
   const [agreedToTerms, setAgreedToTerms] = useState(false);
@@ -349,13 +354,17 @@ const VisaRegistrationPage: React.FC = () => {
           variant_id: selectedVariant?.id || undefined,
         });
       } catch (err: any) {
-        const errStr = JSON.stringify(err.response?.data || "");
-        if (errStr.toLowerCase().includes("blacklist")) {
-          const msg = err.response?.data?.detail || err.response?.data?.ktp_number?.[0] || err.response?.data?.passport_number?.[0] || "Identitas Anda terdaftar dalam sistem blacklist.";
-          setBlacklistMsg(msg);
+        const parsed = parseRegistrationError(err);
+        if (parsed.isBlacklist) {
+          setBlacklistMsg(parsed.message);
           setBlacklistModalOpen(true);
+        } else if (parsed.isDuplicate) {
+          setDuplicateMsg(parsed.message);
+          setDuplicateField(parsed.duplicateField || "");
+          setDuplicateModalOpen(true);
+          setError(parsed.message);
         } else {
-          setError(mapRegistrationError(err));
+          setError(parsed.message);
         }
         return;
       }
@@ -1234,9 +1243,18 @@ const VisaRegistrationPage: React.FC = () => {
                   window.scrollTo(0, 0);
                 }
               } catch (err: any) {
-                const msg = err.response?.data?.detail || err.response?.data?.ktp_number?.[0] || "Identitas Anda terdaftar dalam sistem blacklist.";
-                setBlacklistMsg(msg);
-                setBlacklistModalOpen(true);
+                const parsed = parseRegistrationError(err);
+                if (parsed.isBlacklist) {
+                  setBlacklistMsg(parsed.message);
+                  setBlacklistModalOpen(true);
+                } else if (parsed.isDuplicate) {
+                  setDuplicateMsg(parsed.message);
+                  setDuplicateField(parsed.duplicateField || "NIK / No. KTP");
+                  setDuplicateModalOpen(true);
+                  setError(parsed.message);
+                } else {
+                  setError(parsed.message);
+                }
               }
             } else if (currentStep === 2) {
               const err = validateStep2();
@@ -1284,6 +1302,14 @@ const VisaRegistrationPage: React.FC = () => {
         </div>
       </DialogContent>
     </Dialog>
+
+    <DuplicateDataModal
+      open={duplicateModalOpen}
+      onOpenChange={setDuplicateModalOpen}
+      message={duplicateMsg}
+      duplicateField={duplicateField}
+      jamaahName={formData.full_name}
+    />
     </>
   );
 };

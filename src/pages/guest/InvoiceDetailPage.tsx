@@ -13,6 +13,9 @@ import {
   RefreshCw,
   Banknote,
   MapPin,
+  Coins,
+  DollarSign,
+  Calculator,
 } from "lucide-react";
 import { useBookingStore } from "../../stores/bookingStore";
 import { useJamaahStore } from "../../stores/useJamaahStore";
@@ -29,6 +32,12 @@ const InvoiceDetailPage: React.FC = () => {
   const [paymentMethod, setPaymentMethod] = useState<"payment_gateway" | "transfer" | "cash" | null>(null);
   const [paymentType, setPaymentType] = useState<"dp" | "full">("full");
   const [transferProof, setTransferProof] = useState<File | null>(null);
+
+  // Custom DP & Currency State
+  const [dpMode, setDpMode] = useState<"standard" | "custom">("standard");
+  const [dpCurrency, setDpCurrency] = useState<"IDR" | "SAR">("IDR");
+  const [customDpInput, setCustomDpInput] = useState<string>("2000000");
+
   const [isCopied, setIsCopied] = useState(false);
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
   const [isLoadingBanks, setIsLoadingBanks] = useState(false);
@@ -83,14 +92,39 @@ const InvoiceDetailPage: React.FC = () => {
     setTransferProof(file);
   };
 
+  const totalAmount = Number(currentInvoice.remaining_amount ?? currentInvoice.total_amount);
+  const standardDp = Number(currentInvoice.dp_amount) > 0 ? Number(currentInvoice.dp_amount) : 1500000;
+  
+  const parsedCustomDp = parseFloat(customDpInput.replace(/\D/g, "")) || 0;
+  const customDpIdr = dpCurrency === "SAR" ? parsedCustomDp * 4200 : parsedCustomDp;
+  const customDpSar = Math.round(customDpIdr / 4200);
+
+  const effectiveDpValue = dpMode === "custom" ? customDpIdr : standardDp;
+  const effectiveDpSar = Math.round(effectiveDpValue / 4200);
+  const remainingAfterDp = Math.max(0, totalAmount - effectiveDpValue);
+  const remainingAfterDpSar = Math.round(remainingAfterDp / 4200);
+
   const handleUploadProof = async () => {
     if (!transferProof) return;
     setUploadError(null);
+
+    if (paymentType === "dp" && dpMode === "custom") {
+      if (customDpIdr <= 0) {
+        setUploadError("Nominal DP kustom harus lebih dari 0.");
+        return;
+      }
+      if (customDpIdr > totalAmount) {
+        setUploadError(`Nominal DP (Rp ${customDpIdr.toLocaleString('id-ID')}) tidak boleh melebihi sisa tagihan (Rp ${totalAmount.toLocaleString('id-ID')}).`);
+        return;
+      }
+    }
+
     try {
       await uploadProof({
         invoice_id: currentInvoice.id,
         payment_type: paymentType,
         transfer_proof: transferProof,
+        amount: paymentType === "dp" ? effectiveDpValue : totalAmount,
       });
       navigate("/payment-status?method=transfer");
     } catch (err: any) {
@@ -179,10 +213,170 @@ const InvoiceDetailPage: React.FC = () => {
               <span className={`text-[10px] font-black uppercase tracking-widest ${paymentType === "dp" ? "text-[#8B1E3F]" : "text-gray-400"}`}>
                 {(currentInvoice.total_amount - (currentInvoice.remaining_amount ?? currentInvoice.total_amount)) >= currentInvoice.dp_amount ? "Bayar Sebagian" : "Bayar DP"}
               </span>
-              <span className="text-lg font-black text-[#111]">Rp {Number(currentInvoice.dp_amount).toLocaleString("id-ID")}</span>
-              <span className="text-xs font-bold text-amber-700">🇸🇦 SAR {Math.round(Number(currentInvoice.dp_amount) / 4200).toLocaleString('id-ID')}</span>
+              <span className="text-lg font-black text-[#111]">Rp {standardDp.toLocaleString("id-ID")}</span>
+              <span className="text-xs font-bold text-amber-700">🇸🇦 SAR {Math.round(standardDp / 4200).toLocaleString('id-ID')}</span>
             </button>
           </div>
+
+          {/* Custom DP Config Card */}
+          {paymentType === "dp" && (
+            <div className="bg-white rounded-3xl p-5 border border-gray-200/80 space-y-4 animate-in fade-in slide-in-from-top-2 duration-300 shadow-xs">
+              <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+                <div className="flex items-center gap-2 text-sm font-black text-gray-900">
+                  <Coins size={18} className="text-[#8B1E3F]" />
+                  <span>Pilihan Nominal DP / Sebagian</span>
+                </div>
+                <span className="text-[11px] font-bold text-gray-400">Kurs 1 SAR ≈ Rp 4.200</span>
+              </div>
+
+              {/* Sub-mode Selection: Standar vs Isi Sendiri */}
+              <div className="grid grid-cols-2 gap-2 bg-gray-100 p-1.5 rounded-2xl border border-gray-200">
+                <button
+                  type="button"
+                  onClick={() => setDpMode("standard")}
+                  className={`py-2.5 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1 border-2 ${
+                    dpMode === "standard"
+                      ? "bg-[#8B1E3F] text-white border-[#8B1E3F] shadow-md"
+                      : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50 hover:text-gray-900"
+                  }`}
+                >
+                  Standar (Rp {standardDp.toLocaleString('id-ID')})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDpMode("custom")}
+                  className={`py-2.5 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1 border-2 ${
+                    dpMode === "custom"
+                      ? "bg-[#8B1E3F] text-white border-[#8B1E3F] shadow-md"
+                      : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50 hover:text-gray-900"
+                  }`}
+                >
+                  ✍️ Isi Nominal Sendiri
+                </button>
+              </div>
+
+              {/* Custom Input Section */}
+              {dpMode === "custom" && (
+                <div className="space-y-3 pt-1 animate-in fade-in duration-200">
+                  {/* Currency Switcher */}
+                  <div>
+                    <label className="text-xs font-black uppercase tracking-wider text-gray-700 mb-1.5 flex items-center gap-1">
+                      <DollarSign size={14} className="text-[#8B1E3F]" /> Pilih Mata Uang Transfer:
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (dpCurrency === "SAR") {
+                            const num = parseFloat(customDpInput.replace(/\D/g, "")) || 0;
+                            setCustomDpInput((num * 4200).toString());
+                          }
+                          setDpCurrency("IDR");
+                        }}
+                        className={`py-2.5 px-3 rounded-xl border-2 text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
+                          dpCurrency === "IDR"
+                            ? "bg-[#8B1E3F] text-white border-[#8B1E3F] shadow-md"
+                            : "bg-white border-gray-300 text-gray-700 hover:bg-gray-50"
+                        }`}
+                      >
+                        <span className="text-sm">🇮🇩</span> Rupiah (IDR)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (dpCurrency === "IDR") {
+                            const num = parseFloat(customDpInput.replace(/\D/g, "")) || 0;
+                            setCustomDpInput(Math.round(num / 4200).toString());
+                          }
+                          setDpCurrency("SAR");
+                        }}
+                        className={`py-2.5 px-3 rounded-xl border-2 text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
+                          dpCurrency === "SAR"
+                            ? "bg-amber-600 text-white border-amber-600 shadow-md"
+                            : "bg-white border-gray-300 text-gray-700 hover:bg-gray-50"
+                        }`}
+                      >
+                        <span className="text-sm">🇸🇦</span> Real Saudi (SAR)
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Number Input */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-black uppercase tracking-wider text-gray-700">
+                      Nominal Yang Anda Transfer:
+                    </label>
+                    <div className="relative">
+                      <div className="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-xs text-gray-600 select-none bg-gray-100 px-2 py-1 rounded-md border border-gray-200">
+                        {dpCurrency === "IDR" ? "Rp" : "SAR"}
+                      </div>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={
+                          customDpInput
+                            ? (parseFloat(customDpInput.replace(/\D/g, "")) || 0).toLocaleString("id-ID")
+                            : ""
+                        }
+                        onChange={(e) => setCustomDpInput(e.target.value.replace(/\D/g, ""))}
+                        placeholder={dpCurrency === "IDR" ? "Contoh: 2.000.000" : "Contoh: 500"}
+                        className="w-full pl-16 pr-4 py-3 rounded-2xl border-2 border-gray-300 focus:border-[#8B1E3F] focus:ring-4 focus:ring-[#8B1E3F]/10 text-gray-900 font-black text-base bg-white transition-all outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Quick Preset Buttons */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {(dpCurrency === "IDR"
+                      ? [
+                          { label: "Rp 1.5 Jt", val: 1500000 },
+                          { label: "Rp 2.0 Jt", val: 2000000 },
+                          { label: "Rp 2.5 Jt", val: 2500000 },
+                          { label: "Rp 3.0 Jt", val: 3000000 },
+                        ]
+                      : [
+                          { label: "SAR 357 (1.5jt)", val: 357 },
+                          { label: "SAR 500 (2.1jt)", val: 500 },
+                          { label: "SAR 600 (2.52jt)", val: 600 },
+                          { label: "SAR 714 (3.0jt)", val: 714 },
+                        ]
+                    ).map((preset, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setCustomDpInput(preset.val.toString())}
+                        className={`text-xs font-extrabold px-3 py-1.5 rounded-xl border-2 transition-all ${
+                          (dpCurrency === "IDR" ? customDpIdr : customDpSar) === preset.val
+                            ? "bg-[#8B1E3F] text-white border-[#8B1E3F] shadow-xs"
+                            : "bg-white text-gray-800 border-gray-300 hover:bg-gray-50 hover:border-gray-400"
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Calculation summary banner */}
+              <div className="bg-blue-50/90 rounded-2xl p-4 border-2 border-blue-200 text-xs space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-700 font-bold">Nominal DP Dibayar:</span>
+                  <span className="font-black text-blue-950 text-sm">
+                    Rp {effectiveDpValue.toLocaleString('id-ID')}
+                    <span className="text-amber-800 ml-1.5 font-bold text-xs">(SAR {effectiveDpSar.toLocaleString('id-ID')})</span>
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-blue-200">
+                  <span className="text-gray-700 font-bold">Sisa Tagihan Nanti:</span>
+                  <span className="font-black text-rose-700 text-sm">
+                    Rp {remainingAfterDp.toLocaleString('id-ID')}
+                    <span className="text-amber-800 ml-1.5 font-bold text-xs">(SAR {remainingAfterDpSar.toLocaleString('id-ID')})</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Payment Method Selection */}
