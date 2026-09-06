@@ -376,28 +376,28 @@ export default function DepartureDetail() {
         // Deteksi mata uang yang dipilih jamaah
         const paymentCurrency = detectPaymentCurrency(item);
         const isSarPaid = paymentCurrency === "SAR";
-        const isIdrPaid = paymentCurrency === "IDR";
+        const isIdrPaid = paymentCurrency === "IDR" || (currentStatus === "fully_paid" && !isSarPaid) || (currentStatus === "dp_paid" && !isSarPaid);
 
         return (
-          <div className="flex flex-col gap-1.5 min-w-[165px]">
+          <div className="flex flex-col gap-1 min-w-[160px]">
             {/* Baris Nominal IDR (Rupiah) */}
             <div
-              className={`flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg transition-all ${
+              className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl transition-all ${
                 isIdrPaid
-                  ? "bg-emerald-500/10 border border-emerald-300/80 shadow-2xs"
+                  ? "bg-emerald-50 border-2 border-emerald-500/80 shadow-xs ring-1 ring-emerald-500/20"
                   : isSarPaid
-                  ? "opacity-45 grayscale-[40%]"
-                  : "bg-slate-50/70 border border-slate-200/60"
+                  ? "opacity-35 grayscale"
+                  : "bg-slate-50 border border-slate-200"
               }`}
             >
               <div className="flex items-center gap-1.5">
                 <span
-                  className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-black tracking-tight ${
+                  className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded-md text-[10px] font-black tracking-tight ${
                     isIdrPaid
-                      ? "bg-emerald-600 text-white shadow-2xs"
+                      ? "bg-emerald-600 text-white shadow-xs"
                       : isSarPaid
-                      ? "bg-gray-100 text-gray-400 border border-gray-200"
-                      : "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                      ? "bg-gray-200 text-gray-400"
+                      : "bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold"
                   }`}
                 >
                   RP
@@ -405,40 +405,40 @@ export default function DepartureDetail() {
                 <span
                   className={`text-xs ${
                     isIdrPaid
-                      ? "font-black text-emerald-950"
+                      ? "font-black text-emerald-950 text-[13px]"
                       : isSarPaid
-                      ? "font-normal text-gray-400 line-through decoration-gray-300"
-                      : "font-bold text-gray-900"
+                      ? "font-normal text-gray-400 line-through"
+                      : "font-bold text-gray-800"
                   }`}
                 >
                   {formatRupiah(totalAmount)}
                 </span>
               </div>
               {isIdrPaid && (
-                <span className="text-[9px] font-black uppercase text-emerald-700 bg-emerald-100 px-1.5 py-0.2 rounded">
-                  Pilihan
+                <span className="text-[9px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-200/80 px-1.5 py-0.5 rounded-md">
+                  Bayar
                 </span>
               )}
             </div>
 
             {/* Baris Nominal SAR (Saudi Riyal) */}
             <div
-              className={`flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg transition-all ${
+              className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl transition-all ${
                 isSarPaid
-                  ? "bg-amber-500/10 border border-amber-300/80 shadow-2xs"
+                  ? "bg-amber-50 border-2 border-amber-500/80 shadow-xs ring-1 ring-amber-500/20"
                   : isIdrPaid
-                  ? "opacity-45 grayscale-[40%]"
-                  : "bg-slate-50/70 border border-slate-200/60"
+                  ? "opacity-40 grayscale-[30%]"
+                  : "bg-slate-50 border border-slate-200"
               }`}
             >
               <div className="flex items-center gap-1.5">
                 <span
-                  className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-black tracking-tight ${
+                  className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded-md text-[10px] font-black tracking-tight ${
                     isSarPaid
-                      ? "bg-amber-500 text-white shadow-2xs"
+                      ? "bg-amber-500 text-white shadow-xs"
                       : isIdrPaid
-                      ? "bg-gray-100 text-gray-400 border border-gray-200"
-                      : "bg-amber-100 text-amber-800 border border-amber-300"
+                      ? "bg-gray-200 text-gray-500"
+                      : "bg-amber-100 text-amber-800 border border-amber-300 font-bold"
                   }`}
                 >
                   SAR
@@ -446,18 +446,18 @@ export default function DepartureDetail() {
                 <span
                   className={`text-xs ${
                     isSarPaid
-                      ? "font-black text-amber-950"
+                      ? "font-black text-amber-950 text-[13px]"
                       : isIdrPaid
-                      ? "font-normal text-gray-400"
+                      ? "font-medium text-gray-500"
                       : "font-bold text-amber-800"
                   }`}
                 >
-                  SAR {sarTotal.toLocaleString("id-ID")}
+                  🇸🇦 {sarTotal.toLocaleString("id-ID")} Real
                 </span>
               </div>
               {isSarPaid && (
-                <span className="text-[9px] font-black uppercase text-amber-700 bg-amber-100 px-1.5 py-0.2 rounded">
-                  Pilihan
+                <span className="text-[9px] font-black uppercase tracking-wider text-amber-800 bg-amber-200/80 px-1.5 py-0.5 rounded-md">
+                  Bayar
                 </span>
               )}
             </div>
@@ -471,21 +471,21 @@ export default function DepartureDetail() {
                   handleOpenDpModal(item);
                 }}
                 title="Klik untuk ubah nominal DP & mata uang"
-                className="group/dp text-[10px] text-left font-medium text-blue-700 bg-blue-50 hover:bg-blue-100/90 px-2 py-1 rounded-md border border-blue-200/80 mt-0.5 transition-all flex items-center justify-between gap-1 shadow-2xs hover:shadow-xs w-full"
+                className="group/dp text-[10px] text-left font-medium text-blue-800 bg-blue-50/90 hover:bg-blue-100 px-2.5 py-1.5 rounded-xl border border-blue-200 mt-0.5 transition-all flex items-center justify-between gap-1 shadow-2xs hover:shadow-xs w-full cursor-pointer"
               >
                 <div>
-                  <div className="font-bold flex items-center gap-1">
+                  <div className="font-bold flex items-center gap-1 text-blue-900">
                     <span>DP: {formatRupiah(dpAmount)}</span>
-                    <span className="text-amber-700 font-semibold text-[9px]">
-                      (SAR {convertIdrToSar(dpAmount, sarRate).toLocaleString("id-ID")})
+                    <span className="text-amber-800 font-semibold text-[9px]">
+                      (🇸🇦 {convertIdrToSar(dpAmount, sarRate).toLocaleString("id-ID")} Real)
                     </span>
                   </div>
                   {remainingAmount !== null && remainingAmount > 0 && (
-                    <div className="text-gray-500 font-normal text-[9px]">Sisa: {formatRupiah(remainingAmount)}</div>
+                    <div className="text-blue-700/80 font-medium text-[9px]">Sisa: {formatRupiah(remainingAmount)}</div>
                   )}
                 </div>
-                <span className="text-blue-500 group-hover/dp:text-blue-700 opacity-60 group-hover/dp:opacity-100 transition-opacity shrink-0 ml-1">
-                  <Pencil size={11} />
+                <span className="text-blue-600 group-hover/dp:text-blue-800 opacity-70 group-hover/dp:opacity-100 transition-opacity shrink-0 ml-1">
+                  <Pencil size={12} />
                 </span>
               </button>
             )}

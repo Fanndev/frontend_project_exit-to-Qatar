@@ -52,11 +52,16 @@ export function setCachedSarRate(rate: number | string): void {
 
 /**
  * Convert IDR amount to SAR
+ * Rounds up to the nearest 5 SAR for clean package and DP prices (e.g. Rp 7.5jt -> 1.580 SAR, Rp 1.5jt -> 320 SAR)
  */
 export function convertIdrToSar(idrAmount: number, rate?: number): number {
   const activeRate = rate && rate > 0 ? rate : getSarRate();
   if (!idrAmount || idrAmount <= 0) return 0;
-  return Math.round(idrAmount / activeRate);
+  const rawSar = idrAmount / activeRate;
+  if (rawSar >= 50) {
+    return Math.ceil(rawSar / 5) * 5;
+  }
+  return Math.round(rawSar);
 }
 
 /**
