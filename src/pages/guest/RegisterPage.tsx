@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
@@ -30,6 +30,8 @@ import { useJamaahStore } from "../../stores/useJamaahStore";
 import usePaymentStore from "../../stores/paymentStore";
 import api from "../../services/axios";
 import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
+import { useSettingsStore } from "../../stores/settingsStore";
+import { getSarRate, convertIdrToSar } from "../../utils/currency";
 
 import {
   Dialog,
@@ -47,14 +49,22 @@ type PaymentMethod = "cash" | "bank_transfer" | "payment_gateway";
 // State setelah registrasi berhasil
 interface PostRegisterState {
   invoiceNumber: string;
-  invoiceId: number;
-  paymentOptions?: any[];
+  invoiceId?: number;
+  totalAmount?: number;
+  dpAmount?: number;
+  remainingAmount?: number;
+  dueDate?: string;
+  jamaahName?: string;
   paymentInfo?: any;
 }
 
 // State setelah selectPaymentMethod berhasil
 interface PaymentSelectResult {
-  method: PaymentMethod;
+  method?: string;
+  paymentMethod?: string;
+  paymentType?: string;
+  amount?: number;
+  invoiceNumber?: string;
   // QRIS
   qrString?: string;
   paymentHistoryId?: number;
@@ -71,6 +81,13 @@ const RegisterPage: React.FC = () => {
   const { selectedPaket } = useBookingStore();
   const { preCheck, createData, selectPaymentMethod, isLoading } = useJamaahStore();
   const { uploadGenericProof, isLoading: isPaymentLoading } = usePaymentStore();
+  const { settings, fetchSettings } = useSettingsStore();
+
+  const sarRate = getSarRate(settings);
+
+  useEffect(() => {
+    fetchSettings();
+  }, [fetchSettings]);
 
   // ── STEPS ──
   const [currentStep, setCurrentStep] = useState(1);
@@ -869,13 +886,13 @@ const RegisterPage: React.FC = () => {
                             <div className="flex flex-col md:items-end gap-1">
                               <p className="text-xl font-black text-[#8B1E3F]">Rp {Number(v.price).toLocaleString('id-ID')}</p>
                               <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/80">
-                                🇸🇦 SAR {Math.round(Number(v.price) / 4200).toLocaleString('id-ID')}
+                                🇸🇦 SAR {convertIdrToSar(Number(v.price), sarRate).toLocaleString('id-ID')}
                               </span>
                             </div>
                             {v.dp_amount ? (
                               <p className="text-xs text-gray-500 font-bold mt-1.5">
                                 Bisa DP: Rp {Number(v.dp_amount).toLocaleString('id-ID')}{" "}
-                                <span className="text-amber-700 font-semibold">(SAR {Math.round(Number(v.dp_amount) / 4200).toLocaleString('id-ID')})</span>
+                                <span className="text-amber-700 font-semibold">(SAR {convertIdrToSar(Number(v.dp_amount), sarRate).toLocaleString('id-ID')})</span>
                               </p>
                             ) : (
                               <p className="text-xs text-green-600 font-bold mt-1">Tanpa DP (Lunas)</p>

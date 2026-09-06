@@ -19,7 +19,9 @@ import {
 } from "lucide-react";
 import { useBookingStore } from "../../stores/bookingStore";
 import { useJamaahStore } from "../../stores/useJamaahStore";
+import { useSettingsStore } from "../../stores/settingsStore";
 import { usePayment } from "../../hooks/usePayment";
+import { getSarRate, convertIdrToSar, convertSarToIdr } from "../../utils/currency";
 import api from "../../services/axios";
 import { toast } from "react-toastify";
 
@@ -27,6 +29,7 @@ const InvoiceDetailPage: React.FC = () => {
   const { currentInvoice, currentJamaah, selectedPaket } = useBookingStore();
   const { selectPaymentMethod } = useJamaahStore();
   const { uploadProof, loading } = usePayment();
+  const { settings, fetchSettings } = useSettingsStore();
   const navigate = useNavigate();
 
   const [paymentMethod, setPaymentMethod] = useState<"payment_gateway" | "transfer" | "cash" | null>(null);
@@ -44,26 +47,47 @@ const InvoiceDetailPage: React.FC = () => {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [penjemputanAddress, setPenjemputanAddress] = useState("");
 
+  const sarRate = getSarRate(settings);
+
+  useEffect(() => {
+    fetchSettings();
+  }, [fetchSettings]);
+
   const fetchBankAccounts = useCallback(async () => {
     setIsLoadingBanks(true);
     try {
-      const response = await api.get("/v1/payment/bank-accounts/");
+      const response = await api.get("/v1/core/bank-accounts/");
       const data = response.data?.data ?? response.data?.results ?? (Array.isArray(response.data) ? response.data : []);
       setBankAccounts(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error("Failed to fetch bank accounts", err);
+    } catch (error) {
+      console.error("Gagal mengambil data rekening bank:", error);
     } finally {
       setIsLoadingBanks(false);
     }
   }, []);
 
+  // Fetch bank accounts from API
   useEffect(() => {
-    if (!currentInvoice) {
-      navigate("/jadwal-bus");
-    }
-  }, [currentInvoice, navigate]);
+    fetchBankAccounts();
+  }, [fetchBankAccounts]);
 
-  if (!currentInvoice || !currentJamaah || !selectedPaket) return null;
+  if (!currentInvoice || !currentJamaah || !selectedPaket) {
+    return (
+      <div className="min-h-screen bg-[#F8F9FA] flex flex-col items-center justify-center p-6 text-center">
+        <Receipt className="w-16 h-16 text-gray-300 mb-4 animate-bounce" />
+        <h2 className="text-xl font-bold text-gray-900 mb-2">Invoice Tidak Ditemukan</h2>
+        <p className="text-sm text-gray-500 max-w-sm mb-6">
+          Tidak ada data invoice aktif. Silakan pilih jadwal bus dan lakukan pendaftaran terlebih dahulu.
+        </p>
+        <button
+          onClick={() => navigate("/jadwal-bus")}
+          className="bg-[#8B1E3F] text-white px-6 py-3 rounded-2xl font-bold text-sm shadow-md hover:bg-[#721833] transition-all"
+        >
+          Pilih Jadwal Bus
+        </button>
+      </div>
+    );
+  }
 
   const handleCreatePaymentGateway = async () => {
     try {
@@ -84,8 +108,8 @@ const InvoiceDetailPage: React.FC = () => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error("Ukuran file maksimal adalah 2MB untuk mencegah kegagalan unggah.");
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError("Ukuran file maksimal 5MB");
       return;
     }
     setUploadError(null);
@@ -96,13 +120,13 @@ const InvoiceDetailPage: React.FC = () => {
   const standardDp = Number(currentInvoice.dp_amount) > 0 ? Number(currentInvoice.dp_amount) : 1500000;
   
   const parsedCustomDp = parseFloat(customDpInput.replace(/\D/g, "")) || 0;
-  const customDpIdr = dpCurrency === "SAR" ? parsedCustomDp * 4200 : parsedCustomDp;
-  const customDpSar = Math.round(customDpIdr / 4200);
+  const customDpIdr = dpCurrency === "SAR" ? convertSarToIdr(parsedCustomDp, sarRate) : parsedCustomDp;
+  const customDpSar = convertIdrToSar(customDpIdr, sarRate);
 
   const effectiveDpValue = dpMode === "custom" ? customDpIdr : standardDp;
-  const effectiveDpSar = Math.round(effectiveDpValue / 4200);
+  const effectiveDpSar = convertIdrToSar(effectiveDpValue, sarRate);
   const remainingAfterDp = Math.max(0, totalAmount - effectiveDpValue);
-  const remainingAfterDpSar = Math.round(remainingAfterDp / 4200);
+  const remainingAfterDpSar = convertIdrToSar(remainingAfterDp, sarRate);
 
   const handleUploadProof = async () => {
     if (!transferProof) return;
@@ -167,7 +191,7 @@ const InvoiceDetailPage: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-baseline gap-2">
                 <h2 className="text-3xl sm:text-4xl font-black text-[#111]">Rp {Number(currentInvoice.total_amount).toLocaleString("id-ID")}</h2>
                 <span className="inline-flex items-center gap-1 text-sm font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-lg border border-amber-200 self-start sm:self-auto">
-                  🇸🇦 SAR {Math.round(Number(currentInvoice.total_amount) / 4200).toLocaleString('id-ID')}
+                  🇸🇦 SAR {convertIdrToSar(Number(currentInvoice.total_amount), sarRate).toLocaleString('id-ID')}
                 </span>
               </div>
             </div>
@@ -204,7 +228,7 @@ const InvoiceDetailPage: React.FC = () => {
             >
               <span className={`text-[10px] font-black uppercase tracking-widest ${paymentType === "full" ? "text-[#8B1E3F]" : "text-gray-400"}`}>Bayar Lunas</span>
               <span className="text-lg font-black text-[#111]">Rp {Number(currentInvoice.remaining_amount ?? currentInvoice.total_amount).toLocaleString("id-ID")}</span>
-              <span className="text-xs font-bold text-amber-700">🇸🇦 SAR {Math.round(Number(currentInvoice.remaining_amount ?? currentInvoice.total_amount) / 4200).toLocaleString('id-ID')}</span>
+              <span className="text-xs font-bold text-amber-700">🇸🇦 SAR {convertIdrToSar(Number(currentInvoice.remaining_amount ?? currentInvoice.total_amount), sarRate).toLocaleString('id-ID')}</span>
             </button>
             <button 
               onClick={() => setPaymentType("dp")}
@@ -214,7 +238,7 @@ const InvoiceDetailPage: React.FC = () => {
                 {(currentInvoice.total_amount - (currentInvoice.remaining_amount ?? currentInvoice.total_amount)) >= currentInvoice.dp_amount ? "Bayar Sebagian" : "Bayar DP"}
               </span>
               <span className="text-lg font-black text-[#111]">Rp {standardDp.toLocaleString("id-ID")}</span>
-              <span className="text-xs font-bold text-amber-700">🇸🇦 SAR {Math.round(standardDp / 4200).toLocaleString('id-ID')}</span>
+              <span className="text-xs font-bold text-amber-700">🇸🇦 SAR {convertIdrToSar(standardDp, sarRate).toLocaleString('id-ID')}</span>
             </button>
           </div>
 
@@ -226,7 +250,7 @@ const InvoiceDetailPage: React.FC = () => {
                   <Coins size={18} className="text-[#8B1E3F]" />
                   <span>Pilihan Nominal DP / Sebagian</span>
                 </div>
-                <span className="text-[11px] font-bold text-gray-400">Kurs 1 SAR ≈ Rp 4.200</span>
+                <span className="text-[11px] font-bold text-gray-400">Kurs 1 SAR ≈ Rp {sarRate.toLocaleString("id-ID")}</span>
               </div>
 
               {/* Sub-mode Selection: Standar vs Isi Sendiri */}
@@ -269,7 +293,7 @@ const InvoiceDetailPage: React.FC = () => {
                         onClick={() => {
                           if (dpCurrency === "SAR") {
                             const num = parseFloat(customDpInput.replace(/\D/g, "")) || 0;
-                            setCustomDpInput((num * 4200).toString());
+                            setCustomDpInput(convertSarToIdr(num, sarRate).toString());
                           }
                           setDpCurrency("IDR");
                         }}
@@ -286,7 +310,7 @@ const InvoiceDetailPage: React.FC = () => {
                         onClick={() => {
                           if (dpCurrency === "IDR") {
                             const num = parseFloat(customDpInput.replace(/\D/g, "")) || 0;
-                            setCustomDpInput(Math.round(num / 4200).toString());
+                            setCustomDpInput(convertIdrToSar(num, sarRate).toString());
                           }
                           setDpCurrency("SAR");
                         }}
@@ -335,10 +359,10 @@ const InvoiceDetailPage: React.FC = () => {
                           { label: "Rp 3.0 Jt", val: 3000000 },
                         ]
                       : [
-                          { label: "SAR 357 (1.5jt)", val: 357 },
-                          { label: "SAR 500 (2.1jt)", val: 500 },
-                          { label: "SAR 600 (2.52jt)", val: 600 },
-                          { label: "SAR 714 (3.0jt)", val: 714 },
+                          { label: `SAR ${convertIdrToSar(1500000, sarRate)} (1.5jt)`, val: convertIdrToSar(1500000, sarRate) },
+                          { label: `SAR ${convertIdrToSar(2000000, sarRate)} (2.0jt)`, val: convertIdrToSar(2000000, sarRate) },
+                          { label: `SAR ${convertIdrToSar(2500000, sarRate)} (2.5jt)`, val: convertIdrToSar(2500000, sarRate) },
+                          { label: `SAR ${convertIdrToSar(3000000, sarRate)} (3.0jt)`, val: convertIdrToSar(3000000, sarRate) },
                         ]
                     ).map((preset, idx) => (
                       <button

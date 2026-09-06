@@ -38,6 +38,8 @@ import api from "../../services/axios";
 import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
 import { OsmAddressAutocomplete } from "../../components/guest/OsmAddressAutocomplete";
 import { useBookingStore } from "../../stores/bookingStore";
+import { useSettingsStore } from "../../stores/settingsStore";
+import { getSarRate, convertIdrToSar } from "../../utils/currency";
 
 // ─── Error mapping backend → pesan UI ────────────────────────────────────────
 const mapRegistrationError = (err: any): string => {
@@ -90,6 +92,13 @@ const VisaRegistrationPage: React.FC = () => {
   const navigate = useNavigate();
   const { preCheck, createData, selectPaymentMethod, isLoading } = useJamaahStore();
   const { uploadGenericProof, isLoading: isPaymentLoading } = usePaymentStore();
+  const { settings, fetchSettings } = useSettingsStore();
+
+  const sarRate = getSarRate(settings);
+
+  useEffect(() => {
+    fetchSettings();
+  }, [fetchSettings]);
 
   // ── PACKAGES STATE ──
   const { selectedPaket } = useBookingStore();
@@ -806,13 +815,13 @@ const VisaRegistrationPage: React.FC = () => {
                           <div className="flex flex-col md:items-end gap-1">
                             <p className="text-xl font-black text-[#8A1538]">{formatPrice(v.price)}</p>
                             <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/80">
-                              🇸🇦 SAR {Math.round(Number(v.price) / 4200).toLocaleString('id-ID')}
+                              🇸🇦 SAR {convertIdrToSar(Number(v.price), sarRate).toLocaleString('id-ID')}
                             </span>
                           </div>
                           {v.dp_amount ? (
                             <p className="text-xs text-gray-500 font-bold mt-1.5">
                               Bisa DP: {formatPrice(v.dp_amount)}{" "}
-                              <span className="text-amber-700 font-semibold">(SAR {Math.round(Number(v.dp_amount) / 4200).toLocaleString('id-ID')})</span>
+                              <span className="text-amber-700 font-semibold">(SAR {convertIdrToSar(Number(v.dp_amount), sarRate).toLocaleString('id-ID')})</span>
                             </p>
                           ) : (
                             <p className="text-xs text-green-600 font-bold mt-1">Tanpa DP (Lunas)</p>

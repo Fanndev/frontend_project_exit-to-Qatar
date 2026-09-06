@@ -19,6 +19,8 @@ import {
 import { useBookingStore } from "../../stores/bookingStore";
 import { useJamaahStore } from "../../stores/useJamaahStore";
 import usePaymentStore from "../../stores/paymentStore";
+import { useSettingsStore } from "../../stores/settingsStore";
+import { getSarRate, convertIdrToSar, convertSarToIdr } from "../../utils/currency";
 import api from "../../services/axios";
 
 type PaymentMethodType = "bank_transfer" | "bayar_di_tempat";
@@ -31,6 +33,7 @@ const PackagePaymentPage: React.FC = () => {
   const { selectedPaket } = useBookingStore();
   const { selectPaymentMethod, isLoading } = useJamaahStore();
   const { uploadGenericProof, isLoading: isPaymentLoading } = usePaymentStore();
+  const { settings, fetchSettings } = useSettingsStore();
 
   const [paymentType, setPaymentType] = useState<PaymentType>("dp");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("bank_transfer");
@@ -43,6 +46,12 @@ const PackagePaymentPage: React.FC = () => {
 
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
   const [isLoadingBankAccounts, setIsLoadingBankAccounts] = useState(false);
+
+  const sarRate = getSarRate(settings);
+
+  useEffect(() => {
+    fetchSettings();
+  }, [fetchSettings]);
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -190,16 +199,15 @@ const PackagePaymentPage: React.FC = () => {
   const dpValue = rawStandardDp > 0 ? rawStandardDp : 1500000;
   const isDpAvailable = !(isVisaOnly || selectedVariant?.variant_type === 'visa_only') && dpValue > 0 && paymentMethod !== "bayar_di_tempat";
 
-  // Dynamic custom DP calculation
   const parsedCustomDp = parseFloat(customDpInput.replace(/\D/g, "")) || 0;
-  const customDpIdr = dpCurrency === "SAR" ? parsedCustomDp * 4200 : parsedCustomDp;
-  const customDpSar = Math.round(customDpIdr / 4200);
+  const customDpIdr = dpCurrency === "SAR" ? convertSarToIdr(parsedCustomDp, sarRate) : parsedCustomDp;
+  const customDpSar = convertIdrToSar(customDpIdr, sarRate);
 
   const effectiveDpValue = dpMode === "custom" ? customDpIdr : dpValue;
-  const effectiveDpSar = Math.round(effectiveDpValue / 4200);
+  const effectiveDpSar = convertIdrToSar(effectiveDpValue, sarRate);
 
   const remainingAfterDp = Math.max(0, packagePrice - effectiveDpValue);
-  const remainingAfterDpSar = Math.round(remainingAfterDp / 4200);
+  const remainingAfterDpSar = convertIdrToSar(remainingAfterDp, sarRate);
 
   const handlePayment = async () => {
     setError(null);
@@ -211,13 +219,13 @@ const PackagePaymentPage: React.FC = () => {
         return;
       }
       if (customDpIdr > packagePrice) {
-        setError(`Nominal DP (Rp ${customDpIdr.toLocaleString('id-ID')}) tidak boleh melebihi total tagihan (Rp ${packagePrice.toLocaleString('id-ID')}).`);
+        setError(`Nominal DP (Rp ${customDpIdr.toLocaleString('id-ID')}) tidak boleh melebihi total tagihan.`);
         return;
       }
     }
 
     if (paymentMethod === "bank_transfer" && !transferProof) {
-      setError("Bukti transfer wajib diunggah sebelum melanjutkan.");
+      setError("Bukti transfer wajib diunggah.");
       return;
     }
 
@@ -225,11 +233,11 @@ const PackagePaymentPage: React.FC = () => {
       if (paymentMethod === "bayar_di_tempat") {
         const selectRes = await selectPaymentMethod({
           invoice_number: invoice,
-          payment_method: "bayar_di_tempat",
+          payment_method: "cash_sar",
           payment_type: "full",
         });
         if (!selectRes) {
-          setError("Gagal memilih metode pembayaran Bayar di Tempat. Silakan coba lagi.");
+          setError("Gagal memilih metode pembayaran Bayar di Tempat.");
           return;
         }
       } else {
@@ -239,11 +247,9 @@ const PackagePaymentPage: React.FC = () => {
           payment_type: paymentType,
         });
         if (!selectRes) {
-          setError("Gagal memperbarui metode pembayaran. Silakan coba lagi.");
+          setError("Gagal memperbarui metode pembayaran.");
           return;
         }
-
-        // Step 2: Upload proof with effective amount
         const uploadRes = await uploadGenericProof({
           invoice_number: invoice,
           payment_type: paymentType,
@@ -251,42 +257,39 @@ const PackagePaymentPage: React.FC = () => {
           photo: transferProof!,
           amount: paymentType === "dp" ? effectiveDpValue : packagePrice,
         });
-
         if (!uploadRes) {
-          setError("Gagal mengunggah bukti transfer. Silakan coba lagi.");
+          setError("Gagal mengunggah bukti transfer.");
           return;
         }
       }
-
-      // Done
       navigate("/invoice-detail");
     } catch (err: any) {
-      console.error("Payment Error", err);
-      setError("Terjadi kesalahan saat memproses pembayaran. Silakan coba lagi.");
+      setError("Terjadi kesalahan saat memproses pembayaran.");
     }
   };
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] pb-32">
-      {/* Header */}
       <div className="bg-white px-6 pt-12 pb-6 flex items-center gap-4 sticky top-0 z-10 border-b border-gray-100 shadow-sm">
-        <span
-          role="button"
-          onClick={() => navigate("/")}
-          className="p-2 -ml-2 text-gray-500 hover:bg-gray-50 rounded-full transition-colors cursor-pointer flex items-center justify-center"
-        >
+        <span role="button" onClick={() => navigate("/")} className="p-2 -ml-2 text-gray-500 hover:bg-gray-50 rounded-full transition-colors cursor-pointer">
           <ChevronLeft size={24} />
         </span>
         <div>
           <h1 className="text-xl font-bold text-[#111]">Pembayaran Paket</h1>
-          <p className="text-xs text-gray-400 font-medium">#{invoice}</p>
+          <p className="text-xs text-gray-400">Invoice: #{invoice}</p>
         </div>
       </div>
 
-      <div className="p-6 space-y-8 max-w-2xl mx-auto">
-        {/* Invoice Summary Card */}
-        <div className="bg-white rounded-[32px] p-8 shadow-sm border border-gray-100 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-[#8B1E3F]/5 rounded-bl-[100px] -mr-8 -mt-8" />
+      <div className="p-6 max-w-xl mx-auto space-y-6">
+        {error && (
+          <div className="bg-rose-50 border border-rose-100 p-4 rounded-2xl flex items-start gap-3 text-rose-800 text-xs font-semibold animate-in fade-in slide-in-from-top-2">
+            <AlertCircle size={18} className="shrink-0 text-rose-500 mt-0.5" />
+            <div className="flex-1 leading-relaxed">{error}</div>
+          </div>
+        )}
+
+        <div className="bg-white rounded-[32px] p-6 sm:p-8 border border-gray-100 shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-[#8B1E3F]/5 rounded-bl-[100px] -z-0 pointer-events-none" />
 
           <div className="flex justify-between items-start mb-8 relative z-10">
             <div>
@@ -294,7 +297,7 @@ const PackagePaymentPage: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-baseline gap-2">
                 <h2 className="text-3xl sm:text-4xl font-black text-[#111]">Rp {Number(packagePrice).toLocaleString('id-ID')}</h2>
                 <span className="inline-flex items-center gap-1 text-sm font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-lg border border-amber-200 self-start sm:self-auto">
-                  🇸🇦 SAR {Math.round(Number(packagePrice) / 4200).toLocaleString('id-ID')}
+                  🇸🇦 SAR {convertIdrToSar(Number(packagePrice), sarRate).toLocaleString('id-ID')}
                 </span>
               </div>
             </div>
@@ -339,7 +342,7 @@ const PackagePaymentPage: React.FC = () => {
                         {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(dpValue)}
                       </span>
                       <span className={`text-xs block mt-0.5 font-bold ${paymentType === 'dp' ? 'text-amber-200' : 'text-amber-700'}`}>
-                        🇸🇦 SAR {Math.round(dpValue / 4200).toLocaleString('id-ID')}
+                        🇸🇦 SAR {convertIdrToSar(dpValue, sarRate).toLocaleString('id-ID')}
                       </span>
                     </div>
                   </button>
@@ -357,7 +360,7 @@ const PackagePaymentPage: React.FC = () => {
                         {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(packagePrice)}
                       </span>
                       <span className={`text-xs block mt-0.5 font-bold ${paymentType === 'full' ? 'text-amber-200' : 'text-amber-700'}`}>
-                        🇸🇦 SAR {Math.round(packagePrice / 4200).toLocaleString('id-ID')}
+                        🇸🇦 SAR {convertIdrToSar(packagePrice, sarRate).toLocaleString('id-ID')}
                       </span>
                     </div>
                   </button>
@@ -374,7 +377,7 @@ const PackagePaymentPage: React.FC = () => {
                       {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(packagePrice)}
                     </span>
                     <span className="text-xs text-amber-200 block mt-0.5 font-bold">
-                      🇸🇦 SAR {Math.round(packagePrice / 4200).toLocaleString('id-ID')}
+                      🇸🇦 SAR {convertIdrToSar(packagePrice, sarRate).toLocaleString('id-ID')}
                     </span>
                   </div>
                 </button>
@@ -389,14 +392,17 @@ const PackagePaymentPage: React.FC = () => {
                     <Coins size={18} className="text-[#8B1E3F]" />
                     <span>Pilihan Nominal DP</span>
                   </div>
-                  <span className="text-[11px] font-bold text-gray-400">Kurs 1 SAR ≈ Rp 4.200</span>
+                  <span className="text-[11px] font-bold text-gray-400">Kurs 1 SAR ≈ Rp {sarRate.toLocaleString("id-ID")}</span>
                 </div>
 
                 {/* Sub-mode Selection: Standar vs Isi Sendiri */}
                 <div className="grid grid-cols-2 gap-2 bg-gray-100 p-1.5 rounded-2xl border border-gray-200">
                   <button
                     type="button"
-                    onClick={() => setDpMode("standard")}
+                    onClick={() => {
+                      setDpMode("standard");
+                      setDpCurrency("IDR");
+                    }}
                     className={`py-2.5 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1 border-2 ${
                       dpMode === "standard"
                         ? "bg-[#8B1E3F] text-white border-[#8B1E3F] shadow-md"
@@ -432,7 +438,7 @@ const PackagePaymentPage: React.FC = () => {
                           onClick={() => {
                             if (dpCurrency === "SAR") {
                               const num = parseFloat(customDpInput.replace(/\D/g, "")) || 0;
-                              setCustomDpInput((num * 4200).toString());
+                              setCustomDpInput(convertSarToIdr(num, sarRate).toString());
                             }
                             setDpCurrency("IDR");
                           }}
@@ -449,7 +455,7 @@ const PackagePaymentPage: React.FC = () => {
                           onClick={() => {
                             if (dpCurrency === "IDR") {
                               const num = parseFloat(customDpInput.replace(/\D/g, "")) || 0;
-                              setCustomDpInput(Math.round(num / 4200).toString());
+                              setCustomDpInput(convertIdrToSar(num, sarRate).toString());
                             }
                             setDpCurrency("SAR");
                           }}
@@ -498,10 +504,10 @@ const PackagePaymentPage: React.FC = () => {
                             { label: "Rp 3.0 Jt", val: 3000000 },
                           ]
                         : [
-                            { label: "SAR 357 (1.5jt)", val: 357 },
-                            { label: "SAR 500 (2.1jt)", val: 500 },
-                            { label: "SAR 600 (2.52jt)", val: 600 },
-                            { label: "SAR 714 (3.0jt)", val: 714 },
+                            { label: `SAR ${convertIdrToSar(1500000, sarRate)} (1.5jt)`, val: convertIdrToSar(1500000, sarRate) },
+                            { label: `SAR ${convertIdrToSar(2000000, sarRate)} (2.0jt)`, val: convertIdrToSar(2000000, sarRate) },
+                            { label: `SAR ${convertIdrToSar(2500000, sarRate)} (2.5jt)`, val: convertIdrToSar(2500000, sarRate) },
+                            { label: `SAR ${convertIdrToSar(3000000, sarRate)} (3.0jt)`, val: convertIdrToSar(3000000, sarRate) },
                           ]
                       ).map((preset, idx) => (
                         <button

@@ -37,6 +37,9 @@ import {
 import EditDpModal from "../../../../components/admin/EditDpModal";
 import { Pencil } from "lucide-react";
 
+import { useSettingsStore } from "../../../../stores/settingsStore";
+import { getSarRate, convertIdrToSar, formatSar, detectPaymentCurrency } from "../../../../utils/currency";
+
 const PAYMENT_STATUS_OPTIONS = [
   { value: "pending", label: "⏳ BELUM LUNAS", dotColor: "bg-amber-500" },
   { value: "dp_paid", label: "💰 DP LUNAS", dotColor: "bg-blue-500" },
@@ -62,6 +65,7 @@ export const resolveUrl = (src: string) => {
 export default function DepartureDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { settings, fetchSettings } = useSettingsStore();
   const [packageData, setPackageData] = useState<any>(null);
   const [buses, setBuses] = useState<any[]>([]);
   const [jamaahList, setJamaahList] = useState<any[]>([]);
@@ -83,6 +87,13 @@ export default function DepartureDetail() {
   const [loadingPassportDetail, setLoadingPassportDetail] = useState(false);
   const [dpModalOpen, setDpModalOpen] = useState(false);
   const [selectedDpItem, setSelectedDpItem] = useState<any>(null);
+
+  // Active SAR rate from settings
+  const sarRate = getSarRate(settings);
+
+  useEffect(() => {
+    fetchSettings();
+  }, [fetchSettings]);
 
   // Persistent checklist state (stored in localStorage per package)
   const storageKey = `departure_${id}_checked_jamaah`;
@@ -359,25 +370,96 @@ export default function DepartureDetail() {
         const currentStatus = item.invoice?.status || item.payment_status || "pending";
         const isDpPaid = currentStatus === "dp_paid";
 
-        // Kurs konversi referensi: 1 SAR ≈ Rp 4.200
-        const sarTotal = Math.round(totalAmount / 4200);
+        // Kurs konversi dinamis dari Settings
+        const sarTotal = convertIdrToSar(totalAmount, sarRate);
+
+        // Deteksi mata uang yang dipilih jamaah
+        const paymentCurrency = detectPaymentCurrency(item);
+        const isSarPaid = paymentCurrency === "SAR";
+        const isIdrPaid = paymentCurrency === "IDR";
 
         return (
-          <div className="flex flex-col gap-1 min-w-[155px]">
+          <div className="flex flex-col gap-1.5 min-w-[165px]">
             {/* Baris Nominal IDR (Rupiah) */}
-            <div className="flex items-center gap-1.5 text-xs font-bold text-gray-900">
-              <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold tracking-tight">
-                RP
-              </span>
-              <span>{formatRupiah(totalAmount)}</span>
+            <div
+              className={`flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg transition-all ${
+                isIdrPaid
+                  ? "bg-emerald-500/10 border border-emerald-300/80 shadow-2xs"
+                  : isSarPaid
+                  ? "opacity-45 grayscale-[40%]"
+                  : "bg-slate-50/70 border border-slate-200/60"
+              }`}
+            >
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-black tracking-tight ${
+                    isIdrPaid
+                      ? "bg-emerald-600 text-white shadow-2xs"
+                      : isSarPaid
+                      ? "bg-gray-100 text-gray-400 border border-gray-200"
+                      : "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                  }`}
+                >
+                  RP
+                </span>
+                <span
+                  className={`text-xs ${
+                    isIdrPaid
+                      ? "font-black text-emerald-950"
+                      : isSarPaid
+                      ? "font-normal text-gray-400 line-through decoration-gray-300"
+                      : "font-bold text-gray-900"
+                  }`}
+                >
+                  {formatRupiah(totalAmount)}
+                </span>
+              </div>
+              {isIdrPaid && (
+                <span className="text-[9px] font-black uppercase text-emerald-700 bg-emerald-100 px-1.5 py-0.2 rounded">
+                  Pilihan
+                </span>
+              )}
             </div>
 
             {/* Baris Nominal SAR (Saudi Riyal) */}
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-700">
-              <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-extrabold tracking-tight">
-                SAR
-              </span>
-              <span>SAR {sarTotal.toLocaleString("id-ID")}</span>
+            <div
+              className={`flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg transition-all ${
+                isSarPaid
+                  ? "bg-amber-500/10 border border-amber-300/80 shadow-2xs"
+                  : isIdrPaid
+                  ? "opacity-45 grayscale-[40%]"
+                  : "bg-slate-50/70 border border-slate-200/60"
+              }`}
+            >
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-black tracking-tight ${
+                    isSarPaid
+                      ? "bg-amber-500 text-white shadow-2xs"
+                      : isIdrPaid
+                      ? "bg-gray-100 text-gray-400 border border-gray-200"
+                      : "bg-amber-100 text-amber-800 border border-amber-300"
+                  }`}
+                >
+                  SAR
+                </span>
+                <span
+                  className={`text-xs ${
+                    isSarPaid
+                      ? "font-black text-amber-950"
+                      : isIdrPaid
+                      ? "font-normal text-gray-400"
+                      : "font-bold text-amber-800"
+                  }`}
+                >
+                  SAR {sarTotal.toLocaleString("id-ID")}
+                </span>
+              </div>
+              {isSarPaid && (
+                <span className="text-[9px] font-black uppercase text-amber-700 bg-amber-100 px-1.5 py-0.2 rounded">
+                  Pilihan
+                </span>
+              )}
             </div>
 
             {/* Sub-info rincian jika status DP / Ada sisa */}
@@ -394,7 +476,9 @@ export default function DepartureDetail() {
                 <div>
                   <div className="font-bold flex items-center gap-1">
                     <span>DP: {formatRupiah(dpAmount)}</span>
-                    <span className="text-amber-700 font-semibold text-[9px]">(SAR {Math.round(dpAmount / 4200).toLocaleString("id-ID")})</span>
+                    <span className="text-amber-700 font-semibold text-[9px]">
+                      (SAR {convertIdrToSar(dpAmount, sarRate).toLocaleString("id-ID")})
+                    </span>
                   </div>
                   {remainingAmount !== null && remainingAmount > 0 && (
                     <div className="text-gray-500 font-normal text-[9px]">Sisa: {formatRupiah(remainingAmount)}</div>
@@ -1022,6 +1106,7 @@ export default function DepartureDetail() {
               : null
           }
           currentStatus={selectedDpItem.invoice?.status || selectedDpItem.payment_status || "pending"}
+          sarRate={sarRate}
           onSuccess={async () => {
             await fetchJamaah();
           }}

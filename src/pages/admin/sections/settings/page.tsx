@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Settings, Save, MessageSquare, Info, Send } from "lucide-react";
+import { Settings, Save, MessageSquare, Info, Send, Coins, ArrowRightLeft, Sparkles } from "lucide-react";
 import { toast } from "react-toastify";
 import api from "../../../../services/axios";
 import { useSettingsStore } from "../../../../stores/settingsStore";
@@ -7,6 +7,7 @@ import { Button } from "../../../../components/ui/button";
 import AdminLayout from "../../../../layouts/AdminLayout";
 import { TemplateSection } from "../../../../components/admin/TemplateSection";
 import { SendPreparationBroadcastModal } from "../../../../components/admin/SendPreparationBroadcastModal";
+import { DEFAULT_SAR_RATE, formatRupiah, formatSar, convertIdrToSar } from "../../../../utils/currency";
 
 const DEFAULT_WA_REGISTRATION = "Assalamualaikum, {{name}} 🕌\n\n✅ PENDAFTARAN BERHASIL!\n\n📋 DETAIL PENDAFTARAN\n* Paket: {{package_name}}\n* No. Invoice: {{invoice_number}}\n\n💳 TAGIHAN PEMBAYARAN\n* Total: {{total_amount}}\n* Down Payment: {{dp_amount}}\n\n{{bank_info}}📌 CARA PEMBAYARAN\n1. Transfer sesuai nominal ke rekening di atas.\n2. Simpan bukti transfer.\n3. Upload bukti transfer melalui website untuk proses konfirmasi.\n\n💵 PEMBAYARAN DI TEMPAT\nJika memilih pembayaran di tempat, mohon menyiapkan uang pas sesuai nominal pembayaran agar proses pembayaran lebih cepat dan tidak perlu menunggu kembalian.\n\n⚠️ Segera lakukan pembayaran agar pendaftaran dan kursi Anda dapat segera dikonfirmasi.\n\nJazakumullahu khairan 🙏\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 const DEFAULT_WA_PROOF_UPLOADED = "Assalamualaikum, {{name}}! 🙏\n\n📋 BUKTI TRANSFER TELAH DITERIMA 📄\n\n* Invoice: {{invoice_number}}\n* Nominal: {{amount}}\n* Status: ⏳ Menunggu Verifikasi\n\nTerima kasih telah mengirimkan bukti transfer. 🙏\n\n📌 Selanjutnya:\nTim Exit By Misykat akan segera melakukan verifikasi pembayaran.\n\nJika membutuhkan bantuan, silakan hubungi:\n\n👤 Alya Fathiah Lestari\n💬 https://wa.me/6282148578305\n\nTerima kasih atas perhatian dan kerja samanya.🙏😇\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
@@ -37,6 +38,7 @@ const SettingsPage = () => {
   const [isPreparationModalOpen, setIsPreparationModalOpen] = useState(false);
 
   const [formData, setFormData] = useState({
+    SAR_EXCHANGE_RATE: String(DEFAULT_SAR_RATE),
     DEFAULT_VISA_DAYS: "85",
     VISA_REMINDER_DAYS_LEVEL_1: "30",
     VISA_REMINDER_DAYS_LEVEL_2: "20",
@@ -73,6 +75,7 @@ const SettingsPage = () => {
   useEffect(() => {
     if (Object.keys(settings).length > 0) {
       setFormData({
+        SAR_EXCHANGE_RATE: settings.SAR_EXCHANGE_RATE || settings.KURS_SAR_TO_IDR || String(DEFAULT_SAR_RATE),
         DEFAULT_VISA_DAYS: settings.DEFAULT_VISA_DAYS || "85",
         VISA_REMINDER_DAYS_LEVEL_1: settings.VISA_REMINDER_DAYS_LEVEL_1 || "30",
         VISA_REMINDER_DAYS_LEVEL_2: settings.VISA_REMINDER_DAYS_LEVEL_2 || "20",
@@ -112,6 +115,17 @@ const SettingsPage = () => {
 
   const handleSave = async () => { await updateSettings(formData); };
 
+  const activeSarRate = parseFloat(formData.SAR_EXCHANGE_RATE.replace(/\D/g, "")) || DEFAULT_SAR_RATE;
+
+  // Simulator package list
+  const samplePackages = [
+    { name: "Full Paket Exit Qatar", price: 7500000, dp: 1500000 },
+    { name: "Bus + Visa + Penginapan Makkah", price: 9750000, dp: 1500000 },
+    { name: "Pesawat Berangkat + Bus Pulang", price: 6800000, dp: 1500000 },
+    { name: "PP Pesawat + Visa", price: 6000000, dp: 1500000 },
+    { name: "Bus Tanpa Visa", price: 3000000, dp: 1500000 },
+  ];
+
   return (
     <AdminLayout>
       <div className="space-y-6">
@@ -121,7 +135,7 @@ const SettingsPage = () => {
               <Settings className="w-8 h-8 text-[#8B1E3F]" />
               Pengaturan Aplikasi
             </h2>
-            <p className="text-sm font-medium text-gray-500 mt-1">Konfigurasi nilai default, batas waktu, dan template notifikasi.</p>
+            <p className="text-sm font-medium text-gray-500 mt-1">Konfigurasi nilai default, kurs mata uang, batas waktu, dan template notifikasi.</p>
           </div>
         </div>
 
@@ -131,7 +145,7 @@ const SettingsPage = () => {
               className={`flex items-center gap-2 py-3 px-6 font-bold text-sm border-b-2 transition-all cursor-pointer bg-transparent ${
                 activeTab === tab ? "border-[#8B1E3F] text-[#8B1E3F]" : "border-transparent text-gray-500 hover:text-gray-700"
               }`}>
-              {tab === "system" ? <><Settings size={18} /> Pengaturan Sistem &amp; Visa</> : <><MessageSquare size={18} /> Template WhatsApp</>}
+              {tab === "system" ? <><Settings size={18} /> Pengaturan Sistem &amp; Kurs</> : <><MessageSquare size={18} /> Template WhatsApp</>}
             </div>
           ))}
         </div>
@@ -139,36 +153,150 @@ const SettingsPage = () => {
         <div className="bg-white rounded-[32px] p-8 border border-gray-100 shadow-sm w-full">
 
           {activeTab === "system" && (
-            <div className="space-y-6">
-              <h3 className="text-lg font-bold text-gray-900 mb-6 border-b pb-4">Pengaturan Visa</h3>
-              <div className="space-y-5">
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1">Default Masa Aktif Visa (Hari)</label>
-                  <p className="text-xs text-gray-500 mb-2">Angka ini digunakan sebagai batas default masa aktif visa setelah keberangkatan.</p>
-                  <input type="number" name="DEFAULT_VISA_DAYS" value={formData.DEFAULT_VISA_DAYS} onChange={handleChange}
-                    className="w-full sm:w-1/2 p-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 focus:border-[#8B1E3F] transition-all bg-gray-50/50" />
+            <div className="space-y-8">
+              {/* 1. Pengaturan Kurs Mata Uang (SAR / Real Saudi <-> IDR) */}
+              <div className="bg-gradient-to-br from-amber-50/50 via-white to-orange-50/30 rounded-3xl p-6 border-2 border-amber-200/80 shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-amber-100">
+                  <div>
+                    <h3 className="text-lg font-black text-gray-900 flex items-center gap-2">
+                      <Coins className="w-5 h-5 text-amber-600" />
+                      Pengaturan Kurs Mata Uang (Real Saudi 🇸🇦 / Rupiah 🇮🇩)
+                    </h3>
+                    <p className="text-xs text-gray-500 mt-0.5">
+                      Tentukan nilai konversi kurs 1 Real Saudi (SAR) ke Rupiah (IDR). Perubahan kurs akan langsung diterapkan ke seluruh tagihan, DP, dan invoice.
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-800 text-xs font-black border border-amber-200 self-start sm:self-auto">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                    Aktif: 1 SAR = {formatRupiah(activeSarRate)}
+                  </span>
                 </div>
-                <div className="pt-4 border-t border-dashed">
-                  <label className="block text-sm font-bold text-gray-700 mb-1">Pengingat Masa Aktif Visa (Hari)</label>
-                  <p className="text-xs text-gray-500 mb-3">Notifikasi WhatsApp otomatis akan dikirim ke jamaah ketika sisa masa aktif visa mencapai angka-angka di bawah ini.</p>
-                  <div className="space-y-3">
-                    {[
-                      { label: "Peringatan Awal", name: "VISA_REMINDER_DAYS_LEVEL_1", ring: "focus:ring-[#8B1E3F]/20 focus:border-[#8B1E3F]" },
-                      { label: "Peringatan Sedang", name: "VISA_REMINDER_DAYS_LEVEL_2", ring: "focus:ring-yellow-500/20 focus:border-yellow-500" },
-                      { label: "Peringatan Keras", name: "VISA_REMINDER_DAYS_LEVEL_3", ring: "focus:ring-red-500/20 focus:border-red-500" },
-                    ].map((item) => (
-                      <div key={item.name} className="flex items-center gap-3">
-                        <span className="w-36 text-sm font-medium text-gray-600">{item.label}</span>
-                        <input type="number" name={item.name} value={formData[item.name as keyof typeof formData]} onChange={handleChange}
-                          className={`w-24 p-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 ${item.ring} text-center`} />
-                        <span className="text-sm text-gray-500">Hari</span>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  {/* Input Box & Presets */}
+                  <div className="lg:col-span-5 space-y-4">
+                    <div>
+                      <label className="block text-xs font-black uppercase tracking-wider text-gray-700 mb-1.5">
+                        Nilai Kurs (1 Real Saudi = Rp...)
+                      </label>
+                      <div className="relative">
+                        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-xs text-amber-800 bg-amber-100 px-2 py-1 rounded-md border border-amber-200">
+                          1 SAR =
+                        </div>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          name="SAR_EXCHANGE_RATE"
+                          value={
+                            formData.SAR_EXCHANGE_RATE
+                              ? Number(formData.SAR_EXCHANGE_RATE.replace(/\D/g, "")).toLocaleString("id-ID")
+                              : ""
+                          }
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/\D/g, "");
+                            setFormData({ ...formData, SAR_EXCHANGE_RATE: raw });
+                          }}
+                          placeholder="Contoh: 4.750"
+                          className="w-full pl-24 pr-4 py-3 rounded-2xl border-2 border-amber-300 focus:border-amber-600 focus:ring-4 focus:ring-amber-500/10 text-gray-900 font-black text-lg bg-white shadow-2xs outline-none transition-all"
+                        />
                       </div>
-                    ))}
+                      <p className="text-[11px] text-gray-500 mt-1.5">
+                        💡 Masukkan angka bulat nominal Rupiah per 1 SAR (misal: <b>4750</b> untuk Rp 4.750 / 1 Real).
+                      </p>
+                    </div>
+
+                    {/* Quick Preset Buttons */}
+                    <div>
+                      <label className="block text-[11px] font-bold text-gray-600 mb-1.5">Pilih Cepat Kurs Populer:</label>
+                      <div className="flex flex-wrap gap-2">
+                        {["4750", "4800", "4700", "4650", "4500", "4200"].map((rate) => (
+                          <button
+                            key={rate}
+                            type="button"
+                            onClick={() => setFormData({ ...formData, SAR_EXCHANGE_RATE: rate })}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all border ${
+                              formData.SAR_EXCHANGE_RATE === rate
+                                ? "bg-amber-600 text-white border-amber-600 shadow-xs"
+                                : "bg-white text-gray-700 border-amber-200 hover:bg-amber-50 hover:border-amber-300"
+                            }`}
+                          >
+                            Rp {Number(rate).toLocaleString("id-ID")}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Live Simulation Preview */}
+                  <div className="lg:col-span-7 bg-white rounded-2xl p-4 border border-amber-200/70 shadow-xs">
+                    <div className="flex items-center justify-between mb-2.5 pb-2 border-b border-gray-100">
+                      <span className="text-xs font-black text-gray-800 flex items-center gap-1.5">
+                        <ArrowRightLeft className="w-3.5 h-3.5 text-amber-600" />
+                        Simulasi Konversi Tagihan Paket (Realtime)
+                      </span>
+                      <span className="text-[10px] font-bold text-gray-400">Kurs: Rp {activeSarRate.toLocaleString("id-ID")}</span>
+                    </div>
+
+                    <div className="divide-y divide-gray-100 text-xs">
+                      {samplePackages.map((pkg, idx) => {
+                        const sarPrice = convertIdrToSar(pkg.price, activeSarRate);
+                        const sarDp = convertIdrToSar(pkg.dp, activeSarRate);
+                        const sisaIdr = pkg.price - pkg.dp;
+                        const sarSisa = convertIdrToSar(sisaIdr, activeSarRate);
+
+                        return (
+                          <div key={idx} className="py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                            <div>
+                              <div className="font-bold text-gray-900">{pkg.name}</div>
+                              <div className="text-[10px] text-gray-500">
+                                DP: {formatRupiah(pkg.dp)} <span className="text-amber-700 font-semibold">({formatSar(sarDp)})</span> • Sisa: {formatRupiah(sisaIdr)} <span className="text-amber-700 font-semibold">({formatSar(sarSisa)})</span>
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <div className="font-extrabold text-gray-900">{formatRupiah(pkg.price)}</div>
+                              <div className="font-black text-amber-700 text-[11px]">{formatSar(sarPrice)}</div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. Pengaturan Visa */}
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 mb-6 border-b pb-4">Pengaturan Visa</h3>
+                <div className="space-y-5">
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-1">Default Masa Aktif Visa (Hari)</label>
+                    <p className="text-xs text-gray-500 mb-2">Angka ini digunakan sebagai batas default masa aktif visa setelah keberangkatan.</p>
+                    <input type="number" name="DEFAULT_VISA_DAYS" value={formData.DEFAULT_VISA_DAYS} onChange={handleChange}
+                      className="w-full sm:w-1/2 p-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 focus:border-[#8B1E3F] transition-all bg-gray-50/50" />
+                  </div>
+                  <div className="pt-4 border-t border-dashed">
+                    <label className="block text-sm font-bold text-gray-700 mb-1">Pengingat Masa Aktif Visa (Hari)</label>
+                    <p className="text-xs text-gray-500 mb-3">Notifikasi WhatsApp otomatis akan dikirim ke jamaah ketika sisa masa aktif visa mencapai angka-angka di bawah ini.</p>
+                    <div className="space-y-3">
+                      {[
+                        { label: "Peringatan Awal", name: "VISA_REMINDER_DAYS_LEVEL_1", ring: "focus:ring-[#8B1E3F]/20 focus:border-[#8B1E3F]" },
+                        { label: "Peringatan Sedang", name: "VISA_REMINDER_DAYS_LEVEL_2", ring: "focus:ring-yellow-500/20 focus:border-yellow-500" },
+                        { label: "Peringatan Keras", name: "VISA_REMINDER_DAYS_LEVEL_3", ring: "focus:ring-red-500/20 focus:border-red-500" },
+                      ].map((item) => (
+                        <div key={item.name} className="flex items-center gap-3">
+                          <span className="w-36 text-sm font-medium text-gray-600">{item.label}</span>
+                          <input type="number" name={item.name} value={formData[item.name as keyof typeof formData]} onChange={handleChange}
+                            className={`w-24 p-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 ${item.ring} text-center`} />
+                          <span className="text-sm text-gray-500">Hari</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           )}
+
 
           {activeTab === "whatsapp" && (
             <div className="space-y-8">

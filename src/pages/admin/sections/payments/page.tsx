@@ -35,10 +35,14 @@ import {
   Undo2,
   FileCheck2,
   Download,
+  SlidersHorizontal,
+  RotateCcw,
 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { formatRupiah } from "../../../../utils/formatRupiah";
 import usePaymentStore from "../../../../stores/paymentStore";
+import { useSettingsStore } from "../../../../stores/settingsStore";
+import { getSarRate, convertIdrToSar, formatSar, detectPaymentCurrency } from "../../../../utils/currency";
 import api from "../../../../services/axios";
 import debounce from "../../../../utils/debounce";
 
@@ -168,21 +172,29 @@ function StatusFilter({
   const label = FILTER_OPTIONS.find((o) => o.value === value)?.label ?? "Semua Status";
 
   return (
-    <div className="relative">
+    <div className="relative w-full">
       <button
         id="payment-status-filter"
+        type="button"
         onClick={() => setOpen((v) => !v)}
         className={[
-          "inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-all whitespace-nowrap h-[38px]",
+          "w-full inline-flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition-all h-[40px] shadow-xs cursor-pointer",
           isFiltered
             ? "bg-[#7a1f1f] text-white border-[#7a1f1f]"
-            : "bg-white text-gray-700 border-slate-200 hover:border-slate-300",
+            : "bg-white text-slate-700 border-slate-300 hover:border-slate-400",
         ].join(" ")}
       >
-        <span>{label}</span>
+        <div className="flex items-center gap-2 truncate">
+          <span
+            className={`w-2 h-2 rounded-full shrink-0 ${
+              isFiltered ? (value === "pending" ? "bg-amber-300" : value === "success" ? "bg-emerald-300" : "bg-white") : (STATUS_CONFIG[value]?.dot ?? "bg-slate-300")
+            }`}
+          />
+          <span className="truncate">{label}</span>
+        </div>
         {isFiltered ? (
           <X
-            className="w-3.5 h-3.5"
+            className="w-3.5 h-3.5 shrink-0 hover:opacity-80"
             onClick={(e) => {
               e.stopPropagation();
               onChange("all");
@@ -191,7 +203,7 @@ function StatusFilter({
           />
         ) : (
           <ChevronDown
-            className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`}
+            className={`w-3.5 h-3.5 shrink-0 transition-transform text-slate-400 ${open ? "rotate-180" : ""}`}
           />
         )}
       </button>
@@ -200,29 +212,28 @@ function StatusFilter({
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div
-            className="absolute top-[calc(100%+6px)] left-0 z-50 min-w-[190px] rounded-xl shadow-xl py-1.5"
-            style={{ background: "#fff", border: "1px solid #e2e8f0" }}
+            className="absolute top-[calc(100%+6px)] left-0 z-50 w-full min-w-[200px] rounded-xl shadow-xl py-1.5 bg-white border border-slate-200"
           >
             {FILTER_OPTIONS.map((opt) => {
               const cfg = STATUS_CONFIG[opt.value];
               return (
                 <button
                   key={opt.value}
+                  type="button"
                   onClick={() => {
                     onChange(opt.value);
                     setOpen(false);
                   }}
-                  className="flex w-full items-center gap-2 px-3.5 py-2 text-sm text-left transition-colors"
-                  style={{
-                    background: opt.value === value ? "#fff1f2" : "transparent",
-                    color: opt.value === value ? "#7a1f1f" : "#374151",
-                    fontWeight: opt.value === value ? 600 : 400,
-                  }}
+                  className={`flex w-full items-center gap-2.5 px-3.5 py-2 text-xs text-left transition-colors ${
+                    opt.value === value
+                      ? "bg-rose-50 text-[#7a1f1f] font-bold"
+                      : "text-slate-700 hover:bg-slate-50 font-normal"
+                  }`}
                 >
                   <span
                     className={`w-2 h-2 rounded-full ${cfg?.dot ?? "bg-slate-300"}`}
                   />
-                  {opt.label}
+                  <span>{opt.label}</span>
                 </button>
               );
             })}
@@ -258,22 +269,25 @@ function MethodFilter({
   const label = METHOD_FILTER_OPTIONS.find((o) => o.value === value)?.label ?? "Semua Metode";
 
   return (
-    <div className="relative">
+    <div className="relative w-full">
       <button
         id="payment-method-filter"
+        type="button"
         onClick={() => setOpen((v) => !v)}
         className={[
-          "inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-all whitespace-nowrap h-[38px]",
+          "w-full inline-flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition-all h-[40px] shadow-xs cursor-pointer",
           isFiltered
             ? "bg-[#7a1f1f] text-white border-[#7a1f1f]"
-            : "bg-white text-gray-700 border-slate-200 hover:border-slate-300",
+            : "bg-white text-slate-700 border-slate-300 hover:border-slate-400",
         ].join(" ")}
       >
-        <CreditCard className="w-3.5 h-3.5" />
-        <span>{label}</span>
+        <div className="flex items-center gap-2 truncate">
+          <CreditCard className={`w-3.5 h-3.5 shrink-0 ${isFiltered ? "text-white" : "text-slate-500"}`} />
+          <span className="truncate">{label}</span>
+        </div>
         {isFiltered ? (
           <X
-            className="w-3.5 h-3.5"
+            className="w-3.5 h-3.5 shrink-0 hover:opacity-80"
             onClick={(e) => {
               e.stopPropagation();
               onChange("all");
@@ -282,7 +296,7 @@ function MethodFilter({
           />
         ) : (
           <ChevronDown
-            className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`}
+            className={`w-3.5 h-3.5 shrink-0 transition-transform text-slate-400 ${open ? "rotate-180" : ""}`}
           />
         )}
       </button>
@@ -291,29 +305,28 @@ function MethodFilter({
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div
-            className="absolute top-[calc(100%+6px)] left-0 z-50 min-w-[190px] rounded-xl shadow-xl py-1.5"
-            style={{ background: "#fff", border: "1px solid #e2e8f0" }}
+            className="absolute top-[calc(100%+6px)] left-0 z-50 w-full min-w-[200px] rounded-xl shadow-xl py-1.5 bg-white border border-slate-200"
           >
             {METHOD_FILTER_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
+                type="button"
                 onClick={() => {
                   onChange(opt.value);
                   setOpen(false);
                 }}
-                className="flex w-full items-center gap-2 px-3.5 py-2 text-sm text-left transition-colors"
-                style={{
-                  background: opt.value === value ? "#fff1f2" : "transparent",
-                  color: opt.value === value ? "#7a1f1f" : "#374151",
-                  fontWeight: opt.value === value ? 600 : 400,
-                }}
+                className={`flex w-full items-center gap-2.5 px-3.5 py-2 text-xs text-left transition-colors ${
+                  opt.value === value
+                    ? "bg-rose-50 text-[#7a1f1f] font-bold"
+                    : "text-slate-700 hover:bg-slate-50 font-normal"
+                }`}
               >
-                {opt.value.includes("qris") && <QrCode className="w-3.5 h-3.5 text-gray-400" />}
-                {opt.value === "midtrans_va" && <CreditCard className="w-3.5 h-3.5 text-gray-400" />}
-                {opt.value === "bank_transfer" && <CreditCard className="w-3.5 h-3.5 text-gray-400" />}
-                {opt.value === "bayar_di_tempat" && <Banknote className="w-3.5 h-3.5 text-gray-400" />}
-                {opt.value === "all" && <span className="w-3.5 h-3.5 flex items-center justify-center"><ArrowDownUp className="w-3 h-3 text-gray-400" /></span>}
-                {opt.label}
+                {opt.value.includes("qris") && <QrCode className="w-3.5 h-3.5 text-slate-400" />}
+                {opt.value === "midtrans_va" && <CreditCard className="w-3.5 h-3.5 text-slate-400" />}
+                {opt.value === "bank_transfer" && <CreditCard className="w-3.5 h-3.5 text-slate-400" />}
+                {opt.value === "bayar_di_tempat" && <Banknote className="w-3.5 h-3.5 text-slate-400" />}
+                {opt.value === "all" && <span className="w-3.5 h-3.5 flex items-center justify-center"><ArrowDownUp className="w-3 h-3 text-slate-400" /></span>}
+                <span>{opt.label}</span>
               </button>
             ))}
           </div>
@@ -328,11 +341,13 @@ function MethodFilter({
 
 function VerifyModal({
   payment,
+  sarRate,
   open,
   onOpenChange,
   onDone,
 }: {
   payment: any;
+  sarRate: number;
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onDone: (data?: any) => void;
@@ -369,6 +384,9 @@ function VerifyModal({
       : `${(api.defaults.baseURL ?? "").replace(/\/api\/?$/, "")}${payment.transfer_proof.startsWith("/") ? "" : "/"}${payment.transfer_proof}`
     : null;
 
+  const paymentCurrency = detectPaymentCurrency(payment?.payment_method);
+  const amountSar = convertIdrToSar(Number(payment?.amount ?? 0), sarRate);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-y-auto">
@@ -389,8 +407,17 @@ function VerifyModal({
               <div className="text-sm font-semibold text-gray-900 mt-0.5">{payment?.jamaah_name || "—"}</div>
             </div>
             <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
-              <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Nominal</div>
-              <div className="text-sm font-bold text-gray-900 mt-0.5">{formatRupiah(Number(payment?.amount ?? 0))}</div>
+              <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Nominal Bayar</div>
+              <div className="mt-1 space-y-1">
+                <div className={`flex items-center gap-1.5 ${paymentCurrency === 'SAR' ? 'opacity-40 grayscale' : 'font-bold text-emerald-950'}`}>
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">RP</span>
+                  <span className="text-sm font-bold text-gray-900">{formatRupiah(Number(payment?.amount ?? 0))}</span>
+                </div>
+                <div className={`flex items-center gap-1.5 ${paymentCurrency === 'IDR' ? 'opacity-40 grayscale' : 'font-bold text-amber-950'}`}>
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">SAR</span>
+                  <span className="text-xs font-semibold text-amber-900">🇸🇦 {formatSar(amountSar)} Real</span>
+                </div>
+              </div>
             </div>
             <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
               <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Tipe</div>
@@ -494,10 +521,12 @@ function VerifyModal({
 
 function DetailModal({
   payment,
+  sarRate,
   open,
   onOpenChange,
 }: {
   payment: any;
+  sarRate: number;
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
@@ -506,6 +535,9 @@ function DetailModal({
       ? payment.transfer_proof
       : `${(api.defaults.baseURL ?? "").replace(/\/api\/?$/, "")}${payment.transfer_proof.startsWith("/") ? "" : "/"}${payment.transfer_proof}`
     : null;
+
+  const paymentCurrency = detectPaymentCurrency(payment?.payment_method);
+  const amountSar = convertIdrToSar(Number(payment?.amount ?? 0), sarRate);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -523,9 +555,16 @@ function DetailModal({
           {/* Status & Amount Hero */}
           <div className="flex items-center justify-between bg-slate-50 rounded-xl p-4 border border-slate-100">
             <div>
-              <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Nominal</div>
-              <div className="text-xl font-bold text-gray-900 mt-0.5">
-                {formatRupiah(Number(payment?.amount ?? 0))}
+              <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">Nominal Pembayaran</div>
+              <div className="space-y-1">
+                <div className={`flex items-center gap-1.5 ${paymentCurrency === 'SAR' ? 'opacity-40 grayscale' : 'font-bold text-emerald-950'}`}>
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">RP</span>
+                  <span className="text-lg font-bold text-gray-900">{formatRupiah(Number(payment?.amount ?? 0))}</span>
+                </div>
+                <div className={`flex items-center gap-1.5 ${paymentCurrency === 'IDR' ? 'opacity-40 grayscale' : 'font-bold text-amber-950'}`}>
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">SAR</span>
+                  <span className="text-sm font-semibold text-amber-900">🇸🇦 {formatSar(amountSar)} Real</span>
+                </div>
               </div>
             </div>
             <StatusBadge status={payment?.status ?? ""} />
@@ -625,6 +664,9 @@ export default function AdminPaymentPage() {
   const [searchParams] = useSearchParams();
   const invoiceParam = searchParams.get("invoice");
 
+  const { settings, fetchSettings } = useSettingsStore();
+  const sarRate = getSarRate(settings);
+
   // Store hanya dipakai untuk stat cards (total transaksi, pending, success, total terkonfirmasi)
   const { payments, getAllData } = usePaymentStore(
     useShallow((state) => ({
@@ -632,6 +674,10 @@ export default function AdminPaymentPage() {
       getAllData: state.getAllData,
     }))
   );
+
+  useEffect(() => {
+    fetchSettings();
+  }, [fetchSettings]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<StatusKey>("all");
@@ -808,6 +854,23 @@ export default function AdminPaymentPage() {
     debouncedFetch(filterStatus, filterMethod, val, filterPackage, filterBus);
   };
 
+  const isAnyFilterActive = Boolean(
+    searchQuery || filterStatus !== "all" || filterMethod !== "all" || filterPackage !== "all" || filterBus !== "all" || invoiceParam
+  );
+
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setFilterStatus("all");
+    setFilterMethod("all");
+    setFilterPackage("all");
+    setFilterBus("all");
+    if (invoiceParam) {
+      navigate("/admin/payments");
+    } else {
+      fetchPage("all", "all", "", 1, "all", "all");
+    }
+  };
+
   const handleDownloadProof = async (item: any) => {
     if (!item.transfer_proof) {
       toast.info("Pembayaran ini tidak memiliki file bukti transfer.");
@@ -969,14 +1032,29 @@ export default function AdminPaymentPage() {
     {
       key: "amount",
       label: "Nominal",
-      render: (item) => (
-        <div>
-          <div className="font-semibold text-gray-900 text-sm">
-            {formatRupiah(Number(item.amount ?? 0))}
+      render: (item) => {
+        const currency = detectPaymentCurrency(item.payment_method);
+        const sarVal = convertIdrToSar(Number(item.amount ?? 0), sarRate);
+        return (
+          <div className="space-y-1">
+            <div className={`flex items-center gap-1.5 ${currency === 'SAR' ? 'opacity-40 grayscale' : 'font-bold text-emerald-950'}`}>
+              <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-emerald-100 text-emerald-800 leading-none">RP</span>
+              <span className="font-semibold text-gray-900 text-xs sm:text-sm">
+                {formatRupiah(Number(item.amount ?? 0))}
+              </span>
+            </div>
+            <div className={`flex items-center gap-1.5 ${currency === 'IDR' ? 'opacity-40 grayscale' : 'font-bold text-amber-950'}`}>
+              <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-amber-100 text-amber-800 leading-none">SAR</span>
+              <span className="text-xs font-semibold text-amber-900">
+                🇸🇦 {formatSar(sarVal)} Real
+              </span>
+            </div>
+            <div className="pt-0.5">
+              <TypeBadge type={item.payment_type ?? ""} />
+            </div>
           </div>
-          <TypeBadge type={item.payment_type ?? ""} />
-        </div>
-      ),
+        );
+      },
     },
     {
       key: "payment_method",
@@ -1097,111 +1175,139 @@ export default function AdminPaymentPage() {
 
 
 
-          {/* ── Toolbar: Search + Filters ── */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mb-4">
-            {/* Search */}
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input
-                id="payment-search-input"
-                className="w-full pl-9 pr-9 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 transition-colors h-[38px]"
-                value={searchQuery}
-                onChange={(e) => handleSearch(e.target.value)}
-                placeholder="Cari invoice, jamaah, referensi..."
-              />
-              {searchQuery && (
-                <button
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  onClick={() => {
-                    setSearchQuery("");
-                    fetchPage(filterStatus, filterMethod, "");
-                  }}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
+          {/* ── Filter Panel Card ── */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs mb-6 space-y-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center text-[#7a1f1f]">
+                  <SlidersHorizontal className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900">Filter &amp; Pencarian Pembayaran</h4>
+                  <p className="text-xs text-slate-500 font-normal">Saring transaksi berdasarkan invoice, jamaah, status, metode, paket, atau armada bus</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5 w-full sm:w-auto justify-between sm:justify-end">
+                {invoiceParam && (
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                    <span>Invoice: {invoiceParam}</span>
+                    <button
+                      onClick={() => navigate("/admin/payments")}
+                      className="hover:text-blue-900 transition-colors"
+                      title="Hapus filter invoice"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+                {isAnyFilterActive && (
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-all cursor-pointer shadow-xs"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reset Filter</span>
+                  </button>
+                )}
+                <span className="text-xs text-slate-600 font-semibold whitespace-nowrap bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200/60">
+                  {renderedData.length} transaksi
+                </span>
+              </div>
             </div>
 
-            {/* Invoice Filter Badge */}
-            {invoiceParam && (
-              <div className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-blue-50 text-blue-700 border border-blue-200 h-[38px] whitespace-nowrap">
-                <span>Invoice: {invoiceParam}</span>
-                <button
-                  onClick={() => navigate("/admin/payments")}
-                  className="hover:text-blue-900 transition-colors"
-                  title="Hapus filter invoice"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+            {/* Filter Controls Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 pt-1">
+              {/* 1. Search Box (lg: 4 cols) */}
+              <div className="lg:col-span-4 relative">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <input
+                  id="payment-search-input"
+                  className="w-full pl-10 pr-8 py-2 border border-slate-300 rounded-xl text-xs bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#7a1f1f] focus:ring-2 focus:ring-[#7a1f1f]/20 font-medium transition-all h-[40px]"
+                  value={searchQuery}
+                  onChange={(e) => handleSearch(e.target.value)}
+                  placeholder="Cari invoice, jamaah, referensi..."
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      debouncedFetch(filterStatus, filterMethod, "", filterPackage, filterBus);
+                    }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
-            )}
 
-            {/* Filters */}
-            <StatusFilter
-              value={filterStatus}
-              onChange={(v) => {
-                setFilterStatus(v);
-                setSearchQuery("");
-              }}
-            />
-            <MethodFilter
-              value={filterMethod}
-              onChange={(v) => {
-                setFilterMethod(v);
-                setSearchQuery("");
-              }}
-            />
-            
-            <select
-              className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-700 outline-none focus:ring-2 focus:ring-[#7a1f1f]/20 h-[38px]"
-              value={filterPackage}
-              onChange={(e) => {
-                setFilterPackage(e.target.value);
-                setSearchQuery("");
-              }}
-            >
-              <option value="all">Semua Paket</option>
-              {packagesData.map(pkg => (
-                <option key={pkg.id} value={pkg.id}>{pkg.name}</option>
-              ))}
-            </select>
-            
-            <select
-              className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-700 outline-none focus:ring-2 focus:ring-[#7a1f1f]/20 h-[38px]"
-              value={filterBus}
-              onChange={(e) => {
-                setFilterBus(e.target.value);
-                setSearchQuery("");
-              }}
-              disabled={filterPackage === "all"}
-            >
-              <option value="all">Semua Bus</option>
-              {busesData.map(bus => (
-                <option key={bus.id} value={bus.id}>Bus {bus.bus_number}</option>
-              ))}
-            </select>
-
-            {/* Reset + Count */}
-            <div className="flex items-center gap-2">
-              {activeFilterCount > 0 && (
-                <button
-                  onClick={() => {
-                    setFilterStatus("all");
-                    setFilterMethod("all");
-                    setFilterPackage("all");
-                    setFilterBus("all");
-                    setSearchQuery("");
-                    fetchPage("all", "all", "", 1, "all", "all");
+              {/* 2. Status Filter (lg: 2 cols) */}
+              <div className="lg:col-span-2">
+                <StatusFilter
+                  value={filterStatus}
+                  onChange={(v) => {
+                    setFilterStatus(v);
                   }}
-                  className="flex items-center gap-1 text-xs text-[#7a1f1f] font-medium hover:underline"
+                />
+              </div>
+
+              {/* 3. Method Filter (lg: 2 cols) */}
+              <div className="lg:col-span-2">
+                <MethodFilter
+                  value={filterMethod}
+                  onChange={(v) => {
+                    setFilterMethod(v);
+                  }}
+                />
+              </div>
+
+              {/* 4. Package Filter (lg: 2 cols) */}
+              <div className="lg:col-span-2">
+                <select
+                  id="payment-package-filter"
+                  className={`w-full py-2 px-3 border rounded-xl text-xs font-semibold focus:outline-none focus:border-[#7a1f1f] focus:ring-2 focus:ring-[#7a1f1f]/20 cursor-pointer shadow-xs h-[40px] truncate ${
+                    filterPackage !== "all"
+                      ? "border-[#7a1f1f] bg-rose-50/50 text-[#7a1f1f]"
+                      : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
+                  }`}
+                  value={filterPackage}
+                  onChange={(e) => {
+                    setFilterPackage(e.target.value);
+                  }}
                 >
-                  <X className="w-3 h-3" />
-                  Reset
-                </button>
-              )}
-              <span className="text-xs text-gray-400 whitespace-nowrap px-1">
-                {renderedData.length} ditampilkan
-              </span>
+                  <option value="all">📦 Semua Paket</option>
+                  {packagesData.map((pkg) => (
+                    <option key={pkg.id} value={pkg.id}>
+                      {pkg.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 5. Bus Filter (lg: 2 cols) */}
+              <div className="lg:col-span-2">
+                <select
+                  id="payment-bus-filter"
+                  className={`w-full py-2 px-3 border rounded-xl text-xs font-semibold focus:outline-none focus:border-[#7a1f1f] focus:ring-2 focus:ring-[#7a1f1f]/20 cursor-pointer shadow-xs h-[40px] truncate disabled:opacity-50 disabled:cursor-not-allowed ${
+                    filterBus !== "all"
+                      ? "border-[#7a1f1f] bg-rose-50/50 text-[#7a1f1f]"
+                      : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
+                  }`}
+                  value={filterBus}
+                  onChange={(e) => {
+                    setFilterBus(e.target.value);
+                  }}
+                  disabled={filterPackage === "all"}
+                >
+                  <option value="all">🚌 {filterPackage === "all" ? "Pilih Paket Dulu" : "Semua Bus"}</option>
+                  {busesData.map((bus) => (
+                    <option key={bus.id} value={bus.id}>
+                      Bus {bus.bus_number}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 
@@ -1236,6 +1342,7 @@ export default function AdminPaymentPage() {
         <>
           <VerifyModal
             payment={selectedPayment}
+            sarRate={sarRate}
             open={verifyOpen}
             onOpenChange={setVerifyOpen}
             onDone={(updated) => {
@@ -1254,6 +1361,7 @@ export default function AdminPaymentPage() {
           />
           <DetailModal
             payment={selectedPayment}
+            sarRate={sarRate}
             open={detailOpen}
             onOpenChange={setDetailOpen}
           />

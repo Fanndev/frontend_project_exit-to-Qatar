@@ -18,7 +18,8 @@ import {
 import { toast } from "react-toastify";
 import api from "../../services/axios";
 
-export const SAR_RATE = 4200; // 1 SAR = Rp 4.200
+import { useSettingsStore } from "../../stores/settingsStore";
+import { getSarRate, formatRupiah, formatSar, convertIdrToSar, convertSarToIdr } from "../../utils/currency";
 
 interface EditDpModalProps {
   open: boolean;
@@ -30,21 +31,11 @@ interface EditDpModalProps {
   totalAmount: number; // in IDR
   initialDpAmount?: number | null; // in IDR
   currentStatus?: string;
+  sarRate?: number;
   onSuccess: () => Promise<void> | void;
 }
 
-export const formatRupiah = (val: number): string => {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(val || 0);
-};
-
-export const formatSar = (val: number): string => {
-  return `SAR ${(val || 0).toLocaleString("id-ID")}`;
-};
+export { formatRupiah, formatSar };
 
 export const EditDpModal: React.FC<EditDpModalProps> = ({
   open,
@@ -55,8 +46,12 @@ export const EditDpModal: React.FC<EditDpModalProps> = ({
   busSeatInfo,
   totalAmount = 0,
   initialDpAmount = null,
+  sarRate: propSarRate,
   onSuccess,
 }) => {
+  const { settings } = useSettingsStore();
+  const activeSarRate = propSarRate && propSarRate > 0 ? propSarRate : getSarRate(settings);
+
   const [currency, setCurrency] = useState<"IDR" | "SAR">("IDR");
   const [amountInput, setAmountInput] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -75,10 +70,10 @@ export const EditDpModal: React.FC<EditDpModalProps> = ({
       if (currency === "IDR") {
         setAmountInput(defaultDp.toString());
       } else {
-        setAmountInput(Math.round(defaultDp / SAR_RATE).toString());
+        setAmountInput(convertIdrToSar(defaultDp, activeSarRate).toString());
       }
     }
-  }, [open, initialDpAmount, totalAmount]);
+  }, [open, initialDpAmount, totalAmount, activeSarRate]);
 
   // Handle currency toggle conversion
   const handleCurrencyChange = (newCurrency: "IDR" | "SAR") => {
@@ -86,11 +81,11 @@ export const EditDpModal: React.FC<EditDpModalProps> = ({
     const numericVal = parseFloat(amountInput.replace(/\D/g, "")) || 0;
     if (newCurrency === "SAR") {
       // IDR -> SAR
-      const converted = Math.round(numericVal / SAR_RATE);
+      const converted = convertIdrToSar(numericVal, activeSarRate);
       setAmountInput(converted > 0 ? converted.toString() : "");
     } else {
       // SAR -> IDR
-      const converted = numericVal * SAR_RATE;
+      const converted = convertSarToIdr(numericVal, activeSarRate);
       setAmountInput(converted > 0 ? converted.toString() : "");
     }
     setCurrency(newCurrency);
@@ -98,9 +93,9 @@ export const EditDpModal: React.FC<EditDpModalProps> = ({
 
   // Compute calculated amounts in IDR
   const parsedRawNumber = parseFloat(amountInput.replace(/\D/g, "")) || 0;
-  const currentDpIdr = currency === "SAR" ? parsedRawNumber * SAR_RATE : parsedRawNumber;
-  const currentDpSar = Math.round(currentDpIdr / SAR_RATE);
-  const totalSar = Math.round(totalAmount / SAR_RATE);
+  const currentDpIdr = currency === "SAR" ? convertSarToIdr(parsedRawNumber, activeSarRate) : parsedRawNumber;
+  const currentDpSar = convertIdrToSar(currentDpIdr, activeSarRate);
+  const totalSar = convertIdrToSar(totalAmount, activeSarRate);
 
   const remainingIdr = Math.max(0, totalAmount - currentDpIdr);
   const remainingSar = Math.max(0, totalSar - currentDpSar);
@@ -108,7 +103,7 @@ export const EditDpModal: React.FC<EditDpModalProps> = ({
   const isOverpaid = currentDpIdr > totalAmount;
   const isFullyPaid = currentDpIdr >= totalAmount && totalAmount > 0;
 
-  // Preset chips
+  // Dynamic Preset chips based on active rate
   const idrPresets = [
     { label: "Rp 1.500.000 (Standar)", val: 1500000 },
     { label: "Rp 2.000.000", val: 2000000 },
@@ -118,12 +113,13 @@ export const EditDpModal: React.FC<EditDpModalProps> = ({
   ];
 
   const sarPresets = [
-    { label: "SAR 357 (≈1.5jt)", val: 357 },
-    { label: "SAR 500 (≈2.1jt)", val: 500 },
-    { label: "SAR 600 (≈2.52jt)", val: 600 },
-    { label: "SAR 714 (≈3.0jt)", val: 714 },
+    { label: `SAR ${convertIdrToSar(1500000, activeSarRate)} (≈1.5jt)`, val: convertIdrToSar(1500000, activeSarRate) },
+    { label: `SAR ${convertIdrToSar(2000000, activeSarRate)} (≈2.0jt)`, val: convertIdrToSar(2000000, activeSarRate) },
+    { label: `SAR ${convertIdrToSar(2500000, activeSarRate)} (≈2.5jt)`, val: convertIdrToSar(2500000, activeSarRate) },
+    { label: `SAR ${convertIdrToSar(3000000, activeSarRate)} (≈3.0jt)`, val: convertIdrToSar(3000000, activeSarRate) },
     { label: "SAR Lunas", val: totalSar },
   ];
+
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();

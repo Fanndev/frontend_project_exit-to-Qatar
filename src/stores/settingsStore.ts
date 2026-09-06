@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { toast } from "react-toastify";
 import api from "../services/axios";
+import { setCachedSarRate, getSarRate, DEFAULT_SAR_RATE } from "../utils/currency";
 
 interface SettingsState {
   settings: Record<string, string>;
@@ -8,17 +9,24 @@ interface SettingsState {
   
   fetchSettings: () => Promise<void>;
   updateSettings: (data: Record<string, string>) => Promise<boolean>;
+  getSarRate: () => number;
 }
 
-export const useSettingsStore = create<SettingsState>((set) => ({
-  settings: {},
+export const useSettingsStore = create<SettingsState>((set, get) => ({
+  settings: {
+    SAR_EXCHANGE_RATE: localStorage.getItem("SAR_EXCHANGE_RATE") || String(DEFAULT_SAR_RATE),
+  },
   isLoading: false,
 
   fetchSettings: async () => {
     set({ isLoading: true });
     try {
       const response = await api.get("/v1/core/settings/");
-      set({ settings: response.data, isLoading: false });
+      const fetchedSettings = response.data || {};
+      if (fetchedSettings.SAR_EXCHANGE_RATE || fetchedSettings.KURS_SAR_TO_IDR) {
+        setCachedSarRate(fetchedSettings.SAR_EXCHANGE_RATE || fetchedSettings.KURS_SAR_TO_IDR);
+      }
+      set({ settings: fetchedSettings, isLoading: false });
     } catch (error) {
       console.error("Gagal mengambil pengaturan:", error);
       toast.error("Gagal mengambil pengaturan sistem.");
@@ -29,8 +37,12 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   updateSettings: async (data: Record<string, string>) => {
     set({ isLoading: true });
     try {
+      if (data.SAR_EXCHANGE_RATE || data.KURS_SAR_TO_IDR) {
+        setCachedSarRate(data.SAR_EXCHANGE_RATE || data.KURS_SAR_TO_IDR);
+      }
       const response = await api.post("/v1/core/settings/", data);
-      set({ settings: response.data, isLoading: false });
+      const savedSettings = response.data || data;
+      set({ settings: savedSettings, isLoading: false });
       toast.success("Pengaturan berhasil disimpan.");
       return true;
     } catch (error) {
@@ -40,4 +52,9 @@ export const useSettingsStore = create<SettingsState>((set) => ({
       return false;
     }
   },
+
+  getSarRate: () => {
+    return getSarRate(get().settings);
+  },
 }));
+
