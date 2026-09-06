@@ -27,7 +27,8 @@ const PaymentStatusPage: React.FC = () => {
   const { getQRISStatus } = usePaymentStore();
 
   const phId = searchParams.get("ph_id");
-  const method = searchParams.get("method"); // "transfer"
+  const method = searchParams.get("method"); // "transfer" | "cash" | "bayar_di_tempat"
+  const invoiceNumber = searchParams.get("invoice");
 
   const [status, setStatus] = useState<"pending" | "success" | "failed" | "expired">("pending");
   const [pollingExhausted, setPollingExhausted] = useState(false);
@@ -87,7 +88,7 @@ const PaymentStatusPage: React.FC = () => {
 
   // ─── Kick-off Polling ─────────────────────────────────────────────────────
   useEffect(() => {
-    if (method === "transfer") {
+    if (method === "transfer" || method === "cash" || method === "bayar_di_tempat") {
       setStatus("pending");
       return;
     }
@@ -145,27 +146,77 @@ const PaymentStatusPage: React.FC = () => {
       {/* ── PENDING STATE ── */}
       {status === "pending" && (
         <div className="space-y-6 animate-in fade-in zoom-in duration-500 w-full max-w-sm">
-          <div className="w-24 h-24 rounded-[32px] bg-orange-50 text-orange-500 flex items-center justify-center mx-auto">
-            {method === "transfer" ? (
-              <Clock size={48} />
+          <div className="w-24 h-24 rounded-[32px] flex items-center justify-center mx-auto">
+            {method === "cash" || method === "bayar_di_tempat" ? (
+              <div className="w-24 h-24 rounded-[32px] bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <CheckCircle2 size={48} />
+              </div>
+            ) : method === "transfer" ? (
+              <div className="w-24 h-24 rounded-[32px] bg-orange-50 text-orange-500 flex items-center justify-center">
+                <Clock size={48} />
+              </div>
             ) : (
-              <Loader2 size={48} className="animate-spin" />
+              <div className="w-24 h-24 rounded-[32px] bg-orange-50 text-orange-500 flex items-center justify-center">
+                <Loader2 size={48} className="animate-spin" />
+              </div>
             )}
           </div>
 
           <div className="space-y-2">
             <h2 className="text-2xl font-black text-[#111]">
-              {method === "transfer" ? "Menunggu Verifikasi" : "Menunggu Pembayaran"}
+              {method === "cash" || method === "bayar_di_tempat"
+                ? "Pendaftaran Berhasil!"
+                : method === "transfer"
+                ? "Menunggu Verifikasi Pembayaran"
+                : "Menunggu Pembayaran"}
             </h2>
-            <p className="text-gray-500 max-w-xs mx-auto text-sm">
-              {method === "transfer"
-                ? "Bukti transfer Anda sedang diverifikasi oleh admin. Kami akan memberitahu Anda via WhatsApp setelah diverifikasi."
+            <p className="text-gray-500 max-w-xs mx-auto text-sm leading-relaxed">
+              {method === "cash" || method === "bayar_di_tempat"
+                ? "Pilihan Bayar di Tempat Anda telah berhasil dicatat. Silakan lakukan pembayaran tunai saat keberangkatan dengan menunjukkan nomor invoice Anda."
+                : method === "transfer"
+                ? "Bukti transfer Anda telah berhasil dikirim dan sedang diverifikasi oleh admin. Kami akan memberitahu Anda via WhatsApp setelah diverifikasi."
                 : "Silakan selesaikan pembayaran di aplikasi mobile banking Anda."}
             </p>
           </div>
 
-          {/* Polling progress indicator */}
-          {method !== "transfer" && !pollingExhausted && (
+          {/* Invoice Number Box */}
+          {invoiceNumber && (
+            <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4 text-center space-y-1">
+              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
+                Nomor Invoice
+              </span>
+              <span className="text-base font-black text-gray-900 font-mono tracking-wider">
+                {invoiceNumber}
+              </span>
+            </div>
+          )}
+
+          {/* Action buttons for manual transfer and cash */}
+          {(method === "transfer" || method === "cash" || method === "bayar_di_tempat") && (
+            <div className="pt-2 space-y-3 w-full">
+              <a
+                href={`https://wa.me/628123456789?text=${encodeURIComponent(
+                  `Halo Admin, saya sudah menyelesaikan pendaftaran paket dengan nomor invoice ${invoiceNumber || ""}. Mohon bantuan konfirmasinya.`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2.5 w-full bg-[#25D366] text-white p-4 rounded-2xl font-bold shadow-md shadow-green-900/10 transition-all hover:bg-[#1fb85e] active:scale-[0.98] text-sm"
+              >
+                <MessageCircle size={18} />
+                Konfirmasi via WhatsApp
+              </a>
+              <button
+                onClick={handleFinish}
+                className="flex items-center justify-center gap-2 w-full text-gray-500 font-bold py-3 hover:text-[#111] transition-colors text-sm"
+              >
+                <Home size={18} />
+                Kembali ke Beranda
+              </button>
+            </div>
+          )}
+
+          {/* Polling progress indicator for QRIS / Gateway */}
+          {method !== "transfer" && method !== "cash" && method !== "bayar_di_tempat" && !pollingExhausted && (
             <div className="space-y-2">
               <div className="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
                 <div
@@ -206,8 +257,8 @@ const PaymentStatusPage: React.FC = () => {
             </div>
           )}
 
-          {/* Contact Admin fallback */}
-          {method !== "transfer" && (
+          {/* Contact Admin fallback for gateway */}
+          {method !== "transfer" && method !== "cash" && method !== "bayar_di_tempat" && (
             <a
               href="https://wa.me/628123456789"
               className="inline-flex items-center justify-center gap-2 text-sm text-gray-400 font-bold hover:text-[#25D366] transition-colors"

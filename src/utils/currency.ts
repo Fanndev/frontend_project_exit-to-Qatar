@@ -52,14 +52,21 @@ export function setCachedSarRate(rate: number | string): void {
 
 /**
  * Convert IDR amount to SAR
- * Rounds up to the nearest 5 SAR for clean package and DP prices (e.g. Rp 7.5jt -> 1.580 SAR, Rp 1.5jt -> 320 SAR)
+ * Rounds to clean numbers, preserving exact integers when converting back and forth
  */
 export function convertIdrToSar(idrAmount: number, rate?: number): number {
   const activeRate = rate && rate > 0 ? rate : getSarRate();
   if (!idrAmount || idrAmount <= 0) return 0;
   const rawSar = idrAmount / activeRate;
+  
+  // If it's already an exact integer or close to it (e.g. 300 from 1.425.000 / 4750), keep it!
+  if (Math.abs(rawSar - Math.round(rawSar)) < 0.05) {
+    return Math.round(rawSar);
+  }
+
+  // Otherwise, round to nearest 5 SAR for clean package pricing
   if (rawSar >= 50) {
-    return Math.ceil(rawSar / 5) * 5;
+    return Math.round(rawSar / 5) * 5;
   }
   return Math.round(rawSar);
 }
@@ -95,13 +102,117 @@ export function formatSar(val: number | string | null | undefined): string {
 }
 
 /**
+ * Local storage key helpers for DP & Currency caching per invoice / jamaah
+ */
+export function getStoredDpInfo(itemOrInvoice: any) {
+  if (!itemOrInvoice) return null;
+  const invId =
+    itemOrInvoice.invoice?.id ||
+    itemOrInvoice.invoice_id ||
+    (typeof itemOrInvoice.invoice === "number" || typeof itemOrInvoice.invoice === "string" ? itemOrInvoice.invoice : null) ||
+    itemOrInvoice.id;
+  const jamId = itemOrInvoice.id;
+
+  try {
+    const cur =
+      (invId ? localStorage.getItem(`invoice_currency_${invId}`) : null) ||
+      (jamId ? localStorage.getItem(`jamaah_currency_${jamId}`) : null);
+
+    const dpSarStr =
+      (invId ? localStorage.getItem(`invoice_dp_sar_${invId}`) : null) ||
+      (jamId ? localStorage.getItem(`jamaah_dp_sar_${jamId}`) : null);
+
+    const dpIdrStr =
+      (invId ? localStorage.getItem(`invoice_dp_amount_${invId}`) : null) ||
+      (jamId ? localStorage.getItem(`jamaah_dp_amount_${jamId}`) : null);
+
+    const remIdrStr =
+      (invId ? localStorage.getItem(`invoice_remaining_${invId}`) : null) ||
+      (jamId ? localStorage.getItem(`jamaah_remaining_${jamId}`) : null);
+
+    return {
+      currency: cur === "SAR" || cur === "IDR" ? (cur as "SAR" | "IDR") : undefined,
+      dpSar: dpSarStr ? parseFloat(dpSarStr) : undefined,
+      dpAmount: dpIdrStr ? parseFloat(dpIdrStr) : undefined,
+      remainingAmount: remIdrStr ? parseFloat(remIdrStr) : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredDpInfo(
+  invoiceId: string | number | null | undefined,
+  jamaahId: string | number | null | undefined,
+  data: {
+    currency?: "IDR" | "SAR";
+    dpSar?: number;
+    dpAmount?: number;
+    remainingAmount?: number;
+  }
+) {
+  try {
+    const targets = [
+      invoiceId ? `invoice_` : null,
+      jamaahId ? `jamaah_` : null,
+    ].filter(Boolean);
+
+    if (invoiceId) {
+      if (data.currency) localStorage.setItem(`invoice_currency_${invoiceId}`, data.currency);
+      if (data.dpSar !== undefined) localStorage.setItem(`invoice_dp_sar_${invoiceId}`, String(data.dpSar));
+      if (data.dpAmount !== undefined) localStorage.setItem(`invoice_dp_amount_${invoiceId}`, String(data.dpAmount));
+      if (data.remainingAmount !== undefined) localStorage.setItem(`invoice_remaining_${invoiceId}`, String(data.remainingAmount));
+    }
+
+    if (jamaahId) {
+      if (data.currency) localStorage.setItem(`jamaah_currency_${jamaahId}`, data.currency);
+      if (data.dpSar !== undefined) localStorage.setItem(`jamaah_dp_sar_${jamaahId}`, String(data.dpSar));
+      if (data.dpAmount !== undefined) localStorage.setItem(`jamaah_dp_amount_${jamaahId}`, String(data.dpAmount));
+      if (data.remainingAmount !== undefined) localStorage.setItem(`jamaah_remaining_${jamaahId}`, String(data.remainingAmount));
+    }
+  } catch (e) {
+    console.error("Failed to save DP cache to localStorage:", e);
+  }
+}
+
+/**
+ * Get exact SAR DP value (checks localStorage, payment histories, or converts)
+ */
+export function getExactDpSar(itemOrInvoice: any, dpAmount: number, sarRate?: number): number {
+  const cached = getStoredDpInfo(itemOrInvoice);
+  if (cached && typeof cached.dpSar === "number" && cached.dpSar > 0) {
+    return cached.dpSar;
+  }
+
+  // Check payment histories for a note like "DP 300 SAR"
+  const histories = itemOrInvoice?.payment_histories || itemOrInvoice?.invoice?.payment_histories || [];
+  if (Array.isArray(histories) && histories.length > 0) {
+    for (const h of histories) {
+      const match = (h.note || "").match(/DP\s+(\d+(?:\.\d+)?)\s*SAR/i);
+      if (match && match[1]) {
+        const val = parseFloat(match[1]);
+        if (!isNaN(val) && val > 0) return val;
+      }
+    }
+  }
+
+  return convertIdrToSar(dpAmount, sarRate);
+}
+
+/**
  * Detect what currency was used/selected for payment
  * Returns "SAR" | "IDR" | "UNSPECIFIED"
  */
 export function detectPaymentCurrency(itemOrInvoice: any): "SAR" | "IDR" | "UNSPECIFIED" {
   if (!itemOrInvoice) return "UNSPECIFIED";
 
-  // Direct currency field
+  // 1. Check local storage cache for user-explicit choice
+  const cached = getStoredDpInfo(itemOrInvoice);
+  if (cached?.currency) {
+    return cached.currency;
+  }
+
+  // 2. Direct currency field
   const curr = (
     itemOrInvoice.payment_currency ||
     itemOrInvoice.currency ||
@@ -115,7 +226,33 @@ export function detectPaymentCurrency(itemOrInvoice: any): "SAR" | "IDR" | "UNSP
   if (curr === "SAR" || curr === "REAL" || curr === "RIYAL") return "SAR";
   if (curr === "IDR" || curr === "RUPIAH" || curr === "RP") return "IDR";
 
-  // Check payment method
+  // 3. Check payment histories on invoice
+  const histories = itemOrInvoice.payment_histories || itemOrInvoice.invoice?.payment_histories || [];
+  if (Array.isArray(histories) && histories.length > 0) {
+    for (const h of histories) {
+      const hNote = (h.note || "").toUpperCase();
+      const hMethod = (h.payment_method || "").toLowerCase();
+      if (
+        hNote.includes("SAR") ||
+        hNote.includes("REAL") ||
+        hMethod.includes("sar") ||
+        hMethod === "cash" ||
+        hMethod === "bayar_di_tempat"
+      ) {
+        return "SAR";
+      }
+      if (
+        hNote.includes("IDR") ||
+        hNote.includes("RUPIAH") ||
+        hMethod.includes("transfer") ||
+        hMethod.includes("qris")
+      ) {
+        return "IDR";
+      }
+    }
+  }
+
+  // 4. Check payment method
   const method = (
     itemOrInvoice.payment_method ||
     itemOrInvoice.invoice?.payment_method ||
@@ -141,7 +278,7 @@ export function detectPaymentCurrency(itemOrInvoice: any): "SAR" | "IDR" | "UNSP
     return "IDR";
   }
 
-  // Check note or proof remarks
+  // 5. Check note or remarks
   const note = (
     itemOrInvoice.note ||
     itemOrInvoice.invoice?.note ||

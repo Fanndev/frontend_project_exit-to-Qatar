@@ -186,9 +186,17 @@ const BusScheduleTable: React.FC<{
   quota: number;
   currentCount?: number;
   jamaahList?: JamaahManifestItem[];
-}> = ({ schedules, departureDate, quota, currentCount = 0, jamaahList = [] }) => {
+  totalCapacity?: number;
+}> = ({ schedules, departureDate, quota, currentCount = 0, jamaahList = [], totalCapacity }) => {
   const hasSchedules = schedules.length > 0;
-  const occupancyPct = quota > 0 ? Math.round((currentCount / quota) * 100) : 0;
+  const effectiveCapacity =
+    totalCapacity && totalCapacity > 0
+      ? totalCapacity
+      : schedules.length > 0
+        ? schedules.reduce((acc, s) => acc + (s.capacity || 0), 0)
+        : quota;
+  const displayCapacity = Math.max(effectiveCapacity, currentCount);
+  const occupancyPct = displayCapacity > 0 ? Math.round((currentCount / displayCapacity) * 100) : 0;
 
   return (
     <div className="space-y-4">
@@ -200,7 +208,7 @@ const BusScheduleTable: React.FC<{
         </div>
         <div className="text-right">
           <div className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">Terisi</div>
-          <div className="text-[16px] font-black text-[#8A1538]">{currentCount} / {quota}</div>
+          <div className="text-[16px] font-black text-[#8A1538]">{currentCount} / {displayCapacity}</div>
         </div>
       </div>
 
@@ -250,9 +258,15 @@ const BusScheduleTable: React.FC<{
             <div className="space-y-3">
               {schedules.map((s) => {
                 // Calculate count from jamaahList to ensure 100% synchronization
-                const busCount = jamaahList.filter(
-                  (j) => j.bus_number === s.bus_number
-                ).length;
+                const busCount = jamaahList.filter((j) => {
+                  const jBus = Number(
+                    j.bus_number ??
+                    (typeof (j as any).bus === "object" ? (j as any).bus?.bus_number : (j as any).bus)
+                  );
+                  if (jBus > 0) return jBus === s.bus_number;
+                  // Fallback: assign to Bus 1 if bus_number is not explicitly specified
+                  return s.bus_number === 1;
+                }).length;
                 const busPct = s.capacity > 0 ? Math.round((busCount / s.capacity) * 100) : 0;
                 const isBusFull = busCount >= s.capacity;
 
@@ -341,6 +355,9 @@ const JadwalBus: React.FC = () => {
   const [isLoadingJamaah, setIsLoadingJamaah] = useState(false);
   const [jamaahError, setJamaahError] = useState<string | null>(null);
 
+  // Full Package — bus schedules
+  const [packageBuses, setPackageBuses] = useState<any[]>([]);
+
   // Visa Only — wave detail / timeline
   const [visaDetail, setVisaDetail] = useState<VisaOnlyDetail | null>(null);
   const [isLoadingVisa, setIsLoadingVisa] = useState(false);
@@ -349,6 +366,7 @@ const JadwalBus: React.FC = () => {
   // AbortController refs – prevent stale/infinite requests
   const jamaahAbortRef = useRef<AbortController | null>(null);
   const visaAbortRef = useRef<AbortController | null>(null);
+  const busAbortRef = useRef<AbortController | null>(null);
 
   const activeManifestJamaah = useMemo(() => {
     return jamaahList.filter(j => 
@@ -356,6 +374,73 @@ const JadwalBus: React.FC = () => {
       j.seat_number != null
     );
   }, [jamaahList]);
+
+  // Dynamically compute schedules and resolve any unlisted buses from passengers
+  const computedSchedules = useMemo<BusScheduleEntry[]>(() => {
+    if (!selectedPackage) return [];
+
+    const rawBuses: any[] =
+      packageBuses.length > 0
+        ? packageBuses
+        : (selectedPackage as any).buses || [];
+
+    const busMap = new Map<number, BusScheduleEntry>();
+    const defaultCapacity = selectedPackage.quota > 0 ? selectedPackage.quota : 51;
+
+    rawBuses.forEach((b: any) => {
+      const bNum = Number(b.bus_number) || 1;
+      busMap.set(bNum, {
+        bus_number: bNum,
+        departure_time: b.departure_time ?? selectedPackage.departure_date,
+        route_itinerary: b.route_itinerary ?? "Indonesia → Qatar (Exit to Qatar)",
+        capacity: Number(b.capacity) || defaultCapacity,
+        current_count: Number(b.current_count) || 0,
+        status: b.status === "cancelled" ? "cancelled" : "active",
+      });
+    });
+
+    // Auto-discover any active bus numbers present in passenger manifest
+    activeManifestJamaah.forEach((j) => {
+      const bNum = Number(
+        j.bus_number ??
+        (typeof (j as any).bus === "object" ? (j as any).bus?.bus_number : (j as any).bus)
+      );
+      if (bNum > 0 && !busMap.has(bNum)) {
+        busMap.set(bNum, {
+          bus_number: bNum,
+          departure_time: selectedPackage.departure_date,
+          route_itinerary: "Indonesia → Qatar (Exit to Qatar)",
+          capacity: defaultCapacity,
+          current_count: 0,
+          status: "active",
+        });
+      }
+    });
+
+    if (busMap.size === 0) {
+      busMap.set(1, {
+        bus_number: 1,
+        departure_time: selectedPackage.departure_date,
+        route_itinerary: "Indonesia → Qatar (Exit to Qatar)",
+        capacity: defaultCapacity,
+        current_count: 0,
+        status: "active",
+      });
+    }
+
+    return Array.from(busMap.values()).sort((a, b) => a.bus_number - b.bus_number);
+  }, [selectedPackage, packageBuses, activeManifestJamaah]);
+
+  // Total capacity of all active buses
+  const effectiveTotalCapacity = useMemo(() => {
+    if (!selectedPackage) return 0;
+    const busCapSum = computedSchedules
+      .filter((s) => s.status !== "cancelled")
+      .reduce((sum, s) => sum + s.capacity, 0);
+
+    const baseCapacity = busCapSum > 0 ? busCapSum : (selectedPackage.quota || 0);
+    return Math.max(baseCapacity, activeManifestJamaah.length);
+  }, [selectedPackage, computedSchedules, activeManifestJamaah.length]);
 
   // ── Fetch Package List ──────────────────────────────────────────────────────
   useEffect(() => {
@@ -523,15 +608,41 @@ const JadwalBus: React.FC = () => {
       });
   }, []);
 
+  // ── Fetch Package Buses (Full Package) ──────────────────────────────────────
+  const fetchPackageBuses = useCallback((pkg: TravelPackageBackend) => {
+    busAbortRef.current?.abort();
+    const controller = new AbortController();
+    busAbortRef.current = controller;
+
+    publicApi
+      .get(`/v1/bus/?package=${pkg.id}`, { signal: controller.signal })
+      .then((res) => {
+        const raw = res.data;
+        const data: any[] =
+          Array.isArray(raw?.results) ? raw.results
+          : Array.isArray(raw?.data) ? raw.data
+          : Array.isArray(raw) ? raw
+          : [];
+        setPackageBuses(data);
+      })
+      .catch((err) => {
+        if (err.name !== "CanceledError" && err.name !== "AbortError") {
+          console.warn("Gagal memuat jadwal armada bus:", err);
+        }
+      });
+  }, []);
+
   // ── Handle Card Click ───────────────────────────────────────────────────────
   const handleCardClick = (item: TravelPackageBackend) => {
     setSelectedPackage(item);
     setIsPopupOpen(true);
+    setPackageBuses((item as any).buses || []);
 
     if (item.has_visa_only) {
       fetchVisaDetail(item);
     } else {
       fetchJamaahManifest(item);
+      fetchPackageBuses(item);
     }
   };
 
@@ -540,6 +651,7 @@ const JadwalBus: React.FC = () => {
     // Cancel pending requests when closing
     jamaahAbortRef.current?.abort();
     visaAbortRef.current?.abort();
+    busAbortRef.current?.abort();
   };
 
   const handleRegisterClick = () => {
@@ -988,7 +1100,7 @@ const JadwalBus: React.FC = () => {
                         </p>
                       </div>
                       <div className="bg-[#8A1538]/10 text-[#8A1538] px-3 py-1 rounded-full text-[12px] font-black border border-[#8A1538]/10">
-                        Terisi {activeManifestJamaah.length} / {selectedPackage.quota}
+                        Terisi {activeManifestJamaah.length} / {effectiveTotalCapacity}
                       </div>
                     </div>
 
@@ -1013,6 +1125,12 @@ const JadwalBus: React.FC = () => {
                             jamaah.full_name ||
                             jamaah.jamaah_name ||
                             (jamaah.passport_number ? `Jamaah (${jamaah.passport_number})` : "Jamaah");
+                          const busNum =
+                            jamaah.bus_number ??
+                            (typeof (jamaah as any).bus === "object"
+                              ? (jamaah as any).bus?.bus_number
+                              : (jamaah as any).bus);
+
                           return (
                             <div
                               key={jamaah.jamaah_id ?? jamaah.id}
@@ -1030,6 +1148,14 @@ const JadwalBus: React.FC = () => {
                                     <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">
                                       {translateStatus(jamaah.status)}
                                     </p>
+                                    {Boolean(busNum && computedSchedules.length > 1) && (
+                                      <>
+                                        <span className="text-gray-300">•</span>
+                                        <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">
+                                          Bus {busNum}
+                                        </p>
+                                      </>
+                                    )}
                                     {jamaah.seat_number && (
                                       <>
                                         <span className="text-gray-300">•</span>
@@ -1064,26 +1190,15 @@ const JadwalBus: React.FC = () => {
                       </div>
                     )}
 
-                    {/* ── BUS SCHEDULE TABLE — Task 5 ── */}
+                    {/* ── BUS SCHEDULE TABLE ── */}
                     <div className="pt-5 border-t border-dashed border-gray-100">
                       <BusScheduleTable
-                        schedules={
-                          /* Map bus data from package if available. */
-                          (selectedPackage as any).buses
-                            ? (selectedPackage as any).buses.map((b: any) => ({
-                                bus_number: b.bus_number,
-                                departure_time: b.departure_time ?? selectedPackage.departure_date,
-                                route_itinerary: b.route_itinerary ?? "Indonesia → Qatar (Exit to Qatar)",
-                                capacity: b.capacity ?? 34,
-                                current_count: b.current_count ?? 0,
-                                status: b.status ?? "active",
-                              }))
-                            : []
-                        }
+                        schedules={computedSchedules}
                         departureDate={selectedPackage.departure_date}
                         quota={selectedPackage.quota}
                         currentCount={activeManifestJamaah.length}
                         jamaahList={activeManifestJamaah}
+                        totalCapacity={effectiveTotalCapacity}
                       />
                     </div>
                   </div>

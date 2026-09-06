@@ -37,8 +37,14 @@ import {
 import EditDpModal from "../../../../components/admin/EditDpModal";
 import { Pencil } from "lucide-react";
 
-import { useSettingsStore } from "../../../../stores/settingsStore";
-import { getSarRate, convertIdrToSar, formatSar, detectPaymentCurrency } from "../../../../utils/currency";
+import {
+  getSarRate,
+  convertIdrToSar,
+  formatSar,
+  detectPaymentCurrency,
+  getExactDpSar,
+  getStoredDpInfo,
+} from "../../../../utils/currency";
 
 const PAYMENT_STATUS_OPTIONS = [
   { value: "pending", label: "⏳ BELUM LUNAS", dotColor: "bg-amber-500" },
@@ -358,13 +364,23 @@ export default function DepartureDetail() {
           packageData?.price ||
           0
         );
-        const remainingAmount =
-          item.invoice?.remaining_amount !== undefined && item.invoice?.remaining_amount !== null
-            ? Number(item.invoice.remaining_amount)
-            : null;
+
+        // Ambil data DP tersimpan (dari localStorage jika ada penyesuaian admin atau invoice)
+        const stored = getStoredDpInfo(item);
         const dpAmount =
-          item.invoice?.dp_amount !== undefined && item.invoice?.dp_amount !== null
+          stored?.dpAmount !== undefined && stored.dpAmount !== null
+            ? stored.dpAmount
+            : item.invoice?.dp_amount !== undefined && item.invoice?.dp_amount !== null
             ? Number(item.invoice.dp_amount)
+            : null;
+
+        const remainingAmount =
+          stored?.remainingAmount !== undefined && stored.remainingAmount !== null
+            ? stored.remainingAmount
+            : item.invoice?.remaining_amount !== undefined && item.invoice?.remaining_amount !== null
+            ? Number(item.invoice.remaining_amount)
+            : dpAmount !== null && totalAmount > dpAmount
+            ? totalAmount - dpAmount
             : null;
 
         const currentStatus = item.invoice?.status || item.payment_status || "pending";
@@ -373,10 +389,16 @@ export default function DepartureDetail() {
         // Kurs konversi dinamis dari Settings
         const sarTotal = convertIdrToSar(totalAmount, sarRate);
 
-        // Deteksi mata uang yang dipilih jamaah
+        // Deteksi mata uang yang dipilih jamaah / admin
         const paymentCurrency = detectPaymentCurrency(item);
         const isSarPaid = paymentCurrency === "SAR";
-        const isIdrPaid = paymentCurrency === "IDR" || (currentStatus === "fully_paid" && !isSarPaid) || (currentStatus === "dp_paid" && !isSarPaid);
+        const isIdrPaid =
+          paymentCurrency === "IDR" ||
+          (currentStatus === "fully_paid" && !isSarPaid) ||
+          (currentStatus === "dp_paid" && !isSarPaid);
+
+        const exactDpSar = getExactDpSar(item, dpAmount || 0, sarRate);
+        const exactRemainingSar = Math.max(0, sarTotal - exactDpSar);
 
         return (
           <div className="flex flex-col gap-1 min-w-[160px]">
@@ -471,20 +493,57 @@ export default function DepartureDetail() {
                   handleOpenDpModal(item);
                 }}
                 title="Klik untuk ubah nominal DP & mata uang"
-                className="group/dp text-[10px] text-left font-medium text-blue-800 bg-blue-50/90 hover:bg-blue-100 px-2.5 py-1.5 rounded-xl border border-blue-200 mt-0.5 transition-all flex items-center justify-between gap-1 shadow-2xs hover:shadow-xs w-full cursor-pointer"
+                className={`group/dp text-[10px] text-left font-medium px-2.5 py-1.5 rounded-xl border mt-0.5 transition-all flex items-center justify-between gap-1 shadow-2xs hover:shadow-xs w-full cursor-pointer ${
+                  isSarPaid
+                    ? "bg-amber-50/90 hover:bg-amber-100 border-amber-300 text-amber-950"
+                    : "bg-blue-50/90 hover:bg-blue-100 border-blue-200 text-blue-900"
+                }`}
               >
                 <div>
-                  <div className="font-bold flex items-center gap-1 text-blue-900">
-                    <span>DP: {formatRupiah(dpAmount)}</span>
-                    <span className="text-amber-800 font-semibold text-[9px]">
-                      (🇸🇦 {convertIdrToSar(dpAmount, sarRate).toLocaleString("id-ID")} Real)
-                    </span>
+                  <div className="font-bold flex items-center gap-1">
+                    {isSarPaid ? (
+                      <>
+                        <span className="text-amber-950 font-black">
+                          DP: 🇸🇦 {exactDpSar.toLocaleString("id-ID")} Real
+                        </span>
+                        <span className="text-amber-800/80 font-semibold text-[9px]">
+                          ({formatRupiah(dpAmount)})
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-blue-950 font-black">
+                          DP: {formatRupiah(dpAmount)}
+                        </span>
+                        <span className="text-amber-800 font-semibold text-[9px]">
+                          (🇸🇦 {exactDpSar.toLocaleString("id-ID")} Real)
+                        </span>
+                      </>
+                    )}
                   </div>
                   {remainingAmount !== null && remainingAmount > 0 && (
-                    <div className="text-blue-700/80 font-medium text-[9px]">Sisa: {formatRupiah(remainingAmount)}</div>
+                    <div
+                      className={`font-medium text-[9px] ${
+                        isSarPaid ? "text-amber-900/80" : "text-blue-700/80"
+                      }`}
+                    >
+                      {isSarPaid ? (
+                        <>
+                          Sisa: 🇸🇦 {exactRemainingSar.toLocaleString("id-ID")} Real ({formatRupiah(remainingAmount)})
+                        </>
+                      ) : (
+                        <>
+                          Sisa: {formatRupiah(remainingAmount)} ({exactRemainingSar.toLocaleString("id-ID")} Real)
+                        </>
+                      )}
+                    </div>
                   )}
                 </div>
-                <span className="text-blue-600 group-hover/dp:text-blue-800 opacity-70 group-hover/dp:opacity-100 transition-opacity shrink-0 ml-1">
+                <span
+                  className={`opacity-70 group-hover/dp:opacity-100 transition-opacity shrink-0 ml-1 ${
+                    isSarPaid ? "text-amber-700 group-hover/dp:text-amber-900" : "text-blue-600 group-hover/dp:text-blue-800"
+                  }`}
+                >
                   <Pencil size={12} />
                 </span>
               </button>
@@ -1083,6 +1142,7 @@ export default function DepartureDetail() {
               ? selectedDpItem.invoice
               : null)
           }
+          jamaahId={selectedDpItem.id}
           jamaahName={selectedDpItem.full_name || "Jamaah"}
           variantName={
             selectedDpItem.variant_name ||
@@ -1101,10 +1161,20 @@ export default function DepartureDetail() {
             0
           )}
           initialDpAmount={
-            selectedDpItem.invoice?.dp_amount !== undefined && selectedDpItem.invoice?.dp_amount !== null
+            getStoredDpInfo(selectedDpItem)?.dpAmount ??
+            (selectedDpItem.invoice?.dp_amount !== undefined && selectedDpItem.invoice?.dp_amount !== null
               ? Number(selectedDpItem.invoice.dp_amount)
-              : null
+              : null)
           }
+          initialDpSar={
+            getStoredDpInfo(selectedDpItem)?.dpSar ??
+            getExactDpSar(
+              selectedDpItem,
+              Number(selectedDpItem.invoice?.dp_amount || 0),
+              sarRate
+            )
+          }
+          initialCurrency={detectPaymentCurrency(selectedDpItem) === "SAR" ? "SAR" : "IDR"}
           currentStatus={selectedDpItem.invoice?.status || selectedDpItem.payment_status || "pending"}
           sarRate={sarRate}
           onSuccess={async () => {

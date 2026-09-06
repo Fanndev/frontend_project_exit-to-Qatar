@@ -262,7 +262,8 @@ const PackagePaymentPage: React.FC = () => {
           return;
         }
       }
-      navigate("/invoice-detail");
+      const targetMethod = paymentMethod === "bayar_di_tempat" ? "cash" : "transfer";
+      navigate(`/payment-status?method=${targetMethod}&invoice=${encodeURIComponent(invoice)}`);
     } catch (err: any) {
       setError("Terjadi kesalahan saat memproses pembayaran.");
     }

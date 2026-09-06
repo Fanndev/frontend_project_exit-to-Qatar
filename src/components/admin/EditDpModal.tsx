@@ -19,17 +19,28 @@ import { toast } from "react-toastify";
 import api from "../../services/axios";
 
 import { useSettingsStore } from "../../stores/settingsStore";
-import { getSarRate, formatRupiah, formatSar, convertIdrToSar, convertSarToIdr } from "../../utils/currency";
+import {
+  getSarRate,
+  formatRupiah,
+  formatSar,
+  convertIdrToSar,
+  convertSarToIdr,
+  getStoredDpInfo,
+  setStoredDpInfo,
+} from "../../utils/currency";
 
 interface EditDpModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   invoiceId: number | string | null;
+  jamaahId?: number | string | null;
   jamaahName: string;
   variantName?: string;
   busSeatInfo?: string;
   totalAmount: number; // in IDR
   initialDpAmount?: number | null; // in IDR
+  initialDpSar?: number | null;
+  initialCurrency?: "IDR" | "SAR";
   currentStatus?: string;
   sarRate?: number;
   onSuccess: () => Promise<void> | void;
@@ -41,17 +52,21 @@ export const EditDpModal: React.FC<EditDpModalProps> = ({
   open,
   onOpenChange,
   invoiceId,
+  jamaahId,
   jamaahName,
   variantName,
   busSeatInfo,
   totalAmount = 0,
   initialDpAmount = null,
+  initialDpSar = null,
+  initialCurrency = "IDR",
   sarRate: propSarRate,
   onSuccess,
 }) => {
   const { settings } = useSettingsStore();
   const activeSarRate = propSarRate && propSarRate > 0 ? propSarRate : getSarRate(settings);
 
+  // Check stored cache first or fallback to initialCurrency
   const [currency, setCurrency] = useState<"IDR" | "SAR">("IDR");
   const [amountInput, setAmountInput] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -61,19 +76,35 @@ export const EditDpModal: React.FC<EditDpModalProps> = ({
   useEffect(() => {
     if (open) {
       setErrorMsg(null);
-      // Default: initial DP amount if available, otherwise 1.500.000 or totalAmount
-      const defaultDp =
-        initialDpAmount !== null && initialDpAmount !== undefined && initialDpAmount > 0
-          ? initialDpAmount
-          : Math.min(1500000, totalAmount > 0 ? totalAmount : 1500000);
+      const stored = getStoredDpInfo({ invoice: { id: invoiceId }, id: jamaahId });
+      const targetCurrency = stored?.currency || initialCurrency || "IDR";
+      setCurrency(targetCurrency);
 
-      if (currency === "IDR") {
-        setAmountInput(defaultDp.toString());
+      if (targetCurrency === "SAR") {
+        if (stored?.dpSar && stored.dpSar > 0) {
+          setAmountInput(stored.dpSar.toString());
+        } else if (initialDpSar && initialDpSar > 0) {
+          setAmountInput(initialDpSar.toString());
+        } else {
+          const defaultDpIdr =
+            initialDpAmount !== null && initialDpAmount !== undefined && initialDpAmount > 0
+              ? initialDpAmount
+              : Math.min(1500000, totalAmount > 0 ? totalAmount : 1500000);
+          setAmountInput(convertIdrToSar(defaultDpIdr, activeSarRate).toString());
+        }
       } else {
-        setAmountInput(convertIdrToSar(defaultDp, activeSarRate).toString());
+        if (stored?.dpAmount && stored.dpAmount > 0) {
+          setAmountInput(stored.dpAmount.toString());
+        } else {
+          const defaultDp =
+            initialDpAmount !== null && initialDpAmount !== undefined && initialDpAmount > 0
+              ? initialDpAmount
+              : Math.min(1500000, totalAmount > 0 ? totalAmount : 1500000);
+          setAmountInput(defaultDp.toString());
+        }
       }
     }
-  }, [open, initialDpAmount, totalAmount, activeSarRate]);
+  }, [open, invoiceId, jamaahId, initialDpAmount, initialDpSar, initialCurrency, totalAmount, activeSarRate]);
 
   // Handle currency toggle conversion
   const handleCurrencyChange = (newCurrency: "IDR" | "SAR") => {
@@ -91,10 +122,10 @@ export const EditDpModal: React.FC<EditDpModalProps> = ({
     setCurrency(newCurrency);
   };
 
-  // Compute calculated amounts in IDR
+  // Compute calculated amounts in IDR & SAR
   const parsedRawNumber = parseFloat(amountInput.replace(/\D/g, "")) || 0;
   const currentDpIdr = currency === "SAR" ? convertSarToIdr(parsedRawNumber, activeSarRate) : parsedRawNumber;
-  const currentDpSar = convertIdrToSar(currentDpIdr, activeSarRate);
+  const currentDpSar = currency === "SAR" ? parsedRawNumber : convertIdrToSar(currentDpIdr, activeSarRate);
   const totalSar = convertIdrToSar(totalAmount, activeSarRate);
 
   const remainingIdr = Math.max(0, totalAmount - currentDpIdr);
@@ -120,7 +151,6 @@ export const EditDpModal: React.FC<EditDpModalProps> = ({
     { label: "SAR Lunas", val: totalSar },
   ];
 
-
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!invoiceId) {
@@ -143,14 +173,28 @@ export const EditDpModal: React.FC<EditDpModalProps> = ({
 
     try {
       const targetStatus = isFullyPaid ? "fully_paid" : "dp_paid";
+
+      // 1. Save to local storage cache immediately for persistent visual state
+      setStoredDpInfo(invoiceId, jamaahId, {
+        currency,
+        dpSar: currency === "SAR" ? parsedRawNumber : currentDpSar,
+        dpAmount: currentDpIdr,
+        remainingAmount: remainingIdr,
+      });
+
+      // 2. Call backend invoice patch
       await api.patch(`/v1/invoice/${invoiceId}/`, {
         dp_amount: currentDpIdr,
         remaining_amount: remainingIdr,
         status: targetStatus,
+        payment_currency: currency,
+        currency: currency,
+        payment_method: currency === "SAR" ? "cash" : "bank_transfer",
+        note: currency === "SAR" ? `DP ${parsedRawNumber} SAR` : `DP ${formatRupiah(currentDpIdr)}`,
       });
 
       toast.success(
-        `Berhasil menyimpan DP ${formatRupiah(currentDpIdr)} (${formatSar(currentDpSar)}) untuk ${jamaahName}.`
+        `Berhasil menyimpan DP ${currency === "SAR" ? `SAR ${parsedRawNumber.toLocaleString("id-ID")}` : formatRupiah(currentDpIdr)} (${currency === "SAR" ? formatRupiah(currentDpIdr) : formatSar(currentDpSar)}) untuk ${jamaahName}.`
       );
       await onSuccess();
       onOpenChange(false);
@@ -246,7 +290,7 @@ export const EditDpModal: React.FC<EditDpModalProps> = ({
             <label className="text-xs font-black uppercase tracking-wider text-gray-700">
               Nominal DP Yang Ditransfer
             </label>
-            <span className="text-xs text-gray-600 font-bold">Kurs: 1 SAR ≈ Rp 4.200</span>
+            <span className="text-xs text-gray-600 font-bold">Kurs: 1 SAR ≈ {formatRupiah(activeSarRate)}</span>
           </div>
           <div className="relative">
             <div className="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-xs text-gray-600 select-none bg-gray-100 px-2 py-1 rounded-md border border-gray-200">
