@@ -28,7 +28,7 @@ import {
 import { useBookingStore } from "../../stores/bookingStore";
 import { useJamaahStore } from "../../stores/useJamaahStore";
 import usePaymentStore from "../../stores/paymentStore";
-import api from "../../services/axios";
+import api, { publicApi } from "../../services/axios";
 import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { getSarRate, convertIdrToSar } from "../../utils/currency";
@@ -246,7 +246,7 @@ const RegisterPage: React.FC = () => {
   const fetchBankAccounts = useCallback(async () => {
     setIsLoadingBankAccounts(true);
     try {
-      const response = await api.get("/v1/payment/bank-accounts/");
+      const response = await publicApi.get("/v1/payment/bank-accounts/");
       const data = response.data?.data ?? response.data?.results ?? (Array.isArray(response.data) ? response.data : []);
       setBankAccounts(Array.isArray(data) ? data : []);
     } catch (err) {

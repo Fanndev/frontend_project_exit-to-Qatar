@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "../../../../components/ui/dialog";
 import { useShallow } from "zustand/shallow";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import type { ColumnConfig, BulkAction } from "../../../../types/table";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
@@ -37,6 +37,12 @@ import {
   Download,
   SlidersHorizontal,
   RotateCcw,
+  Package,
+  AlertTriangle,
+  Luggage,
+  Users,
+  UserCheck,
+  ChevronRight,
 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { formatRupiah } from "../../../../utils/formatRupiah";
@@ -168,11 +174,22 @@ function StatusFilter({
   onChange: (v: StatusKey) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
   const isFiltered = value !== "all";
   const label = FILTER_OPTIONS.find((o) => o.value === value)?.label ?? "Semua Status";
 
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    if (open) document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [open]);
+
   return (
-    <div className="relative w-full">
+    <div ref={containerRef} className="relative w-full">
       <button
         id="payment-status-filter"
         type="button"
@@ -209,36 +226,51 @@ function StatusFilter({
       </button>
 
       {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div
-            className="absolute top-[calc(100%+6px)] left-0 z-50 w-full min-w-[200px] rounded-xl shadow-xl py-1.5 bg-white border border-slate-200"
-          >
-            {FILTER_OPTIONS.map((opt) => {
-              const cfg = STATUS_CONFIG[opt.value];
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => {
-                    onChange(opt.value);
-                    setOpen(false);
-                  }}
-                  className={`flex w-full items-center gap-2.5 px-3.5 py-2 text-xs text-left transition-colors ${
-                    opt.value === value
-                      ? "bg-rose-50 text-[#7a1f1f] font-bold"
-                      : "text-slate-700 hover:bg-slate-50 font-normal"
-                  }`}
-                >
-                  <span
-                    className={`w-2 h-2 rounded-full ${cfg?.dot ?? "bg-slate-300"}`}
-                  />
-                  <span>{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </>
+        <div
+          className="absolute top-[calc(100%+6px)] left-0 z-50 w-full min-w-[200px] rounded-xl shadow-2xl py-1.5 overflow-hidden"
+          style={{ backgroundColor: "#ffffff", border: "1px solid #e2e8f0" }}
+        >
+          {FILTER_OPTIONS.map((opt) => {
+            const cfg = STATUS_CONFIG[opt.value];
+            const isSelected = opt.value === value;
+            return (
+              <div
+                key={opt.value}
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "10px",
+                  width: "100%",
+                  textAlign: "left",
+                  padding: "9px 14px",
+                  fontSize: "12px",
+                  cursor: "pointer",
+                  backgroundColor: isSelected ? "#fff1f2" : "#ffffff",
+                  color: isSelected ? "#7a1f1f" : "#1e293b",
+                  fontWeight: isSelected ? 700 : 500,
+                  transition: "background-color 150ms ease",
+                }}
+                onMouseEnter={(e) => {
+                  if (!isSelected) (e.currentTarget as HTMLDivElement).style.backgroundColor = "#f8fafc";
+                }}
+                onMouseLeave={(e) => {
+                  if (!isSelected) (e.currentTarget as HTMLDivElement).style.backgroundColor = "#ffffff";
+                }}
+              >
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${cfg?.dot ?? "bg-slate-300"}`}
+                />
+                <span className="truncate">{opt.label}</span>
+              </div>
+            );
+          })}
+        </div>
       )}
     </div>
   );
@@ -265,11 +297,22 @@ function MethodFilter({
   onChange: (v: MethodKey) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
   const isFiltered = value !== "all";
   const label = METHOD_FILTER_OPTIONS.find((o) => o.value === value)?.label ?? "Semua Metode";
 
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    if (open) document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [open]);
+
   return (
-    <div className="relative w-full">
+    <div ref={containerRef} className="relative w-full">
       <button
         id="payment-method-filter"
         type="button"
@@ -302,40 +345,337 @@ function MethodFilter({
       </button>
 
       {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div
-            className="absolute top-[calc(100%+6px)] left-0 z-50 w-full min-w-[200px] rounded-xl shadow-xl py-1.5 bg-white border border-slate-200"
-          >
-            {METHOD_FILTER_OPTIONS.map((opt) => (
-              <button
+        <div
+          className="absolute top-[calc(100%+6px)] left-0 z-50 w-full min-w-[200px] rounded-xl shadow-2xl py-1.5 overflow-hidden"
+          style={{ backgroundColor: "#ffffff", border: "1px solid #e2e8f0" }}
+        >
+          {METHOD_FILTER_OPTIONS.map((opt) => {
+            const isSelected = opt.value === value;
+            return (
+              <div
                 key={opt.value}
-                type="button"
+                role="button"
+                tabIndex={0}
                 onClick={() => {
                   onChange(opt.value);
                   setOpen(false);
                 }}
-                className={`flex w-full items-center gap-2.5 px-3.5 py-2 text-xs text-left transition-colors ${
-                  opt.value === value
-                    ? "bg-rose-50 text-[#7a1f1f] font-bold"
-                    : "text-slate-700 hover:bg-slate-50 font-normal"
-                }`}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "10px",
+                  width: "100%",
+                  textAlign: "left",
+                  padding: "9px 14px",
+                  fontSize: "12px",
+                  cursor: "pointer",
+                  backgroundColor: isSelected ? "#fff1f2" : "#ffffff",
+                  color: isSelected ? "#7a1f1f" : "#1e293b",
+                  fontWeight: isSelected ? 700 : 500,
+                  transition: "background-color 150ms ease",
+                }}
+                onMouseEnter={(e) => {
+                  if (!isSelected) (e.currentTarget as HTMLDivElement).style.backgroundColor = "#f8fafc";
+                }}
+                onMouseLeave={(e) => {
+                  if (!isSelected) (e.currentTarget as HTMLDivElement).style.backgroundColor = "#ffffff";
+                }}
               >
-                {opt.value.includes("qris") && <QrCode className="w-3.5 h-3.5 text-slate-400" />}
-                {opt.value === "midtrans_va" && <CreditCard className="w-3.5 h-3.5 text-slate-400" />}
-                {opt.value === "bank_transfer" && <CreditCard className="w-3.5 h-3.5 text-slate-400" />}
-                {opt.value === "bayar_di_tempat" && <Banknote className="w-3.5 h-3.5 text-slate-400" />}
-                {opt.value === "all" && <span className="w-3.5 h-3.5 flex items-center justify-center"><ArrowDownUp className="w-3 h-3 text-slate-400" /></span>}
-                <span>{opt.label}</span>
-              </button>
-            ))}
-          </div>
-        </>
+                {opt.value.includes("qris") && <QrCode className={`w-3.5 h-3.5 shrink-0 ${isSelected ? "text-[#7a1f1f]" : "text-slate-400"}`} />}
+                {opt.value === "midtrans_va" && <CreditCard className={`w-3.5 h-3.5 shrink-0 ${isSelected ? "text-[#7a1f1f]" : "text-slate-400"}`} />}
+                {opt.value === "bank_transfer" && <CreditCard className={`w-3.5 h-3.5 shrink-0 ${isSelected ? "text-[#7a1f1f]" : "text-slate-400"}`} />}
+                {opt.value === "bayar_di_tempat" && <Banknote className={`w-3.5 h-3.5 shrink-0 ${isSelected ? "text-[#7a1f1f]" : "text-slate-400"}`} />}
+                {opt.value === "all" && <ArrowDownUp className={`w-3.5 h-3.5 shrink-0 ${isSelected ? "text-[#7a1f1f]" : "text-slate-400"}`} />}
+                <span className="truncate">{opt.label}</span>
+              </div>
+            );
+          })}
+        </div>
       )}
     </div>
   );
 }
 
+// ─── Searchable Package Filter Dropdown ───────────────────────────────────────
+
+function SearchablePackageFilter({
+  value,
+  packages,
+  onChange,
+}: {
+  value: string;
+  packages: { id: number; name: string }[];
+  onChange: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isFiltered = value !== "all";
+
+  const selectedPackage = packages.find((p) => String(p.id) === value);
+  const label = selectedPackage ? selectedPackage.name : "Semua Paket";
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    if (open) document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [open]);
+
+  const filteredPackages = packages.filter((pkg) =>
+    pkg.name.toLowerCase().includes(search.toLowerCase().trim())
+  );
+
+  return (
+    <div ref={containerRef} className="relative w-full">
+      <button
+        id="payment-package-filter"
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={[
+          "w-full inline-flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition-all h-[40px] shadow-xs cursor-pointer",
+          isFiltered
+            ? "bg-[#7a1f1f] text-white border-[#7a1f1f]"
+            : "bg-white text-slate-700 border-slate-300 hover:border-slate-400",
+        ].join(" ")}
+      >
+        <div className="flex items-center gap-2 truncate">
+          <Package className={`w-3.5 h-3.5 shrink-0 ${isFiltered ? "text-white" : "text-slate-500"}`} />
+          <span className="truncate">{label}</span>
+        </div>
+        {isFiltered ? (
+          <X
+            className="w-3.5 h-3.5 shrink-0 hover:opacity-80"
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange("all");
+              setOpen(false);
+            }}
+          />
+        ) : (
+          <ChevronDown
+            className={`w-3.5 h-3.5 shrink-0 transition-transform text-slate-400 ${open ? "rotate-180" : ""}`}
+          />
+        )}
+      </button>
+
+      {open && (
+        <div
+          className="absolute top-[calc(100%+6px)] left-0 z-50 w-full min-w-[260px] rounded-xl shadow-2xl py-1.5 overflow-hidden"
+          style={{ backgroundColor: "#ffffff", border: "1px solid #e2e8f0" }}
+        >
+          {/* Search box inside dropdown */}
+          <div className="p-2 border-b border-slate-100">
+            <div className="relative">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+              <input
+                type="text"
+                autoFocus
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari paket..."
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#7a1f1f]"
+              />
+            </div>
+          </div>
+
+          {/* List of packages */}
+          <div className="max-h-60 overflow-y-auto py-1">
+            {/* Opsi 'Semua Paket' */}
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => {
+                onChange("all");
+                setOpen(false);
+                setSearch("");
+              }}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                width: "100%",
+                padding: "8px 14px",
+                fontSize: "12px",
+                cursor: "pointer",
+                backgroundColor: value === "all" ? "#fff1f2" : "#ffffff",
+                color: value === "all" ? "#7a1f1f" : "#1e293b",
+                fontWeight: value === "all" ? 700 : 500,
+                transition: "background-color 150ms ease",
+              }}
+              onMouseEnter={(e) => {
+                if (value !== "all") (e.currentTarget as HTMLDivElement).style.backgroundColor = "#f8fafc";
+              }}
+              onMouseLeave={(e) => {
+                if (value !== "all") (e.currentTarget as HTMLDivElement).style.backgroundColor = "#ffffff";
+              }}
+            >
+              <Luggage className={`w-3.5 h-3.5 shrink-0 ${value === "all" ? "text-[#7a1f1f]" : "text-slate-400"}`} />
+              <span>Semua Paket</span>
+            </div>
+
+            {filteredPackages.length === 0 ? (
+              <div className="py-4 text-center text-xs text-slate-400">
+                Tidak ada paket ditemukan
+              </div>
+            ) : (
+              filteredPackages.map((pkg) => {
+                const isSelected = String(pkg.id) === value;
+                return (
+                  <div
+                    key={pkg.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
+                      onChange(String(pkg.id));
+                      setOpen(false);
+                      setSearch("");
+                    }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      width: "100%",
+                      padding: "8px 14px",
+                      fontSize: "12px",
+                      cursor: "pointer",
+                      backgroundColor: isSelected ? "#fff1f2" : "#ffffff",
+                      color: isSelected ? "#7a1f1f" : "#1e293b",
+                      fontWeight: isSelected ? 700 : 500,
+                      transition: "background-color 150ms ease",
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!isSelected) (e.currentTarget as HTMLDivElement).style.backgroundColor = "#f8fafc";
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!isSelected) (e.currentTarget as HTMLDivElement).style.backgroundColor = "#ffffff";
+                    }}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        isSelected ? "bg-[#7a1f1f]" : "bg-slate-300"
+                      }`}
+                    />
+                    <span className="truncate">{pkg.name}</span>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+// ─── Pending Jamaah Approval Panel ───────────────────────────────────────────
+
+function PendingJamaahPanel({
+  jamaahList,
+  loading,
+  onNavigate,
+}: {
+  jamaahList: any[];
+  loading: boolean;
+  onNavigate: () => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+
+  if (loading) return null;
+  if (jamaahList.length === 0) return null;
+
+  const displayList = expanded ? jamaahList : jamaahList.slice(0, 3);
+
+  const STATUS_LABEL: Record<string, string> = {
+    pending_approval: "Menunggu Verifikasi",
+    unverified: "Belum Terverifikasi",
+    registered: "Terdaftar",
+  };
+
+  return (
+    <div className="rounded-2xl border border-violet-200/80 bg-gradient-to-br from-violet-50 via-white to-purple-50/40 shadow-xs overflow-hidden mb-6">
+      {/* Header */}
+      <div className="flex items-center justify-between px-5 py-4 border-b border-violet-100">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-violet-100 border border-violet-200 flex items-center justify-center">
+            <Users className="w-4.5 h-4.5 text-violet-700" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-violet-950">
+                Jamaah Menunggu Persetujuan
+              </span>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-violet-600 text-white">
+                {jamaahList.length}
+              </span>
+            </div>
+            <p className="text-xs text-violet-700/80 font-medium mt-0.5">
+              Jamaah berikut masih membutuhkan konfirmasi admin untuk proses pendaftaran
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onNavigate}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-violet-700 bg-violet-100 hover:bg-violet-200 border border-violet-200 transition-all cursor-pointer shrink-0"
+        >
+          Lihat Semua
+          <ChevronRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {/* List */}
+      <div className="divide-y divide-violet-100/60">
+        {displayList.map((j: any) => (
+          <div
+            key={j.id}
+            className="flex items-center justify-between px-5 py-3 hover:bg-violet-50/50 transition-colors"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-400 to-purple-500 flex items-center justify-center text-white text-xs font-bold shrink-0">
+                {(j.full_name || j.name || "?").charAt(0).toUpperCase()}
+              </div>
+              <div>
+                <div className="text-sm font-semibold text-gray-900 leading-tight">
+                  {j.full_name || j.name || "—"}
+                </div>
+                <div className="text-[11px] text-gray-500 font-medium mt-0.5 flex items-center gap-1.5">
+                  {j.phone_number && <span>{j.phone_number}</span>}
+                  {j.phone_number && j.package_name && <span className="text-gray-300">·</span>}
+                  {j.package_name && <span className="text-violet-600 font-semibold">{j.package_name}</span>}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                <Clock className="w-2.5 h-2.5" />
+                {STATUS_LABEL[j.status] ?? j.status}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Expand / Collapse */}
+      {jamaahList.length > 3 && (
+        <div className="px-5 py-3 border-t border-violet-100 bg-violet-50/30">
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="text-xs font-bold text-violet-700 hover:text-violet-900 flex items-center gap-1 transition-colors cursor-pointer"
+          >
+            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} />
+            {expanded ? "Sembunyikan" : `Lihat ${jamaahList.length - 3} lainnya`}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 // ─── Verify Bank Transfer Modal ───────────────────────────────────────────────
 
@@ -687,6 +1027,8 @@ export default function AdminPaymentPage() {
 
   const [packagesData, setPackagesData] = useState<{id: number, name: string}[]>([]);
   const [busesData, setBusesData] = useState<{id: number, bus_number: number}[]>([]);
+  const [pendingJamaah, setPendingJamaah] = useState<any[]>([]);
+  const [pendingJamaahLoading, setPendingJamaahLoading] = useState(false);
 
   // renderedData = sumber tunggal kebenaran untuk tabel (diambil langsung dari API, bukan store)
   const [renderedData, setRenderedData] = useState<any[]>([]);
@@ -788,18 +1130,52 @@ export default function AdminPaymentPage() {
     [fetchPage]
   );
 
-  // Fetch Packages
+  // Fetch Packages (Semua paket, tanpa pagination limit)
   useEffect(() => {
     const fetchPackages = async () => {
       try {
-        const res = await api.get('/v1/paket/');
-        const data = res.data?.results || res.data?.data || [];
-        setPackagesData(data);
+        // Fetch halaman pertama, lalu ambil semua halaman jika ada
+        const res = await api.get('/v1/paket/?page_size=200');
+        let data = res.data?.results || res.data?.data || (Array.isArray(res.data) ? res.data : []);
+        
+        // Jika ada pagination dan total lebih dari 200, ambil semua
+        const totalCount = res.data?.count ?? res.data?.pagination?.count;
+        if (totalCount && totalCount > 200) {
+          const totalPages = Math.ceil(totalCount / 200);
+          const extraFetches = [];
+          for (let page = 2; page <= totalPages; page++) {
+            extraFetches.push(api.get(`/v1/paket/?page_size=200&page=${page}`));
+          }
+          const extraResults = await Promise.all(extraFetches);
+          extraResults.forEach(r => {
+            const extra = r.data?.results || r.data?.data || [];
+            data = [...data, ...extra];
+          });
+        }
+        
+        setPackagesData(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error("Gagal mengambil data paket", err);
       }
     };
     fetchPackages();
+  }, []);
+
+  // Fetch jamaah pending approval
+  useEffect(() => {
+    const fetchPendingJamaah = async () => {
+      setPendingJamaahLoading(true);
+      try {
+        const res = await api.get('/v1/jamaah/?status=pending_approval&page_size=50');
+        const data = res.data?.results || res.data?.data || (Array.isArray(res.data) ? res.data : []);
+        setPendingJamaah(Array.isArray(data) ? data : []);
+      } catch (err) {
+        console.error("Gagal mengambil data jamaah pending", err);
+      } finally {
+        setPendingJamaahLoading(false);
+      }
+    };
+    fetchPendingJamaah();
   }, []);
 
   // Fetch Buses when package changes
@@ -821,16 +1197,15 @@ export default function AdminPaymentPage() {
     }
   }, [filterPackage]);
 
-  // Initial load
+  // Initial load stat cards
   useEffect(() => {
-    fetchPage(filterStatus, filterMethod, searchQuery, 1, filterPackage, filterBus);
-    getAllData(); // juga load store untuk stat cards
-  }, []);
+    getAllData();
+  }, [getAllData]);
 
-  // React ke perubahan filter (bukan bergantung pada payments store)
+  // React ke perubahan filter & initial load data tabel
   useEffect(() => {
     fetchPage(filterStatus, filterMethod, searchQuery, 1, filterPackage, filterBus);
-  }, [filterStatus, filterMethod, filterPackage, filterBus, invoiceParam]);
+  }, [fetchPage, filterStatus, filterMethod, filterPackage, filterBus, invoiceParam]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -1173,7 +1548,69 @@ export default function AdminPaymentPage() {
             </button>
           </div>
 
+          {/* ── Jamaah Pending Approval Panel ── */}
+          <PendingJamaahPanel
+            jamaahList={pendingJamaah}
+            loading={pendingJamaahLoading}
+            onNavigate={() => navigate("/admin/customers?status=pending_approval")}
+          />
 
+          {/* ── Pending Verification & Approval Banner ── */}
+          {(() => {
+            // Hitung transaksi yang menunggu verifikasi admin (status pending transfer manual/qris/cash)
+            const pendingList = (payments && payments.length > 0 ? payments : renderedData).filter(
+              (p: any) =>
+                p.status === "pending" &&
+                ["bank_transfer", "manual_qris", "manual_transfer", "cash", "bayar_di_tempat"].includes(p.payment_method)
+            );
+            const pendingCount = pendingList.length;
+            if (pendingCount <= 0) return null;
+
+            // Hitung total nominal pending jika ada
+            const totalPendingAmount = pendingList.reduce((acc: number, cur: any) => acc + (Number(cur.amount) || 0), 0);
+
+            return (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-50 to-orange-50/60 border border-amber-300/80 shadow-xs mb-6">
+                <div className="flex items-start sm:items-center gap-3.5">
+                  <div className="flex items-center justify-center h-11 w-11 rounded-xl bg-amber-500 text-white shadow-md shadow-amber-500/20 shrink-0">
+                    <Clock className="w-5 h-5 animate-pulse" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-bold text-amber-950">
+                        {pendingCount} Pembayaran Menunggu Verifikasi
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-200 text-amber-900 border border-amber-300">
+                        Perlu Tindakan
+                      </span>
+                      {totalPendingAmount > 0 && (
+                        <span className="text-xs font-semibold text-amber-800/80">
+                          (Total: {formatRupiah(totalPendingAmount)})
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-amber-800/90 mt-0.5">
+                      Segera periksa bukti transfer dan setujui verifikasi pembayaran jamaah agar tiket dan alokasi kursi dapat segera diproses.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFilterStatus("pending");
+                      fetchPage("pending", filterMethod, searchQuery, 1, filterPackage, filterBus);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition-all cursor-pointer"
+                  >
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    <span>Lihat Menunggu Verifikasi</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* ── Filter Panel Card ── */}
           <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs mb-6 space-y-4">
@@ -1264,25 +1701,13 @@ export default function AdminPaymentPage() {
 
               {/* 4. Package Filter (lg: 2 cols) */}
               <div className="lg:col-span-2">
-                <select
-                  id="payment-package-filter"
-                  className={`w-full py-2 px-3 border rounded-xl text-xs font-semibold focus:outline-none focus:border-[#7a1f1f] focus:ring-2 focus:ring-[#7a1f1f]/20 cursor-pointer shadow-xs h-[40px] truncate ${
-                    filterPackage !== "all"
-                      ? "border-[#7a1f1f] bg-rose-50/50 text-[#7a1f1f]"
-                      : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
-                  }`}
+                <SearchablePackageFilter
                   value={filterPackage}
-                  onChange={(e) => {
-                    setFilterPackage(e.target.value);
+                  packages={packagesData}
+                  onChange={(pkgId) => {
+                    setFilterPackage(pkgId);
                   }}
-                >
-                  <option value="all">📦 Semua Paket</option>
-                  {packagesData.map((pkg) => (
-                    <option key={pkg.id} value={pkg.id}>
-                      {pkg.name}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
 
               {/* 5. Bus Filter (lg: 2 cols) */}

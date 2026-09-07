@@ -19,10 +19,10 @@ export default function AdminLayout({
   const navigate = useNavigate();
 
   useEffect(() => {
-    checkCredential().then(() => {
-      if (useAuthStore.getState().isError) navigate("/admin/login");
+    checkCredential().then((isValid) => {
+      if (!isValid) navigate("/admin/login");
     });
-  }, []);
+  }, [checkCredential, navigate]);
 
   return (
     <SidebarProvider>

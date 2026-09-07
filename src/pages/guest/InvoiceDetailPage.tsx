@@ -22,7 +22,7 @@ import { useJamaahStore } from "../../stores/useJamaahStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { usePayment } from "../../hooks/usePayment";
 import { getSarRate, convertIdrToSar, convertSarToIdr } from "../../utils/currency";
-import api from "../../services/axios";
+import api, { publicApi } from "../../services/axios";
 import { toast } from "react-toastify";
 
 const InvoiceDetailPage: React.FC = () => {
@@ -56,7 +56,12 @@ const InvoiceDetailPage: React.FC = () => {
   const fetchBankAccounts = useCallback(async () => {
     setIsLoadingBanks(true);
     try {
-      const response = await api.get("/v1/core/bank-accounts/");
+      let response: any;
+      try {
+        response = await publicApi.get("/v1/payment/bank-accounts/");
+      } catch {
+        response = await publicApi.get("/v1/core/bank-accounts/");
+      }
       const data = response.data?.data ?? response.data?.results ?? (Array.isArray(response.data) ? response.data : []);
       setBankAccounts(Array.isArray(data) ? data : []);
     } catch (error) {

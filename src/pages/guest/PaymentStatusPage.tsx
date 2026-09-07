@@ -207,7 +207,7 @@ const PaymentStatusPage: React.FC = () => {
               </a>
               <button
                 onClick={handleFinish}
-                className="flex items-center justify-center gap-2 w-full text-gray-500 font-bold py-3 hover:text-[#111] transition-colors text-sm"
+                className="flex items-center justify-center gap-2 w-full text-white font-bold py-3 hover:text-[#111] transition-colors text-sm"
               >
                 <Home size={18} />
                 Kembali ke Beranda

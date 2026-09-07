@@ -21,7 +21,7 @@ import { useJamaahStore } from "../../stores/useJamaahStore";
 import usePaymentStore from "../../stores/paymentStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { getSarRate, convertIdrToSar, convertSarToIdr } from "../../utils/currency";
-import api from "../../services/axios";
+import api, { publicApi } from "../../services/axios";
 
 type PaymentMethodType = "bank_transfer" | "bayar_di_tempat";
 type PaymentType = "dp" | "full";
@@ -107,7 +107,7 @@ const PackagePaymentPage: React.FC = () => {
   const fetchBankAccounts = useCallback(async () => {
     setIsLoadingBankAccounts(true);
     try {
-      const response = await api.get("/v1/payment/bank-accounts/");
+      const response = await publicApi.get("/v1/payment/bank-accounts/");
       const data = response.data?.data ?? response.data?.results ?? (Array.isArray(response.data) ? response.data : []);
       setBankAccounts(Array.isArray(data) ? data : []);
     } catch (err) {

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { toast } from "react-toastify";
-import api from "../services/axios";
+import api, { publicApi } from "../services/axios";
 import { setCachedSarRate, getSarRate, DEFAULT_SAR_RATE } from "../utils/currency";
 
 interface SettingsState {
@@ -21,15 +21,22 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   fetchSettings: async () => {
     set({ isLoading: true });
     try {
-      const response = await api.get("/v1/core/settings/");
+      // Use authenticated api on admin pages, publicApi on guest pages
+      const isAdminRoute = typeof window !== "undefined" && window.location.pathname.startsWith("/admin");
+      const response = isAdminRoute
+        ? await api.get("/v1/core/settings/")
+        : await publicApi.get("/v1/core/settings/");
       const fetchedSettings = response.data || {};
       if (fetchedSettings.SAR_EXCHANGE_RATE || fetchedSettings.KURS_SAR_TO_IDR) {
         setCachedSarRate(fetchedSettings.SAR_EXCHANGE_RATE || fetchedSettings.KURS_SAR_TO_IDR);
       }
       set({ settings: fetchedSettings, isLoading: false });
     } catch (error) {
-      console.error("Gagal mengambil pengaturan:", error);
-      toast.error("Gagal mengambil pengaturan sistem.");
+      console.warn("Gagal mengambil pengaturan sistem:", error);
+      // Only show toast if admin is attempting this, so guest flows aren't disrupted
+      if (typeof window !== "undefined" && window.location.pathname.startsWith("/admin")) {
+        toast.error("Gagal mengambil pengaturan sistem.");
+      }
       set({ isLoading: false });
     }
   },

@@ -103,20 +103,34 @@ const handleResponseError = (error: any) => {
       "Terlalu banyak permintaan. Silakan tunggu beberapa saat (Maksimal 5x per menit).",
     );
   } else if (error.response && error.response.status === 401) {
-    // If the token is invalid/expired, log out the user
-    localStorage.removeItem("accessToken");
-    useAuthStore.setState({ accessToken: "", isError: true });
-    toast.error("Sesi Anda telah berakhir. Silakan login kembali.");
-    if (window.location.pathname.startsWith('/admin') && window.location.pathname !== '/admin/login') {
-      window.location.href = '/admin/login';
+    const isAdminRoute = typeof window !== "undefined" && window.location.pathname.startsWith('/admin');
+    
+    // Only notify and redirect if the user is actually on the admin dashboard / portal
+    if (isAdminRoute) {
+      localStorage.removeItem("accessToken");
+      useAuthStore.setState({ accessToken: "", isError: true });
+      if (window.location.pathname !== '/admin/login') {
+        toast.error("Sesi Anda telah berakhir. Silakan login kembali.");
+        window.location.href = '/admin/login';
+      }
     }
   }
   return Promise.reject(error);
 };
 
+const publicHandleResponseError = (error: any) => {
+  if (error.response && error.response.status === 429) {
+    toast.error(
+      "Terlalu banyak permintaan. Silakan tunggu beberapa saat (Maksimal 5x per menit).",
+    );
+  }
+  // Do not log out the admin if a public API fails with 401, because the token wasn't even sent.
+  return Promise.reject(error);
+};
+
 publicApi.interceptors.response.use(
   (response) => response,
-  handleResponseError,
+  publicHandleResponseError,
 );
 
 api.interceptors.response.use((response) => response, handleResponseError);

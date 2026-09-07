@@ -5,11 +5,41 @@ import decodeToken from "../utils/decodeToken";
 import { toast } from "react-toastify";
 import { handleApiError } from "../utils/handleError";
 
+const getInitialAuthState = () => {
+  if (typeof window === "undefined") {
+    return { accessToken: "", isError: true, userId: 0 };
+  }
+  const token = localStorage.getItem("accessToken");
+  if (!token) {
+    return { accessToken: "", isError: true, userId: 0 };
+  }
+  try {
+    const decoded = decodeToken(token);
+    if (decoded && decoded.exp) {
+      const expDate = new Date(decoded.exp * 1000);
+      const now = new Date();
+      if (now > expDate) {
+        localStorage.removeItem("accessToken");
+        return { accessToken: "", isError: true, userId: 0 };
+      }
+    }
+    return {
+      accessToken: token,
+      isError: false,
+      userId: decoded?.user_id || decoded?.id || 0,
+    };
+  } catch {
+    return { accessToken: "", isError: true, userId: 0 };
+  }
+};
+
+const initialAuth = getInitialAuthState();
+
 export const useAuthStore = create<AuthStore>((set) => ({
   isLoading: false,
-  isError: true,
-  userId: 0,
-  accessToken: "",
+  isError: initialAuth.isError,
+  userId: initialAuth.userId,
+  accessToken: initialAuth.accessToken,
 
   login: async (payload: { username: string; password: string }) => {
     try {
@@ -40,14 +70,14 @@ export const useAuthStore = create<AuthStore>((set) => ({
     toast.info("Anda telah keluar dari sistem.");
   },
 
-  checkCredential: async () => {
+  checkCredential: async (): Promise<boolean> => {
     try {
       set({ isLoading: true });
       const accessToken = localStorage.getItem("accessToken");
 
       if (!accessToken) {
-        set({ isLoading: false, isError: true });
-        return;
+        set({ isLoading: false, isError: true, accessToken: "" });
+        return false;
       }
 
       const decoded = decodeToken(accessToken);
@@ -57,14 +87,21 @@ export const useAuthStore = create<AuthStore>((set) => ({
 
         if (now > expDate) {
           localStorage.removeItem("accessToken");
-          set({ isLoading: false, isError: true });
-          return;
+          set({ isLoading: false, isError: true, accessToken: "" });
+          return false;
         }
       }
 
-      set({ isLoading: false, isError: false, accessToken });
+      set({
+        isLoading: false,
+        isError: false,
+        accessToken,
+        userId: decoded?.user_id || decoded?.id || 0,
+      });
+      return true;
     } catch (e) {
-      set({ isLoading: false, isError: true });
+      set({ isLoading: false, isError: true, accessToken: "" });
+      return false;
     }
   },
 }));
