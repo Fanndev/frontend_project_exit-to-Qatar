@@ -23,7 +23,8 @@ import { useSettingsStore } from "../../stores/settingsStore";
 import { getSarRate, convertIdrToSar, convertSarToIdr } from "../../utils/currency";
 import api, { publicApi } from "../../services/axios";
 
-type PaymentMethodType = "bank_transfer" | "bayar_di_tempat";
+// "cash" dan "bayar_di_tempat" diperlakukan identik di backend maupun frontend (keduanya = tunai)
+type PaymentMethodType = "bank_transfer" | "bayar_di_tempat" | "cash";
 type PaymentType = "dp" | "full";
 
 const PackagePaymentPage: React.FC = () => {
@@ -197,7 +198,8 @@ const PackagePaymentPage: React.FC = () => {
       : selectedPaket.dp ? parseFloat(selectedPaket.dp.toString()) : 0;
       
   const dpValue = rawStandardDp > 0 ? rawStandardDp : 1500000;
-  const isDpAvailable = !(isVisaOnly || selectedVariant?.variant_type === 'visa_only') && dpValue > 0 && paymentMethod !== "bayar_di_tempat";
+  // DP diizinkan untuk semua metode termasuk tunai (cash / bayar_di_tempat)
+  const isDpAvailable = !(isVisaOnly || selectedVariant?.variant_type === 'visa_only') && dpValue > 0;
 
   const parsedCustomDp = parseFloat(customDpInput.replace(/\D/g, "")) || 0;
   const customDpIdr = dpCurrency === "SAR" ? convertSarToIdr(parsedCustomDp, sarRate) : parsedCustomDp;
@@ -230,17 +232,19 @@ const PackagePaymentPage: React.FC = () => {
     }
 
     try {
-      if (paymentMethod === "bayar_di_tempat") {
+      // TUNAI: cash & bayar_di_tempat diperlakukan identik — cukup selectPaymentMethod tanpa upload bukti
+      if (paymentMethod === "bayar_di_tempat" || paymentMethod === "cash") {
         const selectRes = await selectPaymentMethod({
           invoice_number: invoice,
-          payment_method: "cash_sar",
-          payment_type: "full",
+          payment_method: paymentMethod, // kirim sesuai pilihan user
+          payment_type: paymentType,
         });
         if (!selectRes) {
-          setError("Gagal memilih metode pembayaran Bayar di Tempat.");
+          setError("Gagal memilih metode pembayaran tunai. Silakan coba lagi.");
           return;
         }
       } else {
+        // TRANSFER: pilih metode + upload bukti
         const selectRes = await selectPaymentMethod({
           invoice_number: invoice,
           payment_method: "manual_transfer",
@@ -250,10 +254,11 @@ const PackagePaymentPage: React.FC = () => {
           setError("Gagal memperbarui metode pembayaran.");
           return;
         }
+        // FIX: Kirim "manual_transfer" bukan "bank_transfer" agar konsisten dengan backend
         const uploadRes = await uploadGenericProof({
           invoice_number: invoice,
           payment_type: paymentType,
-          payment_method: "bank_transfer",
+          payment_method: "manual_transfer",
           photo: transferProof!,
           amount: paymentType === "dp" ? effectiveDpValue : packagePrice,
         });
@@ -262,7 +267,7 @@ const PackagePaymentPage: React.FC = () => {
           return;
         }
       }
-      const targetMethod = paymentMethod === "bayar_di_tempat" ? "cash" : "transfer";
+      const targetMethod = (paymentMethod === "bayar_di_tempat" || paymentMethod === "cash") ? "cash" : "transfer";
       navigate(`/payment-status?method=${targetMethod}&invoice=${encodeURIComponent(invoice)}`);
     } catch (err: any) {
       setError("Terjadi kesalahan saat memproses pembayaran.");
@@ -583,17 +588,18 @@ const PackagePaymentPage: React.FC = () => {
                 </div>
               </button>
 
-              {/* Option 2: Bayar di Tempat (Only for Full Package) */}
+              {/* Option 2: Bayar di Tempat — mendukung DP maupun Full */}
               {!isVisaOnly && (
                 <button
                   type="button"
                   onClick={() => {
                     setPaymentMethod("bayar_di_tempat");
-                    setPaymentType("full"); // bayar di tempat does not support DP
+                    // Biarkan pilihan DP/Full tetap sesuai state sebelumnya
+                    if (!isDpAvailable) setPaymentType("full");
                     Swal.fire({
                       icon: 'info',
                       title: 'Pengingat Pembayaran',
-                      text: 'Anda memilih Bayar di Tempat. Silakan siapkan uang tunai sesuai tagihan dan lakukan pembayaran saat keberangkatan kepada Admin kami.',
+                      text: 'Anda memilih Bayar di Tempat. Silakan siapkan uang tunai dan lakukan pembayaran saat keberangkatan kepada Admin kami. Anda bisa memilih bayar DP atau lunas.',
                       confirmButtonText: 'Mengerti',
                       confirmButtonColor: '#8B1E3F',
                     });
@@ -622,16 +628,31 @@ const PackagePaymentPage: React.FC = () => {
               )}
             </div>
 
-            {/* Info: Cash only in-office */}
+            {/* Info: Bayar di Tempat */}
             {paymentMethod === "bayar_di_tempat" ? (
-              <div className="bg-[#8B1E3F]/5 border border-[#8B1E3F]/20 rounded-2xl px-4 py-3 flex items-start gap-3 animate-in fade-in duration-300">
-                <Banknote size={18} className="text-[#8B1E3F] shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-xs font-black text-[#8B1E3F]">Informasi Pembayaran di Tempat</p>
-                  <p className="text-xs text-[#8B1E3F] leading-relaxed mt-0.5">
-                    Silakan lakukan pembayaran tunai secara langsung pada saat keberangkatan (bayar di tempat). Mohon siapkan uang pas sebesar <strong>Rp {Number(packagePrice).toLocaleString('id-ID')}</strong> agar proses pembayaran lebih cepat.
-                  </p>
+              <div className="space-y-3 animate-in fade-in duration-300">
+                <div className="bg-[#8B1E3F]/5 border border-[#8B1E3F]/20 rounded-2xl px-4 py-3 flex items-start gap-3">
+                  <Banknote size={18} className="text-[#8B1E3F] shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-xs font-black text-[#8B1E3F]">Informasi Pembayaran di Tempat</p>
+                    <p className="text-xs text-[#8B1E3F] leading-relaxed mt-0.5">
+                      Silakan lakukan pembayaran tunai secara langsung pada saat keberangkatan. Mohon siapkan uang pas sebesar{" "}
+                      <strong>Rp {Number(paymentType === "dp" ? effectiveDpValue : packagePrice).toLocaleString('id-ID')}</strong>{" "}agar proses pembayaran lebih cepat.
+                    </p>
+                  </div>
                 </div>
+                {paymentType === "dp" && (
+                  <div className="bg-blue-50 border border-blue-200 rounded-2xl px-4 py-3 flex items-start gap-3">
+                    <AlertCircle size={18} className="text-blue-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-xs font-black text-blue-700">DP Bayar di Tempat</p>
+                      <p className="text-xs text-blue-600 leading-relaxed mt-0.5">
+                        Anda memilih bayar DP sebesar <strong>Rp {effectiveDpValue.toLocaleString('id-ID')}</strong> secara tunai saat keberangkatan.
+                        Sisa tagihan <strong>Rp {remainingAfterDp.toLocaleString('id-ID')}</strong> dapat dilunasi di lain waktu.
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : paymentType === "full" && (
               <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex items-start gap-3">
@@ -645,13 +666,13 @@ const PackagePaymentPage: React.FC = () => {
               </div>
             )}
 
-            {paymentType === "dp" && (
+            {paymentType === "dp" && paymentMethod === "bank_transfer" && (
               <div className="bg-blue-50 border border-blue-200 rounded-2xl px-4 py-3 flex items-start gap-3">
                 <AlertCircle size={18} className="text-blue-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-xs font-black text-blue-700">Pembayaran DP</p>
+                  <p className="text-xs font-black text-blue-700">Pembayaran DP via Transfer</p>
                   <p className="text-xs text-blue-600 leading-relaxed mt-0.5">
-                    Pembayaran DP hanya bisa melalui Transfer Manual. Setelah transfer, upload bukti di bawah ini untuk diverifikasi admin.
+                    Setelah transfer DP, upload bukti di bawah ini untuk diverifikasi admin.
                   </p>
                 </div>
               </div>
