@@ -234,15 +234,19 @@ const PackagePaymentPage: React.FC = () => {
     try {
       // TUNAI: cash & bayar_di_tempat diperlakukan identik — cukup selectPaymentMethod tanpa upload bukti
       if (paymentMethod === "bayar_di_tempat" || paymentMethod === "cash") {
+        // Kirim amount agar backend menggunakan nominal custom DP user, bukan dp_amount default invoice
+        const tunaiAmount = paymentType === "dp" ? effectiveDpValue : packagePrice;
         const selectRes = await selectPaymentMethod({
           invoice_number: invoice,
           payment_method: paymentMethod, // kirim sesuai pilihan user
           payment_type: paymentType,
+          amount: tunaiAmount,
         });
         if (!selectRes) {
           setError("Gagal memilih metode pembayaran tunai. Silakan coba lagi.");
           return;
         }
+
       } else {
         // TRANSFER: pilih metode + upload bukti
         const selectRes = await selectPaymentMethod({

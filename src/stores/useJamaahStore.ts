@@ -42,7 +42,7 @@ interface JamaahState {
 
   preCheck: (payload: { package_id: number; ktp_number: string }) => Promise<any>;
   setCurrentJamaah: (jamaah: Jamaah | null) => void;
-  selectPaymentMethod: (payload: { invoice_number: string, payment_method: string, payment_type: string }) => Promise<any>;
+  selectPaymentMethod: (payload: { invoice_number: string, payment_method: string, payment_type: string, amount?: number }) => Promise<any>;
 }
 
 const defaultFilters: JamaahFilterParams = {
