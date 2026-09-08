@@ -727,15 +727,22 @@ function VerifyModal({
   const paymentCurrency = detectPaymentCurrency(payment?.payment_method);
   const amountSar = convertIdrToSar(Number(payment?.amount ?? 0), sarRate);
 
+  // Tentukan apakah ini pembayaran tunai (tidak ada bukti transfer)
+  const isCashMethod = ["cash", "bayar_di_tempat"].includes(payment?.payment_method ?? "");
+  const modalTitle = isCashMethod ? "Verifikasi Pembayaran Tunai" : "Verifikasi Transfer Bank";
+  const modalDesc = isCashMethod
+    ? "Konfirmasi pembayaran tunai (cash/bayar di tempat) dan setujui atau tolak."
+    : "Periksa bukti transfer dan setujui atau tolak pembayaran ini.";
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold tracking-tight">
-            Verifikasi Transfer Bank
+            {modalTitle}
           </DialogTitle>
           <DialogDescription className="text-sm text-gray-500">
-            Periksa bukti transfer dan setujui atau tolak pembayaran ini.
+            {modalDesc}
           </DialogDescription>
         </DialogHeader>
 
@@ -793,6 +800,18 @@ function VerifyModal({
               >
                 <ImageIcon className="w-3 h-3" /> Buka gambar penuh
               </a>
+            </div>
+          ) : isCashMethod ? (
+            // Pembayaran tunai — tidak ada bukti transfer, ini normal
+            <div className="flex items-center gap-3 py-4 px-4 text-sm bg-amber-50 rounded-xl border border-amber-200">
+              <span className="text-2xl">💵</span>
+              <div>
+                <p className="font-bold text-amber-800">Pembayaran Tunai</p>
+                <p className="text-amber-700 text-xs mt-0.5">
+                  Metode <strong>{payment?.payment_method === "bayar_di_tempat" ? "Bayar di Tempat" : "Cash"}</strong> tidak memerlukan bukti transfer.
+                  Konfirmasi bahwa pembayaran tunai telah diterima.
+                </p>
+              </div>
             </div>
           ) : (
             <div className="flex items-center justify-center py-6 text-gray-400 text-sm bg-slate-50 rounded-xl border border-dashed border-slate-200">
