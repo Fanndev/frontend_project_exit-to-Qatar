@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { UserCheck, MessageCircle, X, ShieldAlert } from "lucide-react";
+import { useSettingsStore } from "../../stores/settingsStore";
 import {
   Dialog,
   DialogContent,
@@ -23,8 +24,13 @@ export const DuplicateDataModal: React.FC<DuplicateDataModalProps> = ({
   message,
   duplicateField,
   jamaahName,
-  adminWaNumber = "6282148578305",
+  adminWaNumber: propAdminWaNumber,
 }) => {
+  const { settings, fetchSettings } = useSettingsStore();
+
+  useEffect(() => { if (open) fetchSettings(); }, [open, fetchSettings]);
+
+  const adminWaNumber = (propAdminWaNumber || settings?.ADMIN_WA || settings?.COMPANY_WA || "628131937564").replace(/\D/g, "");
   const waText = encodeURIComponent(
     `Assalamu'alaikum Admin Exit by Misykat,\n\nSaya ingin konfirmasi status pendaftaran jamaah${
       jamaahName ? ` atas nama *${jamaahName}*` : ""

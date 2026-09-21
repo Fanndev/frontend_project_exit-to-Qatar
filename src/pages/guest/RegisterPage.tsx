@@ -24,6 +24,7 @@ import {
   Banknote,
   RefreshCw,
   ShieldAlert,
+  Users,
 } from "lucide-react";
 import { useBookingStore } from "../../stores/bookingStore";
 import { useJamaahStore } from "../../stores/useJamaahStore";
@@ -721,9 +722,21 @@ const RegisterPage: React.FC = () => {
               </div>
             </div>
 
+            {selectedPaket?.whatsapp_group && (
+              <a
+                href={selectedPaket.whatsapp_group}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full bg-[#25D366] hover:bg-[#1fb85e] text-white py-4 rounded-2xl font-black text-sm uppercase tracking-wider shadow-lg shadow-green-600/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2.5"
+              >
+                <Users size={18} />
+                Gabung Grup WhatsApp
+              </a>
+            )}
+
             <button
               onClick={() => navigate("/")}
-              className="w-full bg-gray-900 text-white py-4 rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-gray-200 active:scale-[0.98] transition-all"
+              className="w-full bg-gray-900 hover:bg-black text-white py-4 rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-gray-200 active:scale-[0.98] transition-all"
             >
               Kembali ke Beranda
             </button>

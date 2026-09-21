@@ -17,6 +17,7 @@ import {
   Banknote,
   Coins,
   UserCheck,
+  QrCode,
   SlidersHorizontal,
   RotateCcw,
   X
@@ -60,6 +61,11 @@ const READINESS_STATUS_OPTIONS = [
   { value: "unable", label: "❌ Batal Berangkat", dotColor: "bg-red-500" },
 ];
 
+const CHECKIN_STATUS_OPTIONS = [
+  { value: "pending", label: "⏳ Belum", dotColor: "bg-amber-500" },
+  { value: "checked_in", label: "✅ Checked-in", dotColor: "bg-emerald-500" },
+];
+
 export const resolveUrl = (src: string) => {
   if (!src) return "";
   if (src.startsWith("http://") || src.startsWith("https://") || src.startsWith("blob:") || src.startsWith("data:")) {
@@ -89,6 +95,7 @@ export default function DepartureDetail() {
   const [selectedCheckInStatus, setSelectedCheckInStatus] = useState("");
   const [updatingStatusIds, setUpdatingStatusIds] = useState<Record<number, boolean>>({});
   const [updatingReadinessIds, setUpdatingReadinessIds] = useState<Record<number, boolean>>({});
+  const [updatingCheckInIds, setUpdatingCheckInIds] = useState<Record<number, boolean>>({});
   const [selectedPassportJamaah, setSelectedPassportJamaah] = useState<any>(null);
   const [isPassportModalOpen, setIsPassportModalOpen] = useState(false);
   const [loadingPassportDetail, setLoadingPassportDetail] = useState(false);
@@ -247,6 +254,24 @@ export default function DepartureDetail() {
       toast.error(error.response?.data?.message || "Gagal mengubah status kesiapan.");
     } finally {
       setUpdatingReadinessIds(prev => ({ ...prev, [targetId]: false }));
+    }
+  };
+
+  const handleCheckInStatusChange = async (item: any, newStatus: string) => {
+    const targetId = Number(item.id);
+    const isCheckedIn = newStatus === "checked_in";
+    setUpdatingCheckInIds(prev => ({ ...prev, [targetId]: true }));
+    try {
+      await api.patch(`/v1/jamaah/${targetId}/`, {
+        is_checked_in: isCheckedIn,
+        check_in_time: isCheckedIn ? (item.check_in_time || new Date().toISOString()) : null
+      });
+      toast.success(`Status absensi ${item.full_name || "jamaah"} berhasil diubah.`);
+      await fetchJamaah();
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "Gagal mengubah status absensi.");
+    } finally {
+      setUpdatingCheckInIds(prev => ({ ...prev, [targetId]: false }));
     }
   };
 
@@ -627,19 +652,32 @@ export default function DepartureDetail() {
     {
       key: "is_checked_in",
       label: "Status Absensi",
-      render: (item) => (
-        item.is_checked_in ? (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            Checked-in
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-            Belum
-          </span>
-        )
-      ),
+      render: (item) => {
+        const currentCheckIn = item.is_checked_in ? "checked_in" : "pending";
+        const isLoading = !!updatingCheckInIds[Number(item.id)];
+
+        const getCheckInBadgeClass = (val: string) => {
+          if (val === "checked_in") return "bg-emerald-50 text-emerald-700 border-emerald-200";
+          return "bg-amber-50 text-amber-700 border-amber-200";
+        };
+
+        return (
+          <div className="flex items-center gap-1.5 min-w-[155px]" onClick={(e) => e.stopPropagation()}>
+            {isLoading ? (
+              <span className="w-4 h-4 border-2 border-[#7a1f1f]/30 border-t-[#7a1f1f] rounded-full animate-spin shrink-0" />
+            ) : (
+              <QrCode className="w-3.5 h-3.5 text-[#7a1f1f] shrink-0" />
+            )}
+            <CustomSelect
+              value={currentCheckIn}
+              options={CHECKIN_STATUS_OPTIONS}
+              disabled={isLoading}
+              onChange={(val) => handleCheckInStatusChange(item, val)}
+              getBadgeClass={getCheckInBadgeClass}
+            />
+          </div>
+        );
+      },
     },
     {
       key: "passport_action",

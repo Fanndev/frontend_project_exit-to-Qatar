@@ -249,6 +249,7 @@ const PackagePaymentPage: React.FC = () => {
 
       } else {
         // TRANSFER: pilih metode + upload bukti
+        // Endpoint /v1/jamaah/payment/select/ menerima: 'cash', 'manual_transfer', atau 'bayar_di_tempat'
         const selectRes = await selectPaymentMethod({
           invoice_number: invoice,
           payment_method: "manual_transfer",
@@ -258,11 +259,11 @@ const PackagePaymentPage: React.FC = () => {
           setError("Gagal memperbarui metode pembayaran.");
           return;
         }
-        // FIX: Kirim "manual_transfer" bukan "bank_transfer" agar konsisten dengan backend
+        // Endpoint /v1/payment/upload-proof/ menerima: 'bank_transfer' atau 'manual_qris'
         const uploadRes = await uploadGenericProof({
           invoice_number: invoice,
           payment_type: paymentType,
-          payment_method: "manual_transfer",
+          payment_method: "bank_transfer",
           photo: transferProof!,
           amount: paymentType === "dp" ? effectiveDpValue : packagePrice,
         });

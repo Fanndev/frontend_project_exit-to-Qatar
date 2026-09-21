@@ -12,9 +12,12 @@ import {
   RefreshCw,
   AlertCircle,
   WifiOff,
+  Users,
 } from "lucide-react";
 import usePaymentStore from "../../stores/paymentStore";
 import { useBookingStore } from "../../stores/bookingStore";
+import { useSettingsStore } from "../../stores/settingsStore";
+import { publicApi } from "../../services/axios";
 
 // ─── Polling Config ───────────────────────────────────────────────────────────
 const POLL_INTERVAL_MS = 5_000;  // 5 detik
@@ -23,8 +26,9 @@ const MAX_POLL_ATTEMPTS = 36;    // 36 × 5s = 3 menit maksimal
 const PaymentStatusPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { resetBooking } = useBookingStore();
+  const { selectedPaket, resetBooking } = useBookingStore();
   const { getQRISStatus } = usePaymentStore();
+  const { settings, fetchSettings } = useSettingsStore();
 
   const phId = searchParams.get("ph_id");
   const method = searchParams.get("method"); // "transfer" | "cash" | "bayar_di_tempat"
@@ -34,6 +38,36 @@ const PaymentStatusPage: React.FC = () => {
   const [pollingExhausted, setPollingExhausted] = useState(false);
   const [isManualChecking, setIsManualChecking] = useState(false);
   const [pollCount, setPollCount] = useState(0);
+  const [waGroupUrl, setWaGroupUrl] = useState<string>(selectedPaket?.whatsapp_group || "");
+
+  useEffect(() => {
+    fetchSettings();
+  }, [fetchSettings]);
+
+  useEffect(() => {
+    if (selectedPaket?.whatsapp_group) {
+      setWaGroupUrl(selectedPaket.whatsapp_group);
+    }
+  }, [selectedPaket]);
+
+  useEffect(() => {
+    if (invoiceNumber) {
+      publicApi
+        .get(`/v1/invoice/by-number/?invoice_number=${invoiceNumber}`)
+        .then((res) => {
+          const inv = res.data?.data || res.data;
+          const pkg = inv?.package || inv?.jamaah_detail?.package;
+          const group = inv?.whatsapp_group || pkg?.whatsapp_group || res.data?.whatsapp_group;
+          if (group) setWaGroupUrl(group);
+        })
+        .catch(() => {
+          // ignore error
+        });
+    }
+  }, [invoiceNumber]);
+
+  const effectiveWaGroupUrl = waGroupUrl || settings?.WA_GROUP_URL || settings?.DEFAULT_WA_GROUP || "";
+  const adminWaNumber = (settings?.COMPANY_WA || settings?.ADMIN_WA || "628131937564").replace(/\D/g, "");
 
   // ─── Refs for cleanup ─────────────────────────────────────────────────────
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -194,20 +228,41 @@ const PaymentStatusPage: React.FC = () => {
           {/* Action buttons for manual transfer and cash */}
           {(method === "transfer" || method === "cash" || method === "bayar_di_tempat") && (
             <div className="pt-2 space-y-3 w-full">
+              {/* WhatsApp Group Link Button */}
+              {effectiveWaGroupUrl && (
+                <a
+                  href={effectiveWaGroupUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-3 w-full bg-[#25D366] hover:bg-[#1fb85e] text-white p-4 rounded-2xl font-bold shadow-lg shadow-green-600/20 active:scale-[0.98] transition-all text-sm group"
+                >
+                  <Users className="w-5 h-5 text-white shrink-0" />
+                  <span className="flex-1 text-center font-extrabold tracking-wide">Gabung Grup WhatsApp</span>
+                  <ArrowRight className="w-4 h-4 text-white/80 group-hover:translate-x-1 transition-transform" />
+                </a>
+              )}
+
+              {/* Konfirmasi via WhatsApp Admin */}
               <a
-                href={`https://wa.me/628123456789?text=${encodeURIComponent(
+                href={`https://wa.me/${adminWaNumber}?text=${encodeURIComponent(
                   `Halo Admin, saya sudah menyelesaikan pendaftaran paket dengan nomor invoice ${invoiceNumber || ""}. Mohon bantuan konfirmasinya.`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2.5 w-full bg-[#25D366] text-white p-4 rounded-2xl font-bold shadow-md shadow-green-900/10 transition-all hover:bg-[#1fb85e] active:scale-[0.98] text-sm"
+                className={`flex items-center justify-center gap-2.5 w-full p-4 rounded-2xl font-bold transition-all text-sm ${
+                  effectiveWaGroupUrl
+                    ? "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 active:scale-[0.98]"
+                    : "bg-[#25D366] text-white shadow-md shadow-green-900/10 hover:bg-[#1fb85e] active:scale-[0.98]"
+                }`}
               >
                 <MessageCircle size={18} />
                 Konfirmasi via WhatsApp
               </a>
+
+              {/* Kembali ke Beranda */}
               <button
                 onClick={handleFinish}
-                className="flex items-center justify-center gap-2 w-full text-white font-bold py-3 hover:text-[#111] transition-colors text-sm"
+                className="flex items-center justify-center gap-2 w-full bg-[#8B1E3F] hover:bg-[#731934] text-white font-bold p-4 rounded-2xl shadow-md shadow-rose-950/10 transition-colors text-sm active:scale-[0.98]"
               >
                 <Home size={18} />
                 Kembali ke Beranda
@@ -260,7 +315,9 @@ const PaymentStatusPage: React.FC = () => {
           {/* Contact Admin fallback for gateway */}
           {method !== "transfer" && method !== "cash" && method !== "bayar_di_tempat" && (
             <a
-              href="https://wa.me/628123456789"
+              href={`https://wa.me/${adminWaNumber}?text=${encodeURIComponent(`Halo Admin, saya ingin menanyakan status pembayaran invoice ${invoiceNumber || ""}.`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 text-sm text-gray-400 font-bold hover:text-[#25D366] transition-colors"
             >
               <MessageCircle size={16} />
@@ -284,10 +341,24 @@ const PaymentStatusPage: React.FC = () => {
           </div>
 
           <div className="pt-4 space-y-3 w-full">
+            {/* WhatsApp Group Link */}
+            {effectiveWaGroupUrl && (
+              <a
+                href={effectiveWaGroupUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-3 w-full bg-[#25D366] hover:bg-[#1fb85e] text-white p-4 rounded-2xl font-bold shadow-lg shadow-green-600/20 active:scale-[0.98] transition-all text-sm group"
+              >
+                <Users className="w-5 h-5 text-white shrink-0" />
+                <span className="flex-1 text-center font-extrabold tracking-wide">Gabung Grup WhatsApp</span>
+                <ArrowRight className="w-4 h-4 text-white/80 group-hover:translate-x-1 transition-transform" />
+              </a>
+            )}
+
             {/* QR check-in hanya aktif jika sudah fully paid — diarahkan ke CheckInPage  */}
             <Link
               to="/check-in"
-              className="flex items-center justify-between w-full bg-[#8B1E3F] text-white p-5 rounded-[28px] font-bold shadow-xl shadow-rose-900/10 transition-all hover:bg-[#7a1835] active:scale-[0.98]"
+              className="flex items-center justify-between w-full bg-[#8B1E3F] text-white p-4 rounded-2xl font-bold shadow-xl shadow-rose-900/10 transition-all hover:bg-[#7a1835] active:scale-[0.98]"
             >
               <div className="flex items-center gap-3">
                 <QrCode size={20} />
@@ -298,7 +369,7 @@ const PaymentStatusPage: React.FC = () => {
 
             <button
               onClick={handleFinish}
-              className="flex items-center justify-center gap-2 w-full text-gray-400 font-bold py-4 hover:text-[#111] transition-colors"
+              className="flex items-center justify-center gap-2 w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold p-4 rounded-2xl transition-colors text-sm"
             >
               <Home size={18} />
               Kembali ke Beranda
@@ -321,7 +392,9 @@ const PaymentStatusPage: React.FC = () => {
           </div>
           <div className="pt-2 space-y-3 w-full">
             <a
-              href="https://wa.me/628123456789"
+              href={`https://wa.me/${adminWaNumber}?text=${encodeURIComponent(`Halo Admin, pembayaran invoice ${invoiceNumber || ""} saya mengalami kegagalan. Mohon bantuannya.`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
               className="flex items-center justify-center gap-3 w-full bg-[#25D366] text-white p-5 rounded-[28px] font-bold shadow-xl shadow-green-900/10 transition-all hover:bg-[#1fb85e] active:scale-[0.98]"
             >
               <MessageCircle size={20} />
@@ -352,7 +425,9 @@ const PaymentStatusPage: React.FC = () => {
           </div>
           <div className="pt-2 space-y-3 w-full">
             <a
-              href="https://wa.me/628123456789"
+              href={`https://wa.me/${adminWaNumber}?text=${encodeURIComponent(`Halo Admin, sesi pembayaran invoice ${invoiceNumber || ""} saya kedaluwarsa. Mohon bantuannya.`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
               className="flex items-center justify-center gap-3 w-full bg-[#25D366] text-white p-5 rounded-[28px] font-bold shadow-xl shadow-green-900/10"
             >
               <MessageCircle size={20} />

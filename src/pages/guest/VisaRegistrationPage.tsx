@@ -22,6 +22,7 @@ import {
   Banknote,
   RefreshCw,
   ShieldAlert,
+  Users,
 } from "lucide-react";
 import {
   Dialog,

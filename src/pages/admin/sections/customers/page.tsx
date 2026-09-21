@@ -2032,10 +2032,20 @@ export default function AdminCustomerPage() {
   const initialBusNumber = queryParams.get("busNumber") || "";
   const initialPackageId = queryParams.get("package") || "";
   const initialPackageName = queryParams.get("packageName") || "";
+  const initialVerified = (queryParams.get("verified") as "pending" | "verified" | "cancelled") || 
+    (queryParams.get("bus") ? "verified" : (queryParams.get("status") === "cancelled" ? "cancelled" : (queryParams.get("status") === "verified" ? "verified" : "pending")));
 
   const [renderedData, setRenderedData] = useState<Customer[]>(customers);
   const [activeService, setActiveService] = useState<'paket' | 'visa-only'>('paket');
-  const [verificationStatus, setVerificationStatus] = useState<"pending" | "verified" | "cancelled">("verified");
+  const [verificationStatus, setVerificationStatus] = useState<"pending" | "verified" | "cancelled">(initialVerified);
+  const [recentlyApprovedIds, setRecentlyApprovedIds] = useState<(string | number)[]>([]);
+  const [lastApprovedJamaah, setLastApprovedJamaah] = useState<{
+    id: string | number;
+    name: string;
+    busNumber?: string;
+    seatNumber?: string;
+    timestamp: number;
+  } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [filterPassport, setFilterPassport] = useState("");
@@ -2329,12 +2339,25 @@ export default function AdminCustomerPage() {
       const res = await api.patch(`/v1/jamaah/${jamaahId}/approve/`);
       const allocatedBus = res.data?.data?.bus?.bus_number ?? res.data?.bus?.bus_number ?? res.data?.bus_number;
       const allocatedSeat = res.data?.data?.seat_number ?? res.data?.seat_number;
+      const currentCustomer = renderedData.find(c => String(c.id) === String(jamaahId));
+      const customerName = res.data?.data?.full_name ?? res.data?.full_name ?? currentCustomer?.full_name ?? "Jamaah";
+
+      setLastApprovedJamaah({
+        id: jamaahId,
+        name: customerName,
+        busNumber: allocatedBus,
+        seatNumber: allocatedSeat,
+        timestamp: Date.now(),
+      });
+      setRecentlyApprovedIds(prev => [jamaahId, ...prev.filter(id => String(id) !== String(jamaahId))]);
+
       if (allocatedBus && allocatedSeat) {
-        toast.success(`Jamaah berhasil disetujui — Bus ${allocatedBus}, Kursi ${allocatedSeat}`);
+        toast.success(`Jamaah ${customerName} berhasil disetujui — Bus ${allocatedBus}, Kursi ${allocatedSeat}`);
       } else {
-        toast.success("Data jamaah berhasil diverifikasi dan dipindahkan!");
+        toast.success(`Data jamaah ${customerName} berhasil diverifikasi dan disetujui!`);
       }
-      await handleRefresh();
+      setVerificationStatus("verified");
+      await fetchData({ service: activeService, verified: "verified", ...currentFilters() });
     } catch (err: any) {
       console.error("Failed to approve jamaah:", err);
       const detail = err?.response?.data?.detail ?? err?.response?.data?.message;
@@ -2346,7 +2369,7 @@ export default function AdminCustomerPage() {
     } finally {
       setApprovingId(null);
     }
-  }, [handleRefresh]);
+  }, [renderedData, activeService, currentFilters, fetchData]);
 
   const handleConfirmReason = async (reason: string) => {
     if (!reasonModalData) return;
@@ -2391,7 +2414,6 @@ export default function AdminCustomerPage() {
       toast.error("Data invoice tidak ditemukan untuk jamaah ini.");
       return;
     }
-    setUpdatingStatusIds(prev => ({ ...prev, [Number(item.id)]: true }));
     try {
       await api.patch(`/v1/invoice/${item.invoice.id}/`, { status: newStatus });
       toast.success(`Status pembayaran berhasil diubah.`);
@@ -2415,9 +2437,23 @@ export default function AdminCustomerPage() {
     if (newStatus === "registered") {
       setUpdatingStatusIds(prev => ({ ...prev, [Number(item.id)]: true }));
       try {
-        await api.patch(`/v1/jamaah/${item.id}/approve/`);
-        toast.success(`Jamaah ${item.full_name} berhasil disetujui!`);
-        await handleRefresh();
+        const res = await api.patch(`/v1/jamaah/${item.id}/approve/`);
+        const allocatedBus = res.data?.data?.bus?.bus_number ?? res.data?.bus?.bus_number ?? res.data?.bus_number;
+        const allocatedSeat = res.data?.data?.seat_number ?? res.data?.seat_number;
+        const customerName = res.data?.data?.full_name ?? res.data?.full_name ?? item.full_name ?? "Jamaah";
+
+        setLastApprovedJamaah({
+          id: item.id,
+          name: customerName,
+          busNumber: allocatedBus,
+          seatNumber: allocatedSeat,
+          timestamp: Date.now(),
+        });
+        setRecentlyApprovedIds(prev => [item.id, ...prev.filter(id => String(id) !== String(item.id))]);
+
+        toast.success(`Jamaah ${customerName} berhasil disetujui!`);
+        setVerificationStatus("verified");
+        await fetchData({ service: activeService, verified: "verified", ...currentFilters() });
       } catch (err: any) {
         toast.error(err?.response?.data?.detail || "Gagal menyetujui jamaah. Pastikan pembayaran dan data sudah lengkap.");
       } finally {
@@ -2667,9 +2703,35 @@ export default function AdminCustomerPage() {
     }
   };
 
-  const displayedData = renderedData;
+  const displayedData = useMemo(() => {
+    if (verificationStatus === "verified" && recentlyApprovedIds.length > 0) {
+      const approvedItems: Customer[] = [];
+      const otherItems: Customer[] = [];
+
+      renderedData.forEach((item) => {
+        if (recentlyApprovedIds.some(id => String(id) === String(item.id))) {
+          approvedItems.push(item);
+        } else {
+          otherItems.push(item);
+        }
+      });
+
+      // Sort approved items by recency (most recently approved first)
+      approvedItems.sort((a, b) => {
+        const idxA = recentlyApprovedIds.findIndex(id => String(id) === String(a.id));
+        const idxB = recentlyApprovedIds.findIndex(id => String(id) === String(b.id));
+        return idxA - idxB;
+      });
+
+      return [...approvedItems, ...otherItems];
+    }
+    return renderedData;
+  }, [renderedData, verificationStatus, recentlyApprovedIds]);
 
   const getRowClassName = (item: Customer) => {
+    if (recentlyApprovedIds.some(id => String(id) === String(item.id))) {
+      return "bg-emerald-50/90 border-l-4 border-l-emerald-500 hover:bg-emerald-100/80 transition-all shadow-sm";
+    }
     if (verificationStatus === "pending") {
       const isMissingPassport = !item.passport_number || item.passport_number.trim() === "";
       const isMissingKtp = !item.ktp_photo;
@@ -2805,7 +2867,9 @@ export default function AdminCustomerPage() {
           try {
             await api.patch("/v1/jamaah/bulk-approve/", { ids: pendingIds });
             toast.success(`${pendingIds.length} jamaah berhasil di-approve!`);
-            handleRefresh();
+            setRecentlyApprovedIds(prev => [...pendingIds, ...prev.filter(id => !pendingIds.some(pid => String(pid) === String(id)))]);
+            setVerificationStatus("verified");
+            await fetchData({ service: activeService, verified: "verified", ...currentFilters() });
           } catch (err: any) {
             console.error("Failed to bulk approve:", err?.response?.status, err?.response?.data, err?.config?.url);
             toast.error("Gagal bulk approve.");
@@ -2887,24 +2951,38 @@ export default function AdminCustomerPage() {
   const rawColumns: ColumnConfig<any>[] = [
     {
       key: "full_name", label: "Nama Jamaah",
-      render: (item) => (
-        <div className="flex items-center gap-3">
-          <div className="h-9 w-9 min-w-[36px] rounded-full bg-gradient-to-br from-[#7a1f1f]/70 to-[#7a1f1f] flex items-center justify-center text-white text-sm font-bold uppercase shadow-sm">
-            {item.full_name?.charAt(0) ?? "?"}
-          </div>
-          <div>
-            <div className="font-semibold text-gray-900 text-sm leading-tight max-w-[220px] break-words whitespace-normal">{item.full_name}</div>
-            <div className="flex items-center gap-2 mt-1">
-              <span className="text-xs text-gray-400">{item.phone || "-"}</span>
-              {item.can_edit_data && (
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-black tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  🔓 OPEN
-                </span>
-              )}
+      render: (item) => {
+        const isRecentlyApproved = recentlyApprovedIds.some(id => String(id) === String(item.id));
+        return (
+          <div className="flex items-center gap-3">
+            <div className={`h-9 w-9 min-w-[36px] rounded-full flex items-center justify-center text-white text-sm font-bold uppercase shadow-sm ${
+              isRecentlyApproved
+                ? "bg-gradient-to-br from-emerald-600 to-teal-700 ring-2 ring-emerald-400"
+                : "bg-gradient-to-br from-[#7a1f1f]/70 to-[#7a1f1f]"
+            }`}>
+              {item.full_name?.charAt(0) ?? "?"}
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-gray-900 text-sm leading-tight max-w-[220px] break-words whitespace-normal">{item.full_name}</span>
+                {isRecentlyApproved && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-sm animate-pulse">
+                    ✨ Baru Disetujui
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2 mt-1">
+                <span className="text-xs text-gray-400">{item.phone || "-"}</span>
+                {item.can_edit_data && (
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-black tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    🔓 OPEN
+                  </span>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       key: "package", label: "Paket",
@@ -3352,6 +3430,42 @@ export default function AdminCustomerPage() {
                   : "* Data jemaah yang keberangkatannya dibatalkan"}
             </span>
           </div>
+
+          {/* ─── Last Approved Jamaah Notification Banner ─── */}
+          {lastApprovedJamaah && verificationStatus === "verified" && (
+            <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 mb-3 shadow-sm animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center justify-center h-9 w-9 rounded-lg bg-emerald-100 text-emerald-700 shrink-0">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-emerald-900">
+                    Data Berhasil Di-approve: <span className="font-extrabold text-emerald-950 underline decoration-emerald-400">{lastApprovedJamaah.name}</span>
+                  </div>
+                  <div className="text-xs text-emerald-700 mt-0.5">
+                    {lastApprovedJamaah.busNumber && lastApprovedJamaah.seatNumber 
+                      ? `Teralokasi ke Bus ${lastApprovedJamaah.busNumber}, Kursi ${lastApprovedJamaah.seatNumber}. Posisi data telah dipindahkan ke paling atas.`
+                      : "Data telah dipindahkan ke tab Terverifikasi dan diposisikan paling atas."}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={() => setVerificationStatus("pending")}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 transition-colors shadow-xs"
+                >
+                  Lihat Antrean Lainnya
+                </button>
+                <button
+                  onClick={() => setLastApprovedJamaah(null)}
+                  className="p-1 rounded-lg hover:bg-emerald-200/60 text-emerald-700 transition-colors"
+                  title="Tutup notifikasi"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* ─── Pending Approval Banner ─── */}
           {(() => {
