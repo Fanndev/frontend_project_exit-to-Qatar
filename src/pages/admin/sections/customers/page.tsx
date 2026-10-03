@@ -50,10 +50,17 @@ import {
   AlertTriangle,
   Plus,
   Calendar,
+  CalendarDays,
+  Timer,
   Loader2,
   Download,
   MessageSquare,
   Trash2,
+  ArrowUpDown,
+  Filter,
+  SlidersHorizontal,
+  Banknote,
+  QrCode,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import useCustomerStore from "../../../../stores/customerStore";
@@ -91,6 +98,100 @@ function PaymentBadge({ value }: { value: string }) {
   return (
     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${cls}`}>
       {value?.replace("_", " ").toUpperCase() || "PENDING"}
+    </span>
+  );
+}
+
+// ─── Payment Method Helpers ──────────────────────────────────────────────────
+export function getCustomerPaymentMethod(item: Customer): string {
+  if (item.payment_method) return String(item.payment_method).toLowerCase();
+  if ((item as any).pending_payment_method) return String((item as any).pending_payment_method).toLowerCase();
+  if ((item.invoice as any)?.payment_method) return String((item.invoice as any).payment_method).toLowerCase();
+  if ((item.invoice as any)?.pending_payment_method) return String((item.invoice as any).pending_payment_method).toLowerCase();
+  
+  const histories = (item.invoice as any)?.payment_histories || (item as any).payment_histories;
+  if (Array.isArray(histories) && histories.length > 0) {
+    for (let i = histories.length - 1; i >= 0; i--) {
+      if (histories[i]?.payment_method) {
+        return String(histories[i].payment_method).toLowerCase();
+      }
+    }
+  }
+  return "";
+}
+
+export function isCashPaymentMethod(method: string): boolean {
+  const m = (method || "").toLowerCase().trim();
+  return (
+    m === "cash" ||
+    m === "bayar_di_tempat" ||
+    m === "bayar_ditempat" ||
+    m === "cash_sar" ||
+    m.includes("bayar di tempat") ||
+    m.includes("bayar ditempat") ||
+    m.includes("tunai")
+  );
+}
+
+export function renderPaymentMethodBadge(method: string) {
+  const m = (method || "").toLowerCase().trim();
+  if (!m) {
+    return (
+      <span className="text-[11px] text-gray-400 italic">
+        Metode: Belum dipilih
+      </span>
+    );
+  }
+
+  if (m === "bayar_di_tempat" || m === "bayar_ditempat" || m.includes("bayar di tempat") || m.includes("bayar ditempat")) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 shadow-xs" title="Bayar tunai di lokasi keberangkatan bus">
+        <Banknote className="w-3 h-3 text-amber-600 shrink-0" />
+        Bayar di Tempat
+      </span>
+    );
+  }
+
+  if (m === "cash" || m === "cash_sar" || m.includes("tunai")) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-xs" title="Pembayaran tunai di kantor / langsung">
+        <Banknote className="w-3 h-3 text-emerald-600 shrink-0" />
+        Cash (Tunai)
+      </span>
+    );
+  }
+
+  if (m === "bank_transfer" || m === "manual_transfer" || m.includes("transfer")) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 shadow-xs" title="Transfer rekening bank">
+        <CreditCard className="w-3 h-3 text-blue-600 shrink-0" />
+        Transfer Bank
+      </span>
+    );
+  }
+
+  if (m.includes("qris")) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200 shadow-xs" title="QRIS">
+        <QrCode className="w-3 h-3 text-purple-600 shrink-0" />
+        QRIS
+      </span>
+    );
+  }
+
+  if (m === "midtrans_va" || m.includes("va") || m.includes("virtual")) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-xs" title="Virtual Account">
+        <CreditCard className="w-3 h-3 text-indigo-600 shrink-0" />
+        Virtual Account
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-gray-50 text-gray-700 border border-gray-200">
+      <CreditCard className="w-3 h-3 text-gray-500 shrink-0" />
+      {m.replace(/_/g, " ").toUpperCase()}
     </span>
   );
 }
@@ -179,6 +280,64 @@ function FilterDropdown({
   );
 }
 
+// Helper to detect if package is a bus package (excludes visa packages)
+export const isBusPackage = (p: any): boolean => {
+  if (!p) return false;
+  if (p.has_visa_only === true) return false;
+  if (p.package_type === "visa_only") return false;
+  if ((!p.price || Number(p.price) === 0) && p.visa_price && Number(p.visa_price) > 0) return false;
+  const name = String(p.name || "").trim();
+  if (/(?:^|\b|\d+\.)\s*visa\b/i.test(name)) return false;
+  return true;
+};
+
+// Helper to extract batch / index number from package name (e.g. "1. Exit...", "13. Exit..." -> 1, 13)
+export const extractBatchNumber = (name?: string): number => {
+  if (!name) return 999999;
+  const match = String(name).trim().match(/^(\d+)\./);
+  return match ? parseInt(match[1], 10) : 999999;
+};
+
+// Helper to sort bus packages strictly and chronologically from closest departure date
+export const sortBusPackages = (
+  list: any[],
+  sortBy: "departure_asc" | "departure_desc" | "batch_asc" = "departure_asc"
+) => {
+  return [...list].sort((a, b) => {
+    if (sortBy === "batch_asc") {
+      const bA = extractBatchNumber(a.name);
+      const bB = extractBatchNumber(b.name);
+      if (bA !== bB) return bA - bB;
+    }
+    const tA = a.departure_date ? new Date(a.departure_date).getTime() : 0;
+    const tB = b.departure_date ? new Date(b.departure_date).getTime() : 0;
+    if (sortBy === "departure_desc") {
+      if (tA !== tB) return tB - tA;
+      return extractBatchNumber(b.name) - extractBatchNumber(a.name);
+    }
+    // Default departure_asc:
+    if (tA !== tB) return tA - tB;
+    return extractBatchNumber(a.name) - extractBatchNumber(b.name);
+  });
+};
+
+// Helper to format date in Indonesian locale
+export const formatPaketDate = (dateStr?: string) => {
+  if (!dateStr) return "-";
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return dateStr;
+    return d.toLocaleDateString("id-ID", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return dateStr;
+  }
+};
+
 // ─── "Paket" SearchDropdown — fetches live list ─────────────────────────────
 
 function PaketFilterDropdown({
@@ -192,10 +351,12 @@ function PaketFilterDropdown({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [list, setList] = useState<{ id: number; name: string; group?: string; departure_date?: string; package_stage?: string }[]>([]);
+  const [filterTab, setFilterTab] = useState<"all" | "upcoming" | "completed">("all");
   const ref = useRef<HTMLDivElement>(null);
-  const loading = false; // Simulating no loading spinner inside standard list after API fetch
   const [fetching, setFetching] = useState(false);
   const isActive = value !== "";
+
+  const todayStr = useMemo(() => new Date().toISOString().split("T")[0], []);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -216,11 +377,35 @@ function PaketFilterDropdown({
 
     setFetching(true);
     try {
-      const res = await publicApi.get(`/v1/paket/?search=${q}&page_size=50`, {
+      // Use authenticated api.get so backend returns all packages (including completed/past packages)
+      const url = q ? `/v1/paket/?search=${encodeURIComponent(q)}&page_size=200` : `/v1/paket/?page_size=200`;
+      const res = await api.get(url, {
         signal: controller.signal,
       });
-      const data = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
-      setList(Array.isArray(data) ? data : []);
+      let data = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
+
+      // If totalCount > 200, fetch remaining pages to ensure 100% of packages are present
+      const totalCount = res.data?.count ?? res.data?.pagination?.count;
+      if (totalCount && totalCount > 200) {
+        const totalPages = Math.ceil(totalCount / 200);
+        const extraFetches = [];
+        for (let page = 2; page <= totalPages; page++) {
+          const pageUrl = q
+            ? `/v1/paket/?search=${encodeURIComponent(q)}&page_size=200&page=${page}`
+            : `/v1/paket/?page_size=200&page=${page}`;
+          extraFetches.push(api.get(pageUrl));
+        }
+        const extraResults = await Promise.all(extraFetches);
+        extraResults.forEach((r) => {
+          const extra = r.data?.results ?? r.data?.data ?? [];
+          data = [...data, ...extra];
+        });
+      }
+
+      // Filter bus packages and sort chronologically from closest departure date (departure_asc)
+      const busOnly = (Array.isArray(data) ? data : []).filter(isBusPackage);
+      const sorted = sortBusPackages(busOnly, "departure_asc");
+      setList(sorted);
     } catch (err: any) {
       if (err.name === "CanceledError" || err.name === "AbortError" || axios.isCancel?.(err)) {
         return; // request dibatalkan
@@ -235,19 +420,64 @@ function PaketFilterDropdown({
   }, []);
 
   const debouncedFetchPaket = useMemo(
-    () => debounce((q: string) => fetchPaket(q), 500),
+    () => debounce((q: string) => fetchPaket(q), 400),
     [fetchPaket]
   );
 
   const handleOpen = () => {
     setOpen((v) => !v);
-    if (!open) fetchPaket("");
+    if (!open) {
+      setQuery("");
+      fetchPaket("");
+    }
   };
 
   const [displayLabel, setDisplayLabel] = useState("Paket");
   useEffect(() => {
     if (!value) setDisplayLabel("Paket");
   }, [value]);
+
+  // Tab counts
+  const tabCounts = useMemo(() => {
+    let upcoming = 0;
+    let completed = 0;
+    list.forEach((p) => {
+      const dStr = p.departure_date ? String(p.departure_date).split("T")[0] : "";
+      if (dStr >= todayStr && p.package_stage !== "journey_completed") {
+        upcoming++;
+      } else {
+        completed++;
+      }
+    });
+    return { all: list.length, upcoming, completed };
+  }, [list, todayStr]);
+
+  // Filtered & chronologically ordered packages
+  const displayedList = useMemo(() => {
+    let result = [...list];
+
+    if (filterTab === "upcoming") {
+      result = result.filter((p) => {
+        const dStr = p.departure_date ? String(p.departure_date).split("T")[0] : "";
+        return dStr >= todayStr && p.package_stage !== "journey_completed";
+      });
+    } else if (filterTab === "completed") {
+      result = result.filter((p) => {
+        const dStr = p.departure_date ? String(p.departure_date).split("T")[0] : "";
+        return dStr < todayStr || p.package_stage === "journey_completed";
+      });
+    }
+
+    if (query.trim()) {
+      const q = query.toLowerCase();
+      result = result.filter((p) =>
+        (p.name && p.name.toLowerCase().includes(q)) ||
+        (p.departure_date && formatPaketDate(p.departure_date).toLowerCase().includes(q))
+      );
+    }
+
+    return sortBusPackages(result, "departure_asc");
+  }, [list, filterTab, query, todayStr]);
 
   return (
     <div ref={ref} className="relative">
@@ -264,7 +494,7 @@ function PaketFilterDropdown({
         <span className="max-w-[130px] truncate">{isActive ? displayLabel : "Paket"}</span>
         {isActive ? (
           <X
-            className="w-3.5 h-3.5 shrink-0 opacity-80"
+            className="w-3.5 h-3.5 shrink-0 opacity-80 hover:opacity-100"
             onClick={(e) => { e.stopPropagation(); onChange("", "Paket", null); setDisplayLabel("Paket"); setOpen(false); }}
           />
         ) : (
@@ -273,8 +503,9 @@ function PaketFilterDropdown({
       </button>
 
       {open && (
-        <div className="absolute top-[calc(100%+6px)] left-0 z-50 w-[280px] bg-white border border-slate-200 rounded-xl shadow-xl">
-          <div className="p-2 border-b border-slate-100">
+        <div className="absolute top-[calc(100%+6px)] left-0 z-50 w-[330px] bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden">
+          {/* Header Search Box */}
+          <div className="p-2.5 border-b border-slate-100 bg-slate-50/60">
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
               <input
@@ -286,55 +517,139 @@ function PaketFilterDropdown({
                   debouncedFetchPaket(v);
                   if (onNameChange) onNameChange(v);
                 }}
-                placeholder="Cari nama paket..."
-                className="w-full pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f]"
+                placeholder="Cari nama atau tanggal paket..."
+                className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-[#7a1f1f] bg-white"
               />
             </div>
-          </div>
-          <div className="max-h-60 overflow-y-auto py-1.5">
-            {fetching ? (
-              <p className="text-xs text-gray-400 text-center py-4">Memuat...</p>
-            ) : list.length === 0 ? (
-              <p className="text-xs text-gray-400 text-center py-4">Tidak ada data</p>
-            ) : list.map((p) => {
-              const isSelected = String(p.id) === value;
-              const dateStr = p.departure_date ? new Date(p.departure_date).toLocaleDateString("id-ID", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-              }) : "";
 
-              return (
-                <div
-                  key={p.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => { onChange(String(p.id), p.name, p); setDisplayLabel(p.name); setOpen(false); }}
-                  className={[
-                    "flex flex-col gap-1 w-full text-left px-3.5 py-2.5 text-xs transition-colors border-b border-slate-50 last:border-0 cursor-pointer",
-                    isSelected ? "bg-rose-50/50" : "bg-white hover:bg-slate-50",
-                  ].join(" ")}
-                >
-                  <div className="flex items-center gap-1.5">
-                    {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-[#7a1f1f] shrink-0" />}
-                    <span className="font-semibold text-gray-900 text-xs truncate">{p.name}</span>
-                  </div>
-                  <div className="flex items-center gap-2 flex-wrap mt-0.5">
-                    {p.group && (
-                      <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded text-[10px]">
-                        {p.group}
-                      </span>
+            {/* Quick Filter Tabs */}
+            <div className="flex items-center gap-1 mt-2">
+              <button
+                type="button"
+                onClick={() => setFilterTab("all")}
+                className={`flex-1 py-1 text-[11px] font-bold rounded-lg transition-all flex items-center justify-center gap-1 ${
+                  filterTab === "all"
+                    ? "bg-[#7a1f1f] text-white shadow-xs"
+                    : "bg-white text-gray-600 border border-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                <span>Semua</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${filterTab === "all" ? "bg-white/20 text-white" : "bg-slate-100 text-gray-600"}`}>
+                  {tabCounts.all}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterTab("upcoming")}
+                className={`flex-1 py-1 text-[11px] font-bold rounded-lg transition-all flex items-center justify-center gap-1 ${
+                  filterTab === "upcoming"
+                    ? "bg-emerald-700 text-white shadow-xs"
+                    : "bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-50"
+                }`}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <span>Mendatang</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${filterTab === "upcoming" ? "bg-white/20 text-white" : "bg-emerald-100 text-emerald-800"}`}>
+                  {tabCounts.upcoming}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterTab("completed")}
+                className={`flex-1 py-1 text-[11px] font-bold rounded-lg transition-all flex items-center justify-center gap-1 ${
+                  filterTab === "completed"
+                    ? "bg-slate-700 text-white shadow-xs"
+                    : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                <span>Selesai</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${filterTab === "completed" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}>
+                  {tabCounts.completed}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* List Options */}
+          <div className="max-h-72 overflow-y-auto py-1 custom-scrollbar">
+            {isActive && (
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => { onChange("", "Paket", null); setDisplayLabel("Paket"); setOpen(false); }}
+                className="px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 flex items-center gap-2 border-b border-slate-100 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Reset (Tampilkan Semua Paket)</span>
+              </div>
+            )}
+
+            {fetching ? (
+              <div className="py-6 text-center text-xs text-gray-400 flex flex-col items-center justify-center">
+                <Loader2 className="w-4 h-4 animate-spin text-[#7a1f1f] mb-1.5" />
+                <span>Memuat paket terdekat...</span>
+              </div>
+            ) : displayedList.length === 0 ? (
+              <p className="text-xs text-gray-400 text-center py-6">Tidak ada paket yang sesuai</p>
+            ) : (
+              displayedList.map((p) => {
+                const isSelected = String(p.id) === value;
+                const batchNum = extractBatchNumber(p.name);
+                const isFinished = (p.departure_date && String(p.departure_date).split("T")[0] < todayStr) || p.package_stage === "journey_completed";
+
+                return (
+                  <div
+                    key={p.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => { onChange(String(p.id), p.name, p); setDisplayLabel(p.name); setOpen(false); }}
+                    className={[
+                      "flex items-center justify-between w-full text-left px-3.5 py-2.5 text-xs transition-colors border-b border-slate-50 last:border-0 cursor-pointer",
+                      isSelected ? "bg-rose-50/70" : "bg-white hover:bg-slate-50",
+                    ].join(" ")}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {/* Batch Pill */}
+                      {batchNum < 9999 && (
+                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-black shrink-0 ${
+                          isSelected ? "bg-[#7a1f1f] text-white" : "bg-slate-100 text-slate-700 border border-slate-200"
+                        }`}>
+                          #{batchNum}
+                        </span>
+                      )}
+
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-[#7a1f1f] shrink-0" />}
+                          <span className="font-semibold text-gray-900 text-xs truncate leading-snug">{p.name}</span>
+                        </div>
+                        <div className="flex items-center gap-2 flex-wrap mt-0.5">
+                          {p.departure_date && (
+                            <span className="text-[#8A1538] font-semibold text-[10px] flex items-center gap-1">
+                              <Calendar className="w-3 h-3 text-[#8A1538]" />
+                              {formatPaketDate(p.departure_date)}
+                            </span>
+                          )}
+                          {isFinished ? (
+                            <span className="bg-slate-100 text-slate-500 px-1.5 py-0.2 rounded text-[9px] font-semibold">
+                              Selesai
+                            </span>
+                          ) : (
+                            <span className="bg-emerald-50 text-emerald-700 px-1.5 py-0.2 rounded text-[9px] font-semibold border border-emerald-200">
+                              Mendatang
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {isSelected && (
+                      <Check className="w-4 h-4 text-[#7a1f1f] shrink-0 stroke-[2.5]" />
                     )}
-                    {dateStr && (
-                      <span className="text-[#8A1538] font-medium text-[10px] flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-[#8A1538]" />
-                        {dateStr}
-                      </span>
-                    )}
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
       )}
@@ -765,7 +1080,7 @@ function UpdateVisaStatusModal({
   );
 }
 
-// ─── Pindah Paket Modal ───────────────────────────────────────────────────────
+
 
 // PindahPaketModal — also controlled externally to avoid Radix UI dropdown conflict
 function PindahPaketModal({
@@ -776,19 +1091,45 @@ function PindahPaketModal({
   onOpenChange: (v: boolean) => void;
   onDone: () => void;
 }) {
-  const [packages, setPackages] = useState<{ id: number; name: string; departure_date: string; variants: any[] }[]>([]);
+  const [packages, setPackages] = useState<{ id: number; name: string; departure_date: string; package_stage?: string; variants: any[]; quota?: number; price?: number }[]>([]);
   const [search, setSearch] = useState("");
+  const [filterSchedule, setFilterSchedule] = useState<"all" | "upcoming" | "completed">("all");
+  const [filterMonth, setFilterMonth] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<"departure_asc" | "batch_asc" | "departure_desc">("departure_asc");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
 
+  const todayStr = useMemo(() => new Date().toISOString().split("T")[0], []);
+
   const fetchPackages = useCallback(async (q: string) => {
     setFetching(true);
     try {
-      const res = await api.get(`/v1/paket/?search=${q}`);
-      const data = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
-      setPackages(Array.isArray(data) ? data : []);
+      const url = q ? `/v1/paket/?search=${encodeURIComponent(q)}&page_size=200` : `/v1/paket/?page_size=200`;
+      const res = await api.get(url);
+      let data = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
+
+      const totalCount = res.data?.count ?? res.data?.pagination?.count;
+      if (totalCount && totalCount > 200) {
+        const totalPages = Math.ceil(totalCount / 200);
+        const extraFetches = [];
+        for (let page = 2; page <= totalPages; page++) {
+          const pageUrl = q
+            ? `/v1/paket/?search=${encodeURIComponent(q)}&page_size=200&page=${page}`
+            : `/v1/paket/?page_size=200&page=${page}`;
+          extraFetches.push(api.get(pageUrl));
+        }
+        const extraResults = await Promise.all(extraFetches);
+        extraResults.forEach((r) => {
+          const extra = r.data?.results ?? r.data?.data ?? [];
+          data = [...data, ...extra];
+        });
+      }
+
+      // Strictly show ONLY bus packages (exclude visa-only packages) and sort by departure_asc
+      const busPackages = (Array.isArray(data) ? data : []).filter(isBusPackage);
+      setPackages(sortBusPackages(busPackages, "departure_asc"));
     } catch (err: any) {
       console.error("Failed to fetch packages in PindahPaketModal:", err?.response?.status, err?.response?.data, err?.config?.url);
       setPackages([]);
@@ -798,20 +1139,142 @@ function PindahPaketModal({
   }, []);
 
   useEffect(() => {
-    if (open) { fetchPackages(""); setSearch(""); setSelectedId(null); setSelectedVariantId(null); }
+    if (open) {
+      fetchPackages("");
+      setSearch("");
+      setFilterSchedule("all");
+      setFilterMonth("all");
+      setSortBy("departure_asc");
+      setSelectedId(null);
+      setSelectedVariantId(null);
+    }
   }, [open, fetchPackages]);
 
+  // When selected package changes, auto-select variant if only 1 exists
+  const handleSelectPackage = (pkg: any) => {
+    const currentPkgId = item.package?.id ?? item.package_id;
+    if (pkg.id === currentPkgId) return;
+
+    setSelectedId(pkg.id);
+    if (pkg.variants && pkg.variants.length === 1) {
+      setSelectedVariantId(pkg.variants[0].id);
+    } else {
+      setSelectedVariantId(null);
+    }
+  };
+
+  const selectedPkg = useMemo(() => {
+    return packages.find((p) => p.id === selectedId) || null;
+  }, [packages, selectedId]);
+
+  const selectedVariant = useMemo(() => {
+    if (!selectedPkg || !selectedPkg.variants) return null;
+    return selectedPkg.variants.find((v: any) => v.id === selectedVariantId) || null;
+  }, [selectedPkg, selectedVariantId]);
+
+  const currentPkgName = item.package?.name ?? item.package_name ?? "-";
+  const currentDepartureDate = item.package?.departure_date ?? item.departure_date;
+  const isInvoiceRestricted =
+    item.invoice?.status === "fully_paid" ||
+    item.invoice?.status === "cancelled" ||
+    item.invoice_status === "fully_paid" ||
+    item.invoice_status === "cancelled";
+
+  // Counts for tabs
+  const scheduleCounts = useMemo(() => {
+    let upcoming = 0;
+    let completed = 0;
+    packages.forEach((p) => {
+      const dStr = p.departure_date ? String(p.departure_date).split("T")[0] : "";
+      if (dStr >= todayStr && p.package_stage !== "journey_completed") {
+        upcoming++;
+      } else {
+        completed++;
+      }
+    });
+    return { all: packages.length, upcoming, completed };
+  }, [packages, todayStr]);
+
+  // Dynamic available months list
+  const availableMonths = useMemo(() => {
+    const monthsMap = new Map<string, string>();
+    packages.forEach((p) => {
+      if (p.departure_date) {
+        const ym = String(p.departure_date).substring(0, 7);
+        if (!monthsMap.has(ym)) {
+          const d = new Date(p.departure_date);
+          const label = !isNaN(d.getTime())
+            ? d.toLocaleDateString("id-ID", { month: "long", year: "numeric" })
+            : ym;
+          monthsMap.set(ym, label);
+        }
+      }
+    });
+    return Array.from(monthsMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [packages]);
+
+  // Derived filtered & sorted packages
+  const displayedPackages = useMemo(() => {
+    let result = [...packages];
+
+    // Filter by Schedule
+    if (filterSchedule === "upcoming") {
+      result = result.filter((p) => {
+        const dStr = p.departure_date ? String(p.departure_date).split("T")[0] : "";
+        return dStr >= todayStr && p.package_stage !== "journey_completed";
+      });
+    } else if (filterSchedule === "completed") {
+      result = result.filter((p) => {
+        const dStr = p.departure_date ? String(p.departure_date).split("T")[0] : "";
+        return dStr < todayStr || p.package_stage === "journey_completed";
+      });
+    }
+
+    // Filter by Month
+    if (filterMonth !== "all") {
+      result = result.filter((p) => {
+        if (!p.departure_date) return false;
+        return String(p.departure_date).substring(0, 7) === filterMonth;
+      });
+    }
+
+    // Client-side search (in addition to server-side search)
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      result = result.filter((p) =>
+        (p.name && p.name.toLowerCase().includes(q)) ||
+        (p.departure_date && formatPaketDate(p.departure_date).toLowerCase().includes(q))
+      );
+    }
+
+    return sortBusPackages(result, sortBy);
+  }, [packages, filterSchedule, filterMonth, search, sortBy, todayStr]);
+
   const handleSubmit = async () => {
-    if (!selectedId) { toast.warn("Pilih paket tujuan terlebih dahulu."); return; }
-    if (!selectedVariantId) { toast.warn("Pilih varian paket terlebih dahulu."); return; }
+    if (!selectedId) {
+      toast.warn("Pilih paket bus tujuan terlebih dahulu.");
+      return;
+    }
+    if (!selectedVariantId) {
+      toast.warn("Pilih varian paket terlebih dahulu.");
+      return;
+    }
+    if (isInvoiceRestricted) {
+      toast.error("Tidak dapat memindahkan jamaah karena status invoice sudah fully paid atau cancelled.");
+      return;
+    }
+
     setLoading(true);
     try {
-      await api.patch(`/v1/jamaah/${item.id}/pindah-keberangkatan/`, { package: selectedId, variant: selectedVariantId });
-      toast.success(`${item.full_name} berhasil dipindahkan ke paket baru!`);
+      await api.patch(`/v1/jamaah/${item.id}/pindah-keberangkatan/`, {
+        package: selectedId,
+        variant: selectedVariantId,
+      });
+      toast.success(`${item.full_name} berhasil dipindahkan ke paket bus baru!`);
       onDone();
       onOpenChange(false);
     } catch (err: any) {
-      const msg = err?.response?.data?.message ?? "Gagal memindahkan paket.";
+      const msg = err?.response?.data?.message ?? err?.response?.data?.detail ?? "Gagal memindahkan paket.";
       toast.error(msg);
     } finally {
       setLoading(false);
@@ -821,125 +1284,416 @@ function PindahPaketModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="sm:max-w-[480px]"
+        className="sm:max-w-[720px] max-h-[92vh] flex flex-col p-0 overflow-hidden rounded-3xl border border-slate-100 shadow-2xl"
         onPointerDownOutside={(e) => e.preventDefault()}
         onClick={(e) => e.stopPropagation()}
       >
-        <DialogHeader>
-          <DialogTitle className="text-xl font-bold tracking-tight">Pindah Paket</DialogTitle>
-          <DialogDescription className="text-sm text-gray-500">
-            Pilih paket tujuan untuk{" "}
-            <span className="font-semibold text-gray-700">{item.full_name}</span>. Invoice akan dihitung ulang secara otomatis.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="py-2 space-y-3">
-          <div className="text-xs text-amber-700 bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg">
-            ⚠️ Hanya bisa dipindahkan jika invoice belum <strong>fully paid</strong> atau <strong>cancelled</strong>.
-          </div>
-
-          {/* Current package info */}
-          <div className="flex items-center gap-2 text-sm text-gray-500 bg-slate-50 rounded-lg px-3 py-2">
-            <Luggage className="w-4 h-4 text-gray-400" />
-            <span>Saat ini: <span className="font-semibold text-gray-700">{item.package?.name ?? item.package_name ?? "-"}</span></span>
-          </div>
-
-          {/* Search */}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); fetchPackages(e.target.value); }}
-              placeholder="Cari paket tujuan..."
-              className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20"
-            />
-          </div>
-
-          {/* Package list */}
-          <div className="max-h-52 overflow-y-auto space-y-1.5 pr-1">
-            {fetching ? (
-              <p className="text-sm text-gray-400 text-center py-6">Memuat paket...</p>
-            ) : packages.length === 0 ? (
-              <p className="text-sm text-gray-400 text-center py-6">Tidak ada paket ditemukan</p>
-            ) : packages.map((p) => {
-              const isCurrent = item.package?.id === p.id || item.package_id === p.id;
-              const isSelected = selectedId === p.id;
-              return (
-                <div
-                  key={p.id}
-                  className={[
-                    "flex flex-col w-full text-left rounded-lg border text-sm transition-all",
-                    isCurrent
-                      ? "bg-slate-50 text-gray-400 border-slate-100 cursor-not-allowed"
-                      : isSelected
-                        ? "bg-[#7a1f1f]/5 text-[#7a1f1f] border-[#7a1f1f]/40 ring-1 ring-[#7a1f1f]/30"
-                        : "bg-white text-gray-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50",
-                  ].join(" ")}
-                >
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => {
-                      if (!isCurrent) {
-                        setSelectedId(p.id); setSelectedVariantId(null);
-                      }
-                    }}
-                    className={`flex items-center justify-between px-3 py-2.5 w-full text-left ${isCurrent ? "" : "cursor-pointer"}`}
-                  >
-                    <div>
-                      <span className="font-medium">{p.name}</span>
-                      {isCurrent && <span className="ml-2 text-xs text-gray-400">(Saat ini)</span>}
-                      {p.departure_date && (
-                        <div className="text-xs text-gray-400 mt-0.5">{p.departure_date}</div>
-                      )}
-                    </div>
-                    {isSelected && <Check className="w-4 h-4 text-[#7a1f1f] shrink-0" />}
-                  </div>
-
-                  {isSelected && p.variants && p.variants.length > 0 && (
-                    <div className="px-3 pb-3 pt-1 border-t border-[#7a1f1f]/20 mt-1">
-                      <label className="text-xs font-semibold text-[#7a1f1f] mb-1.5 block">Pilih Varian (Wajib):</label>
-                      <div className="space-y-1.5">
-                        {p.variants.map((v: any) => (
-                          <label key={v.id} className="flex items-start gap-2 text-xs cursor-pointer">
-                            <input
-                              type="radio"
-                              name="variant"
-                              value={v.id}
-                              checked={selectedVariantId === v.id}
-                              onChange={() => setSelectedVariantId(v.id)}
-                              className="mt-0.5 text-[#7a1f1f] focus:ring-[#7a1f1f]"
-                            />
-                            <div className="text-gray-700 leading-tight">
-                              <span className="font-medium">{v.name}</span> <br/>
-                              <span className="text-gray-500">Rp {parseInt(v.price).toLocaleString('id-ID')}</span>
-                            </div>
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {isSelected && (!p.variants || p.variants.length === 0) && (
-                    <div className="px-3 pb-3 text-xs text-red-500">
-                      Paket ini tidak memiliki varian yang aktif.
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+        {/* Header */}
+        <div className="px-6 py-5 bg-gradient-to-r from-[#7a1f1f] to-[#5a1414] text-white flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center shrink-0 border border-white/20">
+              <Bus className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <DialogTitle className="text-lg font-bold text-white flex items-center gap-2">
+                Pindah Paket Keberangkatan Bus
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/20 text-white">
+                  Khusus Bus
+                </span>
+              </DialogTitle>
+              <DialogDescription className="text-xs text-white/80 mt-0.5">
+                Pindahkan jamaah ke jadwal keberangkatan bus lain. Invoice & alokasi kursi akan diperbarui.
+              </DialogDescription>
+            </div>
           </div>
         </div>
 
-        <DialogFooter className="pt-2 border-t border-slate-100">
+        {/* Scrollable Body */}
+        <div className="p-6 overflow-y-auto space-y-5 flex-1 custom-scrollbar">
+          {/* Warning banner */}
+          <div className="flex items-start gap-2.5 text-xs text-amber-800 bg-amber-50/90 border border-amber-200 px-3.5 py-2.5 rounded-xl">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <div className="leading-relaxed">
+              <span>Perpindahan hanya diperbolehkan jika invoice belum <strong>fully paid</strong> atau <strong>cancelled</strong>. Alokasi bus dan nomor kursi pada paket lama akan dilepaskan secara otomatis.</span>
+            </div>
+          </div>
+
+          {/* Current Jamaah & Package Information Card */}
+          <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+            <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2 flex items-center justify-between">
+              <span>Data Keberangkatan Saat Ini</span>
+              <span className="text-[11px] font-semibold text-slate-500">ID #{item.id}</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <div className="bg-white rounded-xl p-3 border border-slate-100 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#7a1f1f]/10 flex items-center justify-center text-[#7a1f1f] font-bold shrink-0">
+                  {item.full_name?.charAt(0)?.toUpperCase() || "J"}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs text-gray-400 font-medium">Nama Jamaah</div>
+                  <div className="font-bold text-gray-800 truncate">{item.full_name}</div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl p-3 border border-slate-100 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600 shrink-0">
+                  <Luggage className="w-4.5 h-4.5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs text-gray-400 font-medium">Paket & Tanggal</div>
+                  <div className="font-bold text-gray-800 truncate">{currentPkgName}</div>
+                  {currentDepartureDate && (
+                    <div className="text-[11px] text-gray-500 mt-0.5 flex items-center gap-1">
+                      <Calendar className="w-3 h-3 text-gray-400" />
+                      <span>{formatPaketDate(currentDepartureDate)}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Current Bus & Seat & Invoice if available */}
+            <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-200/60 text-xs">
+              <span className="text-gray-500 font-medium">Alokasi saat ini:</span>
+              <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold text-gray-700">
+                🚌 {item.bus?.bus_number ? `Bus ${item.bus.bus_number}` : "Belum ada bus"}
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold text-gray-700">
+                💺 {item.seat_number ? `Kursi ${item.seat_number}` : "Belum ada kursi"}
+              </span>
+              {item.invoice?.status && (
+                <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-semibold text-gray-700 ml-auto">
+                  💳 Invoice: <span className="uppercase text-[#7a1f1f]">{item.invoice.status}</span>
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Section 1: Select Bus Package */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#7a1f1f] text-white flex items-center justify-center text-[10px]">1</span>
+                Pilih Paket Bus Tujuan
+              </label>
+              <span className="text-[11px] font-semibold text-gray-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                {displayedPackages.length} dari {packages.length} paket
+              </span>
+            </div>
+
+            {/* Comprehensive Filter Controls */}
+            <div className="bg-slate-50/80 p-3 rounded-2xl border border-slate-200 space-y-2.5">
+              {/* Top Controls: Search + Month Filter + Sort */}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                {/* Search Box */}
+                <div className="relative sm:col-span-6">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Cari nama atau tanggal paket..."
+                    className="w-full pl-9 pr-8 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 bg-white"
+                  />
+                  {search && (
+                    <button
+                      type="button"
+                      onClick={() => setSearch("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-0.5"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Filter Month Dropdown */}
+                <div className="sm:col-span-3">
+                  <select
+                    value={filterMonth}
+                    onChange={(e) => setFilterMonth(e.target.value)}
+                    className="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-[#7a1f1f] bg-white font-medium text-gray-700 cursor-pointer"
+                  >
+                    <option value="all">Semua Bulan</option>
+                    {availableMonths.map(([val, label]) => (
+                      <option key={val} value={val}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Sort Dropdown */}
+                <div className="sm:col-span-3">
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as any)}
+                    className="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-[#7a1f1f] bg-white font-medium text-gray-700 cursor-pointer"
+                  >
+                    <option value="departure_asc">📅 Tanggal Dekat</option>
+                    <option value="departure_desc">📅 Tanggal Jauh</option>
+                    <option value="batch_asc">🔢 No. Batch (1-27)</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Bottom Quick Tabs: Status Keberangkatan */}
+              <div className="flex items-center gap-1.5 pt-1 overflow-x-auto text-xs">
+                <button
+                  type="button"
+                  onClick={() => setFilterSchedule("all")}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition-all text-xs flex items-center gap-1.5 ${
+                    filterSchedule === "all"
+                      ? "bg-[#7a1f1f] text-white shadow-xs"
+                      : "bg-white text-gray-600 border border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  <span>Semua Paket</span>
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${filterSchedule === "all" ? "bg-white/20 text-white" : "bg-slate-100 text-gray-600"}`}>
+                    {scheduleCounts.all}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setFilterSchedule("upcoming")}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition-all text-xs flex items-center gap-1.5 ${
+                    filterSchedule === "upcoming"
+                      ? "bg-emerald-700 text-white shadow-xs"
+                      : "bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-50"
+                  }`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  <span>Mendatang / Aktif</span>
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${filterSchedule === "upcoming" ? "bg-white/20 text-white" : "bg-emerald-100 text-emerald-800"}`}>
+                    {scheduleCounts.upcoming}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setFilterSchedule("completed")}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition-all text-xs flex items-center gap-1.5 ${
+                    filterSchedule === "completed"
+                      ? "bg-slate-700 text-white shadow-xs"
+                      : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  <span>Perjalanan Selesai</span>
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${filterSchedule === "completed" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}>
+                    {scheduleCounts.completed}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Package Cards List */}
+            <div className="max-h-[260px] overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+              {fetching ? (
+                <div className="flex flex-col items-center justify-center py-8 text-gray-400">
+                  <Loader2 className="w-6 h-6 animate-spin text-[#7a1f1f] mb-2" />
+                  <p className="text-xs">Memuat daftar paket bus...</p>
+                </div>
+              ) : displayedPackages.length === 0 ? (
+                <div className="text-center py-8 border border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
+                  <Bus className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                  <p className="text-sm font-semibold text-gray-600">Tidak ada paket bus yang sesuai filter</p>
+                  <p className="text-xs text-gray-400 mt-0.5">Coba atur ulang kata kunci atau pilih tab "Semua Paket".</p>
+                </div>
+              ) : (
+                displayedPackages.map((p) => {
+                  const isCurrent = item.package?.id === p.id || item.package_id === p.id;
+                  const isSelected = selectedId === p.id;
+                  const batchNum = extractBatchNumber(p.name);
+                  const isFinished = (p.departure_date && String(p.departure_date).split("T")[0] < todayStr) || p.package_stage === "journey_completed";
+
+                  return (
+                    <div
+                      key={p.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => !isCurrent && handleSelectPackage(p)}
+                      className={[
+                        "flex items-center justify-between p-3 rounded-xl border transition-all text-left select-none",
+                        isCurrent
+                          ? "bg-slate-50 text-gray-400 border-slate-200 cursor-not-allowed opacity-75"
+                          : isSelected
+                            ? "bg-[#7a1f1f]/5 border-[#7a1f1f] ring-2 ring-[#7a1f1f]/20 shadow-sm cursor-pointer"
+                            : "bg-white text-gray-800 border-slate-200 hover:border-slate-300 hover:bg-slate-50/80 cursor-pointer",
+                      ].join(" ")}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                            isSelected
+                              ? "border-[#7a1f1f] bg-[#7a1f1f] text-white"
+                              : "border-slate-300 bg-white"
+                          }`}
+                        >
+                          {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                        </div>
+
+                        {/* Batch Number Pill */}
+                        {batchNum < 9999 && (
+                          <div className={`px-2 py-1 rounded-lg text-xs font-black shrink-0 ${
+                            isSelected
+                              ? "bg-[#7a1f1f] text-white"
+                              : "bg-slate-100 text-slate-700 border border-slate-200"
+                          }`}>
+                            #{batchNum}
+                          </div>
+                        )}
+
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-sm text-gray-900 truncate">
+                              {p.name}
+                            </span>
+                            {isCurrent && (
+                              <span className="px-2 py-0.5 text-[10px] font-bold rounded-md bg-slate-200 text-slate-600">
+                                Paket Saat Ini
+                              </span>
+                            )}
+                            {isFinished ? (
+                              <span className="px-2 py-0.5 text-[10px] font-bold rounded-md bg-slate-100 text-slate-600 border border-slate-200">
+                                Selesai
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 text-[10px] font-bold rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                Mendatang
+                              </span>
+                            )}
+                          </div>
+                          {p.departure_date && (
+                            <div className="text-xs text-gray-500 mt-0.5 flex items-center gap-1.5">
+                              <Calendar className="w-3.5 h-3.5 text-gray-400" />
+                              <span>Keberangkatan: <strong>{formatPaketDate(p.departure_date)}</strong></span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {p.variants && p.variants.length > 0 && (
+                        <div className="text-right shrink-0 ml-3">
+                          <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-1 rounded-md border border-slate-200">
+                            {p.variants.length} Varian
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Section 2: Select Variant (Appears when package is chosen) */}
+          {selectedPkg && (
+            <div className="space-y-3 pt-3 border-t border-slate-100 animate-in fade-in-50 duration-200">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-[#7a1f1f] text-white flex items-center justify-center text-[10px]">2</span>
+                  Pilih Varian Paket Bus Tujuan
+                </label>
+                <span className="text-[11px] font-semibold text-[#7a1f1f]">
+                  * Wajib dipilih
+                </span>
+              </div>
+
+              {!selectedPkg.variants || selectedPkg.variants.length === 0 ? (
+                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                  ⚠️ Paket ini tidak memiliki varian aktif. Silakan pilih paket bus lainnya.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {selectedPkg.variants.map((v: any) => {
+                    const isVarSelected = selectedVariantId === v.id;
+                    const priceFormatted = v.price ? `Rp ${parseInt(v.price).toLocaleString("id-ID")}` : "Rp 0";
+                    return (
+                      <div
+                        key={v.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setSelectedVariantId(v.id)}
+                        className={[
+                          "p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between select-none",
+                          isVarSelected
+                            ? "bg-[#7a1f1f]/5 border-[#7a1f1f] ring-2 ring-[#7a1f1f]/20 shadow-sm"
+                            : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50",
+                        ].join(" ")}
+                      >
+                        <div className="flex items-start justify-between gap-2 mb-2">
+                          <span className="font-bold text-sm text-gray-900 leading-snug">
+                            {v.name}
+                          </span>
+                          <div
+                            className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
+                              isVarSelected ? "border-[#7a1f1f] bg-[#7a1f1f]" : "border-slate-300 bg-white"
+                            }`}
+                          >
+                            {isVarSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                          </div>
+                        </div>
+                        <div className="flex items-baseline justify-between mt-auto">
+                          <span className="text-xs text-gray-500">Harga Paket</span>
+                          <span className="text-sm font-extrabold text-[#7a1f1f]">
+                            {priceFormatted}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Section 3: Summary Comparison (If both package and variant are selected) */}
+          {selectedPkg && selectedVariant && (
+            <div className="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200/90 text-emerald-900 space-y-2 animate-in fade-in-50 duration-200">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                Ringkasan Perpindahan Paket
+              </div>
+              <div className="flex items-center gap-3 text-xs pt-1">
+                <div className="flex-1 bg-white/80 p-2.5 rounded-xl border border-emerald-100">
+                  <div className="text-[10px] text-gray-400 font-semibold uppercase">Paket Asal</div>
+                  <div className="font-bold text-gray-700 truncate">{currentPkgName}</div>
+                </div>
+                <ArrowRightLeft className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div className="flex-1 bg-white/80 p-2.5 rounded-xl border border-emerald-100">
+                  <div className="text-[10px] text-emerald-700 font-semibold uppercase">Paket Baru</div>
+                  <div className="font-bold text-gray-900 truncate">{selectedPkg.name}</div>
+                  <div className="text-[11px] text-emerald-800 font-medium mt-0.5">
+                    {selectedVariant.name} • Rp {parseInt(selectedVariant.price).toLocaleString("id-ID")}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <DialogFooter className="px-6 py-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-end gap-2 shrink-0">
           <DialogClose asChild>
-            <Button variant="outline" disabled={loading}>Batal</Button>
+            <Button variant="outline" disabled={loading} className="rounded-xl">
+              Batal
+            </Button>
           </DialogClose>
           <Button
             onClick={handleSubmit}
-            disabled={loading || !selectedId || !selectedVariantId}
-            className="bg-[#7a1f1f] hover:bg-[#651818] text-white"
+            disabled={loading || !selectedId || !selectedVariantId || isInvoiceRestricted}
+            className="bg-[#7a1f1f] hover:bg-[#651818] text-white rounded-xl shadow-md px-5 flex items-center gap-2"
           >
-            {loading ? "Memproses..." : "Pindahkan"}
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Memproses Perpindahan...
+              </>
+            ) : (
+              <>
+                <ArrowRightLeft className="w-4 h-4" />
+                Pindahkan Paket
+              </>
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -947,8 +1701,601 @@ function PindahPaketModal({
   );
 }
 
-// ─── Visa Update Modal ────────────────────────────────────────────────────────
+const resolveUrl = (src: string) => {
+  if (!src) return "";
+  if (src.startsWith("http://") || src.startsWith("https://")) return src;
+  const baseUrl = import.meta.env.VITE_API_URL?.replace(/\/+$/, "") || "";
+  return `${baseUrl}${src.startsWith("/") ? "" : "/"}${src}`;
+};
 
+// ─── Perbarui Data Visa Modal (Single Customer — Matches Detail Modal) ───────────
+interface PerbaruiDataVisaModalProps {
+  item: Customer;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onDone: () => void;
+}
+
+function PerbaruiDataVisaModal({ item, open, onOpenChange, onDone }: PerbaruiDataVisaModalProps) {
+  const [visaStatus, setVisaStatus] = useState<string>("visa_issued");
+  const [visaNumber, setVisaNumber] = useState<string>(item.visa_number ?? "");
+  const [visaDays, setVisaDays] = useState<number>(90);
+  const [departureDate, setDepartureDate] = useState<string>(
+    item.departure_date || item.package?.departure_date || new Date().toISOString().split("T")[0]
+  );
+  const [visaFile, setVisaFile] = useState<File | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setVisaStatus(
+        item.visa_status && (item.visa_status as string) !== "pending" && item.visa_status !== "form_filled"
+          ? item.visa_status
+          : "visa_issued"
+      );
+      setVisaNumber(item.visa_number ?? "");
+      setDepartureDate(
+        item.departure_date || item.package?.departure_date || new Date().toISOString().split("T")[0]
+      );
+      setVisaFile(null);
+
+      if (item.departure_date && item.visa_expiry_date) {
+        const start = new Date(item.departure_date);
+        const end = new Date(item.visa_expiry_date);
+        const diffTime = Math.abs(end.getTime() - start.getTime());
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        setVisaDays(diffDays || 90);
+      } else {
+        setVisaDays(90);
+      }
+    }
+  }, [open, item]);
+
+  const isVisaIssued = visaStatus === "visa_issued";
+  const hasDoc = !!visaFile || !!(item as any).visa_document;
+  const hasNum = !!visaNumber && !!visaNumber.trim();
+  const hasDate = !!departureDate;
+  const isValid = !isVisaIssued || (hasDoc && hasNum && hasDate);
+
+  const missingFields: string[] = [];
+  if (isVisaIssued) {
+    if (!hasDoc) missingFields.push("Dokumen Visa belum diunggah (PDF)");
+    if (!hasNum) missingFields.push("Nomor Visa belum diisi");
+    if (!hasDate) missingFields.push("Tanggal Mulai Berlaku belum diisi");
+  }
+
+  const calculatedExpiryDate = useMemo(() => {
+    if (!departureDate || !visaDays) return "-";
+    try {
+      const d = new Date(departureDate);
+      d.setDate(d.getDate() + Number(visaDays));
+      return d.toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+    } catch {
+      return "-";
+    }
+  }, [departureDate, visaDays]);
+
+  const handleSubmit = async () => {
+    if (!departureDate) {
+      toast.warn("Tanggal mulai berlaku visa wajib diisi.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const fd = new FormData();
+      fd.append("visa_status", visaStatus);
+      if (visaNumber.trim()) fd.append("visa_number", visaNumber.trim());
+
+      fd.append("departure_date", departureDate);
+      if (visaDays > 0) {
+        const start = new Date(departureDate);
+        start.setDate(start.getDate() + Number(visaDays));
+        fd.append("visa_expiry_date", start.toISOString().split("T")[0]);
+      }
+
+      if (visaFile) {
+        fd.append("visa_document", visaFile);
+      }
+
+      await api.patch(`/v1/jamaah/${item.id}/`, fd, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
+      toast.success(`Data visa ${item.full_name} berhasil diperbarui! Countdown visa otomatis disesuaikan.`);
+      onDone();
+      onOpenChange(false);
+    } catch (err: any) {
+      const errMsg =
+        err.response?.data?.detail ||
+        err.response?.data?.visa_status?.[0] ||
+        err.response?.data?.message ||
+        "Gagal memperbarui data visa.";
+      toast.error(errMsg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const visaStatuses = [
+    { value: "pending", label: "Menunggu", color: "bg-amber-100 text-amber-800 border-amber-300" },
+    { value: "visa_issued", label: "Sudah Terbit", color: "bg-emerald-100 text-emerald-800 border-emerald-300" },
+  ];
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[440px] bg-white rounded-3xl p-6 shadow-2xl border border-slate-100" onClick={(e) => e.stopPropagation()}>
+        <DialogHeader className="pb-3 border-b border-slate-100">
+          <DialogTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-emerald-600" />
+            Perbarui Data Visa
+          </DialogTitle>
+          <DialogDescription className="text-xs text-gray-500">
+            Pembaruan visa & hitung mundur masa aktif untuk <strong>{item.full_name}</strong>
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 py-3">
+          <div className="space-y-2">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Status Visa</label>
+            <div className="grid grid-cols-2 gap-2">
+              {visaStatuses.map((s) => (
+                <button
+                  key={s.value}
+                  type="button"
+                  onClick={() => setVisaStatus(s.value)}
+                  className={[
+                    "px-3 py-2 rounded-xl text-xs font-semibold border-2 transition-all text-left flex items-center justify-between",
+                    visaStatus === s.value
+                      ? `${s.color} border-transparent ring-2 ring-offset-1 ring-[#7a1f1f]`
+                      : "bg-gray-50 text-gray-500 border-gray-200 hover:border-gray-300",
+                  ].join(" ")}
+                >
+                  <span>{s.label}</span>
+                  {visaStatus === s.value && <ShieldCheck className="w-3.5 h-3.5 text-[#7a1f1f]" />}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Dokumen Visa (PDF)</label>
+            <div className="flex flex-col gap-2">
+              {(item as any).visa_document && !visaFile && (
+                <div className="text-xs text-slate-500 font-medium bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center justify-between">
+                  <span className="truncate">Dokumen saat ini tersedia</span>
+                  <a href={resolveUrl((item as any).visa_document)} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline font-bold ml-2">Lihat</a>
+                </div>
+              )}
+              <input
+                type="file"
+                accept="application/pdf"
+                onChange={(e) => setVisaFile(e.target.files?.[0] ?? null)}
+                className="block w-full text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#7a1f1f]/5 file:text-[#7a1f1f] hover:file:bg-[#7a1f1f]/10 cursor-pointer"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Nomor Visa (Opsional)</label>
+            <input
+              type="text"
+              value={visaNumber}
+              onChange={(e) => setVisaNumber(e.target.value)}
+              placeholder="Masukkan nomor visa..."
+              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 font-medium bg-white"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-[11px] font-semibold text-gray-500 block mb-1">Tanggal Mulai Berlaku *</label>
+              <input
+                type="date"
+                value={departureDate}
+                onChange={(e) => setDepartureDate(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 font-medium bg-white"
+                required
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold text-gray-500 block mb-1">Durasi Visa (Hari) *</label>
+              <input
+                type="number"
+                min="1"
+                value={visaDays}
+                onChange={(e) => setVisaDays(Number(e.target.value))}
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 font-medium bg-white"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between text-xs">
+            <span className="text-gray-500 font-medium">Tanggal Exp otomatis:</span>
+            <span className="font-bold text-gray-800">{calculatedExpiryDate}</span>
+          </div>
+
+          {missingFields.length > 0 && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
+              <span className="font-bold block mb-1">Persyaratan Visa Terbit belum lengkap:</span>
+              <ul className="list-disc list-inside space-y-0.5 text-[11px]">
+                {missingFields.map((f, i) => (
+                  <li key={i}>{f}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        <DialogFooter className="border-t pt-3 border-slate-100 flex items-center justify-end gap-2">
+          <DialogClose asChild>
+            <Button variant="outline" disabled={loading} className="rounded-xl">Batal</Button>
+          </DialogClose>
+          <Button
+            onClick={handleSubmit}
+            disabled={loading || !isValid}
+            className="bg-[#7a1f1f] hover:bg-[#651818] text-white rounded-xl shadow-md"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Menyimpan...
+              </>
+            ) : (
+              "Simpan Perubahan"
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── BulkVisaUpdateModal (Set & Recalculate Visa Countdown for Multiple Customers) ───
+interface BulkVisaUpdateModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  items: Customer[];
+  onDone: () => void;
+}
+
+function BulkVisaUpdateModal({ open, onOpenChange, items, onDone }: BulkVisaUpdateModalProps) {
+  const [dateMode, setDateMode] = useState<"package_date" | "custom_date">("package_date");
+  const [customDate, setCustomDate] = useState<string>(new Date().toISOString().split("T")[0]);
+  const [visaDays, setVisaDays] = useState<number>(90);
+  const [visaStatus, setVisaStatus] = useState<string>("visa_issued");
+  const [loading, setLoading] = useState<boolean>(false);
+  const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setDateMode("package_date");
+      setCustomDate(new Date().toISOString().split("T")[0]);
+      setVisaDays(90);
+      setVisaStatus("visa_issued");
+      setProgress(null);
+    }
+  }, [open]);
+
+  const customExpiryPreview = useMemo(() => {
+    if (!customDate || !visaDays) return "-";
+    try {
+      const d = new Date(customDate);
+      d.setDate(d.getDate() + Number(visaDays));
+      return d.toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+    } catch {
+      return "-";
+    }
+  }, [customDate, visaDays]);
+
+  const handleBulkSubmit = async () => {
+    if (items.length === 0) return;
+    if (dateMode === "custom_date" && !customDate) {
+      toast.warn("Silakan pilih tanggal mulai berlaku visa.");
+      return;
+    }
+
+    setLoading(true);
+    setProgress({ current: 0, total: items.length });
+
+    let successCount = 0;
+    const errors: { name: string; error: string }[] = [];
+
+    for (let i = 0; i < items.length; i++) {
+      const j = items[i];
+      setProgress({ current: i + 1, total: items.length });
+
+      let startDateStr = "";
+      if (dateMode === "package_date") {
+        startDateStr = j.package?.departure_date || j.departure_date || customDate;
+      } else {
+        startDateStr = customDate;
+      }
+
+      const start = new Date(startDateStr);
+      const expDate = new Date(start);
+      expDate.setDate(expDate.getDate() + Number(visaDays));
+      const expDateStr = expDate.toISOString().split("T")[0];
+
+      try {
+        await api.patch(`/v1/jamaah/${j.id}/`, {
+          departure_date: startDateStr,
+          visa_expiry_date: expDateStr,
+          visa_status: visaStatus,
+        });
+        successCount++;
+      } catch (err: any) {
+        const errorMsg =
+          err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          "Gagal memperbarui visa.";
+        errors.push({ name: j.full_name, error: errorMsg });
+      }
+    }
+
+    setLoading(false);
+    setProgress(null);
+
+    if (successCount > 0) {
+      toast.success(`Berhasil memperbarui & menghitung ulang masa aktif visa untuk ${successCount} jamaah!`);
+    }
+    if (errors.length > 0) {
+      errors.slice(0, 3).forEach((e) => {
+        toast.error(`Gagal (${e.name}): ${e.error}`);
+      });
+      if (errors.length > 3) {
+        toast.error(`Dan ${errors.length - 3} jamaah lainnya gagal.`);
+      }
+    }
+
+    onDone();
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[540px] bg-white rounded-3xl p-0 overflow-hidden shadow-2xl border border-slate-100" onClick={(e) => e.stopPropagation()}>
+        {/* Header */}
+        <div className="px-6 py-5 bg-gradient-to-r from-[#7a1f1f] to-[#5a1414] text-white flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center shrink-0 border border-white/20">
+              <CalendarDays className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <DialogTitle className="text-lg font-bold text-white flex items-center gap-2">
+                Set & Hitung Ulang Visa Massal
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/20 text-white">
+                  {items.length} Jamaah
+                </span>
+              </DialogTitle>
+              <DialogDescription className="text-xs text-white/80 mt-0.5">
+                Perbarui tanggal mulai, durasi visa, dan countdown untuk jamaah terpilih.
+              </DialogDescription>
+            </div>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+          {/* Target Summary */}
+          <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 flex items-center justify-between">
+            <div>
+              <div className="text-xs font-bold text-gray-800">
+                🎯 {items.length} Jamaah Terpilih
+              </div>
+              <div className="text-[11px] text-gray-500 truncate max-w-[340px] mt-0.5">
+                {items.slice(0, 3).map((it) => it.full_name).join(", ")}
+                {items.length > 3 ? ` +${items.length - 3} lainnya` : ""}
+              </div>
+            </div>
+            <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+              Siap Diproses
+            </span>
+          </div>
+
+          {/* Date Source Selection */}
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-gray-700 uppercase tracking-wider block">
+              Sumber Tanggal Mulai Berlaku Visa
+            </label>
+            <div className="space-y-2">
+              <label
+                onClick={() => setDateMode("package_date")}
+                className={`p-3.5 rounded-xl border flex items-start gap-3 cursor-pointer transition-all ${
+                  dateMode === "package_date"
+                    ? "bg-[#7a1f1f]/5 border-[#7a1f1f] ring-1 ring-[#7a1f1f]/20"
+                    : "bg-white border-slate-200 hover:bg-slate-50"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="dateMode"
+                  checked={dateMode === "package_date"}
+                  onChange={() => setDateMode("package_date")}
+                  className="mt-0.5 text-[#7a1f1f] focus:ring-[#7a1f1f]"
+                />
+                <div>
+                  <div className="text-xs font-bold text-gray-900">
+                    Sesuai Tanggal Keberangkatan Paket Masing-Masing (Rekomendasi Owner)
+                  </div>
+                  <div className="text-[11px] text-gray-500 mt-0.5 leading-relaxed">
+                    Sistem otomatis membaca jadwal tanggal keberangkatan paket dari masing-masing jamaah (cocok untuk paket yang sudah selesai).
+                  </div>
+                </div>
+              </label>
+
+              <label
+                onClick={() => setDateMode("custom_date")}
+                className={`p-3.5 rounded-xl border flex items-start gap-3 cursor-pointer transition-all ${
+                  dateMode === "custom_date"
+                    ? "bg-[#7a1f1f]/5 border-[#7a1f1f] ring-1 ring-[#7a1f1f]/20"
+                    : "bg-white border-slate-200 hover:bg-slate-50"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="dateMode"
+                  checked={dateMode === "custom_date"}
+                  onChange={() => setDateMode("custom_date")}
+                  className="mt-0.5 text-[#7a1f1f] focus:ring-[#7a1f1f]"
+                />
+                <div className="flex-1">
+                  <div className="text-xs font-bold text-gray-900">
+                    Tentukan Tanggal Seragam / Tanggal Selesai Perjalanan
+                  </div>
+                  <div className="text-[11px] text-gray-500 mt-0.5 leading-relaxed">
+                    Seluruh {items.length} jamaah akan diset dengan tanggal mulai yang sama persis.
+                  </div>
+
+                  {dateMode === "custom_date" && (
+                    <div className="mt-2.5 pt-2 border-t border-slate-200/60">
+                      <input
+                        type="date"
+                        value={customDate}
+                        onChange={(e) => setCustomDate(e.target.value)}
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-[#7a1f1f] font-medium bg-white"
+                        required
+                      />
+                      <div className="text-[11px] text-gray-500 mt-1">
+                        Estimasi Kedaluwarsa: <strong className="text-[#7a1f1f]">{customExpiryPreview}</strong>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </label>
+            </div>
+          </div>
+
+          {/* Visa Duration */}
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-gray-700 uppercase tracking-wider block">
+              Durasi Masa Aktif Visa (Hari)
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min="1"
+                value={visaDays}
+                onChange={(e) => setVisaDays(Number(e.target.value))}
+                className="w-28 px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-[#7a1f1f] font-bold text-gray-900 bg-white"
+                required
+              />
+              <div className="flex items-center gap-1.5">
+                {[30, 60, 90, 180].map((days) => (
+                  <button
+                    key={days}
+                    type="button"
+                    onClick={() => setVisaDays(days)}
+                    className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
+                      visaDays === days
+                        ? "bg-[#7a1f1f] text-white border-[#7a1f1f]"
+                        : "bg-white text-gray-600 border-slate-200 hover:bg-slate-50"
+                    }`}
+                  >
+                    {days} Hari
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Visa Status */}
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-gray-700 uppercase tracking-wider block">
+              Status Visa yang Ditetapkan
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setVisaStatus("visa_issued")}
+                className={`px-3 py-2.5 rounded-xl text-xs font-semibold border-2 transition-all flex items-center justify-between ${
+                  visaStatus === "visa_issued"
+                    ? "bg-emerald-50 text-emerald-800 border-emerald-500 ring-2 ring-emerald-200"
+                    : "bg-white text-gray-600 border-slate-200"
+                }`}
+              >
+                <span>Sudah Terbit (Aktifkan Countdown)</span>
+                {visaStatus === "visa_issued" && <Check className="w-4 h-4 text-emerald-600" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setVisaStatus("pending")}
+                className={`px-3 py-2.5 rounded-xl text-xs font-semibold border-2 transition-all flex items-center justify-between ${
+                  visaStatus === "pending"
+                    ? "bg-amber-50 text-amber-800 border-amber-500 ring-2 ring-amber-200"
+                    : "bg-white text-gray-600 border-slate-200"
+                }`}
+              >
+                <span>Menunggu (Pending)</span>
+                {visaStatus === "pending" && <Check className="w-4 h-4 text-amber-600" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Info Banner */}
+          <div className="p-3.5 bg-blue-50/80 border border-blue-200/80 rounded-2xl flex items-start gap-2.5 text-xs text-blue-900">
+            <Timer className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+            <div className="leading-relaxed">
+              <span>Setelah disimpan, countdown masa aktif visa jamaah pada portal jamaah dan kalkulator akan otomatis aktif dan terhitung mundur dari tanggal keberangkatan hingga kedaluwarsa.</span>
+            </div>
+          </div>
+
+          {/* Live Progress Bar if Submitting */}
+          {progress && (
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
+              <div className="flex justify-between text-xs font-bold text-gray-700">
+                <span>Memproses Jamaah...</span>
+                <span>{progress.current} / {progress.total}</span>
+              </div>
+              <div className="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
+                <div
+                  className="bg-[#7a1f1f] h-full transition-all duration-200"
+                  style={{ width: `${Math.round((progress.current / progress.total) * 100)}%` }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <DialogFooter className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2 shrink-0">
+          <DialogClose asChild>
+            <Button variant="outline" disabled={loading} className="rounded-xl">
+              Batal
+            </Button>
+          </DialogClose>
+          <Button
+            onClick={handleBulkSubmit}
+            disabled={loading || items.length === 0}
+            className="bg-[#7a1f1f] hover:bg-[#651818] text-white rounded-xl shadow-md px-5 flex items-center gap-2"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Memproses...
+              </>
+            ) : (
+              <>
+                <CalendarDays className="w-4 h-4" />
+                Terapkan ke {items.length} Jamaah
+              </>
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Visa Update Modal (Single action from dropdown state change) ──────────────
 function VisaUpdateDialog({
   open, onOpenChange, onConfirm, defaultDate
 }: {
@@ -1443,9 +2790,13 @@ function ActionCell({
   const [rejectReason, setRejectReason] = useState("");
   const [rejectLoading, setRejectLoading] = useState(false);
   const [broadcastOpen, setBroadcastOpen] = useState(false);
+  const [perbaruiVisaOpen, setPerbaruiVisaOpen] = useState(false);
 
   const isPending = item.status?.toLowerCase() === "pending_approval";
+  const paymentMethod = getCustomerPaymentMethod(item);
+  const isCash = isCashPaymentMethod(paymentMethod);
   const isPaymentVerified = ["dp_paid", "fully_paid"].includes(item.invoice?.status ?? "");
+  const canApprove = isPaymentVerified || isCash;
   const isThisApproveLoading = approvingId === item.id;
 
   const handleReject = async () => {
@@ -1476,12 +2827,18 @@ function ActionCell({
               size="sm"
               variant="outline"
               className={`h-8 ${
-                isPaymentVerified
-                  ? "border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 hover:text-emerald-800"
+                canApprove
+                  ? "border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 hover:text-emerald-800 font-semibold"
                   : "border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed opacity-60"
               }`}
-              disabled={isThisApproveLoading || !isPaymentVerified}
-              title={!isPaymentVerified ? "Pembayaran belum terverifikasi" : "Approve data jamaah"}
+              disabled={isThisApproveLoading || !canApprove}
+              title={
+                !canApprove
+                  ? "Pembayaran belum terverifikasi"
+                  : isCash && !isPaymentVerified
+                  ? "Approve data jamaah (Metode Bayar di Tempat / Cash)"
+                  : "Approve data jamaah"
+              }
               onClick={() => handleApproveJamaah(item.id)}
             >
               {isThisApproveLoading ? (
@@ -1586,6 +2943,14 @@ function ActionCell({
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />
+
+            <DropdownMenuItem
+              className="cursor-pointer rounded-lg text-emerald-700 hover:bg-emerald-50 font-medium"
+              onSelect={() => { setDropdownOpen(false); setTimeout(() => setPerbaruiVisaOpen(true), 80); }}
+            >
+              <ShieldCheck className="mr-2 h-4 w-4 text-emerald-600" />
+              <span>Perbarui Data Visa</span>
+            </DropdownMenuItem>
 
             {activeService === 'visa-only' && (
               <DropdownMenuItem
@@ -1719,6 +3084,12 @@ function ActionCell({
         item={item}
         open={pindahPaketOpen}
         onOpenChange={setPindahPaketOpen}
+        onDone={onRefresh}
+      />
+      <PerbaruiDataVisaModal
+        item={item}
+        open={perbaruiVisaOpen}
+        onOpenChange={setPerbaruiVisaOpen}
         onDone={onRefresh}
       />
       {pindahKursiOpen && (
@@ -2904,7 +4275,7 @@ export default function AdminCustomerPage() {
         }
       },
       {
-        label: "📅 Update Masa Aktif Visa",
+        label: "📅 Set / Hitung Ulang Visa Massal",
         onAction: async (items: Customer[]) => {
           setBulkVisaUpdateItems(items);
           setBulkVisaUpdateOpen(true);
@@ -3035,20 +4406,27 @@ export default function AdminCustomerPage() {
           options = PAYMENT_STATUS_OPTIONS.filter(o => o.value === "pending" || o.value === "fully_paid");
         }
 
+        const method = getCustomerPaymentMethod(item);
+
         return (
-          <div className="flex items-center gap-1.5 min-w-[180px]" onClick={(e) => e.stopPropagation()}>
-            {isLoading ? (
-              <span className="w-4 h-4 border-2 border-[#7a1f1f]/30 border-t-[#7a1f1f] rounded-full animate-spin shrink-0" />
-            ) : (
-              <span className="text-xs shrink-0">💳</span>
-            )}
-            <CustomSelect
-              value={currentStatus}
-              options={options}
-              disabled={isLoading || !item.invoice?.id}
-              onChange={(val) => handleInvoiceStatusChange(item, val)}
-              getBadgeClass={getPaymentBadgeClass}
-            />
+          <div className="flex flex-col gap-1.5 min-w-[180px]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-1.5">
+              {isLoading ? (
+                <span className="w-4 h-4 border-2 border-[#7a1f1f]/30 border-t-[#7a1f1f] rounded-full animate-spin shrink-0" />
+              ) : (
+                <span className="text-xs shrink-0">💳</span>
+              )}
+              <CustomSelect
+                value={currentStatus}
+                options={options}
+                disabled={isLoading || !item.invoice?.id}
+                onChange={(val) => handleInvoiceStatusChange(item, val)}
+                getBadgeClass={getPaymentBadgeClass}
+              />
+            </div>
+            <div className="pl-5 flex items-center">
+              {renderPaymentMethodBadge(method)}
+            </div>
           </div>
         );
       },
@@ -4440,53 +5818,11 @@ export default function AdminCustomerPage() {
           </div>
         )}
 
-        <VisaUpdateDialog
+        <BulkVisaUpdateModal
           open={bulkVisaUpdateOpen}
           onOpenChange={setBulkVisaUpdateOpen}
-          onConfirm={async (visaDays, depDate) => {
-            try {
-              toast.info(`Memproses update visa untuk ${bulkVisaUpdateItems.length} jamaah...`);
-              let successCount = 0;
-              const errors = [];
-
-              for (const item of bulkVisaUpdateItems) {
-                try {
-                  if (item.service_type === "visa_only") {
-                    await api.patch(`/v1/jamaah/${item.id}/visa-issued/`, {
-                      visa_days: visaDays,
-                      departure_date: depDate,
-                    });
-                  } else {
-                    await api.patch(`/v1/jamaah/${item.id}/depart/`, {
-                      visa_days: visaDays,
-                      departure_date: depDate,
-                    });
-                  }
-                  successCount++;
-                } catch (err: any) {
-                  const errorMsg = err.response?.data?.detail || err.response?.data?.visa_status?.[0] || "Gagal memproses.";
-                  errors.push({
-                    name: item.full_name,
-                    error: errorMsg
-                  });
-                }
-              }
-
-              if (successCount > 0) {
-                toast.success(`Berhasil memperbarui visa untuk ${successCount} jamaah.`);
-              }
-              
-              if (errors.length > 0) {
-                errors.forEach((e) => {
-                  toast.error(`Gagal (${e.name}): ${e.error}`, { autoClose: 10000 });
-                });
-              }
-              handleRefresh();
-            } catch (err: any) {
-              console.error(err);
-              toast.error("Gagal memperbarui beberapa atau semua data visa jamaah.");
-            }
-          }}
+          items={bulkVisaUpdateItems}
+          onDone={handleRefresh}
         />
 
         <VisaUpdateDialog
@@ -4557,12 +5893,17 @@ export default function AdminCustomerPage() {
                     onChange={(e) => setBulkTransferTargetPackageId(e.target.value)}
                     className="w-full px-3.5 py-3 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7a1f1f]/20 focus:border-[#7a1f1f] text-sm font-semibold text-gray-800 bg-white"
                   >
-                    <option value="">-- Pilih Paket --</option>
-                    {packagesList.map((pkg) => (
-                      <option key={pkg.id} value={pkg.id}>
-                        {pkg.name} ({pkg.departure_date ? new Date(pkg.departure_date).toLocaleDateString('id-ID', {day: 'numeric', month: 'short', year: 'numeric'}) : '-'})
-                      </option>
-                    ))}
+                    <option value="">-- Pilih Paket Bus --</option>
+                    {sortBusPackages(packagesList.filter(isBusPackage), "departure_asc").map((pkg) => {
+                      const bNum = extractBatchNumber(pkg.name);
+                      const bPrefix = bNum < 9999 ? `[#${bNum}] ` : "";
+                      const dFormatted = pkg.departure_date ? new Date(pkg.departure_date).toLocaleDateString('id-ID', {day: 'numeric', month: 'short', year: 'numeric'}) : '-';
+                      return (
+                        <option key={pkg.id} value={pkg.id}>
+                          {bPrefix}{pkg.name} ({dFormatted})
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
               </div>

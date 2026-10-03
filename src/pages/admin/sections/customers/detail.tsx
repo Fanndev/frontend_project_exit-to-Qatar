@@ -34,7 +34,8 @@ import {
   X,
   FileText,
   Upload,
-  AlertCircle
+  AlertCircle,
+  Banknote,
 } from "lucide-react";
 import VerifyPaymentModal from "./VerifyPaymentModal";
 
@@ -261,6 +262,66 @@ export default function CustomerDetail() {
   const pkg = customer?.package ?? {};
   const bus = customer?.bus ?? {};
   const statusEntry = STATUS_BADGE[customer?.status?.toLowerCase()] ?? null;
+
+  const paymentMethod = (
+    customer?.payment_method ||
+    (customer as any)?.pending_payment_method ||
+    invoice?.payment_method ||
+    (customer?.invoice as any)?.payment_method ||
+    paymentHistory?.[paymentHistory.length - 1]?.payment_method ||
+    ""
+  ).toString().toLowerCase();
+
+  const renderDetailPaymentMethod = (method: string) => {
+    const m = (method || "").toLowerCase().trim();
+    if (!m) return <span className="text-gray-400 italic font-normal text-xs">Belum dipilih</span>;
+    if (m === "bayar_di_tempat" || m === "bayar_ditempat" || m.includes("tempat")) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+          <Banknote className="w-3.5 h-3.5 text-amber-600" />
+          Bayar di Tempat
+        </span>
+      );
+    }
+    if (m === "cash" || m === "cash_sar" || m.includes("tunai")) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+          <Banknote className="w-3.5 h-3.5 text-emerald-600" />
+          Cash (Tunai)
+        </span>
+      );
+    }
+    if (m.includes("transfer")) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
+          <CreditCard className="w-3.5 h-3.5 text-blue-600" />
+          Transfer Bank
+        </span>
+      );
+    }
+    if (m.includes("qris")) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200">
+          <QrCode className="w-3.5 h-3.5 text-purple-600" />
+          QRIS
+        </span>
+      );
+    }
+    if (m.includes("va") || m.includes("virtual")) {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+          <CreditCard className="w-3.5 h-3.5 text-indigo-600" />
+          Virtual Account
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-50 text-gray-700 border border-gray-200">
+        <CreditCard className="w-3.5 h-3.5 text-gray-500" />
+        {m.replace(/_/g, " ").toUpperCase()}
+      </span>
+    );
+  };
 
   const avatarLetter = customer?.full_name?.charAt(0)?.toUpperCase() ?? "?";
 
@@ -789,6 +850,10 @@ export default function CustomerDetail() {
                   {
                     icon: <CreditCard className="w-4 h-4" />, label: "Status Pembayaran",
                     value: <StatusPill type="payment" value={invoice.status ?? customer.invoice_status ?? "pending"} />
+                  },
+                  {
+                    icon: <Banknote className="w-4 h-4" />, label: "Metode Pembayaran",
+                    value: renderDetailPaymentMethod(paymentMethod)
                   },
                   { icon: <CreditCard className="w-4 h-4" />, label: "Total Tagihan", value: invoice.total_amount ? formatRupiah(invoice.total_amount) : "—" },
                   { icon: <CreditCard className="w-4 h-4" />, label: "Nominal DP", value: invoice.dp_amount ? formatRupiah(invoice.dp_amount) : "—" },

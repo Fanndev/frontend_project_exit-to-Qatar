@@ -32,6 +32,8 @@ import {
   Plus,
   MessageSquare,
   Send,
+  Timer,
+  Loader2,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import useServiceStore from "../../../../stores/serviceStore";
@@ -42,6 +44,7 @@ import { formatDate } from "../../../../utils/formatDate";
 import type { Service } from "../../../../types/service";
 import api from "../../../../services/axios";
 import GregorianDatePicker from "../../../../components/GregorianDatePicker";
+import Swal from "sweetalert2";
 
 // ─── Filter Dropdown ─────────────────────────────────────────────────────────
 
@@ -704,6 +707,13 @@ export default function AdminServicePage() {
       if (success) {
         if (newStage === "journey_completed") {
           toast.success("✅ Perjalanan paket berhasil diselesaikan!");
+          // Prompt to calculate & sync visa countdown
+          const pkgItem = (services as Service[]).find((p: Service) => p.id === packageId) || renderedData.find((p: any) => p.id === packageId);
+          if (pkgItem && !pkgItem.has_visa_only) {
+            setTimeout(() => {
+              handleSyncPackageVisa(pkgItem);
+            }, 600);
+          }
         } else {
           toast.success("Tahapan progres sukses diperbarui dan disinkronkan ke seluruh jamaah.");
         }
@@ -733,6 +743,77 @@ export default function AdminServicePage() {
       await getAllData();
     } finally {
       setUpdatingStages(prev => ({ ...prev, [packageId]: false }));
+    }
+  };
+
+  const handleSyncPackageVisa = async (pkg: Service) => {
+    const depDateStr = pkg.departure_date ? String(pkg.departure_date).split("T")[0] : new Date().toISOString().split("T")[0];
+    const expDate = new Date(depDateStr);
+    expDate.setDate(expDate.getDate() + 90);
+    const expFormatted = expDate.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+    const depFormatted = new Date(depDateStr).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+
+    const result = await Swal.fire({
+      title: "Hitung Ulang Visa Jamaah?",
+      html: `
+        <div style="text-align: left; font-size: 13px; line-height: 1.6; color: #374151;">
+          <p>Anda akan mengatur & menghitung ulang masa aktif visa untuk seluruh jamaah terverifikasi pada paket <b>"${pkg.name}"</b>:</p>
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; margin: 12px 0;">
+            <div>📅 <b>Tanggal Mulai Berlaku:</b> ${depFormatted}</div>
+            <div>⏳ <b>Durasi Masa Aktif:</b> 90 Hari</div>
+            <div>🎯 <b>Tanggal Kedaluwarsa:</b> ${expFormatted}</div>
+            <div>✅ <b>Status Visa:</b> Sudah Terbit (Countdown Aktif)</div>
+          </div>
+          <p style="font-size: 12px; color: #64748b;">Hitung mundur (countdown) masa aktif visa jamaah pada portal jamaah dan kalkulator akan langsung disinkronkan.</p>
+        </div>
+      `,
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonColor: "#7a1f1f",
+      cancelButtonColor: "#64748b",
+      confirmButtonText: "Ya, Sinkronkan Sekarang",
+      cancelButtonText: "Batal",
+      reverseButtons: true,
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      toast.info(`Mengambil daftar jamaah paket "${pkg.name}"...`);
+      let list: any[] = [];
+      try {
+        const res = await api.get(`/v1/jamaah/by-paket/?package_id=${pkg.id}&verified=true&page_size=1000`);
+        list = res.data?.results ?? res.data?.data ?? (Array.isArray(res.data) ? res.data : []);
+      } catch {
+        const res2 = await api.get(`/v1/jamaah/?package=${pkg.id}&verified=true&page_size=1000`);
+        list = res2.data?.results ?? res2.data?.data ?? (Array.isArray(res2.data) ? res2.data : []);
+      }
+
+      if (!list || list.length === 0) {
+        toast.warn("Tidak ada jamaah terverifikasi pada paket ini.");
+        return;
+      }
+
+      toast.info(`Memproses pembaruan visa untuk ${list.length} jamaah...`);
+      let successCount = 0;
+      const expDateStr = expDate.toISOString().split("T")[0];
+
+      for (const j of list) {
+        try {
+          await api.patch(`/v1/jamaah/${j.id}/`, {
+            departure_date: depDateStr,
+            visa_expiry_date: expDateStr,
+            visa_status: "visa_issued",
+          });
+          successCount++;
+        } catch (patchErr) {
+          console.error("Failed to update jamaah visa:", j.id, patchErr);
+        }
+      }
+
+      toast.success(`Berhasil menghitung ulang & mengaktifkan countdown visa untuk ${successCount} jamaah paket "${pkg.name}"!`);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || "Gagal menyinkronkan data visa paket.");
     }
   };
 
@@ -1254,6 +1335,19 @@ export default function AdminServicePage() {
                 }
               >
                 <Bus className="w-4 h-4" />
+              </Button>
+            )}
+
+            {/* ⏱️ Hitung Ulang & Sinkronkan Masa Aktif Visa (90 Hari) Paket Selesai */}
+            {!item.has_visa_only && item.package_stage === "journey_completed" && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-700 shadow-xs"
+                title={`Hitung Ulang & Sinkronkan Masa Aktif Visa (90 Hari) untuk Jamaah Paket "${item.name}"`}
+                onClick={() => handleSyncPackageVisa(item)}
+              >
+                <Timer className="w-4 h-4 text-amber-700" />
               </Button>
             )}
 

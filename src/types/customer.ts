@@ -57,7 +57,15 @@ export interface Customer {
     invoice_number?: string;
     status?: string;
     total_amount?: number;
+    dp_amount?: number;
+    remaining_amount?: number;
+    payment_method?: string;
+    pending_payment_method?: string;
+    payment_histories?: any[];
   };
+  payment_method?: string;
+  pending_payment_method?: string;
+  payment_histories?: any[];
   // — Identity
   service_type?: string;
   full_name: string;
