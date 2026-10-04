@@ -1,7 +1,7 @@
 # Graph Report - frontend_project_exit-to-Qatar  (2026-10-04)
 
 ## Corpus Check
-- 186 files · ~800,748 words
+- 186 files · ~800,785 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 4, .css 2, .conf 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3ae89fb1`
+- Built from commit: `1ef58fd8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

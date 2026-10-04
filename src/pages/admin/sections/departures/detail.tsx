@@ -338,12 +338,18 @@ export default function DepartureDetail() {
       setPassportExportOpen(false);
     } catch (error: any) {
       let message = "Gagal mengunduh PDF paspor. Silakan coba lagi.";
+      const status = error.response?.status;
+      if (status >= 500) {
+        message = `Server gagal menyiapkan PDF paspor (HTTP ${status}). Hubungi pengelola backend dengan kode ini.`;
+      } else if (error.code === "ECONNABORTED") {
+        message = "Waktu menunggu PDF paspor habis. Hubungi pengelola backend untuk memeriksa proses ekspor.";
+      }
       if (error.response?.data instanceof Blob) {
         try {
           const body = JSON.parse(await error.response.data.text());
           message = body.detail || body.message || message;
         } catch {
-          // Keep the default message for non-JSON error responses.
+          // Keep the HTTP status message for non-JSON error responses.
         }
       }
       toast.error(message);

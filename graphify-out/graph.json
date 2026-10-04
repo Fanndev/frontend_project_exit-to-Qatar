@@ -19344,7 +19344,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/pages/admin/sections/departures/detail.tsx",
-      "source_location": "L1045",
+      "source_location": "L1041",
       "weight": 1.0
     },
     {
@@ -19356,7 +19356,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/pages/admin/sections/departures/detail.tsx",
-      "source_location": "L1088",
+      "source_location": "L1084",
       "weight": 1.0
     },
     {
@@ -19368,7 +19368,43 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/pages/admin/sections/departures/detail.tsx",
-      "source_location": "L1089",
+      "source_location": "L1085",
+      "weight": 1.0
+    },
+    {
+      "source": "src_pages_admin_sections_departures_detail_departuredetail",
+      "target": "src_components_ui_dialog_dialogheader",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "src/pages/admin/sections/departures/detail.tsx",
+      "source_location": "L1086",
+      "weight": 1.0
+    },
+    {
+      "source": "src_pages_admin_sections_departures_detail_departuredetail",
+      "target": "src_components_ui_dialog_dialogtitle",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "src/pages/admin/sections/departures/detail.tsx",
+      "source_location": "L1087",
+      "weight": 1.0
+    },
+    {
+      "source": "src_pages_admin_sections_departures_detail_departuredetail",
+      "target": "src_components_ui_dialog_dialogdescription",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "src/pages/admin/sections/departures/detail.tsx",
+      "source_location": "L1088",
       "weight": 1.0
     },
     {
@@ -19385,42 +19421,6 @@
     },
     {
       "source": "src_pages_admin_sections_departures_detail_departuredetail",
-      "target": "src_components_ui_dialog_dialogheader",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "src/pages/admin/sections/departures/detail.tsx",
-      "source_location": "L1090",
-      "weight": 1.0
-    },
-    {
-      "source": "src_pages_admin_sections_departures_detail_departuredetail",
-      "target": "src_components_ui_dialog_dialogtitle",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "src/pages/admin/sections/departures/detail.tsx",
-      "source_location": "L1091",
-      "weight": 1.0
-    },
-    {
-      "source": "src_pages_admin_sections_departures_detail_departuredetail",
-      "target": "src_components_ui_dialog_dialogdescription",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "src/pages/admin/sections/departures/detail.tsx",
-      "source_location": "L1092",
-      "weight": 1.0
-    },
-    {
-      "source": "src_pages_admin_sections_departures_detail_departuredetail",
       "target": "src_pages_admin_sections_departures_detail_resolveurl",
       "relation": "calls",
       "_origin": "ast",
@@ -19428,7 +19428,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/pages/admin/sections/departures/detail.tsx",
-      "source_location": "L1184",
+      "source_location": "L1180",
       "weight": 1.0
     },
     {
@@ -19440,7 +19440,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/pages/admin/sections/departures/detail.tsx",
-      "source_location": "L1270",
+      "source_location": "L1266",
       "weight": 1.0
     },
     {
@@ -19452,7 +19452,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/pages/admin/sections/departures/detail.tsx",
-      "source_location": "L445",
+      "source_location": "L451",
       "weight": 1.0
     },
     {
@@ -19464,7 +19464,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/pages/admin/sections/departures/detail.tsx",
-      "source_location": "L466",
+      "source_location": "L472",
       "weight": 1.0
     },
     {
@@ -19476,7 +19476,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/pages/admin/sections/departures/detail.tsx",
-      "source_location": "L469",
+      "source_location": "L475",
       "weight": 1.0
     },
     {
@@ -19488,7 +19488,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/pages/admin/sections/departures/detail.tsx",
-      "source_location": "L476",
+      "source_location": "L482",
       "weight": 1.0
     },
     {
@@ -19500,7 +19500,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/pages/admin/sections/departures/detail.tsx",
-      "source_location": "L512",
+      "source_location": "L515",
       "weight": 1.0
     },
     {
@@ -19512,7 +19512,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/pages/admin/sections/departures/detail.tsx",
-      "source_location": "L654",
+      "source_location": "L651",
       "weight": 1.0
     },
     {
@@ -19524,7 +19524,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/pages/admin/sections/departures/detail.tsx",
-      "source_location": "L775",
+      "source_location": "L771",
       "weight": 1.0
     },
     {
@@ -19536,7 +19536,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/pages/admin/sections/departures/detail.tsx",
-      "source_location": "L788",
+      "source_location": "L784",
       "weight": 1.0
     },
     {
@@ -19560,7 +19560,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/pages/admin/sections/departures/detail.tsx",
-      "source_location": "L840",
+      "source_location": "L836",
       "weight": 1.0
     },
     {
@@ -56475,5 +56475,5 @@
       "source_file": "agents.md"
     }
   ],
-  "built_at_commit": "3ae89fb1bd06d271ac1db79cefb2050ec929f956"
+  "built_at_commit": "1ef58fd88d30ebfcc58e3d929ec5d8bb2ef33430"
 }
