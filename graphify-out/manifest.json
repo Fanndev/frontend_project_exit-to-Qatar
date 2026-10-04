@@ -474,10 +474,10 @@
     "semantic_hash": "78dacb674fd5227a26c5c0d181723e1a"
   },
   "src/pages/admin/sections/departures/detail.tsx": {
-    "mtime": 1788949174.1853938,
-    "seen": 1791010313.872982,
-    "ast_hash": "cfeab08872e5780c248839c00c20d524",
-    "semantic_hash": "cfeab08872e5780c248839c00c20d524"
+    "mtime": 1791100815.7681677,
+    "seen": 1791101350.0646622,
+    "ast_hash": "92b23750e9358d4fb74a89984ee676e1",
+    "semantic_hash": ""
   },
   "src/pages/admin/sections/departures/page.tsx": {
     "mtime": 1788178108.0116003,

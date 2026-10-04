@@ -1,12 +1,19 @@
-# Graph Report - frontend_project_exit-to-Qatar  (2026-10-03)
+# Graph Report - frontend_project_exit-to-Qatar  (2026-10-04)
 
 ## Corpus Check
-- Large corpus: 208 files · ~800,353 words. Semantic extraction will be expensive (many Claude tokens). Consider running on a subfolder.
+- 186 files · ~800,748 words
+- Verdict: corpus is large enough that graph structure adds value.
+- Unclassified: 7 file(s) not represented in the graph (top: (none) 4, .css 2, .conf 1)
 
 ## Summary
 - 1131 nodes · 3638 edges · 76 communities (61 shown, 15 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 9 edges (avg confidence: 0.82)
-- Token cost: semantic agent usage unavailable from this host; AST extraction uses no LLM tokens.
+- Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `3ae89fb1`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Admin Actions and Dialogs
@@ -107,9 +114,9 @@
 - None detected.
 
 ## Hyperedges (group relationships)
+- **Structural and semantic graph pipeline** — _codex_skills_graphify_skill_ast_extraction, _codex_skills_graphify_skill_semantic_extraction, _codex_skills_graphify_skill_graph_json, _codex_skills_graphify_skill_community_detection [EXTRACTED 1.00]
 - **Full Package registration and automatic allocation** — agents_full_package, agents_jamaah, agents_bus, agents_invoice [EXTRACTED 1.00]
 - **Payment settlement and attendance eligibility** — agents_paymenthistory, agents_invoice, agents_jamaah, agents_qr_eligibility [EXTRACTED 1.00]
-- **Structural and semantic graph pipeline** — _codex_skills_graphify_skill_ast_extraction, _codex_skills_graphify_skill_semantic_extraction, _codex_skills_graphify_skill_graph_json, _codex_skills_graphify_skill_community_detection [EXTRACTED 1.00]
 
 ## Communities (76 total, 15 thin omitted)
 
@@ -358,12 +365,12 @@ Cohesion: 0.67
 Nodes (3): Blue to purple inverted triangle, Yellow to orange lightning bolt, Vite logo
 
 ## Ambiguous Edges - Review These
-- `Sequential Visa Only progress` → `Package stage transition change`  [AMBIGUOUS]
-  diff.txt · relation: conceptually_related_to
 - `Midtrans payment gateway` → `Legacy Xendit QRIS documentation`  [AMBIGUOUS]
   API_Endpoints_Frontend.md · relation: conceptually_related_to
 - `StandardResultsSetPagination` → `Legacy results-array pagination`  [AMBIGUOUS]
   API_Endpoints_Frontend.md · relation: conceptually_related_to
+- `Package stage transition change` → `Sequential Visa Only progress`  [AMBIGUOUS]
+  diff.txt · relation: conceptually_related_to
 
 ## Knowledge Gaps
 - **347 isolated node(s):** `$schema`, `style`, `rsc`, `tsx`, `config` (+342 more)
@@ -373,24 +380,17 @@ Nodes (3): Blue to purple inverted triangle, Yellow to orange lightning bolt, Vi
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **What is the exact relationship between `Sequential Visa Only progress` and `Package stage transition change`?**
-  _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
 - **What is the exact relationship between `Midtrans payment gateway` and `Legacy Xendit QRIS documentation`?**
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
 - **What is the exact relationship between `StandardResultsSetPagination` and `Legacy results-array pagination`?**
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
-- **Why does `react` connect `App Providers and Maps` to 33 other communities?**
-  _High betweenness centrality (0.148) - this node is a cross-community bridge._
-- **Why does `lucide-react` connect `Settings and Address Search` to 29 other communities?**
-  _High betweenness centrality (0.065) - this node is a cross-community bridge._
-- **Why does `Button()` connect `Admin Actions and Dialogs` to 19 other communities?**
+- **What is the exact relationship between `Package stage transition change` and `Sequential Visa Only progress`?**
+  _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
+- **Why does `react` connect `App Providers and Maps` to `Admin Actions and Dialogs`, `Page Routing and Navigation`, `Customer Filters and Search`, `Refund Lists and Pagination`, `Guest Registration and Check-in`, `Authenticated API and Stores`, `Radix Controls and Primitives`, `Jamaah Hooks and Types`, `Departure Payments and Currency`, `Admin Sidebar and Tooltips`, `Package Metadata and Linting`, `Admin Authentication and Navigation`, `Admin Forms and Details`, `Guest Tracking and Tickets`, `Service and Invoice Forms`, `Departure Scheduling and Activity`, `Latest Information Management`, `Settings and Address Search`, `Dynamic Form Input Controls`, `Visa Administration and Types`, `Payment Review and Filters`, `Tables and Row Selection`, `Dropdown Menu Primitives`, `Sheet and Sidebar Panels`, `Bus Management and Capacity`, `Dynamic Payment Detail Display`, `Dashboard Reports and Revenue`, `Departure Waves and Tables`, `Manual Jamaah Registration`, `Grouped Action Menus`, `Bus Seat Maps`, `Staff Forms and Details`, `Guest Visa Payment`?**
+  _High betweenness centrality (0.145) - this node is a cross-community bridge._
+- **Why does `lucide-react` connect `Settings and Address Search` to `Admin Actions and Dialogs`, `Page Routing and Navigation`, `Customer Filters and Search`, `Refund Lists and Pagination`, `Guest Registration and Check-in`, `Authenticated API and Stores`, `Radix Controls and Primitives`, `Departure Payments and Currency`, `Admin Sidebar and Tooltips`, `Package Metadata and Linting`, `Admin Authentication and Navigation`, `Admin Forms and Details`, `Guest Tracking and Tickets`, `Service and Invoice Forms`, `Departure Scheduling and Activity`, `Latest Information Management`, `Dynamic Form Input Controls`, `Visa Administration and Types`, `Payment Review and Filters`, `Tables and Row Selection`, `Dropdown Menu Primitives`, `Sheet and Sidebar Panels`, `Bus Management and Capacity`, `Dynamic Payment Detail Display`, `Dashboard Reports and Revenue`, `Departure Waves and Tables`, `Manual Jamaah Registration`, `Staff Forms and Details`, `Guest Visa Payment`?**
+  _High betweenness centrality (0.063) - this node is a cross-community bridge._
+- **Why does `Button()` connect `Admin Actions and Dialogs` to `Customer Filters and Search`, `Refund Lists and Pagination`, `Radix Controls and Primitives`, `Departure Payments and Currency`, `Admin Sidebar and Tooltips`, `Admin Authentication and Navigation`, `Admin Forms and Details`, `Service and Invoice Forms`, `Departure Scheduling and Activity`, `Latest Information Management`, `Settings and Address Search`, `Dynamic Form Input Controls`, `Visa Administration and Types`, `Payment Review and Filters`, `Tables and Row Selection`, `Sheet and Sidebar Panels`, `Bus Management and Capacity`, `Departure Waves and Tables`, `Staff Forms and Details`?**
   _High betweenness centrality (0.045) - this node is a cross-community bridge._
 - **What connects `$schema`, `style`, `rsc` to the rest of the system?**
   _347 weakly-connected nodes found - possible documentation gaps or missing edges._
-## Extraction limitations
-
-- AST parser could not extract symbols from create_dialog.tsx, detail_backup.tsx, and test_api.ts (syntax errors at line 1).
-- CSS, Dockerfile, nginx.conf, and other unclassified files are outside this graph.
-- Documentation describes intended behavior; it is not proof that the code implements it.
-- See health.json for edge integrity and collapse diagnostics.
-- GRAPH HEALTH WARNING: 4 dangling-endpoint edges; 1 self-loop edges; 15 collapsed undirected edges. Some relationship detail may be incomplete.
