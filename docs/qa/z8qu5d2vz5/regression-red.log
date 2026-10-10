@@ -13,7 +13,7 @@ not ok 2 - direct detail/edit requests always fetch the target and never use a s
   error: |-
     Expected values to be strictly equal:
     + actual - expected
-    
+
     + '/v1/accounts/staff/10/'
     - '/v1/accounts/users/10/'
                     ^
@@ -37,7 +37,7 @@ not ok 3 - Super Admin mutations use the both-role endpoint and Staff uses its s
   error: |-
     Expected values to be strictly equal:
     + actual - expected
-    
+
     + '/v1/accounts/staff/'
     - '/v1/accounts/users/'
                     ^
@@ -60,9 +60,9 @@ not ok 4 - credential validation normalizes identity and applies the current ser
   failureType: 'testCodeFailure'
   error: |-
     Expected values to be strictly equal:
-    
+
     '7' !== 7
-    
+
   code: 'ERR_ASSERTION'
   name: 'AssertionError'
   expected: 7
@@ -82,9 +82,9 @@ not ok 5 - revoked credentials remove the session and sensitive account cache
   failureType: 'testCodeFailure'
   error: |-
     Expected values to be strictly equal:
-    
+
     true !== false
-    
+
   code: 'ERR_ASSERTION'
   name: 'AssertionError'
   expected: false
@@ -190,9 +190,9 @@ not ok 21 - two application roles use exact labels; Django flags never grant acc
   failureType: 'testCodeFailure'
   error: |-
     Expected values to be strictly equal:
-    
+
     false !== true
-    
+
   code: 'ERR_ASSERTION'
   name: 'AssertionError'
   expected: true

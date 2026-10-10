@@ -38,7 +38,7 @@ not ok 7 - a login in another tab replaces local identity without erasing its pe
   error: |-
     Expected values to be strictly equal:
     + actual - expected
-    
+
     + 'header.eyJ1c2VyX2lkIjo3LCJleHAiOjE3OTE2NTU3MTJ9.signature'
     - 'header.eyJ1c2VyX2lkIjo5OSwiZXhwIjoxNzkxNjU1NzEyfQ.signature'
   code: 'ERR_ASSERTION'
@@ -60,9 +60,9 @@ not ok 8 - a late credential success cannot overwrite a login made in another ta
   failureType: 'testCodeFailure'
   error: |-
     Expected values to be strictly equal:
-    
+
     true !== false
-    
+
   code: 'ERR_ASSERTION'
   name: 'AssertionError'
   expected: false
@@ -83,7 +83,7 @@ not ok 9 - a late credential failure cannot erase a login made in another tab
   error: |-
     Expected values to be strictly equal:
     + actual - expected
-    
+
     + null
     - 'header.eyJ1c2VyX2lkIjo5OSwiZXhwIjoxNzkxNjU1NzEyfQ.signature'
   code: 'ERR_ASSERTION'
