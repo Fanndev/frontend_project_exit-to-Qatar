@@ -7,6 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "test:admin-navigation": "node scripts/test-admin-navigation.mjs",
+    "test:admin-sidebar:browser": "node scripts/test-admin-sidebar-browser.mjs",
+    "test:admin-auth:browser": "node scripts/test-admin-auth-browser.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

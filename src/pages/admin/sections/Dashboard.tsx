@@ -310,7 +310,7 @@ export default function DashboardAdminPage() {
   return (
     <AdminLayout>
       <div className="min-h-screen bg-gradient-to-b from-slate-50/50 to-slate-100/50 pb-24 md:pb-12">
-        <div className="max-w-5xl mx-auto px-4 py-6 sm:py-10 flex flex-col gap-6 sm:gap-8">
+        <div className="max-w-5xl mr-auto px-4 py-6 sm:py-10 flex flex-col gap-6 sm:gap-8">
 
           {/* ── Header ── */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

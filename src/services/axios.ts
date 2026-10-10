@@ -65,8 +65,7 @@ api.interceptors.request.use(
           const accessExp = new Date(decoded.exp * 1000);
           if (now > accessExp) {
             // Token expired — clear and redirect to login
-            localStorage.removeItem("accessToken");
-            useAuthStore.setState({ accessToken: "", isError: true });
+            useAuthStore.getState().clearSession();
             accessToken = "";
           }
         }
@@ -107,8 +106,7 @@ const handleResponseError = (error: any) => {
     
     // Only notify and redirect if the user is actually on the admin dashboard / portal
     if (isAdminRoute) {
-      localStorage.removeItem("accessToken");
-      useAuthStore.setState({ accessToken: "", isError: true });
+      useAuthStore.getState().clearSession();
       if (window.location.pathname !== '/admin/login') {
         toast.error("Sesi Anda telah berakhir. Silakan login kembali.");
         window.location.href = '/admin/login';

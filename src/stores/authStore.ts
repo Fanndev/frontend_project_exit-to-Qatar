@@ -1,45 +1,49 @@
 import { create } from "zustand";
-import type { AuthStore } from "../types/auth";
+import type { AccountRole, AuthStore } from "../types/auth";
 import { publicApi } from "../services/axios";
 import decodeToken from "../utils/decodeToken";
 import { toast } from "react-toastify";
 import { handleApiError } from "../utils/handleError";
 
+const emptyAuth = { accessToken: "", role: null, isError: true, userId: 0 };
+
+const clearStoredAuth = () => {
+  localStorage.removeItem("accessToken");
+  localStorage.removeItem("adminSession");
+};
+
 const getInitialAuthState = () => {
-  if (typeof window === "undefined") {
-    return { accessToken: "", isError: true, userId: 0 };
-  }
-  const token = localStorage.getItem("accessToken");
-  if (!token) {
-    return { accessToken: "", isError: true, userId: 0 };
-  }
+  if (typeof window === "undefined") return emptyAuth;
   try {
-    const decoded = decodeToken(token);
-    if (decoded && decoded.exp) {
-      const expDate = new Date(decoded.exp * 1000);
-      const now = new Date();
-      if (now > expDate) {
-        localStorage.removeItem("accessToken");
-        return { accessToken: "", isError: true, userId: 0 };
-      }
+    const token = localStorage.getItem("accessToken");
+    const session = JSON.parse(localStorage.getItem("adminSession") || "null");
+    const decoded = decodeToken(token || "");
+    // Login role belongs to this exact token; old or mismatched sessions must log in again.
+    if (!token || session?.accessToken !== token ||
+        !["admin", "staff"].includes(session?.role) ||
+        !Number.isFinite(decoded.exp) || decoded.exp <= Date.now() / 1000) {
+      clearStoredAuth();
+      return emptyAuth;
     }
-    return {
-      accessToken: token,
-      isError: false,
-      userId: decoded?.user_id || decoded?.id || 0,
-    };
+    return { accessToken: token, role: session.role as AccountRole, isError: false, userId: decoded.user_id || decoded.id || 0 };
   } catch {
-    return { accessToken: "", isError: true, userId: 0 };
+    clearStoredAuth();
+    return emptyAuth;
   }
 };
 
 const initialAuth = getInitialAuthState();
 
-export const useAuthStore = create<AuthStore>((set) => ({
+export const useAuthStore = create<AuthStore>((set, get) => ({
   isLoading: false,
   isError: initialAuth.isError,
   userId: initialAuth.userId,
   accessToken: initialAuth.accessToken,
+  role: initialAuth.role,
+  clearSession: () => {
+    clearStoredAuth();
+    set({ ...emptyAuth, isLoading: false });
+  },
 
   login: async (payload: { username: string; password: string }) => {
     try {
@@ -48,60 +52,33 @@ export const useAuthStore = create<AuthStore>((set) => ({
 
       // Backend now returns only access token (no refresh token)
       const accessToken = response.data.access;
-      localStorage.setItem("accessToken", accessToken);
-
+      const role = response.data.role;
       const decoded = decodeToken(accessToken);
-      const username = decoded.username || decoded.name || "Admin";
-      const role = decoded.is_superuser ? "Super Admin" : (decoded.is_staff ? "Staf Admin" : "User");
-
-      set({ isError: false, accessToken: accessToken, isLoading: false });
-      toast.success(`Selamat datang, ${username}! Anda masuk sebagai ${role}.`);
+      if (typeof accessToken !== "string" || !accessToken ||
+          !["admin", "staff"].includes(role) || !Number.isFinite(decoded.exp) || decoded.exp <= Date.now() / 1000) {
+        throw new Error("Response login tidak memiliki token dan role yang valid.");
+      }
+      localStorage.setItem("accessToken", accessToken);
+      localStorage.setItem("adminSession", JSON.stringify({ accessToken, role }));
+      const username = decoded.username || decoded.name || payload.username;
+      set({ isError: false, accessToken, role, userId: decoded.user_id || decoded.id || 0, isLoading: false });
+      toast.success(`Selamat datang, ${username}! Anda masuk sebagai ${role === "admin" ? "Super Admin" : "Staff"}.`);
       return true;
     } catch (e) {
-      set({ isError: true, isLoading: false });
+      get().clearSession();
       handleApiError(e, "Gagal masuk. Periksa username dan password Anda.");
       return false;
     }
   },
 
   logout: async () => {
-    localStorage.removeItem("accessToken");
-    set({ isError: true, accessToken: "", userId: 0 });
+    get().clearSession();
     toast.info("Anda telah keluar dari sistem.");
   },
 
   checkCredential: async (): Promise<boolean> => {
-    try {
-      set({ isLoading: true });
-      const accessToken = localStorage.getItem("accessToken");
-
-      if (!accessToken) {
-        set({ isLoading: false, isError: true, accessToken: "" });
-        return false;
-      }
-
-      const decoded = decodeToken(accessToken);
-      if (decoded && decoded.exp) {
-        const expDate = new Date(decoded.exp * 1000);
-        const now = new Date();
-
-        if (now > expDate) {
-          localStorage.removeItem("accessToken");
-          set({ isLoading: false, isError: true, accessToken: "" });
-          return false;
-        }
-      }
-
-      set({
-        isLoading: false,
-        isError: false,
-        accessToken,
-        userId: decoded?.user_id || decoded?.id || 0,
-      });
-      return true;
-    } catch (e) {
-      set({ isLoading: false, isError: true, accessToken: "" });
-      return false;
-    }
+    const session = getInitialAuthState();
+    set({ ...session, isLoading: false });
+    return !session.isError;
   },
 }));
