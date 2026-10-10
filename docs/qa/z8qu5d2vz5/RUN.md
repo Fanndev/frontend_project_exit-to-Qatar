@@ -1,0 +1,82 @@
+# Menjalankan QA z8qu5d2vz5
+
+Checkout branch `test/z8qu5d2vz5-qa_pengelolaan_akun` di kedua repo. Jalankan dari checkout QA bersih. Branch FE berasal dari card form z8qu5d2vz4; branch BE berasal dari kontrak role/account terbaru. Jangan menjalankan fixture pada akun nyata.
+
+## PostgreSQL privat (PowerShell, repo BE)
+
+Runtime biner/database tidak dikomit. Run yang dilaporkan memakai [arsip resmi EDB PostgreSQL 18.6 Windows x64](https://get.enterprisedb.com/postgresql/postgresql-18.6-5-windows-x64-binaries.zip), SHA256 `E2246BA91D22345BC3D017586C09EDE52D9DF180B1EEB480F050445F1CAD84E2`. Download sebagai `.qa_runtime/postgres-binaries.zip`, verifikasi hash dengan `Get-FileHash`, lalu ekstrak ke `.qa_runtime` sehingga `pgsql/bin/postgres.exe` tersedia. Tidak diperlukan Windows service atau konfigurasi WSL.
+
+```powershell
+$qaBackendRoot = (Get-Location).Path
+New-Item -ItemType Directory -Path .qa_runtime -Force | Out-Null
+Expand-Archive -LiteralPath .qa_runtime/postgres-binaries.zip -DestinationPath .qa_runtime
+# initdb hanya pada cluster baru yang belum memiliki pgdata
+& .qa_runtime/pgsql/bin/initdb.exe -D .qa_runtime/pgdata -U qa_runner -A trust --encoding=UTF8 --locale=C
+$qaPostgres = Start-Process -FilePath .qa_runtime/pgsql/bin/postgres.exe -ArgumentList '-D','.qa_runtime/pgdata','-h','127.0.0.1','-p','55435' -WorkingDirectory $qaBackendRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput .qa_runtime/pg-stdout.log -RedirectStandardError .qa_runtime/pg-stderr.log
+$qaPostgres.Id | Set-Content .qa_runtime/pg-process-id.txt
+& .qa_runtime/pgsql/bin/pg_isready.exe -h 127.0.0.1 -p 55435 -U qa_runner
+# Buat sekali; jangan menimpa database lain
+& .qa_runtime/pgsql/bin/createdb.exe -h 127.0.0.1 -p 55435 -U qa_runner qa_accounts_z8qu5d2vz5
+```
+
+`qa_account_settings.py` mengunci host/user/nama database QA, menonaktifkan dotenv, menempatkan media/cache/email pada runtime QA, dan mematikan kunci provider eksternal. Port default 55435 dapat diubah melalui `QA_DB_PORT`; database default `qa_accounts_z8qu5d2vz5`. `.qa_runtime/` termasuk gitignore.
+
+## API suite (repo BE)
+
+Gunakan Python dengan requirements proyek terpasang. Pada run ini interpreter berasal dari venv repo BE utama.
+
+```powershell
+$qaPython = 'D:/Workspace/Website Projek/back end/project-exit-to-Qatar/venv/Scripts/python.exe'
+& $qaPython qa_accounts.py combined
+& $qaPython qa_accounts.py native
+& $qaPython qa_accounts.py new
+& $qaPython qa_accounts.py case --label accounts.tests_account_access_qa.LastAdminJWTConcurrencyQA.test_mixed_parallel_last_admin_removals_leave_an_active_admin
+```
+
+Runner memakai explicit test labels agar semua test akun terjangkau tanpa mengambil suite proyek yang tidak terkait. Django membuat/menghapus `test_qa_accounts_z8qu5d2vz5`. Result JSON dan request JSONL ditulis ke `docs/qa/z8qu5d2vz5`; mode yang sama menimpa hasil run sebelumnya. Native suite belum menginstrumentasikan request-nya sendiri; bukti request rinci berasal dari tambahan suite QA.
+
+Untuk merekam stdout/stderr, arahkan masing-masing command ke `api-<mode>.log`. Exit 0 berarti suite lulus; nonzero berarti kegagalan yang perlu diperiksa.
+
+## API browser nyata (terminal repo BE)
+
+```powershell
+& $qaPython qa_accounts_browser_server.py
+```
+
+Entry point memeriksa nama database dan `SHOW data_directory` sama dengan cluster task, menolak username non-fixture, menjalankan migration pada database QA saja, dan menyiapkan `qa_ui_*` + kontak publik sintetis. Ia berjalan di `http://127.0.0.1:8015` dengan JWT/permission/views produk. Manifest `.qa_runtime/browser-fixtures.json` dan header `X-Account-QA-*` mengikat browser ke run/database yang sama. Password fixture tertulis di script dan bukan credential nyata.
+
+Sebelum mengulang browser pada server yang masih berjalan:
+
+```powershell
+& $qaPython qa_accounts_browser_reset.py
+```
+
+Reset hanya memulihkan aktor fixture dikenal dan menghapus `qa_ui_created_*`; menolak database/cluster atau akun non-fixture. API dan browser suite sebaiknya dijalankan berurutan, karena native suite menggunakan transaction/cache QA tersendiri sementara browser menyimpan perubahan fixture untuk evidence.
+
+## Browser dan regresi unit (repo FE)
+
+Install dependency repo FE seperti workflow proyek. Runner nyata membutuhkan Playwright dan Chrome/Chromium tersedia. Pada run ini dipakai runtime bundle Codex; environment dapat menunjuk instalasi lokal lain.
+
+```powershell
+$env:QA_FIXTURE_MANIFEST = Join-Path $qaBackendRoot '.qa_runtime/browser-fixtures.json'
+$env:PLAYWRIGHT_MODULE_PATH = 'C:/Users/Administrator/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'
+$env:BROWSER_EXECUTABLE_PATH = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+npm run test:qa-accounts:unit
+npm run test:qa-accounts:real
+```
+
+Di terminal FE, set `$qaBackendRoot` ke checkout QA BE jika variabel tidak diwarisi terminal sebelumnya. Jika `playwright` tersedia melalui dependency standar dan browser bundlenya telah dipasang, kedua environment path opsional tersebut dapat dihilangkan.
+
+Runner menyalakan Vite loopback port 5191 dengan proxy ke API QA; tidak memakai `VITE_API_URL` development. External network diblokir. Login dilakukan lewat UI; tidak ada token fixture/response intercept. Request direktif tambahan memakai token login yang sama. Context berbeda mengisolasi storage/throttle. Vite, browser, dan context ditutup melalui `finally` setelah probe.
+
+Output: `browser-real.json`, `browser-real-requests.json`, serta PNG per state. Exit **1** pada baseline ini memang menunjukkan 7 acceptance failures + 1 blocked, bukan suite yang lulus. Simpan log bila diperlukan. Request case IDs dan redaksi JWT/password membantu review tanpa mempublikasikan credential.
+
+## Menghentikan runtime
+
+Hentikan terminal Django dengan Ctrl+C. Hentikan hanya cluster privat milik QA:
+
+```powershell
+& .qa_runtime/pgsql/bin/pg_ctl.exe -D .qa_runtime/pgdata stop -m fast -w
+```
+
+Runtime diabaikan Git; evidence yang dikomit hanya berasal dari fixture sintetis. Jangan commit manifest/database/arsip biner. Periksa hasil FAIL/BLOCKED dan matrix sebelum menyatakan fitur selesai.
