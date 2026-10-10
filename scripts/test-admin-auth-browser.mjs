@@ -29,10 +29,10 @@ try {
     await page.goto(`${baseUrl}/admin/feedback`, { waitUntil: "domcontentloaded" });
     const sidebar = page.locator('[data-slot="sidebar-container"]');
     await sidebar.waitFor();
-    assert.equal(await sidebar.getByRole("link", { name: "Staff & Akses", exact: true }).count(), 1, "Both roles have scoped account management");
+    assert.equal(await sidebar.getByRole("link", { name: "Staff & Akses", exact: true }).count(), role === "admin" ? 1 : 0, "Only Super Admin has account management");
     await page.reload({ waitUntil: "domcontentloaded" });
     await sidebar.waitFor();
-    assert.equal(await sidebar.getByRole("link", { name: "Staff & Akses", exact: true }).count(), 1, "Scoped account navigation survives refresh");
+    assert.equal(await sidebar.getByRole("link", { name: "Staff & Akses", exact: true }).count(), role === "admin" ? 1 : 0, "Role-restricted account navigation survives refresh");
 
     await page.goto(`${baseUrl}/admin/customers`, { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "Gender", exact: true }).click();
@@ -51,12 +51,12 @@ try {
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(route.request().url().includes('/accounts/me/') ? { id: 2, role, is_active: true } : { results: [], count: 0, data: [] }) });
     });
     if (role === "staff") {
-      for (const route of ["/admin/payments", "/admin/reports?view=receipts&page=2"]) {
+      for (const route of ["/admin/payments", "/admin/reports?view=receipts&page=2", "/admin/staffs", "/admin/staffs/form?id=42", "/admin/staffs/42"]) {
         deniedRequests.length = 0;
         await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded" });
         await page.getByRole("heading", { name: "Akses halaman dibatasi", exact: true }).waitFor();
         assert.equal(deniedRequests.every(url => url.includes('/accounts/me/')), true, "A denied route only checks current session and never requests destination APIs");
-        assert.equal(await sidebar.getByRole("link", { name: "Staff & Akses", exact: true }).count(), 1);
+        assert.equal(await sidebar.getByRole("link", { name: "Staff & Akses", exact: true }).count(), role === "admin" ? 1 : 0);
       }
     }
 

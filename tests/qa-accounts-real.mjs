@@ -90,6 +90,13 @@ async function api(session, method, suffix, data) {
   return { status: response.status(), body };
 }
 
+async function assertAccountPageDenied(session) {
+  await session.page.getByRole('heading', { name: 'Akses halaman dibatasi', exact: true }).waitFor();
+  assert.equal(await session.page.getByRole('link', { name: 'Staff & Akses', exact: true }).count(), 0);
+  assert.equal(await session.page.locator('#account-username, #account-role, dl').count(), 0);
+  assert.equal(await session.page.getByRole('heading', { name: 'Daftar Akun', exact: true }).count(), 0);
+}
+
 async function probe(id, acceptance, run) {
   if (process.env.QA_CASES && !process.env.QA_CASES.split(',').includes(id)) return;
   currentProbe = id;
@@ -195,13 +202,14 @@ try {
     assert.equal(await session.page.locator('#account-role').inputValue(), 'admin');
   });
 
-  await probe('UI-05', 'Staff has UI access to operations allowed by the actual server', async () => {
+  await probe('UI-05', 'Staff cannot open account management or bypass it through either API contract', async () => {
     const session = await open('staff');
-    const allowed = await api(session, 'GET', 'staff/');
-    assert.equal(allowed.status, 200);
-    await session.page.getByRole('heading', { name: 'Daftar Akun', exact: true }).or(session.page.getByRole('heading', { name: 'Akses halaman dibatasi', exact: true })).first().waitFor();
-    await session.page.screenshot({ path: output + '/real-staff-list.png', fullPage: true });
-    assert.equal(await session.page.getByRole('heading', { name: 'Daftar Akun', exact: true }).count(), 1, 'Staff API is allowed but the FE guard denies the entire account page.');
+    await assertAccountPageDenied(session);
+    assert.equal(requests.some(row => row.case === 'UI-05' && /\/accounts\/(staff|users)\//.test(row.path)), false);
+    assert.equal((await api(session, 'GET', 'staff/')).status, 403);
+    assert.equal((await api(session, 'GET', 'users/')).status, 403);
+    assert.equal((await api(session, 'GET', 'me/')).body.role, 'staff');
+    await session.page.screenshot({ path: output + '/real-staff-access-denied.png', fullPage: true });
   });
 
   await probe('UI-06', 'Guest denied management, public contacts remain visible', async () => {
@@ -298,37 +306,22 @@ try {
     assert.equal(new URL(session.page.url()).searchParams.get('id'), String(fixture.actors.target.id));
   });
 
-  await probe('UI-14', 'Staff create/edit/detail/reload uses Staff-only payloads and never offers role changes', async () => {
-    const session = await open('staff');
-    await session.page.getByRole('button', { name: 'Tambah Akun', exact: true }).click();
-    await session.page.locator('#account-username').fill('qa_ui_created_by_staff');
-    assert.equal(await session.page.locator('#account-role').count(), 0);
-    await session.page.locator('#account-password').fill(password);
-    const saving = session.page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/accounts/staff/'));
-    await session.page.getByRole('button', { name: 'Simpan Akun', exact: true }).click();
-    const response = await saving;
-    assert.equal(response.status(), 201);
-    assert.equal('role' in response.request().postDataJSON(), false);
-    const account = await response.json();
-    assert.equal(account.role, 'staff');
-    await session.page.waitForURL(/\/admin\/dashboard$/);
-    await session.page.goto(base + '/admin/staffs/' + account.id);
-    await session.page.locator('dl').getByText(account.username, { exact: true }).waitFor();
-    await session.page.reload();
-    await session.page.getByRole('button', { name: 'Edit Akun', exact: true }).click();
-    await session.page.locator('#account-email').fill('staff-edited@qa.invalid');
-    assert.equal(await session.page.locator('#account-role').count(), 0);
-    const editing = session.page.waitForResponse(item => item.request().method() === 'PATCH' && item.url().endsWith('/staff/' + account.id + '/'));
-    await session.page.getByRole('button', { name: 'Simpan Akun', exact: true }).click();
-    const edited = await editing;
-    assert.equal(edited.status(), 200);
-    assert.equal('role' in edited.request().postDataJSON(), false);
-    assert.equal('password' in edited.request().postDataJSON(), false);
-    const current = await api(session, 'GET', 'staff/' + account.id + '/');
-    assert.equal(current.body.email, 'staff-edited@qa.invalid');
-    await session.page.goto(base + '/admin/staffs/form?id=' + fixture.actors.spare_admin.id);
-    await session.page.getByText('Akun tidak dapat dimuat', { exact: true }).waitFor();
-    assert.equal(await session.page.locator('#account-username').count(), 0);
+  await probe('UI-14', 'Staff direct URLs and reload deny account list, create, edit and detail on desktop/mobile', async () => {
+    const session = await open('staff', '/admin/feedback');
+    const paths = ['/admin/staffs', '/admin/staffs/form', '/admin/staffs/form?id=' + fixture.actors.target.id,
+      '/admin/staffs/' + fixture.actors.target.id, '/admin/staffs/form?id=' + fixture.actors.spare_admin.id];
+    const start = requests.length;
+    for (const path of paths) {
+      await session.page.goto(base + path, { waitUntil: 'domcontentloaded' });
+      await assertAccountPageDenied(session);
+      await session.page.reload({ waitUntil: 'domcontentloaded' });
+      await assertAccountPageDenied(session);
+    }
+    await session.page.setViewportSize({ width: 375, height: 812 });
+    await session.page.reload({ waitUntil: 'domcontentloaded' });
+    await assertAccountPageDenied(session);
+    assert.equal(requests.slice(start).some(row => /\/accounts\/(users|staff)\//.test(row.path)), false);
+    await session.page.screenshot({ path: output + '/real-staff-access-denied-mobile.png', fullPage: true });
   });
 
   await probe('UI-15', 'Admin role confirmation persists both promotion and downgrade; Staff cannot load an Admin', async () => {
@@ -343,7 +336,7 @@ try {
       await session.page.locator('dl').getByText('Super Admin', { exact: true }).waitFor();
       assert.equal((await api(session, 'GET', 'users/' + fixture.actors.target.id + '/')).body.role, 'admin');
       const staff = await open('staff', '/admin/staffs/' + fixture.actors.target.id);
-      await staff.page.getByRole('heading', { name: 'Akun tidak ditemukan', exact: true }).waitFor();
+      await assertAccountPageDenied(staff);
       assert.equal(await staff.page.getByRole('button', { name: 'Edit Akun', exact: true }).count(), 0);
       await session.page.getByRole('button', { name: 'Edit Akun', exact: true }).click();
       await session.page.locator('#account-role').selectOption('staff');
@@ -378,7 +371,7 @@ try {
   });
 
   await probe('UI-17', 'Mobile directory/no-result/filter reset and public-contact tab work with real data', async () => {
-    const session = await open('staff', '/admin/staffs', true);
+    const session = await open('admin', '/admin/staffs', true);
     await session.page.getByRole('list', { name: 'Daftar akun login', exact: true }).waitFor();
     await session.page.getByLabel('Username atau email').fill('qa_ui_no_account_matches');
     await session.page.getByRole('heading', { name: 'Tidak ada akun yang sesuai filter', exact: true }).waitFor();
@@ -388,7 +381,7 @@ try {
     assert.equal(await session.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     await session.page.getByRole('tab', { name: 'Kontak Tampilan Web', exact: true }).click();
     await session.page.getByText('QA Public Contact', { exact: true }).first().waitFor();
-    assert.equal((await api(session, 'GET', 'me/')).body.role, 'staff');
+    assert.equal((await api(session, 'GET', 'me/')).body.role, 'admin');
     await session.page.screenshot({ path: output + '/real-mobile-public-contacts.png', fullPage: true });
   });
 
@@ -407,7 +400,7 @@ try {
 
   await probe('UI-19', 'Logout/login/refresh aligns the Staff role and clears previous session storage', async () => {
     const session = await open('staff');
-    await session.page.getByRole('heading', { name: 'Daftar Akun', exact: true }).waitFor();
+    await assertAccountPageDenied(session);
     await session.page.getByRole('button', { name: /^Keluar dari akun/ }).click();
     await session.page.getByLabel('Username', { exact: true }).waitFor();
     assert.equal(await session.page.evaluate(() => localStorage.getItem('accessToken')), null);
@@ -416,9 +409,9 @@ try {
     await session.page.getByRole('button', { name: 'Masuk ke Dashboard', exact: true }).click();
     await session.page.waitForURL(/\/admin\/dashboard$/);
     await session.page.goto(base + '/admin/staffs');
-    await session.page.getByRole('heading', { name: 'Daftar Akun', exact: true }).waitFor();
+    await assertAccountPageDenied(session);
     await session.page.reload();
-    await session.page.getByRole('heading', { name: 'Daftar Akun', exact: true }).waitFor();
+    await assertAccountPageDenied(session);
     assert.equal(await session.page.evaluate(() => JSON.parse(localStorage.getItem('adminSession')).role), 'staff');
   });
 
@@ -434,7 +427,7 @@ try {
     await target.page.getByRole('button', { name: 'Refresh Akun', exact: true }).click();
     await forbidden;
     await target.page.waitForFunction(() => JSON.parse(localStorage.getItem('adminSession') || 'null')?.role === 'staff');
-    await target.page.getByText(/\d+ akun ditemukan/).waitFor();
+    await assertAccountPageDenied(target);
     const cached = await target.page.evaluate(async () => (await import('/src/stores/staffStore.ts')).default.getState().staffs);
     assert.equal(cached.some(account => account.role === 'admin'), false);
   });
@@ -483,10 +476,10 @@ try {
     await session.page.waitForURL(/\/admin\/dashboard$/);
     assert.equal(await session.page.evaluate(() => JSON.parse(localStorage.getItem('adminSession')).role), 'staff');
     await session.page.goto(base + '/admin/staffs/form?id=' + created.body.id);
-    await session.page.locator('#account-active').uncheck();
-    assert.equal(await session.page.locator('#account-role').count(), 0);
-    await session.page.getByRole('button', { name: 'Simpan Akun', exact: true }).click();
-    await session.page.getByRole('button', { name: 'Konfirmasi & Simpan', exact: true }).click();
+    await assertAccountPageDenied(session);
+    assert.equal((await api(session, 'PATCH', 'staff/' + created.body.id + '/', { is_active: false })).status, 403);
+    assert.equal((await api(supervisor, 'PATCH', 'users/' + created.body.id + '/', { is_active: false })).status, 200);
+    await session.page.reload({ waitUntil: 'domcontentloaded' });
     await session.page.getByLabel('Username', { exact: true }).waitFor();
     assert.equal(await session.page.evaluate(() => localStorage.getItem('accessToken')), null);
     assert.equal((await api(supervisor, 'GET', 'users/' + created.body.id + '/')).body.is_active, false);
@@ -534,8 +527,7 @@ try {
     await session.page.unroute('**/api/v1/accounts/me/');
     release();
     await session.page.goto(base + '/admin/staffs/form?id=' + fixture.actors.target.id);
-    await session.page.locator('#account-username').waitFor();
-    assert.equal(await session.page.locator('#account-role').count(), 0);
+    await assertAccountPageDenied(session);
     const state = await session.page.evaluate(async () => {
       const auth = (await import('/src/stores/authStore.ts')).useAuthStore.getState();
       const cached = (await import('/src/stores/staffStore.ts')).default.getState().staffs;
@@ -569,10 +561,12 @@ try {
       else await session.page.getByRole('button', { name: 'Refresh Akun', exact: true }).click();
       await session.page.waitForFunction(async () => (await import('/src/stores/authStore.ts')).useAuthStore.getState().role === 'staff');
       console.log('UI-25 ' + action + ': synchronized at ' + session.page.url());
-      await session.page.screenshot({ path: output + '/real-stale-session-' + action + '.png', fullPage: true });
-      if (action === 'save') await session.page.locator('#account-username').waitFor();
-      else await session.page.getByText(/\d+ akun ditemukan/).waitFor();
       assert.equal(requests.slice(start).some(request => request.path === '/api/v1/accounts/users/' || ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method)), false);
+      // A concurrent logout can safely return the old tab to login/dashboard;
+      // its next direct account URL must still deny Staff after reconciliation.
+      await session.page.goto(base + '/admin/staffs', { waitUntil: 'domcontentloaded' });
+      await assertAccountPageDenied(session);
+      await session.page.screenshot({ path: output + '/real-stale-session-' + action + '.png', fullPage: true });
       const cache = await session.page.evaluate(async () => (await import('/src/stores/staffStore.ts')).default.getState().staffs);
       assert.equal(cache.some(account => account.role === 'admin'), false);
       assert.equal(await session.page.locator('#account-role').count(), 0);

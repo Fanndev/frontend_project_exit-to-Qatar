@@ -92,13 +92,15 @@ test('direct detail/edit requests always fetch the target and never use a stale 
   assert.equal(runtime.calls[0].url, '/v1/accounts/users/10/');
 });
 
-test('Super Admin mutations use the both-role endpoint and Staff uses its scoped endpoint', async () => {
+test('Super Admin uses the account endpoint and Staff detail never sends a request', async () => {
   await staffStore.getState().createData({ ...input, password: 'fixture-password', role: 'staff' });
   assert.equal(runtime.calls.find(call => call.method === 'post').url, '/v1/accounts/users/');
   session('staff');
   runtime.calls = [];
-  await staffStore.getState().getDataById(10);
-  assert.equal(runtime.calls[0].url, '/v1/accounts/staff/10/');
+  const denied = await staffStore.getState().getDataById(10);
+  assert.equal(denied.ok, false);
+  assert.equal(denied.status, 403);
+  assert.equal(runtime.calls.length, 0);
 });
 
 test('credential validation normalizes identity and applies the current server role', async () => {
@@ -212,12 +214,19 @@ test('Staff cannot send an admin role or modify an Admin target', async () => {
   assert.equal(runtime.calls.filter(call => call.method === 'patch').length, 0);
 });
 
-test('Staff mutations omit role even if staff is supplied by a caller', async () => {
+test('Staff cannot list or mutate accounts even when the requested role is staff', async () => {
   session('staff');
   staffStore.setState({ staffs: [account] });
   const result = await staffStore.getState().updateData({ ...input, id: 10, role: 'staff' });
-  assert.equal(result?.ok, true);
-  assert.equal('role' in runtime.calls.find(call => call.method === 'patch').data, false);
+  assert.equal(result?.ok, false);
+  assert.equal(result.status, 403);
+  await staffStore.getState().getAllData();
+  await staffStore.getState().createData({ ...input, password: 'fixture-only', role: 'staff' });
+  await staffStore.getState().deleteData(10);
+  await staffStore.getState().bulkUpdateData({ ids: [10], is_active: false });
+  assert.equal(staffStore.getState().errorStatus, 403);
+  assert.equal(runtime.calls.length, 0);
+  assert.deepEqual(runtime.success, []);
 });
 
 test('Super Admin role requests must be confirmed by the response, not silently ignored', async () => {

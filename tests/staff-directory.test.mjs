@@ -40,7 +40,7 @@ test('two application roles use exact labels; Django flags never grant account m
   assert.equal(readAccountSession(tokenFor({ role: 'owner' })).role, null);
   assert.equal(readAccountSession(tokenFor({ exp: 1 })), null);
   assert.equal(canManageAccount('admin', staff), true);
-  assert.equal(canManageAccount('staff', staff), true);
+  assert.equal(canManageAccount('staff', staff), false);
   assert.equal(canManageAccount('admin', { ...staff, role: 'admin' }), true);
   assert.equal(canManageAccount('staff', { ...staff, role: 'admin' }), false);
   assert.equal(canManageAccount(null, staff), false);

@@ -24,7 +24,7 @@ export function readAccountSession(token: string) {
 
 // Django is_staff/is_superuser flags are not the application's admin/staff roles.
 export function canManageAccount(viewerRole: AccountRole | null, target: Staff): boolean {
-  return viewerRole === "admin" && !!accountRole(target.role) || viewerRole === "staff" && target.role === "staff";
+  return viewerRole === "admin" && !!accountRole(target.role);
 }
 
 export function staffQueryParams(query: StaffQuery) {

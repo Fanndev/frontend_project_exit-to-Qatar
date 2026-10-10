@@ -75,7 +75,7 @@ const navigationGroups: readonly NavigationGroup[] = [
   {
     label: "Sistem",
     items: [
-      { label: "Staff & Akses", icon: "staff", href: "/admin/staffs", roles: allRoles },
+      { label: "Staff & Akses", icon: "staff", href: "/admin/staffs", roles: ["super_admin"] },
       { label: "Pengaturan", icon: "settings", href: "/admin/settings", roles: allRoles },
     ],
   },

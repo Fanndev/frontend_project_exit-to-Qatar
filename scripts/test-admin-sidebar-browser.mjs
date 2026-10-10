@@ -64,7 +64,7 @@ try {
       assert.equal(geometry.y, 0);
       assert.ok(geometry.width <= viewport.width);
       assert.ok(geometry.scroll <= geometry.client + 1, `Horizontal overflow: ${role} ${JSON.stringify(viewport)}`);
-      assert.equal(await shell.getByRole("link", { name: "Staff & Akses", exact: true }).count(), 1);
+      assert.equal(await shell.getByRole("link", { name: "Staff & Akses", exact: true }).count(), role === "super_admin" ? 1 : 0);
       assert.equal(await shell.getByRole("link", { name: "Pembayaran", exact: true }).count(), role === "super_admin" ? 1 : 0);
       assert.equal(await shell.getByRole("link", { name: "Laporan Kwitansi", exact: true }).count(), role === "super_admin" ? 1 : 0);
       for (const name of ["Blacklist", "Kwitansi", "Refund", "Pengaturan"]) {
@@ -164,7 +164,7 @@ try {
       ...(role === "super_admin" ? [
         ["Laporan Kwitansi", "/admin/reports?view=receipts"],
       ] : []),
-      ["Staff & Akses", "/admin/staffs"],
+      ...(role === "super_admin" ? [["Staff & Akses", "/admin/staffs"]] : []),
       ["Pengaturan", "/admin/settings"],
     ];
     const renderedMenus = await page.locator('[data-slot="sidebar-container"] a').evaluateAll(links =>
@@ -185,7 +185,7 @@ try {
         // URL updates can precede the lazy destination's React commit.
         await drawer.locator(`a[aria-current="page"][href="${route}"]`).waitFor();
         assert.equal(await drawer.getByRole("link", { name: label, exact: true }).getAttribute("aria-current"), "page", `Active drawer destination: ${label} ${route}`);
-        for (const forbidden of ["Pembayaran", "Laporan Kwitansi"]) {
+        for (const forbidden of ["Pembayaran", "Laporan Kwitansi", "Staff & Akses"]) {
           assert.equal(await drawer.getByRole("link", { name: forbidden, exact: true }).count(), 0);
         }
         await drawer.getByRole("button", { name: "Tutup sidebar", exact: true }).click();

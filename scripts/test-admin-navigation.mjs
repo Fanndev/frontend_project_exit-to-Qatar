@@ -42,7 +42,7 @@ const find = (items, label) => items.find((item) => item.label === label);
 
 assert.ok(find(superAdminItems, "Blacklist"), "Super Admin must see Blacklist");
 assert.ok(find(superAdminItems, "Staff & Akses"), "Super Admin must see staff access");
-assert.ok(find(staffItems, "Staff & Akses"), "Staff must see its scoped account management");
+assert.equal(find(staffItems, "Staff & Akses"), undefined, "Only Super Admin may see account management");
 assert.equal(find(staffItems, "Pembayaran"), undefined, "Staff must not see the payment parent");
 assert.equal(find(staffItems, "Laporan Kwitansi"), undefined, "Staff must not see the Super Admin receipt report");
 assert.deepEqual(
@@ -51,7 +51,7 @@ assert.deepEqual(
     ["Utama", ["Dashboard", "Laporan Tim", "Pesan dan Kesan"]],
     ["Operasional", ["Paket", "Info Terkini", "Jamaah", "Bus", "Jadwal Keberangkatan", "Blacklist"]],
     ["Keuangan", ["Kwitansi", "Refund"]],
-    ["Sistem", ["Staff & Akses", "Pengaturan"]],
+    ["Sistem", ["Pengaturan"]],
   ],
   "Staff destinations remain in the approved groups without privileged menu entries",
 );
@@ -62,12 +62,13 @@ for (const role of [null, undefined, "super_admin", { is_superuser: true }]) {
 }
 for (const [pathname, search] of [
   ["/admin/payments", ""],
+  ["/admin/staffs", ""], ["/admin/staffs/form", "?id=42"], ["/admin/staffs/42", ""], ["/admin/STAFFS", ""], ["/admin/%73taffs", ""],
   ["/admin/reports", "?page=2&view=receipts"],
 ]) {
   assert.equal(navigation.isAdminRouteAllowed("staff", { pathname, search }), false, `Staff must not open ${pathname}${search}`);
   assert.equal(navigation.isAdminRouteAllowed("super_admin", { pathname, search }), true);
 }
-for (const [pathname, search] of [["/admin/staffs", ""], ["/admin/staffs/form", ""], ["/admin/staffs/42", ""], ["/admin/STAFFS", ""], ["/admin/%73taffs", ""], ["/admin/reports", ""], ["/admin/reports", "?view=team"], ["/admin/invoices/42", ""], ["/admin/blacklist", ""]]) {
+for (const [pathname, search] of [["/admin/reports", ""], ["/admin/reports", "?view=team"], ["/admin/invoices/42", ""], ["/admin/blacklist", ""]]) {
   assert.equal(navigation.isAdminRouteAllowed("staff", { pathname, search }), true, "Shared destinations remain available to Staff");
 }
 assert.equal(find(superAdminItems, "Pesan dan Kesan")?.href, "/admin/feedback");
