@@ -157,7 +157,7 @@ test_simultaneous_demotions_leave_one_active_admin (v1.accounts.tests.LastAdminC
 test_staff_write_cannot_overwrite_concurrent_admin_promotion (v1.accounts.tests.LastAdminConcurrencyTests.test_staff_write_cannot_overwrite_concurrent_admin_promotion) ... ok
 
 ----------------------------------------------------------------------
-Ran 15 tests in 18.494s
+Ran 15 tests in 3.600s
 
 OK
 Destroying test database for alias 'default' ('test_qa_accounts_z8qu5d2vz5')...

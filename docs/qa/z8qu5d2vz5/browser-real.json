@@ -1,11 +1,11 @@
 {
-  "frontend_commit": "e7e42517a1fe6fc01e1d9c600f2e64fb9cbd4fb7",
-  "backend_commit": "621ea6f9432e129cc1d3f0876e3bec11126bd9ef",
+  "frontend_commit": "7c1c22e877c2b83d600af78a5abc69ee93cea239",
+  "backend_commit": "29478155268618778811599755cb6041fc0a2a77",
   "database": "qa_accounts_z8qu5d2vz5",
   "postgresql": "PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit",
   "real_api": true,
   "response_mocking": false,
-  "pass": 24,
+  "pass": 25,
   "fail": 0,
   "blocked": 0,
   "cases": [
@@ -112,6 +112,11 @@
     {
       "id": "UI-24",
       "acceptance": "A real login in another tab reconciles the older tab without leaking its Admin cache",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-25",
+      "acceptance": "Delayed storage events cannot authorize an old Admin refresh or stale form submission",
       "status": "PASS"
     },
     {

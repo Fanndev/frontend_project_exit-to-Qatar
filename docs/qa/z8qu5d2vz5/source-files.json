@@ -1,6 +1,11 @@
 {
-  "executed_head": "e7e42517a1fe6fc01e1d9c600f2e64fb9cbd4fb7",
-  "verified_source_commit": "ac1e58ce388d47388be52ea32961ec7d761877e1",
+  "executed_head": "7c1c22e877c2b83d600af78a5abc69ee93cea239",
+  "verified_source_commit": "7a642bed30cc50a97fadee420a0c0d4c82fd5590",
+  "backend_executed_head": "29478155268618778811599755cb6041fc0a2a77",
+  "latest_dev": {
+    "frontend": "800ecc1",
+    "backend": "4a59479"
+  },
   "files": [
     {
       "path": "scripts/test-admin-auth-browser.mjs",
@@ -31,16 +36,32 @@
       "sha256": "BB5CE02A96C4EAC4E16A96FA8DFCE6706B844F8373AFDB513C78E342B1E1EFB5"
     },
     {
+      "path": "src/pages/admin/sections/staff/AccountForm.tsx",
+      "sha256": "06F3D1213511F612077D891FC5602296F8A438426ED7E2DEA9B89BB39EBD5DDA"
+    },
+    {
+      "path": "src/pages/admin/sections/staff/detail.tsx",
+      "sha256": "AFE0BD404B1E981F34F068565780E281AF19D5C5C6A7C6AF657CF2B45F6E91F5"
+    },
+    {
+      "path": "src/pages/admin/sections/staff/form.tsx",
+      "sha256": "3046227CFC79D0C16BC8EFA326E46983ABCB1A01B506E0C2F980B4DE0C6FEDDD"
+    },
+    {
       "path": "src/services/axios.ts",
-      "sha256": "2C6F55E8353F109442D31CFACE7C0C7A95665E5BBF19F4B5D980B42BDE7FB20E"
+      "sha256": "95FD00616690230A64D42D804B6B3F0D47BB47BAA15D4D861505EE88B52C3F7B"
     },
     {
       "path": "src/stores/authStore.ts",
-      "sha256": "68F43D659D1555E7547634D3C321063A77D24839E19BA27513360E4CABC13D0C"
+      "sha256": "ECAC654E57BD41A317D80856EDD3FE67BBAD5D891412EA0F086655D5218C19C6"
     },
     {
       "path": "src/stores/staffStore.ts",
-      "sha256": "09F6299376668C7B50E55C450766BE510E191EEEFC4D0533E1379D07F3DE56D3"
+      "sha256": "BCD0FE03A49319D17D9C13714F3000249FF27B1E331C7B6AB2A27505F49586FE"
+    },
+    {
+      "path": "src/types/auth.ts",
+      "sha256": "0D2B19E58E2E88FA691642DFE3B91A1CD2EDD01323C2270FC16A0311F4E19228"
     },
     {
       "path": "src/utils/staffDirectory.ts",
@@ -48,15 +69,38 @@
     },
     {
       "path": "tests/qa-accounts-real.mjs",
-      "sha256": "481497A66F47E9A38106D502E1FF7F6EFC7F2A0070E6FEABBC6EB376AEEF5A4B"
+      "sha256": "3D36B7028BD90B99C3AEDA34872AB3D1604472F74348AC807EE6F547A4791B1C"
     },
     {
       "path": "tests/staff-account-flow.test.mjs",
-      "sha256": "AFAEB5B71EB43094DA4CEF209F7B1977AC7E38698111A09F0A72F5BC112531FE"
+      "sha256": "FF8E452382FDB9E9DE95659051F17B18ADE26D5A4E3E2E180BB2C487FBF76EB7"
     },
     {
       "path": "tests/staff-directory.test.mjs",
-      "sha256": "B4D30775B095657C8C513EFB44704C9F1840669DA2B78B068D15ECF702C4D373"
+      "sha256": "6CEDE9F770B5040FAE309EFD366CB71F41D6F43511AA824F26BB2DFC44417B6E"
     }
-  ]
+  ],
+  "backend_files": [
+    {
+      "path": "accounts/models.py",
+      "sha256": "B07F4B30CB9E6D855C64CAD73EE611254BA7C84F672657D6A7FC466368A3A1DA"
+    },
+    {
+      "path": "v1/accounts/views.py",
+      "sha256": "64EEDC0C5D49047C5BE2F98E994E5958E284DC855F926D2632B083E4B0E288FE"
+    },
+    {
+      "path": "v1/accounts/serializers.py",
+      "sha256": "002308C7023D3D1C2ACEDB3CA89156E390F52D4EC13E21A300C99EBC6ABF2A73"
+    },
+    {
+      "path": "v1/core/permissions.py",
+      "sha256": "027DB400E38BA01597B16E0F44EA5E81495523F9BB7F1876B41A437187F90097"
+    },
+    {
+      "path": "qa_accounts_browser_server.py",
+      "sha256": "8215C2B112F776322F47635CCEDFFD85F3D8BB1BA640E57CCA29B6E910663822"
+    }
+  ],
+  "backend_verified_source_commit": "9ace81562e6e9410fff54d287a045f4fceb192ec"
 }

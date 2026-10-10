@@ -71,7 +71,24 @@ Di terminal FE, set `$qaBackendRoot` ke checkout QA BE jika variabel tidak diwar
 
 Runner menyalakan Vite loopback port 5191 dengan proxy ke API QA; tidak memakai `VITE_API_URL` development. External network diblokir. Login dilakukan lewat UI; tidak ada token fixture/response intercept. Request direktif tambahan memakai token login yang sama. Context berbeda mengisolasi storage/throttle. Vite, browser, dan context ditutup melalui `finally` setelah probe.
 
-Output: `browser-real.json`, `browser-real-requests.json`, serta PNG per state. Hasil akhir 24 PASS, 0 FAIL/BLOCKED menghasilkan exit **0**; setiap kegagalan menghasilkan exit 1. Baseline sebelum perbaikan tetap tersedia dalam riwayat Git. Context ditutup per probe. Network fault/delay hanya dipakai untuk error/retry dan sesi tertunda; response sukses/permission tetap berasal dari server asli. Request case IDs dan redaksi JWT/password membantu review tanpa mempublikasikan credential.
+Untuk diagnosis satu kasus, set `QA_CASES=UI-25` (atau ID dipisahkan koma), lalu hapus environment tersebut sebelum run penuh. Report subset bukan bukti seluruh acceptance criteria.
+
+Output: `browser-real.json`, `browser-real-requests.json`, serta PNG per state. Hasil akhir 25 PASS, 0 FAIL/BLOCKED menghasilkan exit **0**; setiap kegagalan menghasilkan exit 1. Baseline sebelum perbaikan tetap tersedia dalam riwayat Git. Context ditutup per probe. Network fault/delay hanya dipakai untuk error/retry dan sesi tertunda; response sukses/permission tetap berasal dari server asli. Request case IDs dan redaksi JWT/password membantu review tanpa mempublikasikan credential.
+
+## Preview manual
+
+Run final menyediakan FE `http://127.0.0.1:5173/admin/login` dengan proxy `/api` ke BE QA `http://127.0.0.1:8015`. Akun sintetis `qa_ui_admin` (Super Admin) dan `qa_ui_staff` (Staff), password `Fixture-Accounts9!Only`. Pulihkan fixture dengan `qa_accounts_browser_reset.py` setelah probe sebelum demo. Preview menggunakan kode produk dengan database privat, tanpa akun produksi.
+
+Untuk menyalakan FE sendiri, sementara API QA hidup, override proxy Vite melalui Node:
+
+```javascript
+import { createServer } from "vite";
+const server = await createServer({ server: { host: "127.0.0.1", port: 5173, strictPort: true, proxy: { "/api": { target: "http://127.0.0.1:8015", changeOrigin: true } } } });
+await server.listen();
+server.printUrls();
+```
+
+Simpan script `.mjs` di repo FE, jalankan dengan Node dari repo tersebut; runtime script dapat diabaikan Git. Server BE tetap memakai entry point QA dan PostgreSQL privat di atas.
 
 ## Menghentikan runtime
 

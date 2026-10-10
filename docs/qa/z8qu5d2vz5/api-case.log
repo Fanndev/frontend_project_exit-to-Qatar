@@ -143,7 +143,7 @@ Running migrations:
 test_mixed_parallel_last_admin_removals_leave_an_active_admin (accounts.tests_account_access_qa.LastAdminJWTConcurrencyQA.test_mixed_parallel_last_admin_removals_leave_an_active_admin) ... ok
 
 ----------------------------------------------------------------------
-Ran 1 test in 1.096s
+Ran 1 test in 11.921s
 
 OK
 Destroying test database for alias 'default' ('test_qa_accounts_z8qu5d2vz5')...

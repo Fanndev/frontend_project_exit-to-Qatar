@@ -2,7 +2,7 @@
 
 Verifikasi akhir: **11 Oktober 2026**. Card: [QA Validasi Pengelolaan Akun dan RBAC Admin/Staff](https://app.clickup.com/t/z8qu5d2vz5).
 
-**Semua acceptance criteria akun terverifikasi pada jalur yang tersedia.** Empat temuan integrasi awal sudah diperbaiki. Tidak ada temuan akun yang masih terbuka atau probe browser yang blocked. Pengujian menggunakan fixture sintetis, tanpa akun nyata atau produksi.
+**Semua acceptance criteria akun terverifikasi pada jalur yang tersedia.** Lima temuan integrasi, termasuk sesi antar-tab, sudah diperbaiki. Tidak ada temuan akun yang masih terbuka atau probe browser yang blocked. Pengujian menggunakan fixture sintetis, tanpa akun nyata atau produksi.
 
 ## Hasil
 
@@ -12,8 +12,8 @@ Verifikasi akhir: **11 Oktober 2026**. Card: [QA Validasi Pengelolaan Akun dan R
 | API native, terpisah | 15 PASS | [JSON](api-native.json), [log](api-native.log) |
 | API tambahan, terpisah | 14 PASS | [JSON](api-new.json), [log](api-new.log), [request/response](requests-new.jsonl) |
 | Concurrency, terpisah | 1 method PASS; 3 pasangan mutasi serentak | [JSON](api-case.json), [log](api-case.log), [request/response](requests-case.jsonl) |
-| Unit akun FE | 39 PASS | [log](frontend-unit.log) |
-| Browser FE–BE nyata | **24 PASS, 0 FAIL, 0 BLOCKED** | [JSON](browser-real.json), [log](browser-real.log), [request/response](browser-real-requests.json) |
+| Unit akun FE | 42 PASS | [log](frontend-unit.log) |
+| Browser FE–BE nyata | **25 PASS, 0 FAIL, 0 BLOCKED** | [JSON](browser-real.json), [log](browser-real.log), [request/response](browser-real-requests.json) |
 | Regresi navigasi/auth/sidebar | Konfigurasi navigasi, login/refresh/logout dan akses role diverifikasi | [auth](auth-browser.log), [sidebar](sidebar-browser.log) |
 | TypeScript + production build | PASS; warning ukuran chunk >500 kB masih ada | [log](build.log) |
 
@@ -33,8 +33,8 @@ JSON API memuat record subtest selain jumlah test methods. `*-red.log` mencatat 
 | 8. Nonaktif/downgrade mencabut akses sesi | PASS | API inactive login/old-token 401; downgrade old-token `/users/` 403 dan `/me/` role terbaru. UI-11/12/20/22: reload, live 403, self downgrade/deactivation, inactive login dan penghapusan sesi/cache. |
 | 9. Permission bersumber dari server | PASS | Role DB tetap berlaku meskipun Django flags, header/query role atau klaim JWT signed diubah oleh test. Browser memakai login server asli. |
 | 10. Suite bersama/terpisah, isolation dan runner QA | PASS | Explicit labels `qa_accounts.py`; PostgreSQL, media temporer dan cache LocMem diuji. Native/new/combined/case dijalankan dan hasil disimpan. |
-| 11. Browser response nyata + hasil PostgreSQL | PASS | 24 probe nyata, tanpa response mocking; DB/run diikat melalui attestasi header dan manifest. Filter/pagination kini mencapai server dan jumlah menggunakan total API. |
-| 12. Hasil/temuan sebelum penutupan | PASS | Matrix, request/response, screenshot, baseline dan hasil akhir tersedia. Semua temuan awal resolved. |
+| 11. Browser response nyata + hasil PostgreSQL | PASS | 25 probe nyata, tanpa response mocking; DB/run diikat melalui attestasi header dan manifest. Filter/pagination kini mencapai server dan jumlah menggunakan total API. |
+| 12. Hasil/temuan sebelum penutupan | PASS | Matrix, request/response, screenshot, baseline dan hasil akhir tersedia. Semua temuan awal dan stale-tab preflight resolved. |
 
 ## Perbaikan yang diuji
 
@@ -45,13 +45,17 @@ JSON API memuat record subtest selain jumlah test methods. `*-red.log` mencatat 
 - Navigasi Back A→B→A menunggu pemeriksaan baru, sementara perubahan query pada pathname yang sama mempertahankan filter halaman. UI-21 menahan transport `/me/` dan memeriksa tidak ada flash detail sebelum release.
 - Pergantian token/role/identity lintas tab direkonsiliasi; sukses/gagal `/me/` lama dan respons mutasi akun sendiri tidak menimpa/menghapus sesi baru di storage. UI-24 memakai login UI nyata di tab kedua saat request tab pertama tertunda; regresi unit juga mencakup respons downgrade/deactivation lama dan perubahan role dengan token sama.
 
+- **QA-05 resolved:** storage event menyelaraskan sesi dan menghapus cache tab idle. Preflight sebelum refresh/detail/save/delete dan interceptor Axios memeriksa pasangan token/role yang tersimpan; request stale dibatalkan sebelum HTTP, dengan Bearer snapshot pada mutasi. UI-25 menunda event storage untuk membuktikan tab Admin lama tidak dapat membaca `/users/` atau mengirim mutasi setelah tab kedua login Staff. Tiga regresi baru mencakup idle logout, refresh dan form stale.
+
 ## Lingkungan dan bukti
 
 - FE base sebelum perbaikan: `852cbda71c0d114bec69dd43aebefba8cd40bd7b`; mencakup card z8qu5d2vz3 dan z8qu5d2vz4. BE product base: `6090be2eb27e0d7ca67577f8aeb470145e46e300`. Kode produk BE tidak perlu diubah.
+- Latest `dev` sudah dipull tanpa konflik ke kedua checkout QA: FE `800ecc1` (merge HEAD `7c1c22e`), BE `4a59479` (merge HEAD `2947815`). Perbaikan lama dan baru berada di branch QA untuk merge manual ke `dev`; belum merupakan deployment produksi.
 - Kedua repo memakai branch `test/z8qu5d2vz5-qa_pengelolaan_akun`. FE menjalankan tes pada working tree perbaikan; `frontend_commit` pada JSON merekam HEAD saat eksekusi. [Fingerprint source](source-files.json) mengikat hasil dengan file yang diuji dan commit perbaikan.
 - PostgreSQL **18.6** native Windows, cluster privat `.qa_runtime/pgdata` di loopback `127.0.0.1:55435`. API suite memakai `test_qa_accounts_z8qu5d2vz5` yang dibuat/dihapus Django; browser memakai `qa_accounts_z8qu5d2vz5` dengan 36 fixture awal `qa_ui_*`.
 - Python 3.14.6, Django 5.2.15, SimpleJWT 5.5.1, psycopg2 2.9.12. Chrome/Playwright: browser akun 1440×1000 dan 375×812; regresi sidebar memeriksa enam viewport per role.
 - Dotenv development tidak dimuat; cache LocMem/media temporer per proses, email memory dan provider keys kosong. MD5 hasher hanya pada settings QA; validator password produk tetap digunakan.
+- Runtime QA Windows memakai backlog koneksi 128 pada entry point browser saja. Burst 80 koneksi membuktikan backlog bawaan 10 menolak 50 koneksi TCP; setelah koreksi semua koneksi mendapat response HTTP (termasuk throttle 429 yang tetap berlaku). [Bukti transport](qa-transport.json).
 - JWT/password pada evidence direduksi. Case IDs dicatat saat request dimulai. UI-18 sengaja memutus transport untuk error/retry; UI-21/24 menahan transport lalu meneruskan request asli. Tidak ada payload response palsu. Context browser ditutup per probe.
 - Loading/count, combined filter/page reset, no-result, retry, desktop/mobile form/detail/dialog, keyboard Tab/Space/Enter/Escape, serta tab kontak publik telah diperiksa. True empty directory tanpa filter tidak dapat terjadi bagi akun yang masih aktif/diizinkan karena akun sesi sendiri termasuk daftar; normalizer empty-response tetap ditutup regresi unit.
 

@@ -156,7 +156,7 @@ test_unknown_account_is_404 (accounts.tests_account_access_qa.AccountAccessQA.te
 test_mixed_parallel_last_admin_removals_leave_an_active_admin (accounts.tests_account_access_qa.LastAdminJWTConcurrencyQA.test_mixed_parallel_last_admin_removals_leave_an_active_admin) ... ok
 
 ----------------------------------------------------------------------
-Ran 14 tests in 14.072s
+Ran 14 tests in 21.022s
 
 OK
 Destroying test database for alias 'default' ('test_qa_accounts_z8qu5d2vz5')...
