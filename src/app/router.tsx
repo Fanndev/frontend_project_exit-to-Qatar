@@ -50,10 +50,12 @@ import {
   AdminWavesPage,
   PackagePaymentPage,
   AdminThirdParty,
+  AdminFeedback,
 } from "./pages";
 import { MyPage } from "../pages/TestComponent";
 import NotFoundPage from "../pages/error/404";
 import AdminSettings from "../pages/admin/sections/settings/page";
+import { AdminRouteGuard } from "../features/admin-navigation/AdminRouteGuard";
 
 export default function Router() {
   return (
@@ -80,6 +82,7 @@ export default function Router() {
             <Route path="/testc" element={<MyPage />} />
             <Route path="/admin">
               <Route path="login" element={<AdminLoginPage />} />
+              <Route element={<AdminRouteGuard />}>
               <Route path="dashboard" element={<AdminDashboard />} />
               {/* STAFF ROUTES */}
               <Route path="staffs" element={<AdminStaff />} />
@@ -111,6 +114,7 @@ export default function Router() {
               <Route path="refunds" element={<AdminRefund />} />
               {/* REPORT ROUTES */}
               <Route path="reports" element={<AdminReports />} />
+              <Route path="feedback" element={<AdminFeedback />} />
               {/* BUS ROUTES */}
               <Route path="buses" element={<AdminBus />} />
               <Route path="buses/form" element={<AdminBusForm />} />
@@ -128,6 +132,7 @@ export default function Router() {
               {/* THIRD PARTY CONFIG ROUTES */}
               <Route path="third-party" element={<AdminThirdParty />} />
               <Route path="settings" element={<AdminSettings />} />
+              </Route>
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </>

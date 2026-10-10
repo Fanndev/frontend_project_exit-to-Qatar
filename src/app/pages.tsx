@@ -117,6 +117,10 @@ export const AdminReports = lazy(
   () => import("../pages/admin/sections/reports/page"),
 );
 
+export const AdminFeedback = lazy(
+  () => import("../pages/admin/sections/feedback/page"),
+);
+
 // Admin/Buses
 export const AdminBus = lazy(() => import("../pages/admin/sections/bus/page"));
 export const AdminBusForm = lazy(
