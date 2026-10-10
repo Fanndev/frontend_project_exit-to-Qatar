@@ -120,11 +120,11 @@
       "status": "PASS"
     },
     {
-      "id": "v1.accounts.tests.LastAdminConcurrencyTests.test_simultaneous_demotions_leave_one_active_admin",
+      "id": "v1.accounts.tests.LastAdminConcurrencyTests.test_legacy_admin_write_cannot_overwrite_concurrent_admin_promotion",
       "status": "PASS"
     },
     {
-      "id": "v1.accounts.tests.LastAdminConcurrencyTests.test_staff_write_cannot_overwrite_concurrent_admin_promotion",
+      "id": "v1.accounts.tests.LastAdminConcurrencyTests.test_simultaneous_demotions_leave_one_active_admin",
       "status": "PASS"
     }
   ]

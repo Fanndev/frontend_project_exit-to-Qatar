@@ -2,6 +2,8 @@
 
 Checkout branch `test/z8qu5d2vz5-qa_pengelolaan_akun` di kedua repo. Jalankan dari checkout QA bersih. Branch FE berasal dari card form z8qu5d2vz4; branch BE berasal dari kontrak role/account terbaru. Jangan menjalankan fixture pada akun nyata.
 
+Kebijakan terbaru: akun hanya dikelola Super Admin. Staff dapat login dan memakai halaman operasional, tetapi menu Staff & Akses serta seluruh URL akun dan API CRUD ditolak.
+
 ## PostgreSQL privat (PowerShell, repo BE)
 
 Jalankan PostgreSQL dengan user Windows non-administrator; server PostgreSQL menolak proses dengan hak administrator. Jalankan hanya satu proses API browser QA supaya manifest dan header attestasi berasal dari run yang sama.

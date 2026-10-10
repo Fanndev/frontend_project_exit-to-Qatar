@@ -150,13 +150,13 @@ test_last_active_admin_all_exposed_mutation_paths_and_bulk_candidates (accounts.
 test_login_and_authorization_use_application_role_not_django_flags (accounts.tests_account_access_qa.AccountAccessQA.test_login_and_authorization_use_application_role_not_django_flags) ... ok
 test_nonactive_account_cannot_login_or_continue_existing_token (accounts.tests_account_access_qa.AccountAccessQA.test_nonactive_account_cannot_login_or_continue_existing_token) ... ok
 test_public_contact_mutation_is_separate_and_media_is_isolated (accounts.tests_account_access_qa.AccountAccessQA.test_public_contact_mutation_is_separate_and_media_is_isolated) ... ok
-test_staff_crud_is_scoped_and_privilege_payloads_cannot_escalate (accounts.tests_account_access_qa.AccountAccessQA.test_staff_crud_is_scoped_and_privilege_payloads_cannot_escalate) ... ok
+test_staff_cannot_manage_any_accounts_including_legacy_and_self (accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self) ... ok
 test_super_admin_manages_both_roles_through_admin_contract (accounts.tests_account_access_qa.AccountAccessQA.test_super_admin_manages_both_roles_through_admin_contract) ... ok
 test_unknown_account_is_404 (accounts.tests_account_access_qa.AccountAccessQA.test_unknown_account_is_404) ... ok
 test_mixed_parallel_last_admin_removals_leave_an_active_admin (accounts.tests_account_access_qa.LastAdminJWTConcurrencyQA.test_mixed_parallel_last_admin_removals_leave_an_active_admin) ... ok
 
 ----------------------------------------------------------------------
-Ran 14 tests in 21.022s
+Ran 14 tests in 5.792s
 
 OK
 Destroying test database for alias 'default' ('test_qa_accounts_z8qu5d2vz5')...

@@ -1,5 +1,5 @@
 {
-  "frontend_commit": "7c1c22e877c2b83d600af78a5abc69ee93cea239",
+  "frontend_commit": "44e5208da6342b450b1a3ce113e6d3a9d4d635cc",
   "backend_commit": "29478155268618778811599755cb6041fc0a2a77",
   "database": "qa_accounts_z8qu5d2vz5",
   "postgresql": "PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit",
@@ -31,7 +31,7 @@
     },
     {
       "id": "UI-05",
-      "acceptance": "Staff has UI access to operations allowed by the actual server",
+      "acceptance": "Staff cannot open account management or bypass it through either API contract",
       "status": "PASS"
     },
     {
@@ -61,7 +61,7 @@
     },
     {
       "id": "UI-14",
-      "acceptance": "Staff create/edit/detail/reload uses Staff-only payloads and never offers role changes",
+      "acceptance": "Staff direct URLs and reload deny account list, create, edit and detail on desktop/mobile",
       "status": "PASS"
     },
     {

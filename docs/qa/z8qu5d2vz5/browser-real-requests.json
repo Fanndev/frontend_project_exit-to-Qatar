@@ -72,6 +72,22 @@
     "response": {
       "status": 200,
       "body": {
+        "non_json": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-01",
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
         "id": 224,
         "username": "qa_ui_admin",
         "email": "admin@qa.invalid",
@@ -296,26 +312,6 @@
           "count": 36,
           "num_pages": 2
         }
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-01",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 224,
-        "username": "qa_ui_admin",
-        "email": "admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
@@ -624,6 +620,26 @@
   },
   {
     "case": "UI-02",
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 224,
+        "username": "qa_ui_admin",
+        "email": "admin@qa.invalid",
+        "role": "admin",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-02",
     "actor": "direct-real-api",
     "request": {
       "method": "GET",
@@ -826,66 +842,6 @@
     "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 224,
-        "username": "qa_ui_admin",
-        "email": "admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-02",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 224,
-        "username": "qa_ui_admin",
-        "email": "admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-02",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 224,
-        "username": "qa_ui_admin",
-        "email": "admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-02",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
       "path": "/api/v1/accounts/users/?page=1&page_size=25",
       "body": null
     },
@@ -1077,6 +1033,26 @@
           "count": 36,
           "num_pages": 2
         }
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-02",
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 224,
+        "username": "qa_ui_admin",
+        "email": "admin@qa.invalid",
+        "role": "admin",
+        "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
@@ -1541,26 +1517,6 @@
     "case": "UI-03",
     "actor": "admin",
     "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 224,
-        "username": "qa_ui_admin",
-        "email": "admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-03",
-    "actor": "admin",
-    "request": {
       "method": "POST",
       "path": "/api/v1/accounts/users/",
       "body": {
@@ -1574,7 +1530,7 @@
     "response": {
       "status": 201,
       "body": {
-        "id": 260,
+        "id": 269,
         "username": "qa_ui_created_admin",
         "email": "",
         "role": "admin",
@@ -1628,15 +1584,15 @@
     "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/users/260/",
+      "path": "/api/v1/accounts/me/",
       "body": null
     },
     "response": {
       "status": 200,
       "body": {
-        "id": 260,
-        "username": "qa_ui_created_admin",
-        "email": "",
+        "id": 224,
+        "username": "qa_ui_admin",
+        "email": "admin@qa.invalid",
         "role": "admin",
         "is_active": true
       },
@@ -1648,15 +1604,15 @@
     "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/me/",
+      "path": "/api/v1/accounts/users/269/",
       "body": null
     },
     "response": {
       "status": 200,
       "body": {
-        "id": 224,
-        "username": "qa_ui_admin",
-        "email": "admin@qa.invalid",
+        "id": 269,
+        "username": "qa_ui_created_admin",
+        "email": "",
         "role": "admin",
         "is_active": true
       },
@@ -1668,12 +1624,12 @@
     "actor": "direct-real-api",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/users/260/"
+      "path": "/api/v1/accounts/users/269/"
     },
     "response": {
       "status": 200,
       "body": {
-        "id": 260,
+        "id": 269,
         "username": "qa_ui_created_admin",
         "email": "",
         "role": "admin",
@@ -1808,26 +1764,6 @@
     "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 224,
-        "username": "qa_ui_admin",
-        "email": "admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-04",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
       "path": "/api/v1/accounts/users/225/",
       "body": null
     },
@@ -1917,6 +1853,26 @@
         "id": 225,
         "username": "qa_ui_spare_admin",
         "email": "spare_admin@qa.invalid",
+        "role": "admin",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-04",
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 224,
+        "username": "qa_ui_admin",
+        "email": "admin@qa.invalid",
         "role": "admin",
         "is_active": true
       },
@@ -2087,263 +2043,60 @@
   },
   {
     "case": "UI-05",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-05",
     "actor": "direct-real-api",
     "request": {
       "method": "GET",
       "path": "/api/v1/accounts/staff/"
     },
     "response": {
-      "status": 200,
-      "body": [
-        {
-          "id": 233,
-          "username": "qa_ui_page_04",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 234,
-          "username": "qa_ui_page_05",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 235,
-          "username": "qa_ui_page_06",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 236,
-          "username": "qa_ui_page_07",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 237,
-          "username": "qa_ui_page_08",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 238,
-          "username": "qa_ui_page_09",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 239,
-          "username": "qa_ui_page_10",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 227,
-          "username": "qa_ui_disabled",
-          "email": "disabled@qa.invalid",
-          "role": "staff",
-          "is_active": false
-        },
-        {
-          "id": 240,
-          "username": "qa_ui_page_11",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 228,
-          "username": "qa_ui_target",
-          "email": "target@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 229,
-          "username": "qa_ui_page_00",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 230,
-          "username": "qa_ui_page_01",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 231,
-          "username": "qa_ui_page_02",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 241,
-          "username": "qa_ui_page_12",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 242,
-          "username": "qa_ui_page_13",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 243,
-          "username": "qa_ui_page_14",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 232,
-          "username": "qa_ui_page_03",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 244,
-          "username": "qa_ui_page_15",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 245,
-          "username": "qa_ui_page_16",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 246,
-          "username": "qa_ui_page_17",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 247,
-          "username": "qa_ui_page_18",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 248,
-          "username": "qa_ui_page_19",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 249,
-          "username": "qa_ui_page_20",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 250,
-          "username": "qa_ui_page_21",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 251,
-          "username": "qa_ui_page_22",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 252,
-          "username": "qa_ui_page_23",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 253,
-          "username": "qa_ui_page_24",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 254,
-          "username": "qa_ui_page_25",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 255,
-          "username": "qa_ui_page_26",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 256,
-          "username": "qa_ui_page_27",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 257,
-          "username": "qa_ui_page_28",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 258,
-          "username": "qa_ui_page_29",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 259,
-          "username": "qa_ui_page_30",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 226,
-          "username": "qa_ui_staff",
-          "email": "staff@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        }
-      ],
+      "status": 403,
+      "body": {
+        "detail": "You do not have permission to perform this action."
+      },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
   },
   {
     "case": "UI-05",
-    "actor": "staff",
+    "actor": "direct-real-api",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
+      "path": "/api/v1/accounts/users/"
+    },
+    "response": {
+      "status": 403,
+      "body": {
+        "detail": "You do not have permission to perform this action."
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-05",
+    "actor": "direct-real-api",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
     },
     "response": {
       "status": 200,
@@ -2354,331 +2107,6 @@
         "role": "staff",
         "is_active": true
       },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-05",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-05",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-05",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/staff/?page=1&page_size=25",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": [
-        {
-          "id": 233,
-          "username": "qa_ui_page_04",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 234,
-          "username": "qa_ui_page_05",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 235,
-          "username": "qa_ui_page_06",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 236,
-          "username": "qa_ui_page_07",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 237,
-          "username": "qa_ui_page_08",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 238,
-          "username": "qa_ui_page_09",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 239,
-          "username": "qa_ui_page_10",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 227,
-          "username": "qa_ui_disabled",
-          "email": "disabled@qa.invalid",
-          "role": "staff",
-          "is_active": false
-        },
-        {
-          "id": 240,
-          "username": "qa_ui_page_11",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 228,
-          "username": "qa_ui_target",
-          "email": "target@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 229,
-          "username": "qa_ui_page_00",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 230,
-          "username": "qa_ui_page_01",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 231,
-          "username": "qa_ui_page_02",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 241,
-          "username": "qa_ui_page_12",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 242,
-          "username": "qa_ui_page_13",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 243,
-          "username": "qa_ui_page_14",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 232,
-          "username": "qa_ui_page_03",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 244,
-          "username": "qa_ui_page_15",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 245,
-          "username": "qa_ui_page_16",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 246,
-          "username": "qa_ui_page_17",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 247,
-          "username": "qa_ui_page_18",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 248,
-          "username": "qa_ui_page_19",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 249,
-          "username": "qa_ui_page_20",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 250,
-          "username": "qa_ui_page_21",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 251,
-          "username": "qa_ui_page_22",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 252,
-          "username": "qa_ui_page_23",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 253,
-          "username": "qa_ui_page_24",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 254,
-          "username": "qa_ui_page_25",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 255,
-          "username": "qa_ui_page_26",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 256,
-          "username": "qa_ui_page_27",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 257,
-          "username": "qa_ui_page_28",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 258,
-          "username": "qa_ui_page_29",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 259,
-          "username": "qa_ui_page_30",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 226,
-          "username": "qa_ui_staff",
-          "email": "staff@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        }
-      ],
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-06",
-    "actor": null,
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/contacts/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": [
-        {
-          "id": 10,
-          "name": "QA Public Contact",
-          "title": "QA Operations",
-          "phone": "628000000000",
-          "photo": null,
-          "is_urgent": false,
-          "saudi_shift": "",
-          "egypt_shift": "",
-          "wib_shift": "",
-          "description": "",
-          "is_complaint_recipient": false,
-          "order": 0,
-          "is_active": true,
-          "created_at": "2026-10-10T20:42:10.198151Z",
-          "updated_at": "2026-10-10T20:42:10.198164Z"
-        }
-      ],
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
   },
@@ -2870,26 +2298,6 @@
     "case": "UI-07",
     "actor": "admin",
     "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 224,
-        "username": "qa_ui_admin",
-        "email": "admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-07",
-    "actor": "admin",
-    "request": {
       "method": "POST",
       "path": "/api/v1/accounts/users/",
       "body": {
@@ -2903,7 +2311,7 @@
     "response": {
       "status": 201,
       "body": {
-        "id": 261,
+        "id": 270,
         "username": "qa_ui_created_staff",
         "email": "",
         "role": "staff",
@@ -2977,73 +2385,13 @@
     "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/users/261/",
+      "path": "/api/v1/accounts/users/270/",
       "body": null
     },
     "response": {
       "status": 200,
       "body": {
-        "id": 261,
-        "username": "qa_ui_created_staff",
-        "email": "",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-07",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 224,
-        "username": "qa_ui_admin",
-        "email": "admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-07",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 224,
-        "username": "qa_ui_admin",
-        "email": "admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-07",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/users/261/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 261,
+        "id": 270,
         "username": "qa_ui_created_staff",
         "email": "",
         "role": "staff",
@@ -3117,6 +2465,26 @@
     "actor": "admin",
     "request": {
       "method": "GET",
+      "path": "/api/v1/accounts/users/270/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 270,
+        "username": "qa_ui_created_staff",
+        "email": "",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-07",
+    "actor": "admin",
+    "request": {
+      "method": "GET",
       "path": "/api/v1/accounts/me/",
       "body": null
     },
@@ -3137,16 +2505,56 @@
     "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/users/261/",
+      "path": "/api/v1/accounts/me/",
       "body": null
     },
     "response": {
       "status": 200,
       "body": {
-        "id": 261,
+        "id": 224,
+        "username": "qa_ui_admin",
+        "email": "admin@qa.invalid",
+        "role": "admin",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-07",
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/users/270/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 270,
         "username": "qa_ui_created_staff",
         "email": "",
         "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-07",
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 224,
+        "username": "qa_ui_admin",
+        "email": "admin@qa.invalid",
+        "role": "admin",
         "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
@@ -3157,7 +2565,7 @@
     "actor": "admin",
     "request": {
       "method": "PATCH",
-      "path": "/api/v1/accounts/users/261/",
+      "path": "/api/v1/accounts/users/270/",
       "body": {
         "username": "qa_ui_created_staff",
         "email": "",
@@ -3168,7 +2576,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 261,
+        "id": 270,
         "username": "qa_ui_created_staff",
         "email": "",
         "role": "staff",
@@ -3235,42 +2643,6 @@
         "email": "admin@qa.invalid",
         "role": "admin",
         "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-08",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 224,
-        "username": "qa_ui_admin",
-        "email": "admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-08",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/users/?page=1&page_size=25",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "non_json": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
@@ -3506,26 +2878,6 @@
     "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 224,
-        "username": "qa_ui_admin",
-        "email": "admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-09",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
       "path": "/api/v1/accounts/users/228/",
       "body": null
     },
@@ -3951,222 +3303,9 @@
     "response": {
       "status": 200,
       "body": {
-        "non_json": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-14",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
         "id": 226,
         "username": "qa_ui_staff",
         "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-14",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-14",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-14",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/staff/"
-    },
-    "response": {
-      "status": null,
-      "transport_error": "net::ERR_ABORTED"
-    }
-  },
-  {
-    "case": "UI-14",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-14",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-14",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-14",
-    "actor": "staff",
-    "request": {
-      "method": "POST",
-      "path": "/api/v1/accounts/staff/",
-      "body": {
-        "username": "qa_ui_created_by_staff",
-        "email": "",
-        "is_active": true,
-        "password": "<redacted>"
-      }
-    },
-    "response": {
-      "status": 201,
-      "body": {
-        "id": 262,
-        "username": "qa_ui_created_by_staff",
-        "email": "",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-14",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-14",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-14",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/staff/262/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 262,
-        "username": "qa_ui_created_by_staff",
-        "email": "",
         "role": "staff",
         "is_active": true
       },
@@ -4227,26 +3366,6 @@
         "id": 226,
         "username": "qa_ui_staff",
         "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-14",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/staff/262/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 262,
-        "username": "qa_ui_created_by_staff",
-        "email": "",
         "role": "staff",
         "is_active": true
       },
@@ -4338,15 +3457,15 @@
     "actor": "staff",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/staff/262/",
+      "path": "/api/v1/accounts/me/",
       "body": null
     },
     "response": {
       "status": 200,
       "body": {
-        "id": 262,
-        "username": "qa_ui_created_by_staff",
-        "email": "",
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
         "role": "staff",
         "is_active": true
       },
@@ -4357,20 +3476,16 @@
     "case": "UI-14",
     "actor": "staff",
     "request": {
-      "method": "PATCH",
-      "path": "/api/v1/accounts/staff/262/",
-      "body": {
-        "username": "qa_ui_created_by_staff",
-        "email": "staff-edited@qa.invalid",
-        "is_active": true
-      }
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
     },
     "response": {
       "status": 200,
       "body": {
-        "id": 262,
-        "username": "qa_ui_created_by_staff",
-        "email": "staff-edited@qa.invalid",
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
         "role": "staff",
         "is_active": true
       },
@@ -4379,17 +3494,18 @@
   },
   {
     "case": "UI-14",
-    "actor": "direct-real-api",
+    "actor": "staff",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/staff/262/"
+      "path": "/api/v1/accounts/me/",
+      "body": null
     },
     "response": {
       "status": 200,
       "body": {
-        "id": 262,
-        "username": "qa_ui_created_by_staff",
-        "email": "staff-edited@qa.invalid",
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
         "role": "staff",
         "is_active": true
       },
@@ -4461,13 +3577,177 @@
     "actor": "staff",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/staff/225/",
+      "path": "/api/v1/accounts/me/",
       "body": null
     },
     "response": {
-      "status": 404,
+      "status": 200,
       "body": {
-        "detail": "No User matches the given query."
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-14",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-14",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-14",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-14",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-14",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-14",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-14",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-14",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
@@ -4599,6 +3879,26 @@
     "actor": "admin",
     "request": {
       "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 224,
+        "username": "qa_ui_admin",
+        "email": "admin@qa.invalid",
+        "role": "admin",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-15",
+    "actor": "admin",
+    "request": {
+      "method": "GET",
       "path": "/api/v1/accounts/users/228/",
       "body": null
     },
@@ -4684,15 +3984,15 @@
     "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/me/",
+      "path": "/api/v1/accounts/users/228/",
       "body": null
     },
     "response": {
       "status": 200,
       "body": {
-        "id": 224,
-        "username": "qa_ui_admin",
-        "email": "admin@qa.invalid",
+        "id": 228,
+        "username": "qa_ui_target",
+        "email": "target@qa.invalid",
         "role": "admin",
         "is_active": true
       },
@@ -4704,15 +4004,15 @@
     "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/users/228/",
+      "path": "/api/v1/accounts/me/",
       "body": null
     },
     "response": {
       "status": 200,
       "body": {
-        "id": 228,
-        "username": "qa_ui_target",
-        "email": "target@qa.invalid",
+        "id": 224,
+        "username": "qa_ui_admin",
+        "email": "admin@qa.invalid",
         "role": "admin",
         "is_active": true
       },
@@ -4811,22 +4111,6 @@
     "response": {
       "status": 200,
       "body": {
-        "non_json": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-15",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
         "id": 226,
         "username": "qa_ui_staff",
         "email": "staff@qa.invalid",
@@ -4872,22 +4156,6 @@
         "email": "staff@qa.invalid",
         "role": "staff",
         "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-15",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/staff/228/",
-      "body": null
-    },
-    "response": {
-      "status": 404,
-      "body": {
-        "detail": "No User matches the given query."
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
@@ -5082,26 +4350,6 @@
     "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/users/228/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 228,
-        "username": "qa_ui_target",
-        "email": "target@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-15",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
       "path": "/api/v1/accounts/me/",
       "body": null
     },
@@ -5112,6 +4360,26 @@
         "username": "qa_ui_admin",
         "email": "admin@qa.invalid",
         "role": "admin",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-15",
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/users/228/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 228,
+        "username": "qa_ui_target",
+        "email": "target@qa.invalid",
+        "role": "staff",
         "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
@@ -5246,7 +4514,7 @@
             "is_active": true
           },
           {
-            "id": 260,
+            "id": 269,
             "username": "qa_ui_created_admin",
             "email": "",
             "role": "admin",
@@ -5330,7 +4598,7 @@
     "actor": "direct-real-api",
     "request": {
       "method": "PATCH",
-      "path": "/api/v1/accounts/users/260/",
+      "path": "/api/v1/accounts/users/269/",
       "body": {
         "is_active": false
       }
@@ -5338,7 +4606,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 260,
+        "id": 269,
         "username": "qa_ui_created_admin",
         "email": "",
         "role": "admin",
@@ -5392,7 +4660,7 @@
     "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/users/224/",
+      "path": "/api/v1/accounts/me/",
       "body": null
     },
     "response": {
@@ -5412,7 +4680,7 @@
     "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/me/",
+      "path": "/api/v1/accounts/users/224/",
       "body": null
     },
     "response": {
@@ -5494,7 +4762,7 @@
     "actor": "direct-real-api",
     "request": {
       "method": "PATCH",
-      "path": "/api/v1/accounts/users/260/",
+      "path": "/api/v1/accounts/users/269/",
       "body": {
         "is_active": true
       }
@@ -5502,7 +4770,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 260,
+        "id": 269,
         "username": "qa_ui_created_admin",
         "email": "",
         "role": "admin",
@@ -5513,12 +4781,12 @@
   },
   {
     "case": "UI-17",
-    "actor": "staff",
+    "actor": "admin",
     "request": {
       "method": "POST",
       "path": "/api/v1/accounts/login/",
       "body": {
-        "username": "qa_ui_staff",
+        "username": "qa_ui_admin",
         "password": "<redacted>"
       }
     },
@@ -5528,14 +4796,14 @@
         "access": "<redacted>",
         "token_type": "Bearer",
         "expires_in": 86400,
-        "role": "staff"
+        "role": "admin"
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
   },
   {
     "case": "UI-17",
-    "actor": "staff",
+    "actor": "admin",
     "request": {
       "method": "GET",
       "path": "/api/v1/accounts/me/",
@@ -5544,10 +4812,10 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
+        "id": 224,
+        "username": "qa_ui_admin",
+        "email": "admin@qa.invalid",
+        "role": "admin",
         "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
@@ -5555,7 +4823,7 @@
   },
   {
     "case": "UI-17",
-    "actor": "staff",
+    "actor": "admin",
     "request": {
       "method": "GET",
       "path": "/api/v1/accounts/me/",
@@ -5564,10 +4832,10 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
+        "id": 224,
+        "username": "qa_ui_admin",
+        "email": "admin@qa.invalid",
+        "role": "admin",
         "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
@@ -5575,7 +4843,7 @@
   },
   {
     "case": "UI-17",
-    "actor": "staff",
+    "actor": "admin",
     "request": {
       "method": "GET",
       "path": "/api/v1/accounts/me/",
@@ -5584,18 +4852,14 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
+        "non_json": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
   },
   {
     "case": "UI-17",
-    "actor": "staff",
+    "actor": "admin",
     "request": {
       "method": "GET",
       "path": "/api/v1/accounts/me/",
@@ -5604,10 +4868,10 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
+        "id": 224,
+        "username": "qa_ui_admin",
+        "email": "admin@qa.invalid",
+        "role": "admin",
         "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
@@ -5615,7 +4879,7 @@
   },
   {
     "case": "UI-17",
-    "actor": "staff",
+    "actor": "admin",
     "request": {
       "method": "GET",
       "path": "/api/v1/accounts/me/",
@@ -5624,10 +4888,10 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
+        "id": 224,
+        "username": "qa_ui_admin",
+        "email": "admin@qa.invalid",
+        "role": "admin",
         "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
@@ -5635,7 +4899,7 @@
   },
   {
     "case": "UI-17",
-    "actor": "staff",
+    "actor": "admin",
     "request": {
       "method": "GET",
       "path": "/api/v1/accounts/me/",
@@ -5644,10 +4908,10 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
+        "id": 224,
+        "username": "qa_ui_admin",
+        "email": "admin@qa.invalid",
+        "role": "admin",
         "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
@@ -5655,808 +4919,431 @@
   },
   {
     "case": "UI-17",
-    "actor": "staff",
+    "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/staff/?page=1&page_size=25",
+      "path": "/api/v1/accounts/users/?page=1&page_size=25",
       "body": null
     },
     "response": {
       "status": 200,
-      "body": [
-        {
-          "id": 233,
-          "username": "qa_ui_page_04",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 234,
-          "username": "qa_ui_page_05",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 235,
-          "username": "qa_ui_page_06",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 236,
-          "username": "qa_ui_page_07",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 237,
-          "username": "qa_ui_page_08",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 238,
-          "username": "qa_ui_page_09",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 239,
-          "username": "qa_ui_page_10",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 227,
-          "username": "qa_ui_disabled",
-          "email": "disabled@qa.invalid",
-          "role": "staff",
-          "is_active": false
-        },
-        {
-          "id": 240,
-          "username": "qa_ui_page_11",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 229,
-          "username": "qa_ui_page_00",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 230,
-          "username": "qa_ui_page_01",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 231,
-          "username": "qa_ui_page_02",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 241,
-          "username": "qa_ui_page_12",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 242,
-          "username": "qa_ui_page_13",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 243,
-          "username": "qa_ui_page_14",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 232,
-          "username": "qa_ui_page_03",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 244,
-          "username": "qa_ui_page_15",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 245,
-          "username": "qa_ui_page_16",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 246,
-          "username": "qa_ui_page_17",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 247,
-          "username": "qa_ui_page_18",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 248,
-          "username": "qa_ui_page_19",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 249,
-          "username": "qa_ui_page_20",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 250,
-          "username": "qa_ui_page_21",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 251,
-          "username": "qa_ui_page_22",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 252,
-          "username": "qa_ui_page_23",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 253,
-          "username": "qa_ui_page_24",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 254,
-          "username": "qa_ui_page_25",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 255,
-          "username": "qa_ui_page_26",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 256,
-          "username": "qa_ui_page_27",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 257,
-          "username": "qa_ui_page_28",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 258,
-          "username": "qa_ui_page_29",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 259,
-          "username": "qa_ui_page_30",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 228,
-          "username": "qa_ui_target",
-          "email": "target@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 261,
-          "username": "qa_ui_created_staff",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 262,
-          "username": "qa_ui_created_by_staff",
-          "email": "staff-edited@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 226,
-          "username": "qa_ui_staff",
-          "email": "staff@qa.invalid",
-          "role": "staff",
-          "is_active": true
+      "body": {
+        "status": true,
+        "message": "Get list successfully",
+        "data": [
+          {
+            "id": 224,
+            "username": "qa_ui_admin",
+            "email": "admin@qa.invalid",
+            "role": "admin",
+            "is_active": true
+          },
+          {
+            "id": 225,
+            "username": "qa_ui_spare_admin",
+            "email": "spare_admin@qa.invalid",
+            "role": "admin",
+            "is_active": true
+          },
+          {
+            "id": 226,
+            "username": "qa_ui_staff",
+            "email": "staff@qa.invalid",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 227,
+            "username": "qa_ui_disabled",
+            "email": "disabled@qa.invalid",
+            "role": "staff",
+            "is_active": false
+          },
+          {
+            "id": 228,
+            "username": "qa_ui_target",
+            "email": "target@qa.invalid",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 229,
+            "username": "qa_ui_page_00",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 230,
+            "username": "qa_ui_page_01",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 231,
+            "username": "qa_ui_page_02",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 232,
+            "username": "qa_ui_page_03",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 233,
+            "username": "qa_ui_page_04",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 234,
+            "username": "qa_ui_page_05",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 235,
+            "username": "qa_ui_page_06",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 236,
+            "username": "qa_ui_page_07",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 237,
+            "username": "qa_ui_page_08",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 238,
+            "username": "qa_ui_page_09",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 239,
+            "username": "qa_ui_page_10",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 240,
+            "username": "qa_ui_page_11",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 241,
+            "username": "qa_ui_page_12",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 242,
+            "username": "qa_ui_page_13",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 243,
+            "username": "qa_ui_page_14",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 244,
+            "username": "qa_ui_page_15",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 245,
+            "username": "qa_ui_page_16",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 246,
+            "username": "qa_ui_page_17",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 247,
+            "username": "qa_ui_page_18",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 248,
+            "username": "qa_ui_page_19",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          }
+        ],
+        "pagination": {
+          "next": "http://127.0.0.1:8015/api/v1/accounts/users/?page=2&page_size=25",
+          "previous": null,
+          "count": 38,
+          "num_pages": 2
         }
-      ],
+      },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
   },
   {
     "case": "UI-17",
-    "actor": "staff",
+    "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/staff/?page=1&page_size=25&search=qa_ui_no_account_matches",
+      "path": "/api/v1/accounts/users/?page=1&page_size=25&search=qa_ui_no_account_matches",
       "body": null
     },
     "response": {
       "status": 200,
-      "body": [
-        {
-          "id": 233,
-          "username": "qa_ui_page_04",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 234,
-          "username": "qa_ui_page_05",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 235,
-          "username": "qa_ui_page_06",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 236,
-          "username": "qa_ui_page_07",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 237,
-          "username": "qa_ui_page_08",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 238,
-          "username": "qa_ui_page_09",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 239,
-          "username": "qa_ui_page_10",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 227,
-          "username": "qa_ui_disabled",
-          "email": "disabled@qa.invalid",
-          "role": "staff",
-          "is_active": false
-        },
-        {
-          "id": 240,
-          "username": "qa_ui_page_11",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 229,
-          "username": "qa_ui_page_00",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 230,
-          "username": "qa_ui_page_01",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 231,
-          "username": "qa_ui_page_02",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 241,
-          "username": "qa_ui_page_12",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 242,
-          "username": "qa_ui_page_13",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 243,
-          "username": "qa_ui_page_14",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 232,
-          "username": "qa_ui_page_03",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 244,
-          "username": "qa_ui_page_15",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 245,
-          "username": "qa_ui_page_16",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 246,
-          "username": "qa_ui_page_17",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 247,
-          "username": "qa_ui_page_18",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 248,
-          "username": "qa_ui_page_19",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 249,
-          "username": "qa_ui_page_20",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 250,
-          "username": "qa_ui_page_21",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 251,
-          "username": "qa_ui_page_22",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 252,
-          "username": "qa_ui_page_23",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 253,
-          "username": "qa_ui_page_24",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 254,
-          "username": "qa_ui_page_25",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 255,
-          "username": "qa_ui_page_26",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 256,
-          "username": "qa_ui_page_27",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 257,
-          "username": "qa_ui_page_28",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 258,
-          "username": "qa_ui_page_29",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 259,
-          "username": "qa_ui_page_30",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 228,
-          "username": "qa_ui_target",
-          "email": "target@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 261,
-          "username": "qa_ui_created_staff",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 262,
-          "username": "qa_ui_created_by_staff",
-          "email": "staff-edited@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 226,
-          "username": "qa_ui_staff",
-          "email": "staff@qa.invalid",
-          "role": "staff",
-          "is_active": true
+      "body": {
+        "status": true,
+        "message": "Get list successfully",
+        "data": [],
+        "pagination": {
+          "next": null,
+          "previous": null,
+          "count": 0,
+          "num_pages": 1
         }
-      ],
+      },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
   },
   {
     "case": "UI-17",
-    "actor": "staff",
+    "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/staff/?page=1&page_size=25",
+      "path": "/api/v1/accounts/users/?page=1&page_size=25",
       "body": null
     },
     "response": {
       "status": 200,
-      "body": [
-        {
-          "id": 233,
-          "username": "qa_ui_page_04",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 234,
-          "username": "qa_ui_page_05",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 235,
-          "username": "qa_ui_page_06",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 236,
-          "username": "qa_ui_page_07",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 237,
-          "username": "qa_ui_page_08",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 238,
-          "username": "qa_ui_page_09",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 239,
-          "username": "qa_ui_page_10",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 227,
-          "username": "qa_ui_disabled",
-          "email": "disabled@qa.invalid",
-          "role": "staff",
-          "is_active": false
-        },
-        {
-          "id": 240,
-          "username": "qa_ui_page_11",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 229,
-          "username": "qa_ui_page_00",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 230,
-          "username": "qa_ui_page_01",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 231,
-          "username": "qa_ui_page_02",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 241,
-          "username": "qa_ui_page_12",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 242,
-          "username": "qa_ui_page_13",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 243,
-          "username": "qa_ui_page_14",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 232,
-          "username": "qa_ui_page_03",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 244,
-          "username": "qa_ui_page_15",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 245,
-          "username": "qa_ui_page_16",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 246,
-          "username": "qa_ui_page_17",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 247,
-          "username": "qa_ui_page_18",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 248,
-          "username": "qa_ui_page_19",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 249,
-          "username": "qa_ui_page_20",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 250,
-          "username": "qa_ui_page_21",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 251,
-          "username": "qa_ui_page_22",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 252,
-          "username": "qa_ui_page_23",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 253,
-          "username": "qa_ui_page_24",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 254,
-          "username": "qa_ui_page_25",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 255,
-          "username": "qa_ui_page_26",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 256,
-          "username": "qa_ui_page_27",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 257,
-          "username": "qa_ui_page_28",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 258,
-          "username": "qa_ui_page_29",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 259,
-          "username": "qa_ui_page_30",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 228,
-          "username": "qa_ui_target",
-          "email": "target@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 261,
-          "username": "qa_ui_created_staff",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 262,
-          "username": "qa_ui_created_by_staff",
-          "email": "staff-edited@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 226,
-          "username": "qa_ui_staff",
-          "email": "staff@qa.invalid",
-          "role": "staff",
-          "is_active": true
+      "body": {
+        "status": true,
+        "message": "Get list successfully",
+        "data": [
+          {
+            "id": 224,
+            "username": "qa_ui_admin",
+            "email": "admin@qa.invalid",
+            "role": "admin",
+            "is_active": true
+          },
+          {
+            "id": 225,
+            "username": "qa_ui_spare_admin",
+            "email": "spare_admin@qa.invalid",
+            "role": "admin",
+            "is_active": true
+          },
+          {
+            "id": 226,
+            "username": "qa_ui_staff",
+            "email": "staff@qa.invalid",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 227,
+            "username": "qa_ui_disabled",
+            "email": "disabled@qa.invalid",
+            "role": "staff",
+            "is_active": false
+          },
+          {
+            "id": 228,
+            "username": "qa_ui_target",
+            "email": "target@qa.invalid",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 229,
+            "username": "qa_ui_page_00",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 230,
+            "username": "qa_ui_page_01",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 231,
+            "username": "qa_ui_page_02",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 232,
+            "username": "qa_ui_page_03",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 233,
+            "username": "qa_ui_page_04",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 234,
+            "username": "qa_ui_page_05",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 235,
+            "username": "qa_ui_page_06",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 236,
+            "username": "qa_ui_page_07",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 237,
+            "username": "qa_ui_page_08",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 238,
+            "username": "qa_ui_page_09",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 239,
+            "username": "qa_ui_page_10",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 240,
+            "username": "qa_ui_page_11",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 241,
+            "username": "qa_ui_page_12",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 242,
+            "username": "qa_ui_page_13",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 243,
+            "username": "qa_ui_page_14",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 244,
+            "username": "qa_ui_page_15",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 245,
+            "username": "qa_ui_page_16",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 246,
+            "username": "qa_ui_page_17",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 247,
+            "username": "qa_ui_page_18",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 248,
+            "username": "qa_ui_page_19",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          }
+        ],
+        "pagination": {
+          "next": "http://127.0.0.1:8015/api/v1/accounts/users/?page=2&page_size=25",
+          "previous": null,
+          "count": 38,
+          "num_pages": 2
         }
-      ],
+      },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
   },
   {
     "case": "UI-17",
-    "actor": "staff",
+    "actor": "admin",
     "request": {
       "method": "GET",
       "path": "/api/v1/accounts/contacts/",
@@ -6496,10 +5383,10 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
+        "id": 224,
+        "username": "qa_ui_admin",
+        "email": "admin@qa.invalid",
+        "role": "admin",
         "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
@@ -6712,6 +5599,18 @@
     "actor": "admin",
     "request": {
       "method": "GET",
+      "path": "/api/v1/accounts/users/"
+    },
+    "response": {
+      "status": null,
+      "transport_error": "net::ERR_FAILED"
+    }
+  },
+  {
+    "case": "UI-18",
+    "actor": "admin",
+    "request": {
+      "method": "GET",
       "path": "/api/v1/accounts/me/",
       "body": null
     },
@@ -6732,16 +5631,574 @@
     "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/users/"
+      "path": "/api/v1/accounts/users/?page=1&page_size=25",
+      "body": null
     },
     "response": {
-      "status": null,
-      "transport_error": "net::ERR_FAILED"
+      "status": 200,
+      "body": {
+        "status": true,
+        "message": "Get list successfully",
+        "data": [
+          {
+            "id": 224,
+            "username": "qa_ui_admin",
+            "email": "admin@qa.invalid",
+            "role": "admin",
+            "is_active": true
+          },
+          {
+            "id": 225,
+            "username": "qa_ui_spare_admin",
+            "email": "spare_admin@qa.invalid",
+            "role": "admin",
+            "is_active": true
+          },
+          {
+            "id": 226,
+            "username": "qa_ui_staff",
+            "email": "staff@qa.invalid",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 227,
+            "username": "qa_ui_disabled",
+            "email": "disabled@qa.invalid",
+            "role": "staff",
+            "is_active": false
+          },
+          {
+            "id": 228,
+            "username": "qa_ui_target",
+            "email": "target@qa.invalid",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 229,
+            "username": "qa_ui_page_00",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 230,
+            "username": "qa_ui_page_01",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 231,
+            "username": "qa_ui_page_02",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 232,
+            "username": "qa_ui_page_03",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 233,
+            "username": "qa_ui_page_04",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 234,
+            "username": "qa_ui_page_05",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 235,
+            "username": "qa_ui_page_06",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 236,
+            "username": "qa_ui_page_07",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 237,
+            "username": "qa_ui_page_08",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 238,
+            "username": "qa_ui_page_09",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 239,
+            "username": "qa_ui_page_10",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 240,
+            "username": "qa_ui_page_11",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 241,
+            "username": "qa_ui_page_12",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 242,
+            "username": "qa_ui_page_13",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 243,
+            "username": "qa_ui_page_14",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 244,
+            "username": "qa_ui_page_15",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 245,
+            "username": "qa_ui_page_16",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 246,
+            "username": "qa_ui_page_17",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 247,
+            "username": "qa_ui_page_18",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          },
+          {
+            "id": 248,
+            "username": "qa_ui_page_19",
+            "email": "",
+            "role": "staff",
+            "is_active": true
+          }
+        ],
+        "pagination": {
+          "next": "http://127.0.0.1:8015/api/v1/accounts/users/?page=2&page_size=25",
+          "previous": null,
+          "count": 38,
+          "num_pages": 2
+        }
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
   },
   {
-    "case": "UI-18",
-    "actor": "admin",
+    "case": "UI-19",
+    "actor": "staff",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/accounts/login/",
+      "body": {
+        "username": "qa_ui_staff",
+        "password": "<redacted>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "access": "<redacted>",
+        "token_type": "Bearer",
+        "expires_in": 86400,
+        "role": "staff"
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-19",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-19",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-19",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-19",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-19",
+    "actor": "staff",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/accounts/login/",
+      "body": {
+        "username": "qa_ui_staff",
+        "password": "<redacted>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "access": "<redacted>",
+        "token_type": "Bearer",
+        "expires_in": 86400,
+        "role": "staff"
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-19",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-19",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-19",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-19",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-20",
+    "actor": "spare_admin",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/accounts/login/",
+      "body": {
+        "username": "qa_ui_spare_admin",
+        "password": "<redacted>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "access": "<redacted>",
+        "token_type": "Bearer",
+        "expires_in": 86400,
+        "role": "admin"
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-20",
+    "actor": "spare_admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 225,
+        "username": "qa_ui_spare_admin",
+        "email": "spare_admin@qa.invalid",
+        "role": "admin",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-20",
+    "actor": "spare_admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 225,
+        "username": "qa_ui_spare_admin",
+        "email": "spare_admin@qa.invalid",
+        "role": "admin",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-20",
+    "actor": "spare_admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 225,
+        "username": "qa_ui_spare_admin",
+        "email": "spare_admin@qa.invalid",
+        "role": "admin",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-20",
+    "actor": "spare_admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 225,
+        "username": "qa_ui_spare_admin",
+        "email": "spare_admin@qa.invalid",
+        "role": "admin",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-20",
+    "actor": "direct-real-api",
+    "request": {
+      "method": "POST",
+      "path": "/api/v1/accounts/users/",
+      "body": {
+        "username": "qa_ui_created_live_revoke",
+        "password": "<redacted>",
+        "role": "admin"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "id": 271,
+        "username": "qa_ui_created_live_revoke",
+        "email": "",
+        "role": "admin",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-20",
+    "actor": "spare_admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 225,
+        "username": "qa_ui_spare_admin",
+        "email": "spare_admin@qa.invalid",
+        "role": "admin",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-20",
+    "actor": "spare_admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 225,
+        "username": "qa_ui_spare_admin",
+        "email": "spare_admin@qa.invalid",
+        "role": "admin",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-20",
+    "actor": "spare_admin",
     "request": {
       "method": "GET",
       "path": "/api/v1/accounts/users/?page=1&page_size=25",
@@ -6940,1190 +6397,6 @@
     }
   },
   {
-    "case": "UI-19",
-    "actor": "staff",
-    "request": {
-      "method": "POST",
-      "path": "/api/v1/accounts/login/",
-      "body": {
-        "username": "qa_ui_staff",
-        "password": "<redacted>"
-      }
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "access": "<redacted>",
-        "token_type": "Bearer",
-        "expires_in": 86400,
-        "role": "staff"
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-19",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-19",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-19",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-19",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-19",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-19",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-19",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/staff/?page=1&page_size=25",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": [
-        {
-          "id": 233,
-          "username": "qa_ui_page_04",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 234,
-          "username": "qa_ui_page_05",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 235,
-          "username": "qa_ui_page_06",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 236,
-          "username": "qa_ui_page_07",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 237,
-          "username": "qa_ui_page_08",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 238,
-          "username": "qa_ui_page_09",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 239,
-          "username": "qa_ui_page_10",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 227,
-          "username": "qa_ui_disabled",
-          "email": "disabled@qa.invalid",
-          "role": "staff",
-          "is_active": false
-        },
-        {
-          "id": 240,
-          "username": "qa_ui_page_11",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 229,
-          "username": "qa_ui_page_00",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 230,
-          "username": "qa_ui_page_01",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 231,
-          "username": "qa_ui_page_02",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 241,
-          "username": "qa_ui_page_12",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 242,
-          "username": "qa_ui_page_13",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 243,
-          "username": "qa_ui_page_14",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 232,
-          "username": "qa_ui_page_03",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 244,
-          "username": "qa_ui_page_15",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 245,
-          "username": "qa_ui_page_16",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 246,
-          "username": "qa_ui_page_17",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 247,
-          "username": "qa_ui_page_18",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 248,
-          "username": "qa_ui_page_19",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 249,
-          "username": "qa_ui_page_20",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 250,
-          "username": "qa_ui_page_21",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 251,
-          "username": "qa_ui_page_22",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 252,
-          "username": "qa_ui_page_23",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 253,
-          "username": "qa_ui_page_24",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 254,
-          "username": "qa_ui_page_25",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 255,
-          "username": "qa_ui_page_26",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 256,
-          "username": "qa_ui_page_27",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 257,
-          "username": "qa_ui_page_28",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 258,
-          "username": "qa_ui_page_29",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 259,
-          "username": "qa_ui_page_30",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 228,
-          "username": "qa_ui_target",
-          "email": "target@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 261,
-          "username": "qa_ui_created_staff",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 262,
-          "username": "qa_ui_created_by_staff",
-          "email": "staff-edited@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 226,
-          "username": "qa_ui_staff",
-          "email": "staff@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        }
-      ],
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-19",
-    "actor": "staff",
-    "request": {
-      "method": "POST",
-      "path": "/api/v1/accounts/login/",
-      "body": {
-        "username": "qa_ui_staff",
-        "password": "<redacted>"
-      }
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "access": "<redacted>",
-        "token_type": "Bearer",
-        "expires_in": 86400,
-        "role": "staff"
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-19",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-19",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-19",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-19",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-19",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-19",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-19",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/staff/?page=1&page_size=25",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": [
-        {
-          "id": 233,
-          "username": "qa_ui_page_04",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 234,
-          "username": "qa_ui_page_05",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 235,
-          "username": "qa_ui_page_06",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 236,
-          "username": "qa_ui_page_07",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 237,
-          "username": "qa_ui_page_08",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 238,
-          "username": "qa_ui_page_09",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 239,
-          "username": "qa_ui_page_10",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 227,
-          "username": "qa_ui_disabled",
-          "email": "disabled@qa.invalid",
-          "role": "staff",
-          "is_active": false
-        },
-        {
-          "id": 240,
-          "username": "qa_ui_page_11",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 229,
-          "username": "qa_ui_page_00",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 230,
-          "username": "qa_ui_page_01",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 231,
-          "username": "qa_ui_page_02",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 241,
-          "username": "qa_ui_page_12",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 242,
-          "username": "qa_ui_page_13",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 243,
-          "username": "qa_ui_page_14",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 232,
-          "username": "qa_ui_page_03",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 244,
-          "username": "qa_ui_page_15",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 245,
-          "username": "qa_ui_page_16",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 246,
-          "username": "qa_ui_page_17",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 247,
-          "username": "qa_ui_page_18",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 248,
-          "username": "qa_ui_page_19",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 249,
-          "username": "qa_ui_page_20",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 250,
-          "username": "qa_ui_page_21",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 251,
-          "username": "qa_ui_page_22",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 252,
-          "username": "qa_ui_page_23",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 253,
-          "username": "qa_ui_page_24",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 254,
-          "username": "qa_ui_page_25",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 255,
-          "username": "qa_ui_page_26",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 256,
-          "username": "qa_ui_page_27",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 257,
-          "username": "qa_ui_page_28",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 258,
-          "username": "qa_ui_page_29",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 259,
-          "username": "qa_ui_page_30",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 228,
-          "username": "qa_ui_target",
-          "email": "target@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 261,
-          "username": "qa_ui_created_staff",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 262,
-          "username": "qa_ui_created_by_staff",
-          "email": "staff-edited@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 226,
-          "username": "qa_ui_staff",
-          "email": "staff@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        }
-      ],
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-20",
-    "actor": "spare_admin",
-    "request": {
-      "method": "POST",
-      "path": "/api/v1/accounts/login/",
-      "body": {
-        "username": "qa_ui_spare_admin",
-        "password": "<redacted>"
-      }
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "access": "<redacted>",
-        "token_type": "Bearer",
-        "expires_in": 86400,
-        "role": "admin"
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-20",
-    "actor": "spare_admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 225,
-        "username": "qa_ui_spare_admin",
-        "email": "spare_admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-20",
-    "actor": "spare_admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 225,
-        "username": "qa_ui_spare_admin",
-        "email": "spare_admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-20",
-    "actor": "spare_admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 225,
-        "username": "qa_ui_spare_admin",
-        "email": "spare_admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-20",
-    "actor": "spare_admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 225,
-        "username": "qa_ui_spare_admin",
-        "email": "spare_admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-20",
-    "actor": "direct-real-api",
-    "request": {
-      "method": "POST",
-      "path": "/api/v1/accounts/users/",
-      "body": {
-        "username": "qa_ui_created_live_revoke",
-        "password": "<redacted>",
-        "role": "admin"
-      }
-    },
-    "response": {
-      "status": 201,
-      "body": {
-        "id": 263,
-        "username": "qa_ui_created_live_revoke",
-        "email": "",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-20",
-    "actor": "spare_admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 225,
-        "username": "qa_ui_spare_admin",
-        "email": "spare_admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-20",
-    "actor": "spare_admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 225,
-        "username": "qa_ui_spare_admin",
-        "email": "spare_admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-20",
-    "actor": "spare_admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/users/?page=1&page_size=25",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "status": true,
-        "message": "Get list successfully",
-        "data": [
-          {
-            "id": 224,
-            "username": "qa_ui_admin",
-            "email": "admin@qa.invalid",
-            "role": "admin",
-            "is_active": true
-          },
-          {
-            "id": 225,
-            "username": "qa_ui_spare_admin",
-            "email": "spare_admin@qa.invalid",
-            "role": "admin",
-            "is_active": true
-          },
-          {
-            "id": 226,
-            "username": "qa_ui_staff",
-            "email": "staff@qa.invalid",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 227,
-            "username": "qa_ui_disabled",
-            "email": "disabled@qa.invalid",
-            "role": "staff",
-            "is_active": false
-          },
-          {
-            "id": 228,
-            "username": "qa_ui_target",
-            "email": "target@qa.invalid",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 229,
-            "username": "qa_ui_page_00",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 230,
-            "username": "qa_ui_page_01",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 231,
-            "username": "qa_ui_page_02",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 232,
-            "username": "qa_ui_page_03",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 233,
-            "username": "qa_ui_page_04",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 234,
-            "username": "qa_ui_page_05",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 235,
-            "username": "qa_ui_page_06",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 236,
-            "username": "qa_ui_page_07",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 237,
-            "username": "qa_ui_page_08",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 238,
-            "username": "qa_ui_page_09",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 239,
-            "username": "qa_ui_page_10",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 240,
-            "username": "qa_ui_page_11",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 241,
-            "username": "qa_ui_page_12",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 242,
-            "username": "qa_ui_page_13",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 243,
-            "username": "qa_ui_page_14",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 244,
-            "username": "qa_ui_page_15",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 245,
-            "username": "qa_ui_page_16",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 246,
-            "username": "qa_ui_page_17",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 247,
-            "username": "qa_ui_page_18",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          },
-          {
-            "id": 248,
-            "username": "qa_ui_page_19",
-            "email": "",
-            "role": "staff",
-            "is_active": true
-          }
-        ],
-        "pagination": {
-          "next": "http://127.0.0.1:8015/api/v1/accounts/users/?page=2&page_size=25",
-          "previous": null,
-          "count": 40,
-          "num_pages": 2
-        }
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
     "case": "UI-20",
     "actor": "live_revoke",
     "request": {
@@ -8156,7 +6429,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 263,
+        "id": 271,
         "username": "qa_ui_created_live_revoke",
         "email": "",
         "role": "admin",
@@ -8176,7 +6449,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 263,
+        "id": 271,
         "username": "qa_ui_created_live_revoke",
         "email": "",
         "role": "admin",
@@ -8196,7 +6469,23 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 263,
+        "non_json": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-20",
+    "actor": "live_revoke",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 271,
         "username": "qa_ui_created_live_revoke",
         "email": "",
         "role": "admin",
@@ -8216,7 +6505,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 263,
+        "id": 271,
         "username": "qa_ui_created_live_revoke",
         "email": "",
         "role": "admin",
@@ -8236,27 +6525,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 263,
-        "username": "qa_ui_created_live_revoke",
-        "email": "",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-20",
-    "actor": "live_revoke",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 263,
+        "id": 271,
         "username": "qa_ui_created_live_revoke",
         "email": "",
         "role": "admin",
@@ -8458,7 +6727,7 @@
         "pagination": {
           "next": "http://127.0.0.1:8015/api/v1/accounts/users/?page=2&page_size=25",
           "previous": null,
-          "count": 40,
+          "count": 39,
           "num_pages": 2
         }
       },
@@ -8470,7 +6739,7 @@
     "actor": "direct-real-api",
     "request": {
       "method": "PATCH",
-      "path": "/api/v1/accounts/users/263/",
+      "path": "/api/v1/accounts/users/271/",
       "body": {
         "role": "staff"
       }
@@ -8478,7 +6747,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 263,
+        "id": 271,
         "username": "qa_ui_created_live_revoke",
         "email": "",
         "role": "staff",
@@ -8514,7 +6783,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 263,
+        "id": 271,
         "username": "qa_ui_created_live_revoke",
         "email": "",
         "role": "staff",
@@ -8534,286 +6803,12 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 263,
+        "id": 271,
         "username": "qa_ui_created_live_revoke",
         "email": "",
         "role": "staff",
         "is_active": true
       },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-20",
-    "actor": "live_revoke",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/staff/?page=1&page_size=25",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": [
-        {
-          "id": 233,
-          "username": "qa_ui_page_04",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 234,
-          "username": "qa_ui_page_05",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 235,
-          "username": "qa_ui_page_06",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 236,
-          "username": "qa_ui_page_07",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 237,
-          "username": "qa_ui_page_08",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 238,
-          "username": "qa_ui_page_09",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 239,
-          "username": "qa_ui_page_10",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 227,
-          "username": "qa_ui_disabled",
-          "email": "disabled@qa.invalid",
-          "role": "staff",
-          "is_active": false
-        },
-        {
-          "id": 240,
-          "username": "qa_ui_page_11",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 229,
-          "username": "qa_ui_page_00",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 230,
-          "username": "qa_ui_page_01",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 231,
-          "username": "qa_ui_page_02",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 241,
-          "username": "qa_ui_page_12",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 242,
-          "username": "qa_ui_page_13",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 243,
-          "username": "qa_ui_page_14",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 232,
-          "username": "qa_ui_page_03",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 244,
-          "username": "qa_ui_page_15",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 245,
-          "username": "qa_ui_page_16",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 246,
-          "username": "qa_ui_page_17",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 247,
-          "username": "qa_ui_page_18",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 248,
-          "username": "qa_ui_page_19",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 249,
-          "username": "qa_ui_page_20",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 250,
-          "username": "qa_ui_page_21",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 251,
-          "username": "qa_ui_page_22",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 252,
-          "username": "qa_ui_page_23",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 253,
-          "username": "qa_ui_page_24",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 254,
-          "username": "qa_ui_page_25",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 255,
-          "username": "qa_ui_page_26",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 256,
-          "username": "qa_ui_page_27",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 257,
-          "username": "qa_ui_page_28",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 258,
-          "username": "qa_ui_page_29",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 259,
-          "username": "qa_ui_page_30",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 228,
-          "username": "qa_ui_target",
-          "email": "target@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 263,
-          "username": "qa_ui_created_live_revoke",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 261,
-          "username": "qa_ui_created_staff",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 262,
-          "username": "qa_ui_created_by_staff",
-          "email": "staff-edited@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 226,
-          "username": "qa_ui_staff",
-          "email": "staff@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        }
-      ],
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
   },
@@ -8944,26 +6939,6 @@
     "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 224,
-        "username": "qa_ui_admin",
-        "email": "admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-21",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
       "path": "/api/v1/accounts/users/228/",
       "body": null
     },
@@ -8974,6 +6949,26 @@
         "username": "qa_ui_target",
         "email": "target@qa.invalid",
         "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-21",
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 224,
+        "username": "qa_ui_admin",
+        "email": "admin@qa.invalid",
+        "role": "admin",
         "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
@@ -9097,6 +7092,46 @@
         "token_type": "Bearer",
         "expires_in": 86400,
         "role": "admin"
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-22",
+    "actor": "spare_admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 225,
+        "username": "qa_ui_spare_admin",
+        "email": "spare_admin@qa.invalid",
+        "role": "admin",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-22",
+    "actor": "spare_admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 225,
+        "username": "qa_ui_spare_admin",
+        "email": "spare_admin@qa.invalid",
+        "role": "admin",
+        "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
@@ -9176,49 +7211,9 @@
     "response": {
       "status": 201,
       "body": {
-        "id": 264,
+        "id": 272,
         "username": "qa_ui_created_self_session",
         "email": "",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-22",
-    "actor": "spare_admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 225,
-        "username": "qa_ui_spare_admin",
-        "email": "spare_admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-22",
-    "actor": "spare_admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 225,
-        "username": "qa_ui_spare_admin",
-        "email": "spare_admin@qa.invalid",
         "role": "admin",
         "is_active": true
       },
@@ -9438,7 +7433,7 @@
         "pagination": {
           "next": "http://127.0.0.1:8015/api/v1/accounts/users/?page=2&page_size=25",
           "previous": null,
-          "count": 41,
+          "count": 40,
           "num_pages": 2
         }
       },
@@ -9478,7 +7473,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 264,
+        "id": 272,
         "username": "qa_ui_created_self_session",
         "email": "",
         "role": "admin",
@@ -9498,7 +7493,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 264,
+        "id": 272,
         "username": "qa_ui_created_self_session",
         "email": "",
         "role": "admin",
@@ -9518,7 +7513,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 264,
+        "id": 272,
         "username": "qa_ui_created_self_session",
         "email": "",
         "role": "admin",
@@ -9538,7 +7533,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 264,
+        "id": 272,
         "username": "qa_ui_created_self_session",
         "email": "",
         "role": "admin",
@@ -9558,27 +7553,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 264,
-        "username": "qa_ui_created_self_session",
-        "email": "",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-22",
-    "actor": "self_session",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/users/264/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 264,
+        "id": 272,
         "username": "qa_ui_created_self_session",
         "email": "",
         "role": "admin",
@@ -9598,7 +7573,27 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 264,
+        "id": 272,
+        "username": "qa_ui_created_self_session",
+        "email": "",
+        "role": "admin",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-22",
+    "actor": "self_session",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/users/272/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 272,
         "username": "qa_ui_created_self_session",
         "email": "",
         "role": "admin",
@@ -9612,7 +7607,7 @@
     "actor": "self_session",
     "request": {
       "method": "PATCH",
-      "path": "/api/v1/accounts/users/264/",
+      "path": "/api/v1/accounts/users/272/",
       "body": {
         "username": "qa_ui_created_self_session",
         "email": "",
@@ -9623,7 +7618,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 264,
+        "id": 272,
         "username": "qa_ui_created_self_session",
         "email": "",
         "role": "staff",
@@ -9643,7 +7638,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 264,
+        "id": 272,
         "username": "qa_ui_created_self_session",
         "email": "",
         "role": "staff",
@@ -9663,7 +7658,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 264,
+        "id": 272,
         "username": "qa_ui_created_self_session",
         "email": "",
         "role": "staff",
@@ -9674,64 +7669,74 @@
   },
   {
     "case": "UI-22",
-    "actor": "self_session",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/staff/264/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 264,
-        "username": "qa_ui_created_self_session",
-        "email": "",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-22",
-    "actor": "self_session",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 264,
-        "username": "qa_ui_created_self_session",
-        "email": "",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-22",
-    "actor": "self_session",
+    "actor": "direct-real-api",
     "request": {
       "method": "PATCH",
-      "path": "/api/v1/accounts/staff/264/",
+      "path": "/api/v1/accounts/staff/272/",
       "body": {
-        "username": "qa_ui_created_self_session",
-        "email": "",
+        "is_active": false
+      }
+    },
+    "response": {
+      "status": 403,
+      "body": {
+        "detail": "You do not have permission to perform this action."
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-22",
+    "actor": "direct-real-api",
+    "request": {
+      "method": "PATCH",
+      "path": "/api/v1/accounts/users/272/",
+      "body": {
         "is_active": false
       }
     },
     "response": {
       "status": 200,
       "body": {
-        "id": 264,
+        "id": 272,
         "username": "qa_ui_created_self_session",
         "email": "",
         "role": "staff",
         "is_active": false
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-22",
+    "actor": "self_session",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 401,
+      "body": {
+        "detail": "User is inactive",
+        "code": "user_inactive"
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-22",
+    "actor": "self_session",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 401,
+      "body": {
+        "detail": "User is inactive",
+        "code": "user_inactive"
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
@@ -9741,12 +7746,12 @@
     "actor": "direct-real-api",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/users/264/"
+      "path": "/api/v1/accounts/users/272/"
     },
     "response": {
       "status": 200,
       "body": {
-        "id": 264,
+        "id": 272,
         "username": "qa_ui_created_self_session",
         "email": "",
         "role": "staff",
@@ -9847,22 +7852,6 @@
     "response": {
       "status": 200,
       "body": {
-        "non_json": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-23",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
         "id": 224,
         "username": "qa_ui_admin",
         "email": "admin@qa.invalid",
@@ -9924,6 +7913,26 @@
       "status": 404,
       "body": {
         "detail": "No User matches the given query."
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-23",
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 224,
+        "username": "qa_ui_admin",
+        "email": "admin@qa.invalid",
+        "role": "admin",
+        "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
@@ -10279,7 +8288,7 @@
         "pagination": {
           "next": "http://127.0.0.1:8015/api/v1/accounts/users/?page=2&page_size=25",
           "previous": null,
-          "count": 41,
+          "count": 40,
           "num_pages": 2
         }
       },
@@ -10349,46 +8358,6 @@
     }
   },
   {
-    "case": "UI-24",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 226,
-        "username": "qa_ui_staff",
-        "email": "staff@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-24",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/staff/228/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 228,
-        "username": "qa_ui_target",
-        "email": "target@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
     "case": "UI-25",
     "actor": "admin",
     "request": {
@@ -10466,6 +8435,22 @@
         "email": "admin@qa.invalid",
         "role": "admin",
         "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-25",
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/users/?page=1&page_size=25",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "non_json": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
@@ -10723,7 +8708,7 @@
         "pagination": {
           "next": "http://127.0.0.1:8015/api/v1/accounts/users/?page=2&page_size=25",
           "previous": null,
-          "count": 41,
+          "count": 40,
           "num_pages": 2
         }
       },
@@ -10755,279 +8740,38 @@
     "actor": "admin",
     "request": {
       "method": "GET",
-      "path": "/api/v1/accounts/staff/?page=1&page_size=25",
+      "path": "/api/v1/accounts/me/",
       "body": null
     },
     "response": {
       "status": 200,
-      "body": [
-        {
-          "id": 233,
-          "username": "qa_ui_page_04",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 234,
-          "username": "qa_ui_page_05",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 235,
-          "username": "qa_ui_page_06",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 236,
-          "username": "qa_ui_page_07",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 237,
-          "username": "qa_ui_page_08",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 238,
-          "username": "qa_ui_page_09",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 239,
-          "username": "qa_ui_page_10",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 227,
-          "username": "qa_ui_disabled",
-          "email": "disabled@qa.invalid",
-          "role": "staff",
-          "is_active": false
-        },
-        {
-          "id": 240,
-          "username": "qa_ui_page_11",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 229,
-          "username": "qa_ui_page_00",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 230,
-          "username": "qa_ui_page_01",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 231,
-          "username": "qa_ui_page_02",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 241,
-          "username": "qa_ui_page_12",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 242,
-          "username": "qa_ui_page_13",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 243,
-          "username": "qa_ui_page_14",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 232,
-          "username": "qa_ui_page_03",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 244,
-          "username": "qa_ui_page_15",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 245,
-          "username": "qa_ui_page_16",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 246,
-          "username": "qa_ui_page_17",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 247,
-          "username": "qa_ui_page_18",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 248,
-          "username": "qa_ui_page_19",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 249,
-          "username": "qa_ui_page_20",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 250,
-          "username": "qa_ui_page_21",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 251,
-          "username": "qa_ui_page_22",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 252,
-          "username": "qa_ui_page_23",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 253,
-          "username": "qa_ui_page_24",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 254,
-          "username": "qa_ui_page_25",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 255,
-          "username": "qa_ui_page_26",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 256,
-          "username": "qa_ui_page_27",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 257,
-          "username": "qa_ui_page_28",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 258,
-          "username": "qa_ui_page_29",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 259,
-          "username": "qa_ui_page_30",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 226,
-          "username": "qa_ui_staff",
-          "email": "staff@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 228,
-          "username": "qa_ui_target",
-          "email": "target@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 263,
-          "username": "qa_ui_created_live_revoke",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 261,
-          "username": "qa_ui_created_staff",
-          "email": "",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 262,
-          "username": "qa_ui_created_by_staff",
-          "email": "staff-edited@qa.invalid",
-          "role": "staff",
-          "is_active": true
-        },
-        {
-          "id": 264,
-          "username": "qa_ui_created_self_session",
-          "email": "",
-          "role": "staff",
-          "is_active": false
-        }
-      ],
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-25",
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
   },
@@ -11104,22 +8848,6 @@
     "response": {
       "status": 200,
       "body": {
-        "non_json": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-25",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
         "id": 224,
         "username": "qa_ui_admin",
         "email": "admin@qa.invalid",
@@ -11164,6 +8892,46 @@
         "username": "qa_ui_admin",
         "email": "admin@qa.invalid",
         "role": "admin",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-25",
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-25",
+    "actor": "admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 226,
+        "username": "qa_ui_staff",
+        "email": "staff@qa.invalid",
+        "role": "staff",
         "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
@@ -11262,7 +9030,11 @@
     "response": {
       "status": 200,
       "body": {
-        "non_json": true
+        "id": 224,
+        "username": "qa_ui_admin",
+        "email": "admin@qa.invalid",
+        "role": "admin",
+        "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
@@ -11282,22 +9054,6 @@
         "email": "admin@qa.invalid",
         "role": "admin",
         "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-13",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "non_json": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
@@ -11482,26 +9238,6 @@
         "token_type": "Bearer",
         "expires_in": 86400,
         "role": "admin"
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-11",
-    "actor": "spare_admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 225,
-        "username": "qa_ui_spare_admin",
-        "email": "spare_admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
@@ -11610,6 +9346,26 @@
   },
   {
     "case": "UI-11",
+    "actor": "spare_admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 225,
+        "username": "qa_ui_spare_admin",
+        "email": "spare_admin@qa.invalid",
+        "role": "admin",
+        "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-11",
     "actor": "admin",
     "request": {
       "method": "GET",
@@ -11881,49 +9637,9 @@
         "pagination": {
           "next": "http://127.0.0.1:8015/api/v1/accounts/users/?page=2&page_size=25",
           "previous": null,
-          "count": 41,
+          "count": 40,
           "num_pages": 2
         }
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-11",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 224,
-        "username": "qa_ui_admin",
-        "email": "admin@qa.invalid",
-        "role": "staff",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-11",
-    "actor": "admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/staff/228/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 228,
-        "username": "qa_ui_target",
-        "email": "target@qa.invalid",
-        "role": "staff",
-        "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
@@ -12162,31 +9878,7 @@
     "response": {
       "status": 200,
       "body": {
-        "id": 225,
-        "username": "qa_ui_spare_admin",
-        "email": "spare_admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-12",
-    "actor": "spare_admin",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 200,
-      "body": {
-        "id": 225,
-        "username": "qa_ui_spare_admin",
-        "email": "spare_admin@qa.invalid",
-        "role": "admin",
-        "is_active": true
+        "non_json": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
@@ -12209,6 +9901,26 @@
         "email": "staff@qa.invalid",
         "role": "staff",
         "is_active": false
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-12",
+    "actor": "spare_admin",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 225,
+        "username": "qa_ui_spare_admin",
+        "email": "spare_admin@qa.invalid",
+        "role": "admin",
+        "is_active": true
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
@@ -12265,6 +9977,23 @@
         "email": "spare_admin@qa.invalid",
         "role": "admin",
         "is_active": true
+      },
+      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
+    }
+  },
+  {
+    "case": "UI-12",
+    "actor": "staff",
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "body": null
+    },
+    "response": {
+      "status": 401,
+      "body": {
+        "detail": "User is inactive",
+        "code": "user_inactive"
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
@@ -12462,26 +10191,9 @@
         "pagination": {
           "next": "http://127.0.0.1:8015/api/v1/accounts/users/?page=2&page_size=25",
           "previous": null,
-          "count": 41,
+          "count": 40,
           "num_pages": 2
         }
-      },
-      "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
-    }
-  },
-  {
-    "case": "UI-12",
-    "actor": "staff",
-    "request": {
-      "method": "GET",
-      "path": "/api/v1/accounts/me/",
-      "body": null
-    },
-    "response": {
-      "status": 401,
-      "body": {
-        "detail": "User is inactive",
-        "code": "user_inactive"
       },
       "qa_run": "75211e1ef5aa44e9aeb2cae0ad66c751"
     }
