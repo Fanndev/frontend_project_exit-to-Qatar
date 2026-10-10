@@ -4,6 +4,8 @@ Checkout branch `test/z8qu5d2vz5-qa_pengelolaan_akun` di kedua repo. Jalankan da
 
 ## PostgreSQL privat (PowerShell, repo BE)
 
+Jalankan PostgreSQL dengan user Windows non-administrator; server PostgreSQL menolak proses dengan hak administrator. Jalankan hanya satu proses API browser QA supaya manifest dan header attestasi berasal dari run yang sama.
+
 Runtime biner/database tidak dikomit. Run yang dilaporkan memakai [arsip resmi EDB PostgreSQL 18.6 Windows x64](https://get.enterprisedb.com/postgresql/postgresql-18.6-5-windows-x64-binaries.zip), SHA256 `E2246BA91D22345BC3D017586C09EDE52D9DF180B1EEB480F050445F1CAD84E2`. Download sebagai `.qa_runtime/postgres-binaries.zip`, verifikasi hash dengan `Get-FileHash`, lalu ekstrak ke `.qa_runtime` sehingga `pgsql/bin/postgres.exe` tersedia. Tidak diperlukan Windows service atau konfigurasi WSL.
 
 ```powershell
@@ -69,7 +71,7 @@ Di terminal FE, set `$qaBackendRoot` ke checkout QA BE jika variabel tidak diwar
 
 Runner menyalakan Vite loopback port 5191 dengan proxy ke API QA; tidak memakai `VITE_API_URL` development. External network diblokir. Login dilakukan lewat UI; tidak ada token fixture/response intercept. Request direktif tambahan memakai token login yang sama. Context berbeda mengisolasi storage/throttle. Vite, browser, dan context ditutup melalui `finally` setelah probe.
 
-Output: `browser-real.json`, `browser-real-requests.json`, serta PNG per state. Exit **1** pada baseline ini memang menunjukkan 7 acceptance failures + 1 blocked, bukan suite yang lulus. Simpan log bila diperlukan. Request case IDs dan redaksi JWT/password membantu review tanpa mempublikasikan credential.
+Output: `browser-real.json`, `browser-real-requests.json`, serta PNG per state. Hasil akhir 24 PASS, 0 FAIL/BLOCKED menghasilkan exit **0**; setiap kegagalan menghasilkan exit 1. Baseline sebelum perbaikan tetap tersedia dalam riwayat Git. Context ditutup per probe. Network fault/delay hanya dipakai untuk error/retry dan sesi tertunda; response sukses/permission tetap berasal dari server asli. Request case IDs dan redaksi JWT/password membantu review tanpa mempublikasikan credential.
 
 ## Menghentikan runtime
 

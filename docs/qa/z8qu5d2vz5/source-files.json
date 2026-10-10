@@ -1,0 +1,62 @@
+{
+  "executed_head": "e7e42517a1fe6fc01e1d9c600f2e64fb9cbd4fb7",
+  "verified_source_commit": "ac1e58ce388d47388be52ea32961ec7d761877e1",
+  "files": [
+    {
+      "path": "scripts/test-admin-auth-browser.mjs",
+      "sha256": "B1E1D74FB7B4BE80653E9295482EF8B4FD1B273DD8A6515D23464FFC3DD0D925"
+    },
+    {
+      "path": "scripts/test-admin-navigation.mjs",
+      "sha256": "9F8C7FA12D6267C8F859BC3F38CC8A0329A0FB92714C489BEF8BBF01E09CA66A"
+    },
+    {
+      "path": "scripts/test-admin-sidebar-browser.mjs",
+      "sha256": "9827E0CEBDD854AE0DE541F695B95D6A68D99FCEC30C1CB4A302A1189884116B"
+    },
+    {
+      "path": "src/features/admin-navigation/AdminRouteGuard.tsx",
+      "sha256": "7A8D1CD8155FCE73C7863FE375FB82303D0299D83CAAAB1D25356D080EBBA30D"
+    },
+    {
+      "path": "src/features/admin-navigation/navigation.ts",
+      "sha256": "0CD5341EDA505C8ADB269D7DBBEB032BBEF84FD4388637D871E235C1C66E2B8D"
+    },
+    {
+      "path": "src/layouts/AdminLayout.tsx",
+      "sha256": "8C2E6EE38B493BC1425C57DD3C5F6631E4B9FCB5942A7BE5064CD10E50526F53"
+    },
+    {
+      "path": "src/pages/admin/sections/staff/AccountDirectory.tsx",
+      "sha256": "BB5CE02A96C4EAC4E16A96FA8DFCE6706B844F8373AFDB513C78E342B1E1EFB5"
+    },
+    {
+      "path": "src/services/axios.ts",
+      "sha256": "2C6F55E8353F109442D31CFACE7C0C7A95665E5BBF19F4B5D980B42BDE7FB20E"
+    },
+    {
+      "path": "src/stores/authStore.ts",
+      "sha256": "68F43D659D1555E7547634D3C321063A77D24839E19BA27513360E4CABC13D0C"
+    },
+    {
+      "path": "src/stores/staffStore.ts",
+      "sha256": "09F6299376668C7B50E55C450766BE510E191EEEFC4D0533E1379D07F3DE56D3"
+    },
+    {
+      "path": "src/utils/staffDirectory.ts",
+      "sha256": "971AB58F4A96D0E324E05E4DB10CA733CBB3370044C730DE2D5FFC8CEA872C04"
+    },
+    {
+      "path": "tests/qa-accounts-real.mjs",
+      "sha256": "481497A66F47E9A38106D502E1FF7F6EFC7F2A0070E6FEABBC6EB376AEEF5A4B"
+    },
+    {
+      "path": "tests/staff-account-flow.test.mjs",
+      "sha256": "AFAEB5B71EB43094DA4CEF209F7B1977AC7E38698111A09F0A72F5BC112531FE"
+    },
+    {
+      "path": "tests/staff-directory.test.mjs",
+      "sha256": "B4D30775B095657C8C513EFB44704C9F1840669DA2B78B068D15ECF702C4D373"
+    }
+  ]
+}

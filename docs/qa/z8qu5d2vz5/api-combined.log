@@ -171,7 +171,7 @@ test_staff_write_cannot_overwrite_concurrent_admin_promotion (v1.accounts.tests.
 test_mixed_parallel_last_admin_removals_leave_an_active_admin (accounts.tests_account_access_qa.LastAdminJWTConcurrencyQA.test_mixed_parallel_last_admin_removals_leave_an_active_admin) ... ok
 
 ----------------------------------------------------------------------
-Ran 29 tests in 6.065s
+Ran 29 tests in 26.615s
 
 OK
 Destroying test database for alias 'default' ('test_qa_accounts_z8qu5d2vz5')...

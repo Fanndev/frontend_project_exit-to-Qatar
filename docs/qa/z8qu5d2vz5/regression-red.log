@@ -1,0 +1,294 @@
+TAP version 13
+# Subtest: create failures return field errors and do not show success
+ok 1 - create failures return field errors and do not show success
+  ---
+  duration_ms: 5.653
+  ...
+# Subtest: direct detail/edit requests always fetch the target and never use a stale cache fallback
+not ok 2 - direct detail/edit requests always fetch the target and never use a stale cache fallback
+  ---
+  duration_ms: 27.1023
+  location: 'C:\\Users\\Administrator\\.codex\\worktrees\\qa-account-access\\frontend_project_exit-to-Qatar\\tests\\staff-account-flow.test.mjs:49:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '/v1/accounts/staff/10/'
+    - '/v1/accounts/users/10/'
+                    ^
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '/v1/accounts/users/10/'
+  actual: '/v1/accounts/staff/10/'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/Administrator/.codex/worktrees/qa-account-access/frontend_project_exit-to-Qatar/tests/staff-account-flow.test.mjs:55:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: Super Admin mutations use the both-role endpoint and Staff uses its scoped endpoint
+not ok 3 - Super Admin mutations use the both-role endpoint and Staff uses its scoped endpoint
+  ---
+  duration_ms: 5.0711
+  location: 'C:\\Users\\Administrator\\.codex\\worktrees\\qa-account-access\\frontend_project_exit-to-Qatar\\tests\\staff-account-flow.test.mjs:58:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '/v1/accounts/staff/'
+    - '/v1/accounts/users/'
+                    ^
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '/v1/accounts/users/'
+  actual: '/v1/accounts/staff/'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/Administrator/.codex/worktrees/qa-account-access/frontend_project_exit-to-Qatar/tests/staff-account-flow.test.mjs:60:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: credential validation normalizes identity and applies the current server role
+not ok 4 - credential validation normalizes identity and applies the current server role
+  ---
+  duration_ms: 2.0521
+  location: 'C:\\Users\\Administrator\\.codex\\worktrees\\qa-account-access\\frontend_project_exit-to-Qatar\\tests\\staff-account-flow.test.mjs:67:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    '7' !== 7
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 7
+  actual: '7'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/Administrator/.codex/worktrees/qa-account-access/frontend_project_exit-to-Qatar/tests/staff-account-flow.test.mjs:72:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: revoked credentials remove the session and sensitive account cache
+not ok 5 - revoked credentials remove the session and sensitive account cache
+  ---
+  duration_ms: 1.2517
+  location: 'C:\\Users\\Administrator\\.codex\\worktrees\\qa-account-access\\frontend_project_exit-to-Qatar\\tests\\staff-account-flow.test.mjs:78:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/Administrator/.codex/worktrees/qa-account-access/frontend_project_exit-to-Qatar/tests/staff-account-flow.test.mjs:81:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    async Test.run (node:internal/test_runner/test:797:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: an old credential response cannot clear a newer login
+not ok 6 - an old credential response cannot clear a newer login
+  ---
+  duration_ms: 0.8748
+  location: 'C:\\Users\\Administrator\\.codex\\worktrees\\qa-account-access\\frontend_project_exit-to-Qatar\\tests\\staff-account-flow.test.mjs:87:1'
+  failureType: 'testCodeFailure'
+  error: 'reject is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/Administrator/.codex/worktrees/qa-account-access/frontend_project_exit-to-Qatar/tests/staff-account-flow.test.mjs:92:3)
+    Test.runInAsyncScope (node:async_hooks:206:9)
+    Test.run (node:internal/test_runner/test:796:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: password is required for create and empty edit password is omitted from PATCH
+ok 7 - password is required for create and empty edit password is omitted from PATCH
+  ---
+  duration_ms: 5.4314
+  ...
+# Subtest: Staff cannot send an admin role or modify an Admin target
+ok 8 - Staff cannot send an admin role or modify an Admin target
+  ---
+  duration_ms: 1.3247
+  ...
+# Subtest: Staff mutations omit role even if staff is supplied by a caller
+ok 9 - Staff mutations omit role even if staff is supplied by a caller
+  ---
+  duration_ms: 0.9288
+  ...
+# Subtest: Super Admin role requests must be confirmed by the response, not silently ignored
+ok 10 - Super Admin role requests must be confirmed by the response, not silently ignored
+  ---
+  duration_ms: 1.5976
+  ...
+# Subtest: a pending save cannot produce duplicate requests
+ok 11 - a pending save cannot produce duplicate requests
+  ---
+  duration_ms: 1.2012
+  ...
+# Subtest: last-admin, 403, and 404 results remain failures with readable server messages
+ok 12 - last-admin, 403, and 404 results remain failures with readable server messages
+  ---
+  duration_ms: 1.0268
+  ...
+# Subtest: own role changes persist the server-confirmed session role and clear private caches
+ok 13 - own role changes persist the server-confirmed session role and clear private caches
+  ---
+  duration_ms: 0.7903
+  ...
+# Subtest: own deactivation clears the token, persisted session, and previous account data
+ok 14 - own deactivation clears the token, persisted session, and previous account data
+  ---
+  duration_ms: 0.9328
+  ...
+# Subtest: a late mutation from an old session cannot populate the new session or show success
+ok 15 - a late mutation from an old session cannot populate the new session or show success
+  ---
+  duration_ms: 0.6666
+  ...
+# Subtest: a directory refresh failure does not unlock an in-flight account save
+ok 16 - a directory refresh failure does not unlock an in-flight account save
+  ---
+  duration_ms: 1.4305
+  ...
+# Subtest: session persistence failure after own downgrade fails closed instead of retaining Admin access
+ok 17 - session persistence failure after own downgrade fails closed instead of retaining Admin access
+  ---
+  duration_ms: 1.1425
+  ...
+# Subtest: create responses cannot change the existing authenticated account role
+ok 18 - create responses cannot change the existing authenticated account role
+  ---
+  duration_ms: 3.113
+  ...
+# Subtest: fresh own-account reads synchronize a revoked role and discard previous account cache
+ok 19 - fresh own-account reads synchronize a revoked role and discard previous account cache
+  ---
+  duration_ms: 0.8837
+  ...
+# Subtest: a same-session detail 404 cannot release the pending mutation lock
+ok 20 - a same-session detail 404 cannot release the pending mutation lock
+  ---
+  duration_ms: 1.1745
+  ...
+# Subtest: two application roles use exact labels; Django flags never grant account management
+not ok 21 - two application roles use exact labels; Django flags never grant account management
+  ---
+  duration_ms: 20.4355
+  location: 'C:\\Users\\Administrator\\.codex\\worktrees\\qa-account-access\\frontend_project_exit-to-Qatar\\tests\\staff-directory.test.mjs:34:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/Administrator/.codex/worktrees/qa-account-access/frontend_project_exit-to-Qatar/tests/staff-directory.test.mjs:42:10)
+    Test.runInAsyncScope (node:async_hooks:206:9)
+    Test.run (node:internal/test_runner/test:796:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:526:18)
+    node:internal/test_runner/harness:255:12
+    node:internal/process/task_queues:140:7
+    AsyncResource.runInAsyncScope (node:async_hooks:206:9)
+    AsyncResource.runMicrotask (node:internal/process/task_queues:137:8)
+    process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+  ...
+# Subtest: server JWT string identity is normalized and invalid identities fail closed
+not ok 22 - server JWT string identity is normalized and invalid identities fail closed
+  ---
+  duration_ms: 21.2704
+  location: 'C:\\Users\\Administrator\\.codex\\worktrees\\qa-account-access\\frontend_project_exit-to-Qatar\\tests\\staff-directory.test.mjs:48:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of null (reading 'userId')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/Administrator/.codex/worktrees/qa-account-access/frontend_project_exit-to-Qatar/tests/staff-directory.test.mjs:49:62)
+    Test.runInAsyncScope (node:async_hooks:206:9)
+    Test.run (node:internal/test_runner/test:796:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:526:18)
+    Test.postRun (node:internal/test_runner/test:889:19)
+    Test.run (node:internal/test_runner/test:835:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:526:7)
+  ...
+# Subtest: loading clears previous totals instead of showing zero accounts
+ok 23 - loading clears previous totals instead of showing zero accounts
+  ---
+  duration_ms: 1.9545
+  ...
+# Subtest: paginated results use API total, not current page length; combined query reaches HTTP
+ok 24 - paginated results use API total, not current page length; combined query reaches HTTP
+  ---
+  duration_ms: 0.6519
+  ...
+# Subtest: 403 clears old rows and totals; retry clears the previous error
+ok 25 - 403 clears old rows and totals; retry clears the previous error
+  ---
+  duration_ms: 1.5174
+  ...
+# Subtest: unpaginated contract filters the full authorized response and paginates locally
+ok 26 - unpaginated contract filters the full authorized response and paginates locally
+  ---
+  duration_ms: 0.8313
+  ...
+# Subtest: a late response cannot overwrite a newer filter result
+ok 27 - a late response cannot overwrite a newer filter result
+  ---
+  duration_ms: 0.6484
+  ...
+# Subtest: a session change clears account data and rejects the previous session response
+ok 28 - a session change clears account data and rejects the previous session response
+  ---
+  duration_ms: 0.5383
+  ...
+# Subtest: DRF pagination uses the supplied total and never filters a partial server page
+ok 29 - DRF pagination uses the supplied total and never filters a partial server page
+  ---
+  duration_ms: 0.9149
+  ...
+# Subtest: malformed responses are errors rather than successful empty lists
+ok 30 - malformed responses are errors rather than successful empty lists
+  ---
+  duration_ms: 0.9556
+  ...
+# Subtest: existing edit forms retain the full authorized account cache outside the filtered page
+ok 31 - existing edit forms retain the full authorized account cache outside the filtered page
+  ---
+  duration_ms: 0.7561
+  ...
+# Subtest: directory uses the login session role even when JWT has no role claim
+ok 32 - directory uses the login session role even when JWT has no role claim
+  ---
+  duration_ms: 0.9592
+  ...
+# Subtest: a role change with the same token clears both directory and edit caches
+ok 33 - a role change with the same token clears both directory and edit caches
+  ---
+  duration_ms: 0.3544
+  ...
+1..33
+# tests 33
+# suites 0
+# pass 26
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 447.1406

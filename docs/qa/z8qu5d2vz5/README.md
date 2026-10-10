@@ -1,84 +1,60 @@
 # QA pengelolaan akun — z8qu5d2vz5
 
-Tanggal verifikasi: 10 Oktober 2026. Card: [ClickUp z8qu5d2vz5](https://app.clickup.com/t/z8qu5d2vz5).
+Verifikasi akhir: **11 Oktober 2026**. Card: [QA Validasi Pengelolaan Akun dan RBAC Admin/Staff](https://app.clickup.com/t/z8qu5d2vz5).
 
-**Status fitur: belum memenuhi acceptance criteria.** QA menemukan empat masalah integrasi FE. Tidak ditemukan bypass otorisasi server pada jalur yang diuji. Branch QA hanya menambah runner, evidence, dan dokumentasi; tidak memperbaiki kode produk.
+**Semua acceptance criteria akun terverifikasi pada jalur yang tersedia.** Empat temuan integrasi awal sudah diperbaiki. Tidak ada temuan akun yang masih terbuka atau probe browser yang blocked. Pengujian menggunakan fixture sintetis, tanpa akun nyata atau produksi.
 
-## Versi dan lingkungan
+## Hasil
 
-- FE yang diuji: `852cbda71c0d114bec69dd43aebefba8cd40bd7b`, mencakup card daftar z8qu5d2vz3 dan form z8qu5d2vz4. Base ini belum digabung ke FE dev saat QA dimulai.
-- BE yang diuji: `6090be2eb27e0d7ca67577f8aeb470145e46e300`, branch pengelolaan akun role admin/staff. Isi kode sama dengan BE dev `4a594790` saat pemeriksaan.
-- PostgreSQL **18.6**, native Windows, cluster privat di `.qa_runtime/pgdata`, listen `127.0.0.1:55435`; tidak mengakses database development yang sudah ada atau produksi.
-- API suite memakai `test_qa_accounts_z8qu5d2vz5`, dibuat/dihapus Django. Browser memakai `qa_accounts_z8qu5d2vz5` dengan 36 akun sintetis `qa_ui_*` sebelum probe.
-- Python 3.14.6, Django 5.2.15, SimpleJWT 5.5.1, psycopg2 2.9.12; Chrome/Playwright dengan viewport 1440×1000 dan 375×812.
-- `.env` development tidak dimuat. Media memakai direktori temporer, cache LocMem per proses, throttle diisolasi antar tes/konteks. Login browser memakai IP loopback berbeda per konteks untuk menghindari throttle 5/min tanpa mengubah otorisasi.
-- JWT diterbitkan login server nyata; response API tidak dimock. Probes browser memeriksa header attestasi database/run sebelum mutasi. Hanya akun fixture yang dibuat/diubah.
-- Password hasher MD5 khusus QA mempercepat fixture; validator password produk tetap aktif. Pengujian ini tidak menguji kekuatan hasher produksi.
-
-## Hasil eksekusi
-
-| Run | Hasil | Evidence |
+| Verifikasi | Hasil | Bukti |
 | --- | --- | --- |
-| API native + tambahan, bersama | 29 test methods PASS, 0 fail/error/skip | BE `api-combined.json`, `api-combined.log`, `requests-combined.jsonl` |
-| API native, terpisah | 15 PASS | BE `api-native.json`, `api-native.log` |
-| API tambahan, terpisah | 14 PASS | BE `api-new.json`, `api-new.log`, `requests-new.jsonl` |
-| API concurrency, sendiri | 1 method PASS, 3 pasangan mutasi serentak | BE `api-case.json`, `api-case.log`, `requests-case.jsonl` |
-| Regresi unit FE dengan fixture/mock | 28 PASS | [frontend-unit.log](frontend-unit.log) |
-| Browser FE–BE dengan PostgreSQL/JWT nyata | 5 PASS, 7 FAIL, 1 BLOCKED; exit code 1 | [browser-real.json](browser-real.json), [request/response](browser-real-requests.json), [log](browser-real.log) |
+| API native + tambahan, bersama | 29 test methods PASS; 0 fail/error/skip | [JSON](api-combined.json), [log](api-combined.log), [request/response](requests-combined.jsonl) |
+| API native, terpisah | 15 PASS | [JSON](api-native.json), [log](api-native.log) |
+| API tambahan, terpisah | 14 PASS | [JSON](api-new.json), [log](api-new.log), [request/response](requests-new.jsonl) |
+| Concurrency, terpisah | 1 method PASS; 3 pasangan mutasi serentak | [JSON](api-case.json), [log](api-case.log), [request/response](requests-case.jsonl) |
+| Unit akun FE | 39 PASS | [log](frontend-unit.log) |
+| Browser FE–BE nyata | **24 PASS, 0 FAIL, 0 BLOCKED** | [JSON](browser-real.json), [log](browser-real.log), [request/response](browser-real-requests.json) |
+| Regresi navigasi/auth/sidebar | Konfigurasi navigasi, login/refresh/logout dan akses role diverifikasi | [auth](auth-browser.log), [sidebar](sidebar-browser.log) |
+| TypeScript + production build | PASS; warning ukuran chunk >500 kB masih ada | [log](build.log) |
 
-Record subtest di JSON API lebih banyak daripada jumlah test methods. JWT/password pada evidence direduksi. Field `case` menghubungkan request dengan probe/test; penghitungan no-write browser memakai event request saat dikirim, bukan response setelah selesai.
-
-Evidence BE berada di repo `project-exit-to-Qatar`, `docs/qa/z8qu5d2vz5/`, branch `test/z8qu5d2vz5-qa_pengelolaan_akun`. Evidence browser/unit dan runner berada di repo FE pada branch yang sama.
+JSON API memuat record subtest selain jumlah test methods. `*-red.log` mencatat regresi yang sengaja dijalankan sebelum perbaikan; bukan hasil akhir. [Baseline sebelum perbaikan](https://github.com/Fanndev/frontend_project_exit-to-Qatar/blob/e7e42517a1fe6fc01e1d9c600f2e64fb9cbd4fb7/docs/qa/z8qu5d2vz5/README.md) mencatat 5 browser PASS, 7 FAIL, 1 BLOCKED.
 
 ## Matriks acceptance criteria
 
-Nomor mengikuti urutan acceptance criteria card QA.
-
-| AC | Status | Verifikasi dan batas coverage |
+| AC | Status | Verifikasi |
 | --- | --- | --- |
-| 1. Super Admin mengelola kedua role | FAIL | API `/users/` create/update/detail/delete lulus. UI-01/03/04 gagal: directory, create Admin, detail/edit Admin. |
-| 2. Staff operasi Staff tanpa eskalasi/mengelola Admin | FAIL | API CRUD Staff lulus; payload role/admin flags ditolak atau diabaikan aman. `/users/` 403, Admin melalui `/staff/{id}/` 404. UI-05 diblokir guard sehingga operasi Staff melalui UI belum dapat dijalankan. |
-| 3. Guest ditolak; kontak publik tetap | PASS | API management 401, public contacts 200; UI-06 menampilkan kontak dan mengarahkan guest management ke login. |
-| 4. Invalid role/duplikat/password kosong/not-found | PARTIAL | API field errors 400 dan unknown account 404 lulus. UI-07/08 memverifikasi password create dan duplikat. Invalid-role/server 403/last-admin melalui form nyata belum dapat diverifikasi penuh karena endpoint/guard FE. |
-| 5. Cancel tanpa perubahan; gagal tanpa sukses/navigasi palsu | PASS | UI-08 input dipertahankan setelah 400. UI-09 memeriksa no-write sebelum konfirmasi, setelah dialog muncul, dan setelah Escape; canonical API masih active. |
-| 6. Direct URL/reload akun yang benar | FAIL | UI-07 Staff detail/edit/reload lulus untuk Super Admin. UI-04 Admin ada di server tetapi FE mendapat 404. |
-| 7. Super Admin aktif terakhir dan concurrency/bulk | PASS pada jalur tersedia | PATCH demote/disable, PUT, DELETE ditolak 400 ketika terakhir. Tiga pasangan concurrent demote/disable/delete menyisakan tepat satu Admin aktif. Bulk endpoint tidak tersedia (404); collection PATCH 405, bukan implementasi bulk yang diuji. |
-| 8. Nonaktif login/request ditolak; sesi downgrade selaras | FAIL | API old token dan login inactive 401; token downgrade langsung kehilangan `/users/` (403), `/me/` role baru. UI-11/12 menyimpan role/token lama; UI-13 self identity tidak cocok. |
-| 9. Permission bersumber dari server | PASS pada API | Role DB dipakai meskipun Django flags, query/header role, atau klaim JWT bertanda tangan diubah oleh test. Staff tetap ditolak. Browser memakai JWT login asli tanpa injeksi role. |
-| 10. Suite bersama/terpisah, cache/throttle/media terisolasi, runner terjangkau | PASS | Entry point `qa_accounts.py` dengan explicit labels; native/new/combined/case dijalankan. Real JWT, LocMem dan media QA diverifikasi oleh test. |
-| 11. Browser response nyata dan hasil PostgreSQL dicatat | PASS untuk metode pengujian | Seluruh 13 probe memakai Django API dan PostgreSQL nyata; tidak ada response fixture browser. Filter/pagination UI (UI-02) BLOCKED oleh parsing JWT. |
-| 12. Hasil dan temuan tersedia sebelum ditutup | PASS untuk dokumentasi | Matrix, hasil mesin, request/response, screenshot, dan empat temuan tersedia. Fitur tetap belum layak ditutup sebagai berhasil. |
+| 1. Super Admin mengelola kedua role | PASS | API `/users/`; UI-01/03/04/07/15: daftar dua role, create, detail/edit/reload, promotion/downgrade dengan konfirmasi dan persisted role. |
+| 2. Staff operasi Staff tanpa eskalasi/akses Admin | PASS | API scoped CRUD, payload role/flags dan Admin-target ditolak; UI-05/14/15: tombol/aksi Staff tersedia, payload tidak membawa role, Admin detail/form tidak dapat dimuat. |
+| 3. Guest ditolak; kontak publik tetap | PASS | Management 401; public contacts 200 dan terlihat pada UI-06. Guest UI management diarahkan ke login. |
+| 4. Invalid role, duplikat, password create kosong, not-found | PASS | API invalid-role/duplikat/password 400, unknown 404; form menyediakan tepat dua pilihan role; UI-07/08/14/23 memverifikasi required password, field error/input, forbidden target dan not-found/retry. |
+| 5. Cancel tanpa perubahan; gagal tanpa sukses/navigasi palsu | PASS | UI-08/09/16: duplicate dan last-admin mempertahankan input; no-write diperiksa sebelum dialog, saat dialog dan setelah Escape; canonical status tetap active. |
+| 6. Direct URL/reload akun benar | PASS | UI-04/07/14/15/23 untuk Admin dan Staff, termasuk fresh edit fields dan tidak memakai data akun lain ketika 404. |
+| 7. Admin aktif terakhir + concurrency/bulk | PASS pada jalur tersedia | PATCH demote/disable, PUT dan DELETE dilindungi; tiga pasangan concurrent demote/disable/delete menyisakan satu Admin aktif. UI-16 menampilkan penolakan field. Bulk endpoint tidak tersedia (404); collection PATCH 405, sehingga bulk N/A. |
+| 8. Nonaktif/downgrade mencabut akses sesi | PASS | API inactive login/old-token 401; downgrade old-token `/users/` 403 dan `/me/` role terbaru. UI-11/12/20/22: reload, live 403, self downgrade/deactivation, inactive login dan penghapusan sesi/cache. |
+| 9. Permission bersumber dari server | PASS | Role DB tetap berlaku meskipun Django flags, header/query role atau klaim JWT signed diubah oleh test. Browser memakai login server asli. |
+| 10. Suite bersama/terpisah, isolation dan runner QA | PASS | Explicit labels `qa_accounts.py`; PostgreSQL, media temporer dan cache LocMem diuji. Native/new/combined/case dijalankan dan hasil disimpan. |
+| 11. Browser response nyata + hasil PostgreSQL | PASS | 24 probe nyata, tanpa response mocking; DB/run diikat melalui attestasi header dan manifest. Filter/pagination kini mencapai server dan jumlah menggunakan total API. |
+| 12. Hasil/temuan sebelum penutupan | PASS | Matrix, request/response, screenshot, baseline dan hasil akhir tersedia. Semua temuan awal resolved. |
 
-Loading directory teramati tanpa request akun (UI-01). Mobile form/detail dan navigasi Tab/Enter/Space/Escape lulus (UI-10); dialog mengembalikan fokus ke Simpan. Mobile directory/tab kontak internal, empty/no-result/error-retry directory, Staff form, konfirmasi role Admin, dan last-admin UI belum terverifikasi dengan API nyata karena blocker di bawah. Mock/unit yang lulus tidak digunakan untuk menyatakan coverage integrasi tersebut lulus.
+## Perbaikan yang diuji
 
-## Temuan yang belum diperbaiki
+- **QA-01 resolved:** ID JWT string dinormalisasi menjadi number, menolak identity invalid. Directory dan self-account synchronization kini bekerja dengan token SimpleJWT nyata.
+- **QA-02 resolved:** Super Admin memakai `/users/` untuk list/detail/create/update/delete; Staff memakai `/staff/`. Default role create Admin tetap eksplisit `staff` jika pilihan tidak dikirim caller.
+- **QA-03 resolved:** Staff dapat membuka daftar/form/detail serta operasi Staff yang diizinkan server; kontrol perubahan role tidak ditampilkan/dikirim.
+- **QA-04 resolved:** Guard memverifikasi `/me/` sebelum destination dipasang. 403 sesi saat ini memicu revalidasi; 401 request lama tidak menghapus login baru. Role/status terbaru menghapus cache akun yang tidak lagi diizinkan.
+- Navigasi Back A→B→A menunggu pemeriksaan baru, sementara perubahan query pada pathname yang sama mempertahankan filter halaman. UI-21 menahan transport `/me/` dan memeriksa tidak ada flash detail sebelum release.
+- Pergantian token/role/identity lintas tab direkonsiliasi; sukses/gagal `/me/` lama dan respons mutasi akun sendiri tidak menimpa/menghapus sesi baru di storage. UI-24 memakai login UI nyata di tab kedua saat request tab pertama tertunda; regresi unit juga mencakup respons downgrade/deactivation lama dan perubahan role dengan token sama.
 
-### QA-01 — P1: Format user_id JWT nyata ditolak/tidak dinormalisasi
+## Lingkungan dan bukti
 
-SimpleJWT 5.5.1 menerbitkan `user_id` berupa string. `src/utils/staffDirectory.ts:19` hanya menerima number sehingga directory tidak pernah meminta data. `src/stores/authStore.ts:32,85` menyimpan ID string; pemeriksaan strict `account.id !== current.userId` pada baris 53 gagal terhadap ID numerik model.
+- FE base sebelum perbaikan: `852cbda71c0d114bec69dd43aebefba8cd40bd7b`; mencakup card z8qu5d2vz3 dan z8qu5d2vz4. BE product base: `6090be2eb27e0d7ca67577f8aeb470145e46e300`. Kode produk BE tidak perlu diubah.
+- Kedua repo memakai branch `test/z8qu5d2vz5-qa_pengelolaan_akun`. FE menjalankan tes pada working tree perbaikan; `frontend_commit` pada JSON merekam HEAD saat eksekusi. [Fingerprint source](source-files.json) mengikat hasil dengan file yang diuji dan commit perbaikan.
+- PostgreSQL **18.6** native Windows, cluster privat `.qa_runtime/pgdata` di loopback `127.0.0.1:55435`. API suite memakai `test_qa_accounts_z8qu5d2vz5` yang dibuat/dihapus Django; browser memakai `qa_accounts_z8qu5d2vz5` dengan 36 fixture awal `qa_ui_*`.
+- Python 3.14.6, Django 5.2.15, SimpleJWT 5.5.1, psycopg2 2.9.12. Chrome/Playwright: browser akun 1440×1000 dan 375×812; regresi sidebar memeriksa enam viewport per role.
+- Dotenv development tidak dimuat; cache LocMem/media temporer per proses, email memory dan provider keys kosong. MD5 hasher hanya pada settings QA; validator password produk tetap digunakan.
+- JWT/password pada evidence direduksi. Case IDs dicatat saat request dimulai. UI-18 sengaja memutus transport untuk error/retry; UI-21/24 menahan transport lalu meneruskan request asli. Tidak ada payload response palsu. Context browser ditutup per probe.
+- Loading/count, combined filter/page reset, no-result, retry, desktop/mobile form/detail/dialog, keyboard Tab/Space/Enter/Escape, serta tab kontak publik telah diperiksa. True empty directory tanpa filter tidak dapat terjadi bagi akun yang masih aktif/diizinkan karena akun sesi sendiri termasuk daftar; normalizer empty-response tetap ditutup regresi unit.
 
-Reproduksi: login fixture Admin melalui UI → `/admin/staffs` tetap loading; UI-01 gagal. UI-13 membandingkan identity authStore dengan `/me/` dan gagal. Dampak: daftar/filter terhambat dan penyelarasan akun sesi sendiri berisiko terlewat. Bukti: [directory loading](real-admin-list.png), UI-01/02/13, request/response nyata.
+Screenshot terbaru: [daftar Admin](real-admin-list.png), [detail Admin](real-admin-detail.png), [daftar Staff](real-staff-list.png), [form mobile](real-mobile-form.png), [kontak mobile](real-mobile-public-contacts.png), [last-admin rejection](real-last-admin-rejected.png). Screenshot lama dengan nama `*-error`/`*-404`/`*-guard` adalah baseline dan dapat dibandingkan melalui riwayat Git.
 
-### QA-02 — P1: FE Super Admin memakai endpoint Staff
-
-`src/stores/staffStore.ts:34,55,150` memakai `/accounts/staff/` untuk list/detail/create/update semua role. Kontrak BE menyediakan `/accounts/users/` untuk Super Admin; `/staff/` sengaja hanya mengelola role Staff.
-
-Reproduksi: pilih Super Admin pada create → POST `/staff/` 400 dengan error role. Buka detail Admin existing → GET `/staff/{id}/` 404, sementara `/users/{id}/` 200. Bukti: UI-03/04, [create error](real-admin-create-error.png), [Admin detail 404](real-admin-detail-404.png). Setelah QA-01 diperbaiki, endpoint list ini masih tidak akan menampilkan kedua role.
-
-### QA-03 — P1: Guard menolak seluruh halaman akun Staff
-
-`src/features/admin-navigation/navigation.ts:78` membatasi `/admin/staffs` ke `super_admin`, sementara kontrak BE mengizinkan Staff CRUD akun Staff. Login Staff → halaman menampilkan akses dibatasi; GET `/staff/` langsung dengan token yang sama 200.
-
-Bukti: UI-05 dan [guard Staff](real-staff-guard.png). Staff tidak dapat menggunakan operasi akun yang diizinkan melalui UI. Server tetap menolak akses Admin.
-
-### QA-04 — P2: Reload tidak menyelaraskan role/status sesi dengan server
-
-`src/stores/authStore.ts:100` (`checkCredential`) memuat token/role lokal tanpa meminta `/me/`. Supervisor menurunkan role Admin; reload form masih menyimpan role Admin dan kontrol role. Supervisor menonaktifkan Staff; token ditolak server, tetapi membuka route yang ditolak guard tidak menghapus sesi lokal karena tidak ada request autentikasi.
-
-Bukti: UI-11/12, [role stale setelah downgrade](real-downgrade-stale-role.png), `/me/` dan mutation response. Tidak ditemukan bypass server: request dengan token downgrade/nonaktif sudah 403/401. Defect ini mengenai UI dan state sesi lokal; data sensitif/semua halaman lain di luar scope tidak dinyatakan telah diuji.
-
-## Tindak lanjut
-
-Perbaiki QA-01–QA-04 pada card implementasi terkait, lalu jalankan ulang suite browser nyata dan lengkapi coverage UI yang masih blocked/partial. Pertahankan hasil gagal sebagai bukti baseline; jangan menutup acceptance fitur berdasarkan 28 mock/unit tests yang lulus.
-
-Panduan reproduksi tersedia di [RUN.md](RUN.md). Cluster/API QA dijalankan hanya selama pengujian dan dihentikan setelah pengambilan evidence.
+Panduan reproduksi: [RUN.md](RUN.md). Tidak ada pengujian produksi, deployment, perubahan akun nyata, atau merge ke dev otomatis.
