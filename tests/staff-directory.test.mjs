@@ -13,6 +13,7 @@ const runtime = {
   get: async () => ({ data: [] }),
 };
 globalThis.__staffDirectoryTest = runtime;
+globalThis.localStorage = { getItem: key => key === 'accessToken' ? runtime.token : key === 'adminSession' ? JSON.stringify({ accessToken: runtime.token, role: runtime.role }) : null };
 const bundle = await build({
   stdin: { contents: 'export { default } from "./src/stores/staffStore"; export * from "./src/utils/staffDirectory";', resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false,
   platform: 'node', format: 'esm',
@@ -20,7 +21,7 @@ const bundle = await build({
     builder.onResolve({ filter: /services\/axios|stores\/authStore|\.\/authStore|utils\/handleError|react-toastify/ }, args => ({ path: args.path, namespace: 'test-boundary' }));
     builder.onLoad({ filter: /.*/, namespace: 'test-boundary' }, args => ({ contents:
       args.path.includes('authStore')
-        ? 'export const useAuthStore = { getState: () => ({ accessToken: globalThis.__staffDirectoryTest.token, role: globalThis.__staffDirectoryTest.role }), subscribe: fn => { globalThis.__staffDirectoryTest.listeners.push(fn); return () => {}; } };'
+        ? 'export const useAuthStore = { getState: () => ({ accessToken: globalThis.__staffDirectoryTest.token, role: globalThis.__staffDirectoryTest.role, userId: 9, syncStoredSession: () => false, checkCredential: async () => true }), subscribe: fn => { globalThis.__staffDirectoryTest.listeners.push(fn); return () => {}; } };'
         : args.path.includes('axios')
           ? 'export default { get: (...args) => globalThis.__staffDirectoryTest.get(...args) };'
           : args.path.includes('handleError')

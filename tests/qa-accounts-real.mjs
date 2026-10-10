@@ -37,9 +37,10 @@ function redact(value) {
   return value;
 }
 
-async function open(actor = 'admin', path = '/admin/staffs', mobile = false) {
+async function open(actor = 'admin', path = '/admin/staffs', mobile = false, delayStorageEvents = false) {
   const context = await browser.newContext({ viewport: mobile ? { width: 375, height: 812 } : { width: 1440, height: 1000 }, extraHTTPHeaders: { 'X-Forwarded-For': '127.0.0.' + (++sequence + 10) } });
   contexts.push(context);
+  if (delayStorageEvents) await context.addInitScript(() => window.addEventListener('storage', event => event.stopImmediatePropagation(), true));
   await context.route('**/*', route => route.request().url().startsWith(base) || route.request().url().startsWith(backend) ? route.continue() : route.abort());
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
@@ -71,6 +72,7 @@ async function open(actor = 'admin', path = '/admin/staffs', mobile = false) {
     await page.getByRole('button', { name: 'Masuk ke Dashboard', exact: true }).click();
     if (actor === 'disabled') return { page, context };
     await page.waitForURL(/\/admin\/dashboard$/);
+    await page.locator('header').waitFor();
   }
   await page.goto(base + path, { waitUntil: 'domcontentloaded', timeout: 60000 });
   return { page, context };
@@ -89,7 +91,9 @@ async function api(session, method, suffix, data) {
 }
 
 async function probe(id, acceptance, run) {
+  if (process.env.QA_CASES && !process.env.QA_CASES.split(',').includes(id)) return;
   currentProbe = id;
+  console.log('RUN ' + id);
   const openedAt = contexts.length;
   try {
     const detail = await run();
@@ -97,8 +101,12 @@ async function probe(id, acceptance, run) {
     console.log('PASS ' + id);
   } catch (error) {
     const status = error.qaBlocked ? 'BLOCKED' : 'FAIL';
+    for (const context of contexts.slice(openedAt)) for (const page of context.pages()) {
+      await page.screenshot({ path: output + '/failure-' + id + '.png', fullPage: true }).catch(() => {});
+      console.log('Failure page: ' + page.url());
+    }
     results.push({ id, acceptance, status, error: redact(error.message) });
-    console.log(status + ' ' + id + ': ' + redact(error.message).split('\n')[0]);
+    console.log(status + ' ' + id + ': ' + redact(error.message));
   } finally {
     await Promise.allSettled(pendingLogs.splice(0));
     await Promise.allSettled(contexts.splice(openedAt).map(context => context.close()));
@@ -444,14 +452,14 @@ try {
     });
     try {
       await session.page.getByRole('button', { name: 'Edit Akun', exact: true }).click();
-      await beganChecking;
+      await Promise.race([beganChecking, new Promise((_, reject) => setTimeout(() => reject(new Error('Fresh session check did not start after Edit navigation.')), 20000))]);
       await session.page.getByText('Memeriksa akses akun…', { exact: true }).waitFor();
       await session.page.evaluate(() => {
         window.__qaAccountFlash = false;
         window.__qaObserver = new MutationObserver(() => { if (document.querySelector('dl')) window.__qaAccountFlash = true; });
         window.__qaObserver.observe(document.body, { childList: true, subtree: true });
       });
-      await session.page.goBack();
+      await session.page.goBack({ waitUntil: 'domcontentloaded' });
       await session.page.getByText('Memeriksa akses akun…', { exact: true }).waitFor();
       assert.equal(await session.page.locator('dl').count(), 0);
       assert.equal(await session.page.evaluate(() => window.__qaAccountFlash), false);
@@ -513,6 +521,8 @@ try {
     const other = await session.context.newPage();
     await other.goto(base + '/admin/staffs');
     await other.getByRole('button', { name: /^Keluar dari akun/ }).click();
+    await session.page.getByLabel('Username', { exact: true }).waitFor();
+    assert.equal(await session.page.evaluate(async () => (await import('/src/stores/staffStore.ts')).default.getState().staffs.length), 0);
     await other.getByLabel('Username', { exact: true }).fill(fixture.actors.staff.username);
     await other.getByLabel('Password', { exact: true }).fill(password);
     const login = other.waitForResponse(response => response.url().endsWith('/accounts/login/'));
@@ -523,6 +533,7 @@ try {
     await other.waitForURL(/\/admin\/dashboard$/);
     await session.page.unroute('**/api/v1/accounts/me/');
     release();
+    await session.page.goto(base + '/admin/staffs/form?id=' + fixture.actors.target.id);
     await session.page.locator('#account-username').waitFor();
     assert.equal(await session.page.locator('#account-role').count(), 0);
     const state = await session.page.evaluate(async () => {
@@ -534,6 +545,39 @@ try {
     assert.equal(state.userId, fixture.actors.staff.id);
     assert.equal(state.tokenMatchesStorage, true);
     assert.equal(state.cachedAdmin, false);
+  });
+
+  await probe('UI-25', 'Delayed storage events cannot authorize an old Admin refresh or stale form submission', async () => {
+    for (const action of ['refresh', 'save']) {
+      const session = await open('admin', action === 'save' ? '/admin/staffs/form' : '/admin/staffs', false, true);
+      if (action === 'save') {
+        await session.page.locator('#account-username').fill('qa_ui_created_forbidden_stale_form');
+        await session.page.locator('#account-password').fill(password);
+        await session.page.locator('#account-role').selectOption('admin');
+        await session.page.getByRole('button', { name: 'Simpan Akun', exact: true }).click();
+        await session.page.getByRole('dialog').waitFor();
+      } else await session.page.getByText(/\d+ akun ditemukan/).waitFor();
+      const other = await session.context.newPage();
+      await other.goto(base + '/admin/staffs');
+      await other.getByRole('button', { name: /^Keluar dari akun/ }).click();
+      await other.getByLabel('Username', { exact: true }).fill(fixture.actors.staff.username);
+      await other.getByLabel('Password', { exact: true }).fill(password);
+      await other.getByRole('button', { name: 'Masuk ke Dashboard', exact: true }).click();
+      await other.waitForURL(/\/admin\/dashboard$/);
+      const start = requests.length;
+      if (action === 'save') await session.page.getByRole('button', { name: 'Konfirmasi & Simpan', exact: true }).click();
+      else await session.page.getByRole('button', { name: 'Refresh Akun', exact: true }).click();
+      await session.page.waitForFunction(async () => (await import('/src/stores/authStore.ts')).useAuthStore.getState().role === 'staff');
+      console.log('UI-25 ' + action + ': synchronized at ' + session.page.url());
+      await session.page.screenshot({ path: output + '/real-stale-session-' + action + '.png', fullPage: true });
+      if (action === 'save') await session.page.locator('#account-username').waitFor();
+      else await session.page.getByText(/\d+ akun ditemukan/).waitFor();
+      assert.equal(requests.slice(start).some(request => request.path === '/api/v1/accounts/users/' || ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method)), false);
+      const cache = await session.page.evaluate(async () => (await import('/src/stores/staffStore.ts')).default.getState().staffs);
+      assert.equal(cache.some(account => account.role === 'admin'), false);
+      assert.equal(await session.page.locator('#account-role').count(), 0);
+      await session.context.close();
+    }
   });
 
   await probe('UI-13', 'Session account identity matches the actual API model for self synchronization', async () => {

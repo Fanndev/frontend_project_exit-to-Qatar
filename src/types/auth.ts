@@ -7,6 +7,7 @@ export interface AuthStore {
   accessToken: string;
   role: AccountRole | null;
   clearSession: () => void;
+  syncStoredSession: () => boolean;
   syncCurrentAccount: (account: { id: number; role: AccountRole; is_active: boolean }) => boolean;
   login: (payload: { username: string; password: string }) => Promise<boolean>;
   logout: () => Promise<void>;

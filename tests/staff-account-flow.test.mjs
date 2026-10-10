@@ -4,7 +4,8 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { build } = createRequire(require.resolve('vite/package.json'))('esbuild');
 const storage = new Map();
-globalThis.window = {};
+const storageListeners = [];
+globalThis.window = { addEventListener: (event, callback) => { if (event === 'storage') storageListeners.push(callback); } };
 globalThis.localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) };
 const token = id => 'header.' + Buffer.from(JSON.stringify({ user_id: id, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url') + '.signature';
 const account = { id: 10, username: 'staff-ten', email: 'ten@example.test', role: 'staff', is_active: true };
@@ -44,6 +45,42 @@ test('create failures return field errors and do not show success', async () => 
   assert.equal(result?.ok, false);
   assert.equal(result.fieldErrors.username, 'Username sudah digunakan.');
   assert.deepEqual(runtime.success, []);
+});
+
+function peerLogin() {
+  const accessToken = token(99);
+  localStorage.setItem('accessToken', accessToken);
+  localStorage.setItem('adminSession', JSON.stringify({ accessToken, role: 'staff' }));
+}
+
+test('a stale directory cannot request Admin data after a peer login', async () => {
+  staffStore.setState({ directoryStaffs: [{ ...account, role: 'admin' }], staffs: [{ ...account, role: 'admin' }] });
+  peerLogin();
+  await staffStore.getState().getAllData();
+  assert.equal(runtime.calls.length, 0);
+  assert.equal(authStore.getState().role, 'staff');
+  assert.deepEqual(staffStore.getState().staffs, []);
+});
+
+test('a stale form cannot send any mutation after a peer login', async () => {
+  peerLogin();
+  const result = await staffStore.getState().createData({ ...input, password: 'fixture-only', role: 'admin' });
+  assert.equal(result.ok, false);
+  assert.equal(result.sessionChanged, true);
+  assert.equal(runtime.calls.filter(call => call.method === 'post' || call.method === 'patch').length, 0);
+});
+
+test('storage events clear the previous account cache and update the idle tab identity', () => {
+  staffStore.setState({ staffs: [{ ...account, role: 'admin' }] });
+  peerLogin();
+  storageListeners.forEach(callback => callback({ key: 'adminSession' }));
+  assert.equal(authStore.getState().userId, 99);
+  assert.equal(authStore.getState().role, 'staff');
+  assert.deepEqual(staffStore.getState().staffs, []);
+  localStorage.removeItem('accessToken');
+  localStorage.removeItem('adminSession');
+  storageListeners.forEach(callback => callback({ key: 'adminSession' }));
+  assert.equal(authStore.getState().accessToken, '');
 });
 
 test('direct detail/edit requests always fetch the target and never use a stale cache fallback', async () => {

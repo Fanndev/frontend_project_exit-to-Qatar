@@ -45,6 +45,13 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   userId: initialAuth.userId,
   accessToken: initialAuth.accessToken,
   role: initialAuth.role,
+  syncStoredSession: () => {
+    const stored = getInitialAuthState();
+    const current = get();
+    if (stored.accessToken === current.accessToken && stored.role === current.role && stored.userId === current.userId && stored.isError === current.isError) return false;
+    set({ ...stored, isLoading: false });
+    return true;
+  },
   clearSession: () => {
     set({ ...emptyAuth, isLoading: false });
     clearStoredAuth();
@@ -140,3 +147,10 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     }
   },
 }));
+
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", event => {
+    // adminSession is written last on login/logout; avoid reading a half-written pair.
+    if (event.key === "adminSession" || event.key === null) useAuthStore.getState().syncStoredSession();
+  });
+}

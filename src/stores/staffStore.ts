@@ -26,15 +26,17 @@ const useStaffStore = create<StaffStore>((set, get) => ({
     set({ ...emptyDirectory, query: DEFAULT_STAFF_QUERY });
   },
   getAllData: async (options = {}, signal) => {
+    if (useAuthStore.getState().syncStoredSession()) return;
     const requestId = ++directoryRequest;
-    const { accessToken: sessionToken, role: loginRole } = useAuthStore.getState();
+    const auth = useAuthStore.getState();
+    const { accessToken: sessionToken, role: loginRole } = auth;
     const query = { ...get().query, ...options };
     const viewerRole = accountRole(loginRole);
     const cachedStaffs = get().sessionToken === sessionToken ? get().staffs : [];
     set({ ...emptyDirectory, isSaving: get().isSaving, staffs: cachedStaffs, isLoading: true, query, sessionToken, viewerRole });
     try {
-      const response = await api.get(accountEndpoint(viewerRole), { params: staffQueryParams(query), signal });
-      if (requestId !== directoryRequest || signal?.aborted || useAuthStore.getState().accessToken !== sessionToken) return;
+      const response = await api.get(accountEndpoint(viewerRole), { params: staffQueryParams(query), signal, headers: { Authorization: "Bearer " + sessionToken } });
+      if (requestId !== directoryRequest || signal?.aborted || !sameSession(auth)) return;
       const { allRows, isPaginated, staffs: directoryStaffs, ...directory } = normalizeStaffDirectory(response.data, query);
       // Existing detail/edit screens read staffs as an account cache. The list
       // only renders directoryStaffs from the latest authorized response.
@@ -42,7 +44,7 @@ const useStaffStore = create<StaffStore>((set, get) => ({
       set({ ...directory, staffs, directoryStaffs, isLoading: false, viewerRole,
         query: { ...query, page: directory.currentPage } });
     } catch (e) {
-      if (requestId !== directoryRequest || signal?.aborted || useAuthStore.getState().accessToken !== sessionToken) return;
+      if (requestId !== directoryRequest || signal?.aborted || !sameSession(auth)) return;
       const status = (e as { response?: { status?: number } })?.response?.status ?? null;
       set({ ...emptyDirectory, isSaving: get().isSaving, query, sessionToken, isError: true, errorStatus: status,
         errorMessage: status === 403 ? "Akses ditolak. Anda tidak memiliki izin untuk melihat daftar akun." :
@@ -50,11 +52,12 @@ const useStaffStore = create<StaffStore>((set, get) => ({
     }
   },
   getDataById: async (id, signal) => {
+    if (useAuthStore.getState().syncStoredSession()) return changedSession();
     const auth = useAuthStore.getState();
     if (!auth.accessToken || !accountRole(auth.role)) return accountFailure("Sesi akun tidak tersedia. Silakan login kembali.", 401);
     if (!Number.isSafeInteger(id) || id <= 0) return accountFailure("Akun tidak ditemukan.", 404);
     try {
-      const response = await api.get(accountEndpoint(auth.role) + id + "/", { signal });
+      const response = await api.get(accountEndpoint(auth.role) + id + "/", { signal, headers: { Authorization: "Bearer " + auth.accessToken } });
       if (signal?.aborted || !sameSession(auth)) return changedSession();
       const account = parseAccountResponse(response.data, id);
       cacheAccount(account, auth.accessToken);
@@ -72,9 +75,11 @@ const useStaffStore = create<StaffStore>((set, get) => ({
   createData: data => saveAccount(data),
   updateData: data => saveAccount(data, data.id),
   deleteData: async (id) => {
+    if (useAuthStore.getState().syncStoredSession()) return;
     try {
       set({ isLoading: true });
-      await api.delete(accountEndpoint(useAuthStore.getState().role) + id + "/");
+      const auth = useAuthStore.getState();
+      await api.delete(accountEndpoint(auth.role) + id + "/", { headers: { Authorization: "Bearer " + auth.accessToken } });
       toast.success("Staf berhasil dihapus.");
       get().getAllData();
     } catch (e) {
@@ -84,6 +89,7 @@ const useStaffStore = create<StaffStore>((set, get) => ({
     }
   },
   bulkUpdateData: async (payload) => {
+    if (useAuthStore.getState().syncStoredSession()) return;
     try {
       set({ isLoading: true });
       await api.patch("/v1/accounts/staff/bulk-update/", payload);
@@ -131,6 +137,7 @@ function clearAccountCache() {
 }
 
 async function saveAccount(data: StaffInput, id?: number): Promise<StaffResult> {
+  if (useAuthStore.getState().syncStoredSession()) return changedSession();
   const auth = useAuthStore.getState();
   const store = useStaffStore.getState();
   if (!auth.accessToken || !accountRole(auth.role)) return accountFailure("Sesi akun tidak tersedia. Silakan login kembali.", 401);
@@ -156,7 +163,9 @@ async function saveAccount(data: StaffInput, id?: number): Promise<StaffResult> 
     const payload = { username: data.username.trim(), email: data.email.trim(), is_active: data.is_active,
       ...(data.password ? { password: data.password } : {}),
       ...(auth.role === "admin" && data.role !== undefined ? { role: data.role } : {}) };
-    const response = id === undefined ? await api.post(accountEndpoint(auth.role), { ...payload, ...(auth.role === "admin" ? { role: data.role ?? "staff" } : {}) }) : await api.patch(accountEndpoint(auth.role) + id + "/", payload);
+    if (!sameSession(auth)) return changedSession();
+    const config = { headers: { Authorization: "Bearer " + auth.accessToken } };
+    const response = id === undefined ? await api.post(accountEndpoint(auth.role), { ...payload, ...(auth.role === "admin" ? { role: data.role ?? "staff" } : {}) }, config) : await api.patch(accountEndpoint(auth.role) + id + "/", payload, config);
     if (request !== accountMutation || !sameSession(auth)) return changedSession();
     const account = parseAccountResponse(response.data, id);
     if (id === undefined && account.id === auth.userId) return accountFailure("Server belum mengonfirmasi akun baru yang berbeda dari akun sesi saat ini.");
