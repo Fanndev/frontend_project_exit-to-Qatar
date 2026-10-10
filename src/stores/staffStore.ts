@@ -1,14 +1,16 @@
 import { create } from "zustand";
-import type { StaffStore } from "../types/staff";
+import type { Staff, StaffInput, StaffResult, StaffStore } from "../types/staff";
 import api from "../services/axios";
 import { toast } from "react-toastify";
 import { handleApiError } from "../utils/handleError";
 import { useAuthStore } from "./authStore";
 import { accountRole, DEFAULT_STAFF_QUERY, normalizeStaffDirectory, staffQueryParams } from "../utils/staffDirectory";
+import { accountFailure, parseAccountError, parseAccountResponse } from "../utils/staffAccountFlow";
 
 let directoryRequest = 0;
+let accountMutation = 0;
 const emptyDirectory = {
-  isLoading: false, isError: false, staffs: [], directoryStaffs: [], count: null, totalPages: 1,
+  isLoading: false, isSaving: false, isError: false, staffs: [], directoryStaffs: [], count: null, totalPages: 1,
   currentPage: 1, nextUrl: null, prevUrl: null, errorStatus: null,
   errorMessage: "", sessionToken: "", viewerRole: null,
 };
@@ -18,6 +20,7 @@ const useStaffStore = create<StaffStore>((set, get) => ({
   query: DEFAULT_STAFF_QUERY,
   resetDirectory: () => {
     directoryRequest++;
+    accountMutation++;
     set({ ...emptyDirectory, query: DEFAULT_STAFF_QUERY });
   },
   getAllData: async (options = {}, signal) => {
@@ -26,7 +29,7 @@ const useStaffStore = create<StaffStore>((set, get) => ({
     const query = { ...get().query, ...options };
     const viewerRole = accountRole(loginRole);
     const cachedStaffs = get().sessionToken === sessionToken ? get().staffs : [];
-    set({ ...emptyDirectory, staffs: cachedStaffs, isLoading: true, query, sessionToken, viewerRole });
+    set({ ...emptyDirectory, isSaving: get().isSaving, staffs: cachedStaffs, isLoading: true, query, sessionToken, viewerRole });
     try {
       const response = await api.get("/v1/accounts/staff/", { params: staffQueryParams(query), signal });
       if (requestId !== directoryRequest || signal?.aborted || useAuthStore.getState().accessToken !== sessionToken) return;
@@ -39,48 +42,33 @@ const useStaffStore = create<StaffStore>((set, get) => ({
     } catch (e) {
       if (requestId !== directoryRequest || signal?.aborted || useAuthStore.getState().accessToken !== sessionToken) return;
       const status = (e as { response?: { status?: number } })?.response?.status ?? null;
-      set({ ...emptyDirectory, query, sessionToken, isError: true, errorStatus: status,
+      set({ ...emptyDirectory, isSaving: get().isSaving, query, sessionToken, isError: true, errorStatus: status,
         errorMessage: status === 403 ? "Akses ditolak. Anda tidak memiliki izin untuk melihat daftar akun." :
           e instanceof Error && !status && !('request' in e) ? e.message : "Gagal memuat daftar akun. Periksa koneksi lalu coba lagi." });
     }
   },
-  createData: async (data) => {
+  getDataById: async (id, signal) => {
+    const auth = useAuthStore.getState();
+    if (!auth.accessToken || !accountRole(auth.role)) return accountFailure("Sesi akun tidak tersedia. Silakan login kembali.", 401);
+    if (!Number.isSafeInteger(id) || id <= 0) return accountFailure("Akun tidak ditemukan.", 404);
     try {
-      set({ isLoading: true });
-      const cleanedData = Object.fromEntries(
-        Object.entries(data).filter(
-          ([, value]) => value !== "" && value !== null && value !== undefined,
-        ),
-      );
-      await api.post("/v1/accounts/staff/", cleanedData);
-      toast.success("Staf berhasil ditambahkan.");
-      get().getAllData();
-    } catch (e) {
-      handleApiError(e, "Gagal menambahkan staf");
-    } finally {
-      set({ isLoading: false });
+      const response = await api.get("/v1/accounts/staff/" + id + "/", { signal });
+      if (signal?.aborted || !sameSession(auth)) return changedSession();
+      const account = parseAccountResponse(response.data, id);
+      cacheAccount(account, auth.accessToken);
+      const role = accountRole(account.role)!;
+      const sessionUpdated = useAuthStore.getState().syncCurrentAccount({ ...account, role });
+      return { ok: true, account, sessionUpdated };
+    } catch (error) {
+      if (signal?.aborted || !sameSession(auth)) return changedSession();
+      const result = parseAccountError(error);
+      if (result.status === 403 || result.status === 404) clearAccountCache();
+      if (result.status === 401) useAuthStore.getState().clearSession();
+      return result;
     }
   },
-  updateData: async (data) => {
-    try {
-      set({ isLoading: true });
-      const cleanedData = Object.fromEntries(
-        Object.entries(data).filter(
-          ([, value]) => value !== "" && value !== null && value !== undefined,
-        ),
-      );
-      await api.patch(`/v1/accounts/staff/${cleanedData.id}/`, {
-        ...cleanedData,
-        password: cleanedData.password == "" ? null : cleanedData.password,
-      });
-      toast.success("Data staf berhasil diperbarui.");
-      get().getAllData();
-    } catch (e) {
-      handleApiError(e, "Gagal memperbarui staf");
-    } finally {
-      set({ isLoading: false });
-    }
-  },
+  createData: data => saveAccount(data),
+  updateData: data => saveAccount(data, data.id),
   deleteData: async (id) => {
     try {
       set({ isLoading: true });
@@ -108,6 +96,77 @@ const useStaffStore = create<StaffStore>((set, get) => ({
 }));
 
 export default useStaffStore;
+
+function sameSession(snapshot: { accessToken: string; role: string | null; userId: number }): boolean {
+  const current = useAuthStore.getState();
+  return current.accessToken === snapshot.accessToken && current.role === snapshot.role && current.userId === snapshot.userId;
+}
+
+function changedSession(): StaffResult {
+  return { ...accountFailure("Sesi atau akses Anda berubah. Muat ulang halaman sebelum melanjutkan."), sessionChanged: true };
+}
+
+function cacheAccount(account: Staff, token: string) {
+  useStaffStore.setState(state => ({
+    sessionToken: token,
+    staffs: [...state.staffs.filter(row => row.id !== account.id), account],
+    directoryStaffs: state.directoryStaffs.map(row => row.id === account.id ? account : row),
+  }));
+}
+
+function clearAccountCache() {
+  directoryRequest++;
+  const state = useStaffStore.getState();
+  useStaffStore.setState({ ...emptyDirectory, query: state.query, isSaving: state.isSaving,
+    sessionToken: state.sessionToken, viewerRole: state.viewerRole });
+}
+
+async function saveAccount(data: StaffInput, id?: number): Promise<StaffResult> {
+  const auth = useAuthStore.getState();
+  const store = useStaffStore.getState();
+  if (!auth.accessToken || !accountRole(auth.role)) return accountFailure("Sesi akun tidak tersedia. Silakan login kembali.", 401);
+  if (store.isSaving) return accountFailure("Permintaan akun sedang diproses. Tunggu hingga selesai.");
+  if (id !== undefined && (!Number.isSafeInteger(id) || id <= 0)) return accountFailure("Akun tidak ditemukan.", 404);
+  if (!data.username.trim()) return accountFailure("Username wajib diisi.", 400, { username: "Username wajib diisi." });
+  if (id === undefined && !data.password?.trim()) return accountFailure("Password wajib saat membuat akun.", 400, { password: "Password wajib saat membuat akun." });
+  if (data.role !== undefined && !accountRole(data.role)) return accountFailure("Role tidak valid.", 400, { role: "Pilih Super Admin atau Staff." });
+  if (auth.role === "staff" && data.role === "admin") return accountFailure("Staff tidak dapat mengubah role menjadi Super Admin.", 403);
+  const request = ++accountMutation;
+  useStaffStore.setState({ isSaving: true });
+  try {
+    if (auth.role === "staff" && id !== undefined) {
+      let target = store.staffs.find(row => row.id === id);
+      if (!target) {
+        const loaded = await store.getDataById(id);
+        if (!loaded.ok) return loaded;
+        target = loaded.account;
+      }
+      if (!sameSession(auth)) return changedSession();
+      if (target.role !== "staff") return accountFailure("Staff tidak dapat mengelola akun Super Admin.", 403);
+    }
+    const payload = { username: data.username.trim(), email: data.email.trim(), is_active: data.is_active,
+      ...(data.password ? { password: data.password } : {}),
+      ...(auth.role === "admin" && data.role !== undefined ? { role: data.role } : {}) };
+    const response = id === undefined ? await api.post("/v1/accounts/staff/", payload) : await api.patch("/v1/accounts/staff/" + id + "/", payload);
+    if (request !== accountMutation || !sameSession(auth)) return changedSession();
+    const account = parseAccountResponse(response.data, id);
+    if (id === undefined && account.id === auth.userId) return accountFailure("Server belum mengonfirmasi akun baru yang berbeda dari akun sesi saat ini.");
+    cacheAccount(account, auth.accessToken);
+    const sessionUpdated = id !== undefined && useAuthStore.getState().syncCurrentAccount({ ...account, role: accountRole(account.role)! });
+    const expectedRole = auth.role === "staff" ? "staff" : data.role ?? (id === undefined ? "staff" : undefined);
+    if (expectedRole && account.role !== expectedRole) return accountFailure("Server belum menerapkan role yang diminta untuk akun #" + account.id + ". Periksa akun sebelum mencoba lagi.", null, { role: "Role yang dikembalikan server berbeda dari pilihan Anda." });
+    if (account.is_active !== data.is_active) return accountFailure("Server belum menerapkan status aktif yang diminta. Periksa akun sebelum mencoba lagi.");
+    return { ok: true, account, sessionUpdated };
+  } catch (error) {
+    if (request !== accountMutation || !sameSession(auth)) return changedSession();
+    const result = parseAccountError(error);
+    if (result.status === 403 || result.status === 404) clearAccountCache();
+    if (result.status === 401) useAuthStore.getState().clearSession();
+    return result;
+  } finally {
+    if (request === accountMutation) useStaffStore.setState({ isSaving: false });
+  }
+}
 
 useAuthStore.subscribe((state, previous) => {
   if (state.accessToken !== previous.accessToken || state.role !== previous.role) useStaffStore.getState().resetDirectory();
