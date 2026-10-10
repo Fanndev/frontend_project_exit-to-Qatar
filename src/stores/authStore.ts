@@ -8,8 +8,12 @@ import { handleApiError } from "../utils/handleError";
 const emptyAuth = { accessToken: "", role: null, isError: true, userId: 0 };
 
 const clearStoredAuth = () => {
-  localStorage.removeItem("accessToken");
-  localStorage.removeItem("adminSession");
+  try {
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("adminSession");
+  } catch {
+    // Authentication still fails closed when browser storage is unavailable.
+  }
 };
 
 const getInitialAuthState = () => {
@@ -41,8 +45,25 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   accessToken: initialAuth.accessToken,
   role: initialAuth.role,
   clearSession: () => {
-    clearStoredAuth();
     set({ ...emptyAuth, isLoading: false });
+    clearStoredAuth();
+  },
+  syncCurrentAccount: (account) => {
+    const current = get();
+    if (!current.accessToken || account.id !== current.userId) return false;
+    if (!account.is_active || !["admin", "staff"].includes(account.role)) {
+      get().clearSession();
+      return true;
+    }
+    if (account.role === current.role) return false;
+    try {
+      localStorage.setItem("adminSession", JSON.stringify({ accessToken: current.accessToken, role: account.role }));
+    } catch {
+      get().clearSession();
+      return true;
+    }
+    set({ role: account.role });
+    return true;
   },
 
   login: async (payload: { username: string; password: string }) => {

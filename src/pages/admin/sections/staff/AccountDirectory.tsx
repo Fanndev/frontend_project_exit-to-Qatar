@@ -79,7 +79,10 @@ export default function AccountDirectory() {
         <div><h2 id="account-list-title" className="flex items-center gap-2 font-sans text-base font-semibold text-slate-900"><Users className="size-5" /> Daftar Akun</h2>
           <p className="mt-1 text-sm text-slate-500" role="status">{failed ? "Jumlah akun belum tersedia." : loading ? "Memuat daftar akun…" : `${directory.count} akun ditemukan`}</p>
         </div>
-        <Button variant="outline" disabled={loading} onClick={() => setRefresh(value => value + 1)}><RefreshCw className={loading ? "animate-spin" : ""} /> Refresh Akun</Button>
+        <div className="flex flex-wrap gap-2">
+          {viewerRole === "admin" && <Button onClick={() => navigate("/admin/staffs/form")}>Tambah Akun</Button>}
+          <Button variant="outline" disabled={loading} onClick={() => setRefresh(value => value + 1)}><RefreshCw className={loading ? "animate-spin" : ""} /> Refresh Akun</Button>
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(200px,1fr)_180px_180px_auto]">
