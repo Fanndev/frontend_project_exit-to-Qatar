@@ -33,7 +33,7 @@ beforeEach(() => {
   session();
   staffStore.getState().resetDirectory();
   runtime.calls = []; runtime.success = [];
-  runtime.get = async () => ({ data: account });
+  runtime.get = async url => ({ data: url.endsWith('/me/') ? { ...account, id: authStore.getState().userId, role: authStore.getState().role } : account });
   runtime.post = async () => ({ data: account });
   runtime.patch = async () => ({ data: account });
 });
@@ -52,8 +52,106 @@ test('direct detail/edit requests always fetch the target and never use a stale 
   const result = await staffStore.getState().getDataById(10);
   assert.equal(result.ok, true);
   assert.equal(result.account.username, 'staff-ten');
+  assert.equal(runtime.calls[0].url, '/v1/accounts/users/10/');
+});
+
+test('Super Admin mutations use the both-role endpoint and Staff uses its scoped endpoint', async () => {
+  await staffStore.getState().createData({ ...input, password: 'fixture-password', role: 'staff' });
+  assert.equal(runtime.calls.find(call => call.method === 'post').url, '/v1/accounts/users/');
+  session('staff');
+  runtime.calls = [];
+  await staffStore.getState().getDataById(10);
   assert.equal(runtime.calls[0].url, '/v1/accounts/staff/10/');
 });
+
+test('credential validation normalizes identity and applies the current server role', async () => {
+  session('admin', '7');
+  staffStore.setState({ staffs: [account] });
+  runtime.get = async () => ({ data: { ...account, id: 7, role: 'staff' } });
+  assert.equal(await authStore.getState().checkCredential(), true);
+  assert.equal(authStore.getState().userId, 7);
+  assert.equal(authStore.getState().role, 'staff');
+  assert.equal(runtime.calls.at(-1).url, '/v1/accounts/me/');
+  assert.deepEqual(staffStore.getState().staffs, []);
+});
+
+test('revoked credentials remove the session and sensitive account cache', async () => {
+  staffStore.setState({ staffs: [account] });
+  runtime.get = async () => { throw { response: { status: 401 } }; };
+  assert.equal(await authStore.getState().checkCredential(), false);
+  assert.equal(authStore.getState().accessToken, '');
+  assert.equal(localStorage.getItem('adminSession'), null);
+  assert.deepEqual(staffStore.getState().staffs, []);
+});
+
+test('an old credential response cannot clear a newer login', async () => {
+  let reject;
+  runtime.get = () => new Promise((_, fail) => { reject = fail; });
+  const checking = authStore.getState().checkCredential();
+  session('staff', 99);
+  reject({ response: { status: 401 } });
+  assert.equal(await checking, false);
+  assert.equal(authStore.getState().accessToken, token(99));
+});
+
+test('a login in another tab replaces local identity without erasing its persisted session', async () => {
+  staffStore.setState({ staffs: [account] });
+  const accessToken = token(99);
+  localStorage.setItem('accessToken', accessToken);
+  localStorage.setItem('adminSession', JSON.stringify({ accessToken, role: 'staff' }));
+  await authStore.getState().checkCredential();
+  assert.equal(authStore.getState().accessToken, accessToken);
+  assert.equal(authStore.getState().userId, 99);
+  assert.equal(authStore.getState().role, 'staff');
+  assert.equal(localStorage.getItem('accessToken'), accessToken);
+  assert.deepEqual(staffStore.getState().staffs, []);
+  assert.equal(await authStore.getState().checkCredential(), true);
+});
+
+async function assertPendingCheckPreservesOtherTab(fails) {
+  let resolve, reject;
+  runtime.get = () => new Promise((done, fail) => { resolve = done; reject = fail; });
+  const checking = authStore.getState().checkCredential();
+  const latest = token(99);
+  localStorage.setItem('accessToken', latest);
+  localStorage.setItem('adminSession', JSON.stringify({ accessToken: latest, role: 'staff' }));
+  if (fails) reject({ response: { status: 401 } });
+  else resolve({ data: { ...account, id: 7, role: 'admin' } });
+  assert.equal(await checking, false);
+  assert.equal(localStorage.getItem('accessToken'), latest);
+  assert.equal(authStore.getState().accessToken, latest);
+  assert.equal(authStore.getState().role, 'staff');
+}
+
+test('a late credential success cannot overwrite a login made in another tab', () => assertPendingCheckPreservesOtherTab(false));
+test('a late credential failure cannot erase a login made in another tab', () => assertPendingCheckPreservesOtherTab(true));
+
+test('same-token peer role changes are reconciled with the authoritative current account', async () => {
+  const accessToken = authStore.getState().accessToken;
+  localStorage.setItem('adminSession', JSON.stringify({ accessToken, role: 'staff' }));
+  runtime.get = async () => ({ data: { ...account, id: 7, role: 'staff' } });
+  assert.equal(await authStore.getState().checkCredential(), true);
+  assert.equal(authStore.getState().role, 'staff');
+});
+
+async function assertOldSelfMutationPreservesPeer(disable) {
+  let finish;
+  runtime.patch = () => new Promise(resolve => { finish = resolve; });
+  const pending = staffStore.getState().updateData({ ...input, id: 7, role: disable ? 'admin' : 'staff', is_active: !disable });
+  const latest = token(99);
+  localStorage.setItem('accessToken', latest);
+  localStorage.setItem('adminSession', JSON.stringify({ accessToken: latest, role: 'staff' }));
+  finish({ data: { ...account, id: 7, role: disable ? 'admin' : 'staff', is_active: !disable } });
+  const result = await pending;
+  assert.equal(result.ok, false);
+  assert.equal(result.sessionChanged, true);
+  assert.equal(localStorage.getItem('accessToken'), latest);
+  assert.equal(JSON.parse(localStorage.getItem('adminSession')).accessToken, latest);
+  assert.equal(authStore.getState().role, 'staff');
+  assert.deepEqual(staffStore.getState().staffs, []);
+}
+test('a pending own downgrade cannot overwrite a peer login', () => assertOldSelfMutationPreservesPeer(false));
+test('a pending own deactivation cannot remove a peer login', () => assertOldSelfMutationPreservesPeer(true));
 
 test('password is required for create and empty edit password is omitted from PATCH', async () => {
   const missing = await staffStore.getState().createData({ ...input, role: 'staff' });

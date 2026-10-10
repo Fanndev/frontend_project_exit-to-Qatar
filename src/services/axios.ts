@@ -96,7 +96,8 @@ api.interceptors.request.use(
 );
 
 // Response Interceptors to handle HTTP 429 Rate Limiting
-const handleResponseError = (error: any) => {
+const handleResponseError = async (error: any) => {
+  const isCurrentSession = error.config?.headers?.Authorization === `Bearer ${useAuthStore.getState().accessToken}`;
   if (error.response && error.response.status === 429) {
     toast.error(
       "Terlalu banyak permintaan. Silakan tunggu beberapa saat (Maksimal 5x per menit).",
@@ -105,13 +106,15 @@ const handleResponseError = (error: any) => {
     const isAdminRoute = typeof window !== "undefined" && window.location.pathname.startsWith('/admin');
     
     // Only notify and redirect if the user is actually on the admin dashboard / portal
-    if (isAdminRoute) {
+    if (isAdminRoute && isCurrentSession) {
       useAuthStore.getState().clearSession();
       if (window.location.pathname !== '/admin/login') {
         toast.error("Sesi Anda telah berakhir. Silakan login kembali.");
         window.location.href = '/admin/login';
       }
     }
+  } else if (error.response?.status === 403 && isCurrentSession) {
+    await useAuthStore.getState().checkCredential();
   }
   return Promise.reject(error);
 };

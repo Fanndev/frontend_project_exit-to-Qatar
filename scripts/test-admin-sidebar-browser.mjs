@@ -27,7 +27,7 @@ try {
     await context.route("**/api/**", route => route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ results: [], count: 0, data: [] }),
+      body: JSON.stringify(route.request().url().includes('/accounts/me/') ? { id: 1, role: role === 'super_admin' ? 'admin' : 'staff', is_active: true } : { results: [], count: 0, data: [] }),
     }));
     await context.addInitScript(isSuper => {
       const claims = {
@@ -40,6 +40,7 @@ try {
       localStorage.setItem("adminSession", JSON.stringify({ accessToken, role: isSuper ? "admin" : "staff" }));
     }, role === "super_admin");
     const page = await context.newPage();
+    page.setDefaultTimeout(60000);
 
     for (const viewport of viewports) {
       await page.setViewportSize(viewport);
@@ -63,7 +64,7 @@ try {
       assert.equal(geometry.y, 0);
       assert.ok(geometry.width <= viewport.width);
       assert.ok(geometry.scroll <= geometry.client + 1, `Horizontal overflow: ${role} ${JSON.stringify(viewport)}`);
-      assert.equal(await shell.getByRole("link", { name: "Staff & Akses", exact: true }).count(), role === "super_admin" ? 1 : 0);
+      assert.equal(await shell.getByRole("link", { name: "Staff & Akses", exact: true }).count(), 1);
       assert.equal(await shell.getByRole("link", { name: "Pembayaran", exact: true }).count(), role === "super_admin" ? 1 : 0);
       assert.equal(await shell.getByRole("link", { name: "Laporan Kwitansi", exact: true }).count(), role === "super_admin" ? 1 : 0);
       for (const name of ["Blacklist", "Kwitansi", "Refund", "Pengaturan"]) {
@@ -162,8 +163,8 @@ try {
       ["Refund", "/admin/refunds"],
       ...(role === "super_admin" ? [
         ["Laporan Kwitansi", "/admin/reports?view=receipts"],
-        ["Staff & Akses", "/admin/staffs"],
       ] : []),
+      ["Staff & Akses", "/admin/staffs"],
       ["Pengaturan", "/admin/settings"],
     ];
     const renderedMenus = await page.locator('[data-slot="sidebar-container"] a').evaluateAll(links =>
@@ -177,14 +178,14 @@ try {
         await page.locator('[data-sidebar="trigger"]').click();
         const drawer = page.locator('[data-mobile="true"]');
         await drawer.waitFor();
-        await drawer.getByRole("link", { name: label, exact: true }).click();
+        await drawer.getByRole("link", { name: label, exact: true }).click({ noWaitAfter: true });
         await page.waitForURL(`${baseUrl}${route}`, { waitUntil: "domcontentloaded" });
         await drawer.waitFor({ state: "hidden" });
         await page.locator('[data-sidebar="trigger"]').click();
         // URL updates can precede the lazy destination's React commit.
         await drawer.locator(`a[aria-current="page"][href="${route}"]`).waitFor();
         assert.equal(await drawer.getByRole("link", { name: label, exact: true }).getAttribute("aria-current"), "page", `Active drawer destination: ${label} ${route}`);
-        for (const forbidden of ["Pembayaran", "Laporan Kwitansi", "Staff & Akses"]) {
+        for (const forbidden of ["Pembayaran", "Laporan Kwitansi"]) {
           assert.equal(await drawer.getByRole("link", { name: forbidden, exact: true }).count(), 0);
         }
         await drawer.getByRole("button", { name: "Tutup sidebar", exact: true }).click();

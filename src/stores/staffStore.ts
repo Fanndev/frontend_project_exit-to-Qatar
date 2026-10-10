@@ -15,6 +15,8 @@ const emptyDirectory = {
   errorMessage: "", sessionToken: "", viewerRole: null,
 };
 
+const accountEndpoint = (role: string | null) => role === "admin" ? "/v1/accounts/users/" : "/v1/accounts/staff/";
+
 const useStaffStore = create<StaffStore>((set, get) => ({
   ...emptyDirectory,
   query: DEFAULT_STAFF_QUERY,
@@ -31,7 +33,7 @@ const useStaffStore = create<StaffStore>((set, get) => ({
     const cachedStaffs = get().sessionToken === sessionToken ? get().staffs : [];
     set({ ...emptyDirectory, isSaving: get().isSaving, staffs: cachedStaffs, isLoading: true, query, sessionToken, viewerRole });
     try {
-      const response = await api.get("/v1/accounts/staff/", { params: staffQueryParams(query), signal });
+      const response = await api.get(accountEndpoint(viewerRole), { params: staffQueryParams(query), signal });
       if (requestId !== directoryRequest || signal?.aborted || useAuthStore.getState().accessToken !== sessionToken) return;
       const { allRows, isPaginated, staffs: directoryStaffs, ...directory } = normalizeStaffDirectory(response.data, query);
       // Existing detail/edit screens read staffs as an account cache. The list
@@ -52,7 +54,7 @@ const useStaffStore = create<StaffStore>((set, get) => ({
     if (!auth.accessToken || !accountRole(auth.role)) return accountFailure("Sesi akun tidak tersedia. Silakan login kembali.", 401);
     if (!Number.isSafeInteger(id) || id <= 0) return accountFailure("Akun tidak ditemukan.", 404);
     try {
-      const response = await api.get("/v1/accounts/staff/" + id + "/", { signal });
+      const response = await api.get(accountEndpoint(auth.role) + id + "/", { signal });
       if (signal?.aborted || !sameSession(auth)) return changedSession();
       const account = parseAccountResponse(response.data, id);
       cacheAccount(account, auth.accessToken);
@@ -72,7 +74,7 @@ const useStaffStore = create<StaffStore>((set, get) => ({
   deleteData: async (id) => {
     try {
       set({ isLoading: true });
-      await api.delete(`/v1/accounts/staff/${id}/`);
+      await api.delete(accountEndpoint(useAuthStore.getState().role) + id + "/");
       toast.success("Staf berhasil dihapus.");
       get().getAllData();
     } catch (e) {
@@ -99,7 +101,14 @@ export default useStaffStore;
 
 function sameSession(snapshot: { accessToken: string; role: string | null; userId: number }): boolean {
   const current = useAuthStore.getState();
-  return current.accessToken === snapshot.accessToken && current.role === snapshot.role && current.userId === snapshot.userId;
+  if (current.accessToken !== snapshot.accessToken || current.role !== snapshot.role || current.userId !== snapshot.userId) return false;
+  let bound = false;
+  try {
+    const stored = JSON.parse(localStorage.getItem("adminSession") || "null");
+    bound = localStorage.getItem("accessToken") === snapshot.accessToken && stored?.accessToken === snapshot.accessToken && stored.role === snapshot.role;
+  } catch { /* An unreadable session cannot confirm an account response. */ }
+  if (!bound) void current.checkCredential();
+  return bound;
 }
 
 function changedSession(): StaffResult {
@@ -147,7 +156,7 @@ async function saveAccount(data: StaffInput, id?: number): Promise<StaffResult> 
     const payload = { username: data.username.trim(), email: data.email.trim(), is_active: data.is_active,
       ...(data.password ? { password: data.password } : {}),
       ...(auth.role === "admin" && data.role !== undefined ? { role: data.role } : {}) };
-    const response = id === undefined ? await api.post("/v1/accounts/staff/", payload) : await api.patch("/v1/accounts/staff/" + id + "/", payload);
+    const response = id === undefined ? await api.post(accountEndpoint(auth.role), { ...payload, ...(auth.role === "admin" ? { role: data.role ?? "staff" } : {}) }) : await api.patch(accountEndpoint(auth.role) + id + "/", payload);
     if (request !== accountMutation || !sameSession(auth)) return changedSession();
     const account = parseAccountResponse(response.data, id);
     if (id === undefined && account.id === auth.userId) return accountFailure("Server belum mengonfirmasi akun baru yang berbeda dari akun sesi saat ini.");

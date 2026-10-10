@@ -18,7 +18,7 @@ try {
       contentType: "application/json",
       body: JSON.stringify(route.request().url().includes("/accounts/login/")
         ? { access: token, token_type: "Bearer", expires_in: 86400, role }
-        : { results: [], count: 0, data: [] }),
+        : route.request().url().includes('/accounts/me/') ? { id: 2, role, is_active: true } : { results: [], count: 0, data: [] }),
     }));
     const page = await context.newPage();
     await page.goto(`${baseUrl}/admin/login`, { waitUntil: "domcontentloaded" });
@@ -29,10 +29,10 @@ try {
     await page.goto(`${baseUrl}/admin/feedback`, { waitUntil: "domcontentloaded" });
     const sidebar = page.locator('[data-slot="sidebar-container"]');
     await sidebar.waitFor();
-    assert.equal(await sidebar.getByRole("link", { name: "Staff & Akses", exact: true }).count(), role === "admin" ? 1 : 0, "Menu role must come from the login response, not JWT Django flags");
+    assert.equal(await sidebar.getByRole("link", { name: "Staff & Akses", exact: true }).count(), 1, "Both roles have scoped account management");
     await page.reload({ waitUntil: "domcontentloaded" });
     await sidebar.waitFor();
-    assert.equal(await sidebar.getByRole("link", { name: "Staff & Akses", exact: true }).count(), role === "admin" ? 1 : 0, "Role must survive page refresh");
+    assert.equal(await sidebar.getByRole("link", { name: "Staff & Akses", exact: true }).count(), 1, "Scoped account navigation survives refresh");
 
     await page.goto(`${baseUrl}/admin/customers`, { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "Gender", exact: true }).click();
@@ -48,15 +48,15 @@ try {
     const deniedRequests = [];
     await page.route("**/api/**", route => {
       deniedRequests.push(route.request().url());
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: [], count: 0, data: [] }) });
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(route.request().url().includes('/accounts/me/') ? { id: 2, role, is_active: true } : { results: [], count: 0, data: [] }) });
     });
     if (role === "staff") {
-      for (const route of ["/admin/staffs", "/admin/staffs/form", "/admin/STAFFS", "/admin/%73taffs", "/admin/payments", "/admin/reports?view=receipts&page=2"]) {
+      for (const route of ["/admin/payments", "/admin/reports?view=receipts&page=2"]) {
         deniedRequests.length = 0;
         await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded" });
         await page.getByRole("heading", { name: "Akses halaman dibatasi", exact: true }).waitFor();
-        assert.deepEqual(deniedRequests, [], "A denied route must not mount the destination or request its APIs");
-        assert.equal(await sidebar.getByRole("link", { name: "Staff & Akses", exact: true }).count(), 0);
+        assert.equal(deniedRequests.every(url => url.includes('/accounts/me/')), true, "A denied route only checks current session and never requests destination APIs");
+        assert.equal(await sidebar.getByRole("link", { name: "Staff & Akses", exact: true }).count(), 1);
       }
     }
 

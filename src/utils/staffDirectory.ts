@@ -15,15 +15,16 @@ export function accountRoleLabel(value: unknown): string {
 export function readAccountSession(token: string) {
   if (!token) return null;
   const claims = decodeToken(token) as { user_id?: unknown; exp?: unknown; role?: unknown };
-  if (typeof claims.exp !== "number" || claims.exp * 1000 <= Date.now() ||
-      typeof claims.user_id !== "number" || !Number.isSafeInteger(claims.user_id) || claims.user_id <= 0) return null;
-  return { userId: claims.user_id, role: accountRole(claims.role) };
+  const userId = typeof claims.user_id === "number" ? claims.user_id :
+    typeof claims.user_id === "string" && /^\d+$/.test(claims.user_id) ? Number(claims.user_id) : NaN;
+  if (typeof claims.exp !== "number" || !Number.isFinite(claims.exp) || claims.exp * 1000 <= Date.now() ||
+      !Number.isSafeInteger(userId) || userId <= 0) return null;
+  return { userId, role: accountRole(claims.role) };
 }
 
-// The existing detail/update endpoint only accepts Staff targets. Django
-// is_staff/is_superuser flags are not the application's admin/staff roles.
+// Django is_staff/is_superuser flags are not the application's admin/staff roles.
 export function canManageAccount(viewerRole: AccountRole | null, target: Staff): boolean {
-  return viewerRole === "admin" && target.role === "staff";
+  return viewerRole === "admin" && !!accountRole(target.role) || viewerRole === "staff" && target.role === "staff";
 }
 
 export function staffQueryParams(query: StaffQuery) {

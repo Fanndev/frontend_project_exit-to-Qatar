@@ -39,9 +39,15 @@ test('two application roles use exact labels; Django flags never grant account m
   assert.equal(readAccountSession(tokenFor({ role: 'owner' })).role, null);
   assert.equal(readAccountSession(tokenFor({ exp: 1 })), null);
   assert.equal(canManageAccount('admin', staff), true);
-  assert.equal(canManageAccount('staff', staff), false);
+  assert.equal(canManageAccount('staff', staff), true);
+  assert.equal(canManageAccount('admin', { ...staff, role: 'admin' }), true);
   assert.equal(canManageAccount('staff', { ...staff, role: 'admin' }), false);
   assert.equal(canManageAccount(null, staff), false);
+});
+
+test('server JWT string identity is normalized and invalid identities fail closed', () => {
+  assert.equal(readAccountSession(tokenFor({ user_id: '9' })).userId, 9);
+  for (const user_id of ['9x', '', '0', -1, null, '1.5']) assert.equal(readAccountSession(tokenFor({ user_id })), null);
 });
 
 test('loading clears previous totals instead of showing zero accounts', async () => {
