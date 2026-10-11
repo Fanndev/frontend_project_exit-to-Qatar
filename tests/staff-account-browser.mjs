@@ -28,8 +28,12 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 5190, str
     if (!url.pathname.startsWith('/api/')) return next();
     response.setHeader('Content-Type', 'application/json');
     const fail = (status, body) => { response.statusCode = status; response.end(JSON.stringify(body)); };
-    if (!url.pathname.startsWith('/api/v1/accounts/staff/')) return response.end(JSON.stringify({ data: [], results: [], count: 0 }));
-    const idText = url.pathname.match(/\/staff\/(\d+)\//)?.[1];
+    const claims = JSON.parse(Buffer.from(request.headers.authorization?.split('.')[1] || 'e30', 'base64url').toString());
+    const actor = accounts.get(Number(claims.user_id));
+    if (url.pathname === '/api/v1/accounts/me/') return response.end(JSON.stringify(actor || {}));
+    if (!/^\/api\/v1\/accounts\/(staff|users)\//.test(url.pathname)) return response.end(JSON.stringify({ data: [], results: [], count: 0 }));
+    if (actor?.role !== 'admin') return fail(403, { detail: 'Pengelolaan akun hanya untuk Super Admin.' });
+    const idText = url.pathname.match(/\/(staff|users)\/(\d+)\//)?.[2];
     const id = idText ? Number(idText) : null;
     let body = {};
     if (request.method !== 'GET') {
@@ -202,20 +206,16 @@ try {
   await forbidden.page.locator('#account-username').waitFor();
   await forbidden.context.close();
 
-  // Staff UI/payload is tested independently while the actual dev guard remains restrictive.
+  // Staff remains denied even when a component harness bypasses the route guard.
   seed();
+  const beforeStaff = requests.length;
   const staff = await open('/admin/staffs/form?id=10', 'staff', 3, { width: 375, height: 812 });
   await staff.page.getByRole('heading', { name: 'Akses halaman dibatasi', exact: true }).waitFor();
   await staff.page.goto(base + '/__qa/staff-form?id=10', { waitUntil: 'domcontentloaded' });
-  await staff.page.locator('#account-username').waitFor();
-  assert.equal(await staff.page.locator('#account-role').count(), 0);
-  await staff.page.locator('#account-username').fill('staff-authorized-update');
-  await staff.page.getByRole('button', { name: 'Simpan Akun', exact: true }).focus();
-  assert.equal(await staff.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  await staff.page.getByText('Akses ditolak', { exact: true }).waitFor();
+  assert.equal(await staff.page.locator('#account-username, #account-role').count(), 0);
+  assert.equal(requests.length, beforeStaff);
   await staff.page.screenshot({ path: outputDir + '/staff-mobile.png', fullPage: true });
-  await staff.page.keyboard.press('Enter');
-  await staff.page.getByText('QA: akun berhasil disimpan', { exact: true }).waitFor();
-  assert.equal('role' in writes().at(-1).body, false);
   await staff.context.close();
 
   seed();

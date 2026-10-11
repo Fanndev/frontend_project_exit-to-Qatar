@@ -124,19 +124,87 @@
       "status": "PASS"
     },
     {
-      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_crud_is_scoped_and_privilege_payloads_cannot_escalate (method='get')",
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='get', target='')",
       "status": "PASS"
     },
     {
-      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_crud_is_scoped_and_privilege_payloads_cannot_escalate (method='patch')",
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='post', target='')",
       "status": "PASS"
     },
     {
-      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_crud_is_scoped_and_privilege_payloads_cannot_escalate (method='delete')",
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='get', target='37/')",
       "status": "PASS"
     },
     {
-      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_crud_is_scoped_and_privilege_payloads_cannot_escalate",
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='put', target='37/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='patch', target='37/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='delete', target='37/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='get', target='35/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='put', target='35/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='patch', target='35/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='delete', target='35/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='get', target='')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='post', target='')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='get', target='37/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='put', target='37/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='patch', target='37/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='delete', target='37/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='get', target='35/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='put', target='35/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='patch', target='35/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='delete', target='35/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self",
       "status": "PASS"
     },
     {

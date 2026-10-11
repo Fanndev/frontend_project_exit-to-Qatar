@@ -13,6 +13,7 @@ const runtime = {
   get: async () => ({ data: [] }),
 };
 globalThis.__staffDirectoryTest = runtime;
+globalThis.localStorage = { getItem: key => key === 'accessToken' ? runtime.token : key === 'adminSession' ? JSON.stringify({ accessToken: runtime.token, role: runtime.role }) : null };
 const bundle = await build({
   stdin: { contents: 'export { default } from "./src/stores/staffStore"; export * from "./src/utils/staffDirectory";', resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false,
   platform: 'node', format: 'esm',
@@ -20,7 +21,7 @@ const bundle = await build({
     builder.onResolve({ filter: /services\/axios|stores\/authStore|\.\/authStore|utils\/handleError|react-toastify/ }, args => ({ path: args.path, namespace: 'test-boundary' }));
     builder.onLoad({ filter: /.*/, namespace: 'test-boundary' }, args => ({ contents:
       args.path.includes('authStore')
-        ? 'export const useAuthStore = { getState: () => ({ accessToken: globalThis.__staffDirectoryTest.token, role: globalThis.__staffDirectoryTest.role }), subscribe: fn => { globalThis.__staffDirectoryTest.listeners.push(fn); return () => {}; } };'
+        ? 'export const useAuthStore = { getState: () => ({ accessToken: globalThis.__staffDirectoryTest.token, role: globalThis.__staffDirectoryTest.role, userId: 9, syncStoredSession: () => false, checkCredential: async () => true }), subscribe: fn => { globalThis.__staffDirectoryTest.listeners.push(fn); return () => {}; } };'
         : args.path.includes('axios')
           ? 'export default { get: (...args) => globalThis.__staffDirectoryTest.get(...args) };'
           : args.path.includes('handleError')
@@ -40,8 +41,14 @@ test('two application roles use exact labels; Django flags never grant account m
   assert.equal(readAccountSession(tokenFor({ exp: 1 })), null);
   assert.equal(canManageAccount('admin', staff), true);
   assert.equal(canManageAccount('staff', staff), false);
+  assert.equal(canManageAccount('admin', { ...staff, role: 'admin' }), true);
   assert.equal(canManageAccount('staff', { ...staff, role: 'admin' }), false);
   assert.equal(canManageAccount(null, staff), false);
+});
+
+test('server JWT string identity is normalized and invalid identities fail closed', () => {
+  assert.equal(readAccountSession(tokenFor({ user_id: '9' })).userId, 9);
+  for (const user_id of ['9x', '', '0', -1, null, '1.5']) assert.equal(readAccountSession(tokenFor({ user_id })), null);
 });
 
 test('loading clears previous totals instead of showing zero accounts', async () => {

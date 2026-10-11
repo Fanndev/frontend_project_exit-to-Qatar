@@ -42,7 +42,7 @@ const find = (items, label) => items.find((item) => item.label === label);
 
 assert.ok(find(superAdminItems, "Blacklist"), "Super Admin must see Blacklist");
 assert.ok(find(superAdminItems, "Staff & Akses"), "Super Admin must see staff access");
-assert.equal(find(staffItems, "Staff & Akses"), undefined, "Staff must not see staff access");
+assert.equal(find(staffItems, "Staff & Akses"), undefined, "Only Super Admin may see account management");
 assert.equal(find(staffItems, "Pembayaran"), undefined, "Staff must not see the payment parent");
 assert.equal(find(staffItems, "Laporan Kwitansi"), undefined, "Staff must not see the Super Admin receipt report");
 assert.deepEqual(
@@ -61,8 +61,8 @@ for (const role of [null, undefined, "super_admin", { is_superuser: true }]) {
   assert.equal(navigation.resolveAdminRole(role), "staff", "Only the documented login role may grant Super Admin navigation");
 }
 for (const [pathname, search] of [
-  ["/admin/staffs", ""], ["/admin/staffs/form", ""], ["/admin/staffs/42", ""],
-  ["/admin/STAFFS", ""], ["/admin/%73taffs", ""], ["/admin/payments", ""],
+  ["/admin/payments", ""],
+  ["/admin/staffs", ""], ["/admin/staffs/form", "?id=42"], ["/admin/staffs/42", ""], ["/admin/STAFFS", ""], ["/admin/%73taffs", ""],
   ["/admin/reports", "?page=2&view=receipts"],
 ]) {
   assert.equal(navigation.isAdminRouteAllowed("staff", { pathname, search }), false, `Staff must not open ${pathname}${search}`);

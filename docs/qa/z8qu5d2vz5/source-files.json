@@ -1,0 +1,123 @@
+{
+  "executed_head": "44e5208da6342b450b1a3ce113e6d3a9d4d635cc",
+  "verified_source_commit": "4b61a322d71e10f611d72c8f67bfbbd990cf44a0",
+  "backend_executed_head": "a08f3375a263614b4512e97fc1a4c04dd9ef4890",
+  "latest_dev": {
+    "frontend": "800ecc1",
+    "backend": "4a59479"
+  },
+  "files": [
+    {
+      "path": "scripts/test-admin-auth-browser.mjs",
+      "sha256": "4805556140CA6F8B0A16B12F7597AFC83B5E082D868CD9269EDDEC576A14418B"
+    },
+    {
+      "path": "scripts/test-admin-navigation.mjs",
+      "sha256": "EE31B96CECE9BDF5E2CC517DC52C05D586D78E73F5348DE79A8E4F03362FABB4"
+    },
+    {
+      "path": "scripts/test-admin-sidebar-browser.mjs",
+      "sha256": "D482E46CD9FF21AE8E258EAB2742B690C10F62B1AC06211652D8E9665C9324E4"
+    },
+    {
+      "path": "src/features/admin-navigation/AdminRouteGuard.tsx",
+      "sha256": "7A8D1CD8155FCE73C7863FE375FB82303D0299D83CAAAB1D25356D080EBBA30D"
+    },
+    {
+      "path": "src/features/admin-navigation/navigation.ts",
+      "sha256": "89428CDC6F9857AC31A1E315C855A33F4FB73A5CAB435D19607B7845A8D5653A"
+    },
+    {
+      "path": "src/layouts/AdminLayout.tsx",
+      "sha256": "8C2E6EE38B493BC1425C57DD3C5F6631E4B9FCB5942A7BE5064CD10E50526F53"
+    },
+    {
+      "path": "src/pages/admin/sections/staff/AccountDirectory.tsx",
+      "sha256": "D8C85FADD5F83A4A78DC7802DD77A77680318E7F2FDBA494CA8BEEA96290F2CA"
+    },
+    {
+      "path": "src/pages/admin/sections/staff/AccountForm.tsx",
+      "sha256": "06F3D1213511F612077D891FC5602296F8A438426ED7E2DEA9B89BB39EBD5DDA"
+    },
+    {
+      "path": "src/pages/admin/sections/staff/detail.tsx",
+      "sha256": "AFE0BD404B1E981F34F068565780E281AF19D5C5C6A7C6AF657CF2B45F6E91F5"
+    },
+    {
+      "path": "src/pages/admin/sections/staff/form.tsx",
+      "sha256": "3046227CFC79D0C16BC8EFA326E46983ABCB1A01B506E0C2F980B4DE0C6FEDDD"
+    },
+    {
+      "path": "src/services/axios.ts",
+      "sha256": "95FD00616690230A64D42D804B6B3F0D47BB47BAA15D4D861505EE88B52C3F7B"
+    },
+    {
+      "path": "src/stores/authStore.ts",
+      "sha256": "ECAC654E57BD41A317D80856EDD3FE67BBAD5D891412EA0F086655D5218C19C6"
+    },
+    {
+      "path": "src/stores/staffStore.ts",
+      "sha256": "E3F2FACAA1934A1A8A5965743AED56FB3AAD6817A877BEB3E2FDD31BD0822CBF"
+    },
+    {
+      "path": "src/types/auth.ts",
+      "sha256": "0D2B19E58E2E88FA691642DFE3B91A1CD2EDD01323C2270FC16A0311F4E19228"
+    },
+    {
+      "path": "src/utils/staffDirectory.ts",
+      "sha256": "0F5972A477C7C772721097A0E055DEA3280DBEBEED6CA6087CC02FC5F8B10BE5"
+    },
+    {
+      "path": "tests/qa-accounts-real.mjs",
+      "sha256": "A78C309306BA6CAFE3FEF487249B4AD0F10A74D1E25D051AA63896403C922437"
+    },
+    {
+      "path": "tests/staff-account-browser.mjs",
+      "sha256": "00A2F36F1656A8FB964074B0F73996851A9F9784F1740E4E8948BC5C53048E82"
+    },
+    {
+      "path": "tests/staff-account-flow.test.mjs",
+      "sha256": "5FE2AB5E9893C7037A7BE8F05C220C6FE8CCD2F458AC4FEE126794F8785CF180"
+    },
+    {
+      "path": "tests/staff-directory-ui.mjs",
+      "sha256": "7797F2A1BE8C758C043B3A2DEEE592C9202C305450A9AFD5E0D2F6D1FDBAD046"
+    },
+    {
+      "path": "tests/staff-directory.test.mjs",
+      "sha256": "51FAFD117E8FF7114B8D842ACC6807DB9A5C94F7073BCBDBB60A20287232B9C7"
+    }
+  ],
+  "backend_files": [
+    {
+      "path": "accounts/models.py",
+      "sha256": "B07F4B30CB9E6D855C64CAD73EE611254BA7C84F672657D6A7FC466368A3A1DA"
+    },
+    {
+      "path": "accounts/tests_account_access_qa.py",
+      "sha256": "929B38203274E276B78CDB4B7F440A360C61C023A046EFAD2162E841F2CBA65A"
+    },
+    {
+      "path": "qa_accounts_browser_server.py",
+      "sha256": "8215C2B112F776322F47635CCEDFFD85F3D8BB1BA640E57CCA29B6E910663822"
+    },
+    {
+      "path": "v1/accounts/serializers.py",
+      "sha256": "002308C7023D3D1C2ACEDB3CA89156E390F52D4EC13E21A300C99EBC6ABF2A73"
+    },
+    {
+      "path": "v1/accounts/tests.py",
+      "sha256": "24FF3DEDA17052BC719C8997C5029914F7759B6FA21D65773E823BA82970025D"
+    },
+    {
+      "path": "v1/accounts/views.py",
+      "sha256": "ACBFC54D1A887D6655F5A3E6140B7F8B8AD3DE5A22304342F50139430AEFA039"
+    },
+    {
+      "path": "v1/core/permissions.py",
+      "sha256": "027DB400E38BA01597B16E0F44EA5E81495523F9BB7F1876B41A437187F90097"
+    }
+  ],
+  "backend_verified_source_commit": "2132de89c18c0aab82dd4e71b259e04b9da40270",
+  "backend_fixture_seed_commit": "29478155268618778811599755cb6041fc0a2a77"
+}

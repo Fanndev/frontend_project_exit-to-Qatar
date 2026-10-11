@@ -2,149 +2,219 @@ TAP version 13
 # Subtest: create failures return field errors and do not show success
 ok 1 - create failures return field errors and do not show success
   ---
-  duration_ms: 9.042
+  duration_ms: 7.5146
+  ...
+# Subtest: a stale directory cannot request Admin data after a peer login
+ok 2 - a stale directory cannot request Admin data after a peer login
+  ---
+  duration_ms: 8.9334
+  ...
+# Subtest: a stale form cannot send any mutation after a peer login
+ok 3 - a stale form cannot send any mutation after a peer login
+  ---
+  duration_ms: 1.9099
+  ...
+# Subtest: storage events clear the previous account cache and update the idle tab identity
+ok 4 - storage events clear the previous account cache and update the idle tab identity
+  ---
+  duration_ms: 3.0061
   ...
 # Subtest: direct detail/edit requests always fetch the target and never use a stale cache fallback
-ok 2 - direct detail/edit requests always fetch the target and never use a stale cache fallback
+ok 5 - direct detail/edit requests always fetch the target and never use a stale cache fallback
   ---
-  duration_ms: 1.6108
+  duration_ms: 2.0003
+  ...
+# Subtest: Super Admin uses the account endpoint and Staff detail never sends a request
+ok 6 - Super Admin uses the account endpoint and Staff detail never sends a request
+  ---
+  duration_ms: 7.681
+  ...
+# Subtest: credential validation normalizes identity and applies the current server role
+ok 7 - credential validation normalizes identity and applies the current server role
+  ---
+  duration_ms: 5.9278
+  ...
+# Subtest: revoked credentials remove the session and sensitive account cache
+ok 8 - revoked credentials remove the session and sensitive account cache
+  ---
+  duration_ms: 2.9444
+  ...
+# Subtest: an old credential response cannot clear a newer login
+ok 9 - an old credential response cannot clear a newer login
+  ---
+  duration_ms: 1.3181
+  ...
+# Subtest: a login in another tab replaces local identity without erasing its persisted session
+ok 10 - a login in another tab replaces local identity without erasing its persisted session
+  ---
+  duration_ms: 1.3868
+  ...
+# Subtest: a late credential success cannot overwrite a login made in another tab
+ok 11 - a late credential success cannot overwrite a login made in another tab
+  ---
+  duration_ms: 11.5649
+  ...
+# Subtest: a late credential failure cannot erase a login made in another tab
+ok 12 - a late credential failure cannot erase a login made in another tab
+  ---
+  duration_ms: 1.8441
+  ...
+# Subtest: same-token peer role changes are reconciled with the authoritative current account
+ok 13 - same-token peer role changes are reconciled with the authoritative current account
+  ---
+  duration_ms: 4.2605
+  ...
+# Subtest: a pending own downgrade cannot overwrite a peer login
+ok 14 - a pending own downgrade cannot overwrite a peer login
+  ---
+  duration_ms: 9.7817
+  ...
+# Subtest: a pending own deactivation cannot remove a peer login
+ok 15 - a pending own deactivation cannot remove a peer login
+  ---
+  duration_ms: 12.8425
   ...
 # Subtest: password is required for create and empty edit password is omitted from PATCH
-ok 3 - password is required for create and empty edit password is omitted from PATCH
+ok 16 - password is required for create and empty edit password is omitted from PATCH
   ---
-  duration_ms: 1.2757
+  duration_ms: 0.9711
   ...
 # Subtest: Staff cannot send an admin role or modify an Admin target
-ok 4 - Staff cannot send an admin role or modify an Admin target
+ok 17 - Staff cannot send an admin role or modify an Admin target
   ---
-  duration_ms: 2.0205
+  duration_ms: 0.824
   ...
-# Subtest: Staff mutations omit role even if staff is supplied by a caller
-ok 5 - Staff mutations omit role even if staff is supplied by a caller
+# Subtest: Staff cannot list or mutate accounts even when the requested role is staff
+ok 18 - Staff cannot list or mutate accounts even when the requested role is staff
   ---
-  duration_ms: 1.6597
+  duration_ms: 4.3014
   ...
 # Subtest: Super Admin role requests must be confirmed by the response, not silently ignored
-ok 6 - Super Admin role requests must be confirmed by the response, not silently ignored
+ok 19 - Super Admin role requests must be confirmed by the response, not silently ignored
   ---
-  duration_ms: 1.3055
+  duration_ms: 1.0798
   ...
 # Subtest: a pending save cannot produce duplicate requests
-ok 7 - a pending save cannot produce duplicate requests
+ok 20 - a pending save cannot produce duplicate requests
   ---
-  duration_ms: 1.172
+  duration_ms: 5.6945
   ...
 # Subtest: last-admin, 403, and 404 results remain failures with readable server messages
-ok 8 - last-admin, 403, and 404 results remain failures with readable server messages
+ok 21 - last-admin, 403, and 404 results remain failures with readable server messages
   ---
-  duration_ms: 2.1739
+  duration_ms: 5.6869
   ...
 # Subtest: own role changes persist the server-confirmed session role and clear private caches
-ok 9 - own role changes persist the server-confirmed session role and clear private caches
+ok 22 - own role changes persist the server-confirmed session role and clear private caches
   ---
-  duration_ms: 3.2546
+  duration_ms: 2.6521
   ...
 # Subtest: own deactivation clears the token, persisted session, and previous account data
-ok 10 - own deactivation clears the token, persisted session, and previous account data
+ok 23 - own deactivation clears the token, persisted session, and previous account data
   ---
-  duration_ms: 1.2674
+  duration_ms: 13.8848
   ...
 # Subtest: a late mutation from an old session cannot populate the new session or show success
-ok 11 - a late mutation from an old session cannot populate the new session or show success
+ok 24 - a late mutation from an old session cannot populate the new session or show success
   ---
-  duration_ms: 1.1448
+  duration_ms: 4.5431
   ...
 # Subtest: a directory refresh failure does not unlock an in-flight account save
-ok 12 - a directory refresh failure does not unlock an in-flight account save
+ok 25 - a directory refresh failure does not unlock an in-flight account save
   ---
-  duration_ms: 1.2138
+  duration_ms: 8.4684
   ...
 # Subtest: session persistence failure after own downgrade fails closed instead of retaining Admin access
-ok 13 - session persistence failure after own downgrade fails closed instead of retaining Admin access
+ok 26 - session persistence failure after own downgrade fails closed instead of retaining Admin access
   ---
-  duration_ms: 1.9331
+  duration_ms: 5.8129
   ...
 # Subtest: create responses cannot change the existing authenticated account role
-ok 14 - create responses cannot change the existing authenticated account role
+ok 27 - create responses cannot change the existing authenticated account role
   ---
-  duration_ms: 0.7628
+  duration_ms: 0.7085
   ...
 # Subtest: fresh own-account reads synchronize a revoked role and discard previous account cache
-ok 15 - fresh own-account reads synchronize a revoked role and discard previous account cache
+ok 28 - fresh own-account reads synchronize a revoked role and discard previous account cache
   ---
-  duration_ms: 1.015
+  duration_ms: 1.916
   ...
 # Subtest: a same-session detail 404 cannot release the pending mutation lock
-ok 16 - a same-session detail 404 cannot release the pending mutation lock
+ok 29 - a same-session detail 404 cannot release the pending mutation lock
   ---
-  duration_ms: 1.3776
+  duration_ms: 9.2625
   ...
 # Subtest: two application roles use exact labels; Django flags never grant account management
-ok 17 - two application roles use exact labels; Django flags never grant account management
+ok 30 - two application roles use exact labels; Django flags never grant account management
   ---
-  duration_ms: 38.9072
+  duration_ms: 7.0007
+  ...
+# Subtest: server JWT string identity is normalized and invalid identities fail closed
+ok 31 - server JWT string identity is normalized and invalid identities fail closed
+  ---
+  duration_ms: 3.2824
   ...
 # Subtest: loading clears previous totals instead of showing zero accounts
-ok 18 - loading clears previous totals instead of showing zero accounts
+ok 32 - loading clears previous totals instead of showing zero accounts
   ---
-  duration_ms: 2.9865
+  duration_ms: 2.5026
   ...
 # Subtest: paginated results use API total, not current page length; combined query reaches HTTP
-ok 19 - paginated results use API total, not current page length; combined query reaches HTTP
+ok 33 - paginated results use API total, not current page length; combined query reaches HTTP
   ---
-  duration_ms: 1.198
+  duration_ms: 0.6341
   ...
 # Subtest: 403 clears old rows and totals; retry clears the previous error
-ok 20 - 403 clears old rows and totals; retry clears the previous error
+ok 34 - 403 clears old rows and totals; retry clears the previous error
   ---
-  duration_ms: 1.2936
+  duration_ms: 5.8946
   ...
 # Subtest: unpaginated contract filters the full authorized response and paginates locally
-ok 21 - unpaginated contract filters the full authorized response and paginates locally
+ok 35 - unpaginated contract filters the full authorized response and paginates locally
   ---
-  duration_ms: 3.2366
+  duration_ms: 4.2574
   ...
 # Subtest: a late response cannot overwrite a newer filter result
-ok 22 - a late response cannot overwrite a newer filter result
+ok 36 - a late response cannot overwrite a newer filter result
   ---
-  duration_ms: 0.7229
+  duration_ms: 0.6939
   ...
 # Subtest: a session change clears account data and rejects the previous session response
-ok 23 - a session change clears account data and rejects the previous session response
+ok 37 - a session change clears account data and rejects the previous session response
   ---
-  duration_ms: 8.1185
+  duration_ms: 1.9608
   ...
 # Subtest: DRF pagination uses the supplied total and never filters a partial server page
-ok 24 - DRF pagination uses the supplied total and never filters a partial server page
+ok 38 - DRF pagination uses the supplied total and never filters a partial server page
   ---
-  duration_ms: 0.8841
+  duration_ms: 1.7068
   ...
 # Subtest: malformed responses are errors rather than successful empty lists
-ok 25 - malformed responses are errors rather than successful empty lists
+ok 39 - malformed responses are errors rather than successful empty lists
   ---
-  duration_ms: 1.585
+  duration_ms: 1.5952
   ...
 # Subtest: existing edit forms retain the full authorized account cache outside the filtered page
-ok 26 - existing edit forms retain the full authorized account cache outside the filtered page
+ok 40 - existing edit forms retain the full authorized account cache outside the filtered page
   ---
-  duration_ms: 1.2002
+  duration_ms: 2.3864
   ...
 # Subtest: directory uses the login session role even when JWT has no role claim
-ok 27 - directory uses the login session role even when JWT has no role claim
+ok 41 - directory uses the login session role even when JWT has no role claim
   ---
-  duration_ms: 1.3974
+  duration_ms: 1.2215
   ...
 # Subtest: a role change with the same token clears both directory and edit caches
-ok 28 - a role change with the same token clears both directory and edit caches
+ok 42 - a role change with the same token clears both directory and edit caches
   ---
-  duration_ms: 0.4744
+  duration_ms: 0.6067
   ...
-1..28
-# tests 28
+1..42
+# tests 42
 # suites 0
-# pass 28
+# pass 42
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 2097.4475
+# duration_ms 763.4013

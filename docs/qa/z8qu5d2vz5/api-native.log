@@ -153,11 +153,11 @@ test_duplicate_username_has_field_error (v1.accounts.tests.StaffAccountTests.tes
 test_staff_cannot_set_role_on_create_or_update (v1.accounts.tests.StaffAccountTests.test_staff_cannot_set_role_on_create_or_update) ... ok
 test_staff_create_requires_valid_password_and_hashes_it (v1.accounts.tests.StaffAccountTests.test_staff_create_requires_valid_password_and_hashes_it) ... ok
 test_status_audit_records_only_successful_change_without_credentials (v1.accounts.tests.StaffAccountTests.test_status_audit_records_only_successful_change_without_credentials) ... ok
+test_legacy_admin_write_cannot_overwrite_concurrent_admin_promotion (v1.accounts.tests.LastAdminConcurrencyTests.test_legacy_admin_write_cannot_overwrite_concurrent_admin_promotion) ... ok
 test_simultaneous_demotions_leave_one_active_admin (v1.accounts.tests.LastAdminConcurrencyTests.test_simultaneous_demotions_leave_one_active_admin) ... ok
-test_staff_write_cannot_overwrite_concurrent_admin_promotion (v1.accounts.tests.LastAdminConcurrencyTests.test_staff_write_cannot_overwrite_concurrent_admin_promotion) ... ok
 
 ----------------------------------------------------------------------
-Ran 15 tests in 7.834s
+Ran 15 tests in 7.023s
 
 OK
 Destroying test database for alias 'default' ('test_qa_accounts_z8qu5d2vz5')...

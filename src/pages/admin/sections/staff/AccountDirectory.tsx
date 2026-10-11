@@ -68,7 +68,7 @@ export default function AccountDirectory() {
           <ul className="list-disc space-y-1 pl-4 text-sm text-slate-600"><li>Melihat akun Super Admin dan Staff sesuai izin.</li><li>Mengelola akun dan perubahan role.</li><li>Mengakses laporan, profit, dan agregat keuangan.</li></ul>
         </div>
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-4"><h3 className="mb-2 font-sans text-base font-semibold text-slate-900">Staff</h3>
-          <ul className="list-disc space-y-1 pl-4 text-sm text-slate-600"><li>Melihat akun dan menjalankan aksi yang diizinkan.</li><li>Tidak mengelola akun Super Admin atau mengubah role.</li><li>Tidak mengakses laporan, profit, dan agregat keuangan.</li></ul>
+          <ul className="list-disc space-y-1 pl-4 text-sm text-slate-600"><li>Tidak dapat mengakses halaman atau mengelola akun.</li><li>Pengelolaan akun dan perubahan role hanya oleh Super Admin.</li><li>Tidak mengakses laporan, profit, dan agregat keuangan.</li></ul>
         </div>
       </div>
       <p className="mt-3 text-xs text-slate-500">Role akun login berbeda dari jabatan kontak pada website. Pengaturan role tidak tersedia di halaman ini.</p>
@@ -104,7 +104,6 @@ export default function AccountDirectory() {
         <Button variant="outline" className="mt-4" onClick={() => setRefresh(value => value + 1)}>Coba Lagi</Button>
       </div> : loading ? <div role="status" className="rounded-xl border bg-white p-10 text-center text-sm text-slate-500">Memuat daftar akun…</div> : rows.length === 0 ?
         <div role="status" className="rounded-xl border bg-white p-10 text-center"><h3 className="font-sans text-base font-semibold text-slate-800">{filtered ? "Tidak ada akun yang sesuai filter" : "Belum ada akun yang dapat ditampilkan"}</h3><p className="mt-2 text-sm text-slate-500">{filtered ? "Ubah pencarian atau reset filter untuk melihat daftar kembali." : "Akun yang diizinkan akan muncul di sini."}</p></div> : <>
-          {viewerRole !== "admin" && <p className="text-sm text-slate-500">Daftar akun ditampilkan dalam mode baca saja sesuai akses Anda.</p>}
           <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block"><table className="w-full text-left text-sm"><caption className="sr-only">Daftar akun login dan aksesnya</caption><thead className="bg-slate-50 text-slate-600"><tr>{["Username / Email", "Role", "Status", "Aksi"].map(label => <th key={label} scope="col" className="px-4 py-3 font-semibold">{label}</th>)}</tr></thead>
             <tbody>{rows.map(staff => <tr key={staff.id} className="border-t border-slate-100"><th scope="row" className="px-4 py-4"><div className="font-semibold text-slate-900">{staff.username}</div><div className="break-all font-normal text-slate-500">{staff.email || "Email belum tersedia"}</div></th><td className="px-4 py-4"><RoleBadge role={staff.role} /></td><td className="px-4 py-4"><StatusBadge active={staff.is_active} /></td><td className="px-4 py-4">{actions(staff)}</td></tr>)}</tbody>
           </table></div>

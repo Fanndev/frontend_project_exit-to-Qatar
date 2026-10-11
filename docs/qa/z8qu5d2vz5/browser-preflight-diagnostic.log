@@ -1,0 +1,9 @@
+RUN UI-25
+3:34:42 AM [vite] http proxy error: /api/v1/jamaah/?status=pending_approval&page_size=1
+Error: connect ECONNREFUSED 127.0.0.1:8015
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)
+    at TCPConnectWrap.callbackTrampoline (node:internal/async_hooks:130:17)
+UI-25 refresh: synchronized at http://127.0.0.1:5191/admin/staffs
+UI-25 save: synchronized at http://127.0.0.1:5191/admin/staffs/form
+PASS UI-25
+{"pass":1,"fail":0,"blocked":0}
