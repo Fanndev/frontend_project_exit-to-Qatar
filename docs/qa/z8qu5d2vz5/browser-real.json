@@ -1,0 +1,86 @@
+{
+  "frontend_commit": "852cbda71c0d114bec69dd43aebefba8cd40bd7b",
+  "backend_commit": "6090be2eb27e0d7ca67577f8aeb470145e46e300",
+  "database": "qa_accounts_z8qu5d2vz5",
+  "postgresql": "PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit",
+  "real_api": true,
+  "response_mocking": false,
+  "pass": 5,
+  "fail": 7,
+  "blocked": 1,
+  "cases": [
+    {
+      "id": "UI-01",
+      "acceptance": "Admin list includes both roles and uses the admin contract",
+      "status": "FAIL",
+      "error": "Server-issued JWT has string user_id; FE readAccountSession rejects it and never requests the directory."
+    },
+    {
+      "id": "UI-02",
+      "acceptance": "Search/status/role reset and pagination work on the rendered data",
+      "status": "BLOCKED",
+      "error": "Blocked by rejected string JWT user_id; filter/pagination cannot reach real data."
+    },
+    {
+      "id": "UI-03",
+      "acceptance": "Admin can create an Admin account through the UI",
+      "status": "FAIL",
+      "error": "Creating Admin must use /users/, not the Staff-only serializer.\n\n400 !== 201\n"
+    },
+    {
+      "id": "UI-04",
+      "acceptance": "Existing Admin direct URL/detail/edit loads the real account",
+      "status": "FAIL",
+      "error": "The account exists on /users/ but FE requests /staff/.\n\n0 !== 1\n"
+    },
+    {
+      "id": "UI-05",
+      "acceptance": "Staff has UI access to operations allowed by the actual server",
+      "status": "FAIL",
+      "error": "Staff API is allowed but the FE guard denies the entire account page.\n\n0 !== 1\n"
+    },
+    {
+      "id": "UI-06",
+      "acceptance": "Guest denied management, public contacts remain visible",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-07",
+      "acceptance": "Staff create/password requirement/direct URL/reload works for Admin",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-08",
+      "acceptance": "Duplicate username/API failure retains input and never shows success",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-09",
+      "acceptance": "Cancel status confirmation sends no PATCH and status stays active",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-10",
+      "acceptance": "Desktop/mobile form/detail remain usable with keyboard",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-13",
+      "acceptance": "Session account identity matches the actual API model for self synchronization",
+      "status": "FAIL",
+      "error": "JWT user_id string remains unnormalized in authStore; numeric account.id cannot match syncCurrentAccount.\n\n'1' !== 1\n"
+    },
+    {
+      "id": "UI-11",
+      "acceptance": "External downgrade + reload does not retain Admin role/control",
+      "status": "FAIL",
+      "error": "Reload must align to current Staff role or clear the revoked Admin session."
+    },
+    {
+      "id": "UI-12",
+      "acceptance": "Deactivation rejects existing token and FE removes the old session",
+      "status": "FAIL",
+      "error": "Without /me/ revalidation, restricted routes keep the revoked token in storage.\n\nfalse !== true\n"
+    }
+  ]
+}
