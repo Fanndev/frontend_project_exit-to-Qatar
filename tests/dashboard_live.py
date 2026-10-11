@@ -14,6 +14,9 @@ sys.path.insert(0, str(backend))
 os.environ["PYTHON_DOTENV_DISABLED"] = "1"
 os.environ["QA_DB_NAME"] = database
 os.environ["DJANGO_SETTINGS_MODULE"] = "qa_account_settings"
+# The reused backend runner must not overwrite the existing account QA evidence.
+os.environ["QA_RESULT_PATH"] = str(root / "dashboard-backend-results.json")
+os.environ["QA_REQUEST_EVIDENCE_PATH"] = str(root / "dashboard-backend-requests.jsonl")
 # Reuse the backend's committed QA isolation; adapt credentials only for this private Docker DB.
 import qa_account_settings
 qa_account_settings.DATABASES["default"].update(
