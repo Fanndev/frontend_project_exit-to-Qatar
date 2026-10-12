@@ -20,10 +20,6 @@ const topbar = await readFile(
   new URL("../src/features/admin-navigation/AdminTopbar.tsx", import.meta.url),
   "utf8",
 );
-const dashboard = await readFile(
-  new URL("../src/pages/admin/sections/Dashboard.tsx", import.meta.url),
-  "utf8",
-);
 const sidebarPrimitives = await readFile(
   new URL("../src/components/ui/sidebar.tsx", import.meta.url),
   "utf8",
@@ -119,7 +115,7 @@ assert.match(
   /group-data-\[collapsible=icon\]:hidden/,
   "Brand mark must hide when collapsed so the toggle stays visible",
 );
-assert.match(dashboard, /max-w-5xl mr-auto/, "Dashboard must align to the left when the sidebar collapses");
+// Dashboard layout is covered by tests/dashboard-browser.mjs using actual viewport geometry.
 assert.match(sidebarPrimitives, /SIDEBAR_WIDTH_ICON = "3\.5rem"/, "Collapsed sidebar must reserve room for its toggle");
 assert.match(topbar, /Cari jamaah, paket, atau nomor transaksi/, "Topbar must provide the requested search affordance");
 assert.match(topbar, /aria-label="Notifikasi"/, "Topbar must expose a notification indicator");
