@@ -109,7 +109,7 @@ export function AdminTopbar() {
           <DropdownMenuSeparator className="m-0" />
           <DropdownMenuItem
             className="cursor-pointer px-3 py-2.5 text-sm font-semibold text-[#5C0F26] focus:bg-[#F7EEF1] focus:text-[#5C0F26]"
-            onSelect={() => navigate(preview ? "/admin/reports?view=team" : "/admin/customers?status=pending_approval")}
+            onSelect={() => navigate(preview ? "/admin/reports?view=team&tab=tasks" : "/admin/customers?status=pending_approval")}
           >
             <UserRoundCheck aria-hidden="true" />
             {preview ? "Tugas & Laporan Tim" : "Buka antrean persetujuan"}

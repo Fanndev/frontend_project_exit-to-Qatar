@@ -27,6 +27,16 @@
   ],
   "requests": [
     {
+      "actor": "admin",
+      "method": "GET",
+      "url": "http://127.0.0.1:5211/api/v1/accounts/me/"
+    },
+    {
+      "actor": "admin",
+      "method": "GET",
+      "url": "http://127.0.0.1:5211/api/v1/accounts/me/"
+    },
+    {
       "actor": "staff",
       "method": "GET",
       "url": "http://127.0.0.1:5212/api/v1/accounts/me/"
@@ -39,12 +49,22 @@
     {
       "actor": "admin",
       "method": "GET",
-      "url": "http://127.0.0.1:5211/api/v1/accounts/me/"
+      "url": "http://127.0.0.1:5211/__dashboard_demo/tasks"
+    },
+    {
+      "actor": "admin",
+      "method": "GET",
+      "url": "http://127.0.0.1:5211/__dashboard_demo/tasks"
     },
     {
       "actor": "admin",
       "method": "GET",
       "url": "http://127.0.0.1:5211/api/v1/accounts/me/"
+    },
+    {
+      "actor": "admin",
+      "method": "GET",
+      "url": "http://127.0.0.1:5211/api/v1/admin/reports/dashboard/"
     },
     {
       "actor": "staff",
@@ -69,26 +89,6 @@
     {
       "actor": "admin",
       "method": "GET",
-      "url": "http://127.0.0.1:5211/__dashboard_demo/tasks"
-    },
-    {
-      "actor": "admin",
-      "method": "GET",
-      "url": "http://127.0.0.1:5211/__dashboard_demo/tasks"
-    },
-    {
-      "actor": "admin",
-      "method": "GET",
-      "url": "http://127.0.0.1:5211/api/v1/accounts/me/"
-    },
-    {
-      "actor": "admin",
-      "method": "GET",
-      "url": "http://127.0.0.1:5211/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "actor": "admin",
-      "method": "GET",
       "url": "http://127.0.0.1:5211/api/v1/admin/reports/revenue/?period=monthly"
     },
     {
@@ -240,6 +240,31 @@
       "actor": "admin",
       "method": "GET",
       "url": "http://127.0.0.1:5211/api/v1/accounts/me/"
+    },
+    {
+      "actor": "admin",
+      "method": "GET",
+      "url": "http://127.0.0.1:5211/api/v1/accounts/me/"
+    },
+    {
+      "actor": "admin",
+      "method": "GET",
+      "url": "http://127.0.0.1:5211/__dashboard_demo/notes"
+    },
+    {
+      "actor": "admin",
+      "method": "GET",
+      "url": "http://127.0.0.1:5211/__dashboard_demo/tasks"
+    },
+    {
+      "actor": "admin",
+      "method": "GET",
+      "url": "http://127.0.0.1:5211/__dashboard_demo/notes"
+    },
+    {
+      "actor": "admin",
+      "method": "GET",
+      "url": "http://127.0.0.1:5211/__dashboard_demo/tasks"
     },
     {
       "actor": "admin",
@@ -250,21 +275,6 @@
       "actor": "staff",
       "method": "GET",
       "url": "http://127.0.0.1:5212/__dashboard_demo/tasks"
-    },
-    {
-      "actor": "admin",
-      "method": "GET",
-      "url": "http://127.0.0.1:5211/__dashboard_demo/tasks"
-    },
-    {
-      "actor": "admin",
-      "method": "GET",
-      "url": "http://127.0.0.1:5211/__dashboard_demo/tasks"
-    },
-    {
-      "actor": "admin",
-      "method": "GET",
-      "url": "http://127.0.0.1:5211/api/v1/accounts/me/"
     },
     {
       "actor": "admin",
@@ -309,7 +319,7 @@
     {
       "actor": "staff",
       "method": "PATCH",
-      "url": "http://127.0.0.1:5212/__dashboard_demo/tasks/b08b03f2-daca-4820-9f4d-18c99e07ca8d/read"
+      "url": "http://127.0.0.1:5212/__dashboard_demo/tasks/064a0a01-eb1e-4107-940a-12c95a0821c3/read"
     },
     {
       "actor": "staff",
@@ -319,7 +329,7 @@
     {
       "actor": "staff",
       "method": "PATCH",
-      "url": "http://127.0.0.1:5212/__dashboard_demo/tasks/b08b03f2-daca-4820-9f4d-18c99e07ca8d/complete"
+      "url": "http://127.0.0.1:5212/__dashboard_demo/tasks/064a0a01-eb1e-4107-940a-12c95a0821c3/complete"
     },
     {
       "actor": "staff",

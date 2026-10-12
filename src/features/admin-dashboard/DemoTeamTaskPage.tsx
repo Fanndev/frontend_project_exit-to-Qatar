@@ -3,8 +3,15 @@ import { useSearchParams } from "react-router-dom";
 import AdminLayout from "../../layouts/AdminLayout";
 import { useDemoTasks } from "./demoTaskContext";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../components/ui/dialog";
+import { TeamNotesDashboard } from "../team-notes/TeamNotesDashboard";
 
-export function DemoTeamTaskPage() { return <AdminLayout><DemoTeamTaskContent /></AdminLayout>; }
+export function DemoTeamTaskPage() { return <AdminLayout><TeamWorkspace /></AdminLayout>; }
+
+function TeamWorkspace() {
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "tasks" || params.has("task") ? "tasks" : "notes";
+  return <div className="space-y-6"><header><p className="text-xs text-muted-foreground">Sistem / Tim</p><h1 className="mt-1">Tugas & Laporan Tim</h1><p className="mt-2 text-sm text-muted-foreground">Catatan lapangan, rincian operasional, dan tugas tim dalam satu ruang kerja.</p></header><div role="tablist" aria-label="Bagian tim" className="flex gap-2 border-b border-border pb-3">{[["notes", "Catatan Lapangan"], ["tasks", "Tugas"]].map(([value, label]) => <button key={value} role="tab" type="button" aria-selected={tab === value} aria-controls={`team-${value}`} id={`team-tab-${value}`} className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${tab === value ? "bg-primary text-white" : "bg-muted text-foreground hover:bg-accent"}`} onClick={() => { const next = new URLSearchParams(params); next.set("tab", value); next.delete("task"); setParams(next); }}>{label}</button>)}</div><section role="tabpanel" id={`team-${tab}`} aria-labelledby={`team-tab-${tab}`}>{tab === "notes" ? <TeamNotesDashboard /> : <DemoTeamTaskContent />}</section></div>;
+}
 
 function DemoTeamTaskContent() {
   const demo = useDemoTasks();
@@ -15,7 +22,7 @@ function DemoTeamTaskContent() {
   const [notice, setNotice] = useState("");
   const [formError, setFormError] = useState("");
   const [pendingTask, setPendingTask] = useState<string | null>(null);
-  if (!demo) return <div className="space-y-5"><header><h1>Tugas & Laporan Tim</h1><p className="mt-2 text-sm text-muted-foreground">Penugasan dan perkembangan pekerjaan tim.</p></header><div className="admin-panel p-5"><p className="text-sm font-semibold">Layanan tugas belum terhubung ke backend.</p><p className="mt-2 text-sm text-muted-foreground">Form pemberian tugas dan notifikasi interaktif tersedia di preview demo. Tidak ada tugas atau perubahan data nyata yang dikirim dari halaman ini.</p></div></div>;
+  if (!demo) return <div className="admin-panel p-5"><p className="text-sm font-semibold">Layanan tugas belum terhubung ke backend.</p><p className="mt-2 text-sm text-muted-foreground">Form pemberian tugas dan notifikasi interaktif tersedia di preview demo. Tidak ada tugas atau perubahan data nyata yang dikirim dari halaman ini.</p></div>;
   const view = async (id: string) => {
     setPendingTask(id);
     try { if (demo.role === "staff") await demo.markRead(id); setSelected(id); }
@@ -23,7 +30,7 @@ function DemoTeamTaskContent() {
     finally { setPendingTask(null); }
   };
   return <div className="space-y-5">
-    <header className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs text-muted-foreground">Sistem / Tim</p><h1 className="mt-1">Tugas & Laporan Tim</h1><p className="mt-2 text-sm text-muted-foreground">Penugasan demo. Membaca tugas tidak berarti tugas sudah selesai.</p></div>{demo.role === "admin" && <button type="button" className="min-h-11 rounded-lg bg-primary px-4 font-semibold text-white" onClick={() => { setForm({ title: "", message: "", assignedTo: 900002, deadline: "" }); setFormError(""); setOpen(true); }}>Beri Tugas</button>}</header>
+    <header className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-xl font-semibold">Tugas Tim</h2><p className="mt-2 text-sm text-muted-foreground">Membaca tugas tidak berarti tugas sudah selesai.</p></div>{demo.role === "admin" && <button type="button" className="min-h-11 rounded-lg bg-primary px-4 font-semibold text-white" onClick={() => { setForm({ title: "", message: "", assignedTo: 900002, deadline: "" }); setFormError(""); setOpen(true); }}>Beri Tugas</button>}</header>
     {notice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     {demo.error && <div role="alert" className="rounded-lg border border-destructive/30 bg-white p-4 text-sm"><p>{demo.error}</p><button type="button" className="mt-3 min-h-11 rounded-lg bg-muted px-3" onClick={() => void demo.refresh()}>Coba Lagi</button></div>}
     {demo.loading && <p role="status" className="text-sm text-muted-foreground">Memuat tugas demo…</p>}

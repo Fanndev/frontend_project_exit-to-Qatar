@@ -29,6 +29,11 @@ export function createDashboardDemo(day) {
   }));
   return {
     source: "synthetic-dashboard-preview", date: day, cancelledCount: 55,
+    notes: [
+      { id: "note-fund", authorId: 900002, authorName: "Staff Demo", title: "Dana operasional keberangkatan", body: "Dana diterima untuk kebutuhan perjalanan. Rupiah dan Riyal dicatat terpisah.", date: day, packageName: "Exit Qatar — Oktober", createdAt: day + "T01:00:00Z", transactions: [{ direction: "in", category: "Dana operasional", currency: "IDR", amountMinor: 100000000 }, { direction: "in", category: "Dana operasional", currency: "SAR", amountMinor: 50000 }] },
+      { id: "note-water", authorId: 900002, authorName: "Staff Demo", title: "Air minum dan tip sopir", body: "Membeli air minum untuk jamaah. Tip diberikan setelah perjalanan selesai. Semua jamaah tiba dengan aman.", date: day, packageName: "Exit Qatar — Oktober", createdAt: day + "T02:00:00Z", transactions: [{ direction: "out", category: "Air minum", currency: "SAR", amountMinor: 7525 }, { direction: "out", category: "Tip sopir", currency: "SAR", amountMinor: 10000 }, { direction: "out", category: "Konsumsi", currency: "IDR", amountMinor: 15000000 }] },
+      { id: "note-other", authorId: 900003, authorName: "Staff Lapangan", title: "Laporan Staff Lapangan", body: "Pengecekan kamar selesai. Tidak ada pengeluaran tambahan hari ini.", date: day, packageName: "Paket LA", createdAt: day + "T02:30:00Z", transactions: [] },
+    ],
     residents, departed: { buses: 7, packages: 5 },
     operational: {
       priority: { pending_approval: 11, pending_payment_verification: 7, departures_next_7_days: 3, checked_in_today: 38 },

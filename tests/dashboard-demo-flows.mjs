@@ -63,6 +63,7 @@ try {
   await check("Admin quick action creates task; Staff receives it across preview ports and read is not complete", async () => {
     await admin.goto("http://127.0.0.1:5211/admin/dashboard");
     await admin.getByTestId("dashboard-quick-actions").getByRole("link", { name: "Tugas & Laporan Tim", exact: true }).click();
+    await admin.getByRole("tab", { name: "Tugas", exact: true }).click();
     await admin.getByRole("button", { name: "Beri Tugas", exact: true }).click();
     await admin.getByLabel("Judul tugas", { exact: true }).fill("Review harga untuk owner");
     await admin.getByLabel("Instruksi", { exact: true }).fill("Tolong harga diganti dari 4 juta menjadi 5 juta setelah review.");

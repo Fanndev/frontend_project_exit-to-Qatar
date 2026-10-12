@@ -3,13 +3,16 @@ import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 
 export function demoTaskStore(seedPath, initialTasks) {
-  const file = seedPath + ".tasks.json";
   const initial = initialTasks.map(task => ({ ...task, assignedTo: 900002, deadline: null, readAt: null, completedAt: null }));
+  return demoJsonStore(seedPath + ".tasks.json", "synthetic-dashboard-tasks", "tasks", initial);
+}
+
+export function demoJsonStore(file, source, key, initial) {
   const read = async () => {
     try {
       const data = JSON.parse(await readFile(file, "utf8"));
-      if (data.source !== "synthetic-dashboard-tasks" || !Array.isArray(data.tasks)) throw new Error("File tugas demo tidak valid.");
-      return data.tasks;
+      if (data.source !== source || !Array.isArray(data[key])) throw new Error("File demo tidak valid.");
+      return data[key];
     } catch (error) { if (error.code === "ENOENT") return structuredClone(initial); throw error; }
   };
   const update = async operation => {
@@ -24,7 +27,7 @@ export function demoTaskStore(seedPath, initialTasks) {
     try {
       const tasks = await read();
       operation(tasks);
-      await writeFile(temporary, JSON.stringify({ source: "synthetic-dashboard-tasks", tasks }, null, 2));
+      await writeFile(temporary, JSON.stringify({ source, [key]: tasks }, null, 2));
       await rename(temporary, file);
       return tasks;
     } finally {

@@ -5,7 +5,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
-import { demoTaskStore, handleDemoTasks } from "./dashboard-demo-tasks.mjs";
+import { demoJsonStore, demoTaskStore, handleDemoTasks } from "./dashboard-demo-tasks.mjs";
+import { handleDemoNotes } from "./team-notes-demo.mjs";
 
 export async function startDashboardDemo({ role = "admin", port = 5198, seedPath = ".qa_runtime/dashboard-demo/seed.json" } = {}) {
   if (!["admin", "staff"].includes(role)) throw new Error("Role demo harus admin atau staff.");
@@ -16,6 +17,7 @@ export async function startDashboardDemo({ role = "admin", port = 5198, seedPath
   const token = "preview." + Buffer.from(JSON.stringify({ user_id: id, role, username: role === "admin" ? "Admin Demo" : "Staff Demo", exp: Math.floor(Date.now() / 1000) + 86400 })).toString("base64url") + ".not-a-real-signature";
   const extras = { actorRole: role, cancelledCount: seed.cancelledCount, monitoring: seed.monitoring, tasks: seed.tasks, residents: seed.residents, departed: seed.departed };
   const tasks = demoTaskStore(path.resolve(seedPath), seed.tasks);
+  const notes = demoJsonStore(path.resolve(seedPath) + ".notes.json", "synthetic-team-notes", "notes", seed.notes || []);
   const initialization = `window.__DASHBOARD_PREVIEW__=${JSON.stringify(extras).replaceAll("<", "\\u003c")};localStorage.setItem('accessToken',${JSON.stringify(token)});localStorage.setItem('adminSession',${JSON.stringify(JSON.stringify({ accessToken: token, role }))});`;
   let sequence = 0;
   const server = await createServer({
@@ -28,6 +30,7 @@ export async function startDashboardDemo({ role = "admin", port = 5198, seedPath
         // No upstream proxy, DB, real login or real API mutations. Demo tasks use their own local namespace.
         vite.middlewares.use((request, response, next) => {
           const url = new URL(request.url, "http://127.0.0.1");
+          if (url.pathname === "/__dashboard_demo/notes") { void handleDemoNotes(request, response, { role, port, store: notes }); return; }
           if (url.pathname.startsWith("/__dashboard_demo/")) { void handleDemoTasks(request, response, { role, port, store: tasks, date: seed.date }); return; }
           if (!url.pathname.startsWith("/api/")) return next();
           response.setHeader("Content-Type", "application/json");

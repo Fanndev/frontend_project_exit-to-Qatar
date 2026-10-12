@@ -219,7 +219,7 @@ try {
     });
     await check("Normal Staff team route shows unconnected tasks instead of requesting financial reports", async () => {
       const before = requests.length;
-      const page = await open("/admin/reports?view=team", "staff");
+      const page = await open("/admin/reports?view=team&tab=tasks", "staff");
       assert.ok(await page.getByRole("heading", { name: "Tugas & Laporan Tim", exact: true }).isVisible());
       assert.ok(await page.getByText("Layanan tugas belum terhubung ke backend.", { exact: true }).isVisible());
       assert.equal(await page.getByRole("button", { name: "Kirim Tugas Demo", exact: true }).count(), 0);

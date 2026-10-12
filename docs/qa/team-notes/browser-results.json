@@ -1,0 +1,107 @@
+{
+  "results": [
+    {
+      "name": "Notes dashboard separates currencies, protects ownership, and does not fake PDF",
+      "status": "PASS"
+    },
+    {
+      "name": "Staff can save plain text notes and mixed currency entries; Admin sees them",
+      "status": "PASS"
+    },
+    {
+      "name": "Demo note validation rejects invalid money and forged ownership",
+      "status": "PASS"
+    },
+    {
+      "name": "No browser runtime errors",
+      "status": "PASS"
+    }
+  ],
+  "requests": [
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5222/api/v1/accounts/me/"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5222/api/v1/accounts/me/"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5221/api/v1/accounts/me/"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5221/api/v1/accounts/me/"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5222/__dashboard_demo/notes"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5222/__dashboard_demo/tasks"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5222/__dashboard_demo/notes"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5222/__dashboard_demo/tasks"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5222/api/v1/accounts/me/"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5221/__dashboard_demo/notes"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5221/__dashboard_demo/tasks"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5221/__dashboard_demo/notes"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5221/__dashboard_demo/tasks"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5221/api/v1/accounts/me/"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5222/__dashboard_demo/notes"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5222/__dashboard_demo/notes"
+    },
+    {
+      "method": "POST",
+      "url": "http://127.0.0.1:5222/__dashboard_demo/notes"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5222/__dashboard_demo/notes"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5221/__dashboard_demo/notes"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5221/__dashboard_demo/notes"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5221/__dashboard_demo/notes"
+    }
+  ],
+  "errors": []
+}

@@ -87,7 +87,7 @@ function DashboardContent({ role }: { role: AccountRole }) {
         )}
       </div>
       <section data-testid="dashboard-hero" className={`admin-dashboard-hero relative overflow-hidden rounded-xl px-6 py-7 shadow-sm sm:px-8 sm:py-8 ${unread ? "!pt-20 sm:!pt-8" : ""}`}>
-        {unread > 0 && <Link data-testid="staff-task-notice" to="/admin/reports?view=team" className="admin-task-notice absolute right-4 top-4 z-10 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#f2c452] px-4 py-2 text-xs font-semibold !text-[#491124] shadow-sm hover:bg-[#ffda70] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white" aria-label={`Buka tugas Staff, ${unread} belum dibaca`}><BellRing size={17} aria-hidden="true" />{unread} tugas baru</Link>}
+        {unread > 0 && <Link data-testid="staff-task-notice" to="/admin/reports?view=team&tab=tasks" className="admin-task-notice absolute right-4 top-4 z-10 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#f2c452] px-4 py-2 text-xs font-semibold !text-[#491124] shadow-sm hover:bg-[#ffda70] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white" aria-label={`Buka tugas Staff, ${unread} belum dibaca`}><BellRing size={17} aria-hidden="true" />{unread} tugas baru</Link>}
         <div className="relative max-w-xl">
           <span className="inline-flex rounded-full bg-[#f2c452] px-3 py-1.5 text-[0.6rem] font-bold tracking-wide text-[#491124]">BIRO TRAVEL HAJI & UMRAH</span>
           <h2 className="mt-4 text-3xl font-bold !text-white sm:text-4xl">Marhaban, {role === "admin" ? "Admin" : "Staff"}</h2>
