@@ -20,7 +20,7 @@ export function GuestFeedbackForm() {
   const previousErrors = useRef(0);
   const clearFieldError = (key: string) => setErrors(current => { const next = { ...current }; delete next[key]; return next; });
   const request = useRef<AbortController | null>(null), generation = useRef(0), errorRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { const interval = setInterval(() => setClock(Date.now()), 1000); return () => { clearInterval(interval); generation.current++; request.current?.abort(); }; }, []);
+  useEffect(() => { const interval = setInterval(() => setClock(Date.now()), 1000); return () => { clearInterval(interval); request.current?.abort(); }; }, []);
   useEffect(() => { const count = Object.keys(errors).length; if (error || count > previousErrors.current) errorRef.current?.focus(); previousErrors.current = count; }, [error, errors]);
   const remaining = challenge ? Math.max(0, Math.ceil((Date.parse(challenge.retryAt) - clock) / 1000)) : 0;
   const back = () => {

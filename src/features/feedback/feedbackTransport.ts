@@ -4,6 +4,11 @@ export function feedbackPreviewEnabled() {
   return import.meta.env.DEV && import.meta.env.VITE_FEEDBACK_PREVIEW === 'true' && typeof window !== 'undefined' &&
     (window as Window & { __FEEDBACK_PREVIEW__?: boolean }).__FEEDBACK_PREVIEW__ === true;
 }
+export function feedbackFormUrl() {
+  if (!feedbackPreviewEnabled()) return '/pesan-dan-kesan';
+  const configured = (window as Window & { __FEEDBACK_FORM_URL__?: string }).__FEEDBACK_FORM_URL__;
+  return typeof configured === 'string' && /^http:\/\/127\.0\.0\.1:\d+\/pesan-dan-kesan$/.test(configured) ? configured : '/pesan-dan-kesan';
+}
 
 async function request(path: string, body?: unknown, signal?: AbortSignal, method = 'POST') {
   if (!feedbackPreviewEnabled()) throw new Error('Layanan pesan dan kesan belum terhubung ke backend.');

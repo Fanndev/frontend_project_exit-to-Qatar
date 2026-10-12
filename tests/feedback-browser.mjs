@@ -10,7 +10,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright')
 const dir = 'docs/qa/feedback'; await mkdir(dir, { recursive: true });
 const seedPath = path.join(await mkdtemp(path.join(tmpdir(), 'exit-feedback-browser-')), 'seed.json');
 await writeFile(seedPath, JSON.stringify(createDashboardDemo('2026-10-12')));
-const servers = await Promise.all(['admin', 'staff', 'guest'].map((role, i) => startDashboardDemo({ role, port: 5251 + i, seedPath })));
+const servers = await Promise.all(['admin', 'staff', 'guest'].map((role, i) => startDashboardDemo({ role, port: 5251 + i, guestPort: 5253, seedPath })));
 const browser = await chromium.launch({ headless: true, ...(process.env.BROWSER_EXECUTABLE_PATH ? { executablePath: process.env.BROWSER_EXECUTABLE_PATH } : {}) });
 const page = await browser.newPage({ viewport: { width: 375, height: 812 }, reducedMotion: 'reduce' }); page.setDefaultTimeout(5000);
 const errors = [], requests = [], results = [];
@@ -73,6 +73,7 @@ try {
     assert.equal((await page.getByLabel('Pesan dan kesan', { exact: true }).inputValue()).length, 2000);
     for (const width of [375, 768, 1440]) { await page.setViewportSize({ width, height: 900 }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)); }
     await page.unroute('**/__feedback_demo/submit');
+    await page.getByLabel('Pesan dan kesan', { exact: true }).fill('<script>window.feedbackInjected=true</script> Pelayanan lapangan sangat membantu.');
     await page.getByRole('button', { name: 'Kirim Pesan dan Kesan', exact: true }).click();
     await page.getByRole('heading', { name: 'Terima kasih atas ceritanya', exact: true }).waitFor();
     assert.ok(!requests.some(request => request.method !== 'GET'));
@@ -89,6 +90,71 @@ try {
     await page.getByLabel('Nomor invoice', { exact: true }).waitFor();
     assert.equal(await page.getByText('Old identity', { exact: true }).count(), 0);
     await page.unroute('**/__feedback_demo/verify-code');
+  });
+  await check('Admin filters internal feedback and cannot publish without consent; Staff reads only', async () => {
+    const admin = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const staff = await browser.newPage({ viewport: { width: 375, height: 812 } });
+    for (const p of [admin, staff]) { p.setDefaultTimeout(5000); p.on('pageerror', error => errors.push(error.message)); }
+    await admin.goto('http://127.0.0.1:5251/admin/feedback', { waitUntil: 'domcontentloaded' });
+    assert.equal(await admin.getByRole('link', { name: 'Lihat Form Jamaah', exact: true }).getAttribute('href'), 'http://127.0.0.1:5253/pesan-dan-kesan');
+    await admin.getByLabel('Cari pesan dan kesan', { exact: true }).fill('Muhammad');
+    await admin.getByTestId('feedback-card').filter({ hasText: 'Muhammad Rizaldi' }).waitFor();
+    assert.equal(await admin.getByTestId('feedback-card').count(), 1);
+    await admin.getByRole('button', { name: 'Buka masukan', exact: true }).click();
+    await admin.getByRole('dialog').waitFor();
+    assert.ok(await admin.getByRole('button', { name: 'Pilih untuk Website', exact: true }).isDisabled());
+    await admin.getByRole('button', { name: 'Tutup detail', exact: true }).click();
+    await admin.getByLabel('Cari pesan dan kesan', { exact: true }).fill('');
+    await admin.getByLabel('Filter rating', { exact: true }).selectOption('2');
+    assert.equal(await admin.getByTestId('feedback-card').count(), 1);
+    await admin.getByRole('button', { name: 'Buka masukan', exact: true }).click();
+    await admin.getByRole('button', { name: 'Tandai Ditinjau', exact: true }).click();
+    await admin.getByRole('status').filter({ hasText: 'berhasil diperbarui' }).waitFor();
+    await admin.getByRole('button', { name: 'Tutup detail', exact: true }).click();
+    await admin.getByLabel('Filter rating', { exact: true }).selectOption('');
+    await admin.getByLabel('Filter paket', { exact: true }).selectOption('Paket LA — September');
+    assert.equal(await admin.getByTestId('feedback-card').count(), 1);
+    await admin.getByLabel('Filter status', { exact: true }).selectOption('published');
+    await admin.getByText('Tidak ada masukan sesuai filter', { exact: true }).waitFor();
+    await admin.getByLabel('Filter paket', { exact: true }).selectOption('');
+    assert.equal(await admin.getByTestId('feedback-card').count(), 1);
+    await admin.getByLabel('Filter status', { exact: true }).selectOption('');
+    assert.equal(await admin.evaluate(() => window.feedbackInjected), undefined);
+    await admin.screenshot({ path: dir + '/admin-desktop.png', fullPage: true });
+    await staff.goto('http://127.0.0.1:5252/admin/feedback', { waitUntil: 'domcontentloaded' });
+    await staff.getByTestId('feedback-card').filter({ hasText: 'Dini Maharani' }).getByRole('button', { name: 'Buka masukan', exact: true }).click();
+    await staff.getByRole('dialog').waitFor();
+    assert.equal(await staff.getByRole('button', { name: 'Hapus dari Website', exact: true }).count(), 0);
+    assert.equal(await staff.getByRole('button', { name: 'Tandai Ditinjau', exact: true }).count(), 0);
+    assert.ok(await staff.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await staff.screenshot({ path: dir + '/staff-detail-mobile.png' });
+    await admin.close(); await staff.close();
+  });
+  await check('Curating requires confirmation; failures retain detail and public DTO updates after unpublish', async () => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto('http://127.0.0.1:5251/admin/feedback', { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('feedback-card').filter({ hasText: 'Dini Maharani' }).getByRole('button', { name: 'Buka masukan', exact: true }).click();
+    await page.getByRole('button', { name: 'Hapus dari Website', exact: true }).click();
+    await page.getByRole('button', { name: 'Batal', exact: true }).click();
+    assert.ok(await page.getByRole('button', { name: 'Hapus dari Website', exact: true }).isVisible());
+    await page.route('**/__feedback_demo/internal/feedback-1', route => route.request().method() === 'PATCH' ? route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ detail: 'Kurasi gagal demo.' }) }) : route.continue());
+    await page.getByRole('button', { name: 'Hapus dari Website', exact: true }).click();
+    await page.getByRole('button', { name: 'Konfirmasi Pilihan', exact: true }).click();
+    await page.getByRole('alert').filter({ hasText: 'Kurasi gagal demo' }).waitFor();
+    assert.ok(await page.getByRole('dialog').isVisible());
+    await page.unroute('**/__feedback_demo/internal/feedback-1');
+    await page.getByRole('button', { name: 'Konfirmasi Pilihan', exact: true }).click();
+    await page.getByRole('button', { name: 'Pilih untuk Website', exact: true }).waitFor();
+    const response = await page.request.get('http://127.0.0.1:5253/__feedback_demo/public');
+    assert.equal((await response.json()).testimonials.length, 0);
+    await page.getByRole('button', { name: 'Pilih untuk Website', exact: true }).click();
+    await page.getByRole('button', { name: 'Konfirmasi Pilihan', exact: true }).click();
+    await page.getByRole('button', { name: 'Hapus dari Website', exact: true }).waitFor();
+    await page.goto('http://127.0.0.1:5253/', { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('public-testimonial').filter({ hasText: 'Dini M.' }).waitFor();
+    await page.getByTestId('public-testimonial').filter({ hasText: 'Dini M.' }).screenshot({ path: dir + '/public-testimonial.png' });
+    assert.equal(await page.getByText('Dini Maharani', { exact: true }).count(), 0);
+    assert.equal(await page.getByText('Muhammad R.', { exact: true }).count(), 0);
   });
   await check('No client runtime errors', async () => assert.deepEqual(errors, []));
 } finally {

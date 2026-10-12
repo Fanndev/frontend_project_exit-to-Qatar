@@ -9,9 +9,10 @@ import { demoJsonStore, demoTaskStore, handleDemoTasks } from "./dashboard-demo-
 import { handleDemoNotes } from "./team-notes-demo.mjs";
 import { createFeedbackDemo, feedbackFixtures } from "./feedback-demo.mjs";
 
-export async function startDashboardDemo({ role = "admin", port = 5198, seedPath = ".qa_runtime/dashboard-demo/seed.json" } = {}) {
+export async function startDashboardDemo({ role = "admin", port = 5198, guestPort = 5200, seedPath = ".qa_runtime/dashboard-demo/seed.json" } = {}) {
   if (!["admin", "staff", "guest"].includes(role)) throw new Error("Role demo harus admin, staff atau guest.");
   if (!Number.isInteger(port) || port < 1024 || port > 65535 || [5173, 8000].includes(port)) throw new Error("Gunakan port preview terpisah.");
+  if (!Number.isInteger(guestPort) || guestPort < 1024 || guestPort > 65535 || [5173, 8000].includes(guestPort)) throw new Error("Port preview guest tidak valid.");
   const seed = JSON.parse(await readFile(seedPath, "utf8"));
   if (seed.source !== "synthetic-dashboard-preview") throw new Error("Hanya seed sintetis dashboard yang diterima.");
   const id = role === "admin" ? 900001 : 900002;
@@ -21,7 +22,7 @@ export async function startDashboardDemo({ role = "admin", port = 5198, seedPath
   const notes = demoJsonStore(path.resolve(seedPath) + ".notes.json", "synthetic-team-notes", "notes", seed.notes || []);
   const feedbackStore = demoJsonStore(path.resolve(seedPath) + ".feedback.json", "synthetic-jamaah-feedback", "feedback", feedbackFixtures());
   const feedbackHandler = createFeedbackDemo({ role, port, store: feedbackStore });
-  const initialization = `window.__FEEDBACK_PREVIEW__=true;` + (role === "guest" ? "localStorage.removeItem('accessToken');localStorage.removeItem('adminSession');" : `window.__DASHBOARD_PREVIEW__=${JSON.stringify(extras).replaceAll("<", "\\u003c")};localStorage.setItem('accessToken',${JSON.stringify(token)});localStorage.setItem('adminSession',${JSON.stringify(JSON.stringify({ accessToken: token, role }))});`);
+  const initialization = `window.__FEEDBACK_PREVIEW__=true;window.__FEEDBACK_FORM_URL__=${JSON.stringify(`http://127.0.0.1:${guestPort}/pesan-dan-kesan`)};` + (role === "guest" ? "localStorage.removeItem('accessToken');localStorage.removeItem('adminSession');" : `window.__DASHBOARD_PREVIEW__=${JSON.stringify(extras).replaceAll("<", "\\u003c")};localStorage.setItem('accessToken',${JSON.stringify(token)});localStorage.setItem('adminSession',${JSON.stringify(JSON.stringify({ accessToken: token, role }))});`);
   let sequence = 0;
   const server = await createServer({
     configFile: false,
@@ -67,7 +68,7 @@ export async function startDashboardDemo({ role = "admin", port = 5198, seedPath
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  const { values } = parseArgs({ options: { role: { type: "string", default: "admin" }, port: { type: "string", default: "5198" }, seed: { type: "string", default: ".qa_runtime/dashboard-demo/seed.json" } } });
-  await startDashboardDemo({ role: values.role, port: Number(values.port), seedPath: values.seed });
+  const { values } = parseArgs({ options: { role: { type: "string", default: "admin" }, port: { type: "string", default: "5198" }, 'guest-port': { type: "string", default: "5200" }, seed: { type: "string", default: ".qa_runtime/dashboard-demo/seed.json" } } });
+  await startDashboardDemo({ role: values.role, port: Number(values.port), guestPort: Number(values['guest-port']), seedPath: values.seed });
   console.log(`Preview DATA DEMO (${values.role}): http://127.0.0.1:${values.port}/admin/dashboard — database tidak disentuh.`);
 }
