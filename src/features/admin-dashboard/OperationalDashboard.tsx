@@ -2,11 +2,9 @@ import {
   ArrowUpRight,
   Bus,
   CalendarDays,
-  CheckCircle2,
-  ClipboardCheck,
   Clock3,
   FileCheck2,
-  Package,
+  ListTodo,
   ReceiptText,
   Users,
 } from "lucide-react";
@@ -24,7 +22,7 @@ const number = new Intl.NumberFormat("id-ID");
 const linkStyle =
   "rounded-xl !no-underline outline-none transition-colors hover:border-primary/50 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 const panelStyle =
-  "min-w-0 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6";
+  "admin-panel min-w-0 p-4 sm:p-5";
 
 export function DashboardSection({
   title,
@@ -41,9 +39,9 @@ export function DashboardSection({
     <section data-testid={testId} className={panelStyle}>
       <h2 className="text-lg font-semibold text-foreground">{title}</h2>
       {description && (
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
       )}
-      <div className="mt-5">{children}</div>
+      <div className="mt-4">{children}</div>
     </section>
   );
 }
@@ -87,115 +85,10 @@ export function OperationalDashboardContent({
 }: {
   data: OperationalDashboard;
 }) {
-  const priority = [
-    {
-      label: "Jamaah menunggu approval",
-      value: data.priority.pending_approval,
-      icon: ClipboardCheck,
-      href: dashboardLinks.approval,
-      note: "Tinjau antrean pendaftaran",
-    },
-    {
-      label: "Bukti pembayaran menunggu verifikasi",
-      value: data.priority.pending_payment_verification,
-      icon: FileCheck2,
-      href: dashboardLinks.verification,
-      note: "Bukti yang perlu diperiksa",
-    },
-    {
-      label: "Keberangkatan dalam 7 hari",
-      value: data.priority.departures_next_7_days,
-      icon: CalendarDays,
-      href: dashboardLinks.departures,
-      note: "Hari ini sampai 6 hari ke depan",
-    },
-    {
-      label: "Jamaah check-in hari ini",
-      value: data.priority.checked_in_today,
-      icon: CheckCircle2,
-      href: dashboardLinks.departures,
-      note: "Berdasarkan waktu check-in",
-    },
-  ];
-  const summary = [
-    {
-      label: "Total Jamaah",
-      value: data.operational_summary.total_jamaah,
-      note: "Tidak termasuk data dihapus",
-      icon: Users,
-    },
-    {
-      label: "Paket Aktif",
-      value: data.operational_summary.active_packages,
-      note: "Tidak termasuk arsip",
-      icon: Package,
-    },
-    {
-      label: "Bus Aktif",
-      value: data.operational_summary.active_buses,
-      note: "Bus berstatus aktif",
-      icon: Bus,
-    },
-  ];
   return (
     <>
-      <section aria-labelledby="dashboard-priority-title">
-        <h2
-          id="dashboard-priority-title"
-          className="mb-3 text-lg font-semibold"
-        >
-          Pekerjaan Prioritas
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {priority.map(({ label, value, icon: Icon, href, note }) => (
-            <Link
-              key={label}
-              data-testid="dashboard-priority"
-              to={href}
-              className={`${linkStyle} block min-w-0 border border-border bg-card p-5 text-foreground shadow-sm`}
-            >
-              <div className="mb-4 flex items-center justify-between">
-                <span className="rounded-xl bg-accent p-2.5 text-primary">
-                  <Icon size={22} aria-hidden="true" />
-                </span>
-                <ArrowUpRight
-                  size={18}
-                  className="text-muted-foreground"
-                  aria-hidden="true"
-                />
-              </div>
-              <p className="text-3xl font-semibold tabular-nums text-foreground">
-                {number.format(value)}
-              </p>
-              <h3 className="mt-2 text-base font-semibold leading-snug">
-                {label}
-              </h3>
-              <p className="mt-2 text-sm text-muted-foreground">{note}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
-      <DashboardSection title="Ringkasan Operasional">
-        <dl className="grid gap-5 sm:grid-cols-3">
-          {summary.map(({ label, value, note, icon: Icon }) => (
-            <div key={label} className="flex min-w-0 gap-3">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted text-primary">
-                <Icon size={21} aria-hidden="true" />
-              </span>
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">
-                  {label}
-                </dt>
-                <dd className="text-2xl font-semibold tabular-nums">
-                  {number.format(value)}
-                </dd>
-                <p className="text-sm text-muted-foreground">{note}</p>
-              </div>
-            </div>
-          ))}
-        </dl>
-      </DashboardSection>
       <DashboardQuickActions />
+      <div className="grid min-w-0 gap-5 lg:grid-cols-2">
       <DashboardSection
         title="Keberangkatan Terdekat"
         description="Jadwal dalam 7 hari. Check-in ditampilkan untuk keberangkatan hari ini."
@@ -206,7 +99,7 @@ export function OperationalDashboardContent({
             Belum ada keberangkatan dalam 7 hari.
           </p>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-3">
             {data.upcoming_departures.map((item) => (
               <article
                 key={item.package_id}
@@ -288,6 +181,7 @@ export function OperationalDashboardContent({
           </ul>
         )}
       </DashboardSection>
+      </div>
       <DashboardSection
         title="Aktivitas Operasional Terbaru"
         description="Aktivitas operasional yang disediakan backend."
@@ -343,25 +237,23 @@ export function DashboardQuickActions() {
     },
     { label: "Kelola Bus", icon: Bus, href: dashboardLinks.buses },
     { label: "Cek Invoice", icon: ReceiptText, href: dashboardLinks.invoices },
+    { label: "Tugas & Laporan Tim", icon: ListTodo, href: "/admin/reports?view=team" },
   ];
   return (
-    <DashboardSection title="Aksi Cepat" testId="dashboard-quick-actions">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <section data-testid="dashboard-quick-actions" aria-labelledby="dashboard-actions-title">
+      <h2 id="dashboard-actions-title" className="admin-section-heading mb-3">Aksi Cepat</h2>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {actions.map(({ label, icon: Icon, href }) => (
           <Link
             key={label}
             to={href}
-            className={`${linkStyle} flex min-h-14 min-w-0 items-center gap-3 border border-border px-4 py-3 text-sm font-semibold`}
+            className={`${linkStyle} admin-panel flex min-h-24 min-w-0 flex-col items-center justify-center gap-2 px-3 py-3 text-center text-xs font-semibold text-foreground`}
           >
-            <Icon
-              className="shrink-0 text-primary"
-              size={20}
-              aria-hidden="true"
-            />
+            <span className="admin-priority-icon"><Icon size={19} aria-hidden="true" /></span>
             <span>{label}</span>
           </Link>
         ))}
       </div>
-    </DashboardSection>
+    </section>
   );
 }

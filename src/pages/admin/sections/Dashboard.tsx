@@ -1,4 +1,5 @@
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { AlertCircle, BellRing, RefreshCw } from "lucide-react";
+import { Link } from "react-router-dom";
 import AdminLayout from "../../../layouts/AdminLayout";
 import { useAuthStore } from "../../../stores/authStore";
 import type { AccountRole } from "../../../types/auth";
@@ -8,6 +9,10 @@ import {
   OperationalDashboardContent,
 } from "../../../features/admin-dashboard/OperationalDashboard";
 import { useDashboard } from "../../../features/admin-dashboard/useDashboard";
+import { DashboardSummary } from "../../../features/admin-dashboard/DashboardSummary";
+import { DashboardMonitoring } from "../../../features/admin-dashboard/DashboardMonitoring";
+import { getDashboardPreview } from "../../../features/admin-dashboard/dashboardPreview";
+import { useDemoTasks } from "../../../features/admin-dashboard/demoTaskContext";
 
 export default function DashboardAdminPage() {
   const role = useAuthStore((state) => state.role);
@@ -27,22 +32,24 @@ function DashboardContent({ role }: { role: AccountRole }) {
   const { snapshot, loading, error, refresh, refreshVersion } =
     useDashboard(role);
   const data = snapshot?.operational;
+  const preview = getDashboardPreview(role);
+  const demoTasks = useDemoTasks();
+  const unread = role === "staff" ? demoTasks?.tasks.filter(task => !task.readAt && !task.completedAt).length ?? 0 : 0;
   return (
     <div
       data-testid="dashboard-root"
-      className="mr-auto max-w-7xl space-y-6 pb-8 text-foreground [&_p]:mb-0 [&_ul]:m-0 [&_ul]:p-0 [&_ol]:m-0 [&_ol]:p-0 [&_li]:m-0 [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:font-sans [&_h3]:text-base [&_h3]:text-foreground"
+      className="space-y-5 pb-4 text-foreground"
     >
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="min-w-0">
-          <p className="mb-1 text-sm text-muted-foreground">
-            Pusat Informasi & Analitik
+          <p className="mb-1 text-xs font-medium text-muted-foreground">
+            {new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
           </p>
-          <h1 className="text-2xl font-bold sm:text-3xl">
-            Dashboard Operasional
+          <h1 className="font-bold">
+            Pusat Informasi & Analitik
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Prioritaskan pekerjaan hari ini dan pantau kesiapan keberangkatan
-            jamaah.
+            Pantau jamaah, kesiapan perjalanan, dan aktivitas operasional dalam satu dashboard.
           </p>
         </div>
         <button
@@ -63,7 +70,7 @@ function DashboardContent({ role }: { role: AccountRole }) {
         role="status"
         aria-live="polite"
         aria-atomic="true"
-        className="text-sm text-muted-foreground"
+        className="text-xs text-muted-foreground"
       >
         {data ? (
           <span>
@@ -79,6 +86,14 @@ function DashboardContent({ role }: { role: AccountRole }) {
           <span>Belum ada pembaruan yang berhasil.</span>
         )}
       </div>
+      <section data-testid="dashboard-hero" className={`admin-dashboard-hero relative overflow-hidden rounded-xl px-6 py-7 shadow-sm sm:px-8 sm:py-8 ${unread ? "!pt-20 sm:!pt-8" : ""}`}>
+        {unread > 0 && <Link data-testid="staff-task-notice" to="/admin/reports?view=team" className="admin-task-notice absolute right-4 top-4 z-10 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#f2c452] px-4 py-2 text-xs font-semibold !text-[#491124] shadow-sm hover:bg-[#ffda70] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white" aria-label={`Buka tugas Staff, ${unread} belum dibaca`}><BellRing size={17} aria-hidden="true" />{unread} tugas baru</Link>}
+        <div className="relative max-w-xl">
+          <span className="inline-flex rounded-full bg-[#f2c452] px-3 py-1.5 text-[0.6rem] font-bold tracking-wide text-[#491124]">BIRO TRAVEL HAJI & UMRAH</span>
+          <h2 className="mt-4 text-3xl font-bold !text-white sm:text-4xl">Marhaban, {role === "admin" ? "Admin" : "Staff"}</h2>
+          <p className="mt-3 max-w-md text-sm leading-relaxed !text-white/90">Semoga setiap langkah perjalanan jamaah senantiasa dimudahkan.<br className="hidden sm:block" /> Mari terus memberikan layanan terbaik untuk tamu Allah.</p>
+        </div>
+      </section>
       {error && (
         <div
           role="alert"
@@ -129,6 +144,8 @@ function DashboardContent({ role }: { role: AccountRole }) {
             </div>
           </div>
         )}
+        {data && <DashboardSummary operational={data} financial={role === "admin" ? snapshot?.financial ?? null : null} cancelledCount={preview?.cancelledCount ?? null} departed={preview?.departed ?? null} />}
+        {data && <DashboardMonitoring data={preview?.monitoring ?? null} />}
         {data && <OperationalDashboardContent data={data} />}
         {!data && <DashboardQuickActions />}
         {role === "admin" && snapshot && (

@@ -126,38 +126,8 @@ export function FinancialDashboardContent({
   const currentPage = Math.min(page, Math.max(1, totalPages));
   return (
     <div data-testid="dashboard-finance" className="space-y-6">
-      <div className="border-t border-border pt-6">
-        <h2 className="text-xl font-semibold">Keuangan Super Admin</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Informasi keuangan existing, terpisah dari ringkasan operasional.
-        </p>
-      </div>
-      {data ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <DashboardSection
-            title="Nilai Transaksi"
-            description="Pendapatan terkonfirmasi sesuai definisi backend."
-          >
-            <p className="break-words text-2xl font-semibold tabular-nums">
-              {formatRupiah(data.total_revenue.value)}
-            </p>
-            {data.total_revenue.trend !== undefined && (
-              <p className="mt-2 text-sm text-muted-foreground">
-                {data.total_revenue.trend > 0 ? "+" : ""}
-                {data.total_revenue.trend}% {data.total_revenue.trend_label}
-              </p>
-            )}
-          </DashboardSection>
-          <DashboardSection
-            title="Pendapatan Periode"
-            description="Bulan berjalan, sesuai periode dashboard existing."
-          >
-            <p className="break-words text-2xl font-semibold tabular-nums">
-              {formatRupiah(data.revenue_this_month.value)}
-            </p>
-          </DashboardSection>
-        </div>
-      ) : (
+      <h2 className="admin-section-heading">Keuangan Super Admin</h2>
+      {!data && (
         <p
           role="alert"
           className="rounded-xl border border-destructive/30 bg-card p-4 text-sm"

@@ -266,7 +266,7 @@ export default function CustomerDetail() {
 
   return (
     <AdminLayout>
-      <div className="container mx-auto py-8 max-w-5xl">
+      <div className="container mx-auto py-1 max-w-5xl">
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">

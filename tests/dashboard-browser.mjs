@@ -24,6 +24,7 @@ let mode = "success",
   releaseSlow,
   sequence = 0;
 const server = await createServer({
+  cacheDir: "node_modules/.vite-dashboard-browser-qa",
   server: { host: "127.0.0.1", port: 5193, strictPort: true },
   plugins: [
     {
@@ -217,7 +218,7 @@ try {
       : {}),
   });
   await check(
-    "Staff uses backend priority counts, not paginated list estimates",
+    "Staff uses backend summary counts without removed priority cards or financial estimates",
     async () => {
       const page = await open("staff");
       await page
@@ -227,20 +228,16 @@ try {
       await page.waitForFunction(
         () => !document.body.textContent.includes("Memuat dashboard"),
       );
-      assert.ok(
-        await page.getByText("11", { exact: true }).count(),
-        "backend approval count 11 must be visible",
-      );
       for (const [label, value] of [
-        ["Jamaah menunggu approval", "11"],
-        ["Bukti pembayaran menunggu verifikasi", "7"],
-        ["Keberangkatan dalam 7 hari", "2"],
-        ["Jamaah check-in hari ini", "5"],
+        ["Total Jamaah", "731"],
+        ["Bus Aktif", "4"],
+        ["Paket Aktif", "3"],
+        ["Total Batal", "—"],
       ]) {
         assert.ok(
           (
             await page
-              .getByTestId("dashboard-priority")
+              .getByTestId("dashboard-summary-card")
               .filter({ hasText: label })
               .innerText()
           ).includes(value),
@@ -248,14 +245,15 @@ try {
       }
       assert.ok(await page.getByText("731", { exact: true }).count());
       const cardDisplay = await page
-        .getByTestId("dashboard-priority")
+        .getByTestId("dashboard-summary-card")
         .first()
         .evaluate((element) => getComputedStyle(element).display);
       assert.equal(
         cardDisplay,
         "block",
-        "Priority contents must stack vertically, not inherit the global inline-flex link layout",
+        "Summary contents must stack vertically",
       );
+      assert.equal(await page.getByTestId("dashboard-priority").count(), 0);
       const refreshContrast = await page
         .getByRole("button", { name: "Segarkan Data", exact: true })
         .evaluate((element) => {
@@ -315,7 +313,6 @@ try {
             })
             .waitFor();
           for (const label of [
-            "Ringkasan Operasional",
             "Ringkasan Paket",
             "Aktivitas Operasional Terbaru",
             "Aksi Cepat",
@@ -325,6 +322,11 @@ try {
                 .getByRole("heading", { name: label, exact: true })
                 .count(),
             );
+          assert.equal(await page.getByRole("region", { name: "Ringkasan Operasional", exact: true }).count(), 1);
+          const summary = page.getByTestId("dashboard-summary-card");
+          assert.equal(await summary.count(), role === "admin" ? 5 : 4);
+          for (const [label, value] of [["Total Jamaah", "731"], ["Paket Aktif", "3"], ["Bus Aktif", "4"]])
+            assert.ok((await summary.filter({ hasText: label }).innerText()).includes(value));
           for (const label of [
             "Kelola Jamaah",
             "Verifikasi Pembayaran",
@@ -365,28 +367,28 @@ try {
       },
     );
     await check(
-      "Priority links emit existing target route/filter contract",
+      "Quick action links emit existing target route/filter contract",
       async () => {
         const page = await open("admin");
-        await page.getByTestId("dashboard-priority").first().waitFor();
+        await page.getByTestId("dashboard-summary-card").first().waitFor();
         assert.equal(
           await page
-            .getByTestId("dashboard-priority")
-            .filter({ hasText: "Jamaah menunggu approval" })
+            .getByTestId("dashboard-quick-actions")
+            .getByRole("link", { name: "Kelola Jamaah", exact: true })
             .getAttribute("href"),
-          "/admin/customers?status=pending_approval",
+          "/admin/customers",
         );
         assert.equal(
           await page
-            .getByTestId("dashboard-priority")
-            .filter({ hasText: "Bukti pembayaran menunggu verifikasi" })
+            .getByTestId("dashboard-quick-actions")
+            .getByRole("link", { name: "Verifikasi Pembayaran", exact: true })
             .getAttribute("href"),
           "/admin/payments?status=pending",
         );
         assert.equal(
           await page
-            .getByTestId("dashboard-priority")
-            .filter({ hasText: "Keberangkatan dalam 7 hari" })
+            .getByTestId("dashboard-quick-actions")
+            .getByRole("link", { name: "Jadwal Keberangkatan", exact: true })
             .getAttribute("href"),
           "/admin/departures",
         );
@@ -399,13 +401,13 @@ try {
         const finance = page.getByTestId("dashboard-finance");
         await finance.getByText("Paket Finansial", { exact: true }).waitFor();
         for (const label of [
-          "Nilai Transaksi",
-          "Pendapatan Periode",
           "Tren Pendapatan Keuangan",
           "Metode Pembayaran",
           "Pendapatan per Paket",
         ])
           assert.ok((await finance.innerText()).includes(label));
+        for (const [label, value] of [["Pendapatan Bulanan", "3.200.000"]])
+          assert.ok((await page.getByTestId("dashboard-summary-card").filter({ hasText: label }).innerText()).includes(value));
         await finance
           .getByRole("button", { name: "Selanjutnya", exact: true })
           .click();
@@ -497,7 +499,7 @@ try {
               .getByText("Belum ada aktivitas operasional.", { exact: true })
               .count(),
           );
-          assert.equal(await page.getByTestId("dashboard-priority").count(), 4);
+          assert.equal(await page.getByTestId("dashboard-summary-card").count(), role === "admin" ? 5 : 4);
           await page.screenshot({
             path: output + `/empty-${role}-mobile.png`,
             fullPage: true,
@@ -618,7 +620,7 @@ try {
             exact: true,
           })
           .waitFor();
-        assert.equal(await page.getByTestId("dashboard-priority").count(), 4);
+        assert.equal(await page.getByTestId("dashboard-summary-card").count(), 5);
         mode = "success";
         await finance
           .getByRole("button", { name: "Coba Lagi Grafik", exact: true })
@@ -671,7 +673,7 @@ try {
         );
         assert.equal(
           await page
-            .getByTestId("dashboard-priority")
+            .getByTestId("dashboard-summary-card")
             .first()
             .evaluate((element) => getComputedStyle(element).display),
           "block",
