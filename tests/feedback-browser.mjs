@@ -135,6 +135,7 @@ try {
     await page.goto('http://127.0.0.1:5251/admin/feedback', { waitUntil: 'domcontentloaded' });
     await page.getByTestId('feedback-card').filter({ hasText: 'Dini Maharani' }).getByRole('button', { name: 'Buka masukan', exact: true }).click();
     await page.getByRole('button', { name: 'Hapus dari Website', exact: true }).click();
+    await page.getByRole('dialog').screenshot({ path: dir + '/admin-confirmation.png' });
     await page.getByRole('button', { name: 'Batal', exact: true }).click();
     assert.ok(await page.getByRole('button', { name: 'Hapus dari Website', exact: true }).isVisible());
     await page.route('**/__feedback_demo/internal/feedback-1', route => route.request().method() === 'PATCH' ? route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ detail: 'Kurasi gagal demo.' }) }) : route.continue());
@@ -155,6 +156,26 @@ try {
     await page.getByTestId('public-testimonial').filter({ hasText: 'Dini M.' }).screenshot({ path: dir + '/public-testimonial.png' });
     assert.equal(await page.getByText('Dini Maharani', { exact: true }).count(), 0);
     assert.equal(await page.getByText('Muhammad R.', { exact: true }).count(), 0);
+  });
+  await check('Changing registration resets draft, rating and publication consent', async () => {
+    const resetSeed = path.join(path.dirname(seedPath), 'reset-seed.json');
+    await writeFile(resetSeed, JSON.stringify(createDashboardDemo('2026-10-12')));
+    const resetServer = await startDashboardDemo({ role: 'guest', port: 5263, guestPort: 5263, seedPath: resetSeed });
+    try {
+      await page.goto('http://127.0.0.1:5263/pesan-dan-kesan', { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.getByLabel('Nomor invoice', { exact: true }).fill('DEMO-SELESAI-001');
+      await page.getByRole('button', { name: 'Minta Kode Demo', exact: true }).click(); await verify();
+      await page.getByRole('radio', { name: '5 bintang', exact: true }).check();
+      await page.getByLabel('Pesan dan kesan', { exact: true }).fill('Cerita perjalanan milik jamaah pertama.');
+      await page.getByRole('checkbox').check();
+      await page.getByRole('button', { name: 'Ubah invoice', exact: true }).click();
+      await page.getByLabel('Nomor invoice', { exact: true }).fill('DEMO-SELESAI-004');
+      await page.getByRole('button', { name: 'Minta Kode Demo', exact: true }).click(); await verify();
+      await page.getByText('Ahmad Fikri', { exact: true }).waitFor();
+      assert.equal(await page.getByLabel('Pesan dan kesan', { exact: true }).inputValue(), '');
+      assert.ok(!(await page.getByRole('checkbox').isChecked()));
+      assert.equal(await page.getByRole('radio').evaluateAll(elements => elements.filter(el => el.checked).length), 0);
+    } finally { await resetServer.close(); }
   });
   await check('No client runtime errors', async () => assert.deepEqual(errors, []));
 } finally {

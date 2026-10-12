@@ -157,6 +157,11 @@
       "url": "http://127.0.0.1:5211/api/v1/accounts/me/"
     },
     {
+      "actor": "staff",
+      "method": "GET",
+      "url": "http://127.0.0.1:5212/__dashboard_demo/tasks"
+    },
+    {
       "actor": "admin",
       "method": "GET",
       "url": "http://127.0.0.1:5211/__dashboard_demo/tasks"
@@ -272,11 +277,6 @@
       "url": "http://127.0.0.1:5211/api/v1/accounts/me/"
     },
     {
-      "actor": "staff",
-      "method": "GET",
-      "url": "http://127.0.0.1:5212/__dashboard_demo/tasks"
-    },
-    {
       "actor": "admin",
       "method": "POST",
       "url": "http://127.0.0.1:5211/__dashboard_demo/tasks"
@@ -294,6 +294,11 @@
     {
       "actor": "staff",
       "method": "GET",
+      "url": "http://127.0.0.1:5212/__dashboard_demo/tasks"
+    },
+    {
+      "actor": "staff",
+      "method": "GET",
       "url": "http://127.0.0.1:5212/api/v1/accounts/me/"
     },
     {
@@ -319,7 +324,7 @@
     {
       "actor": "staff",
       "method": "PATCH",
-      "url": "http://127.0.0.1:5212/__dashboard_demo/tasks/064a0a01-eb1e-4107-940a-12c95a0821c3/read"
+      "url": "http://127.0.0.1:5212/__dashboard_demo/tasks/87b2553c-cb2c-4cda-91ec-c6cde5ed54dd/read"
     },
     {
       "actor": "staff",
@@ -329,7 +334,7 @@
     {
       "actor": "staff",
       "method": "PATCH",
-      "url": "http://127.0.0.1:5212/__dashboard_demo/tasks/064a0a01-eb1e-4107-940a-12c95a0821c3/complete"
+      "url": "http://127.0.0.1:5212/__dashboard_demo/tasks/87b2553c-cb2c-4cda-91ec-c6cde5ed54dd/complete"
     },
     {
       "actor": "staff",

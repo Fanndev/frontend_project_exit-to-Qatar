@@ -1,6 +1,6 @@
 # Pesan dan Kesan Jamaah — desain frontend
 
-Tanggal: 12 Oktober 2026. Status: rancangan alur disetujui di chat; spesifikasi tertulis ini menunggu review sebelum rencana implementasi.
+Tanggal: 12 Oktober 2026. Status: spesifikasi dan rencana disetujui owner; implementasi frontend preview diuji. Integrasi backend/WhatsApp nyata belum tersedia. Bukti dan batas implementasi: `docs/qa/feedback/HANDOVER.md`.
 
 ## Tujuan dan keputusan owner
 

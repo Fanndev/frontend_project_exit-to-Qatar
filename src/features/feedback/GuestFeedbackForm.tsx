@@ -24,7 +24,7 @@ export function GuestFeedbackForm() {
   useEffect(() => { const count = Object.keys(errors).length; if (error || count > previousErrors.current) errorRef.current?.focus(); previousErrors.current = count; }, [error, errors]);
   const remaining = challenge ? Math.max(0, Math.ceil((Date.parse(challenge.retryAt) - clock) / 1000)) : 0;
   const back = () => {
-    generation.current++; request.current?.abort(); setPending(false); setContext(null); setChallenge(null); setCode(''); setError(''); setErrors({}); setStep('identify');
+    generation.current++; request.current?.abort(); setPending(false); setContext(null); setChallenge(null); setCode(''); setRating(0); setComment(''); setConsent(false); setError(''); setErrors({}); setStep('identify');
   };
   const run = async (action: (signal: AbortSignal) => Promise<void>) => {
     if (pending) return;

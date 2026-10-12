@@ -49,6 +49,10 @@
       "status": "PASS"
     },
     {
+      "name": "Normal app feedback remains unavailable without contacting the demo transport",
+      "status": "PASS"
+    },
+    {
       "name": "Guest computed styles unchanged by admin theme",
       "status": "PASS"
     },
@@ -179,30 +183,6 @@
       "path": "/api/v1/admin/reports/packages/performance/"
     },
     {
-      "role": "admin",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "path": "/api/v1/admin/reports/revenue/"
-    },
-    {
-      "role": "admin",
-      "path": "/api/v1/admin/reports/packages/performance/"
-    },
-    {
       "role": "staff",
       "path": "/api/v1/accounts/me/"
     },
@@ -385,6 +365,30 @@
     {
       "role": "admin",
       "path": "/api/v1/admin/reports/packages/performance/"
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "path": "/api/v1/accounts/me/"
     },
     {
       "role": "staff",
