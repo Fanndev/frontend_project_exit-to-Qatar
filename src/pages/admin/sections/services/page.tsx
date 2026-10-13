@@ -10,8 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "./../../../../components/ui/dialog";
-import { useShallow } from "zustand/shallow";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { BulkAction, ColumnConfig } from "../../../../types/table";
 import { RichTextEditor } from "../../../../components/RichText";
 import { MyTable } from "../../../../components/MyTable";
@@ -21,19 +20,16 @@ import {
   Eye,
   Pencil,
   Trash,
-  Search,
-  ChevronDown,
   X,
   Bus,
   CalendarDays,
   Users,
   BadgeCheck,
   BadgeX,
-  Plus,
   MessageSquare,
   Send,
 } from "lucide-react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import useServiceStore from "../../../../stores/serviceStore";
 import { useSettingsStore } from "../../../../stores/settingsStore";
 import { toast } from "react-toastify";
@@ -42,335 +38,9 @@ import { formatDate } from "../../../../utils/formatDate";
 import type { Service } from "../../../../types/service";
 import api from "../../../../services/axios";
 import GregorianDatePicker from "../../../../components/GregorianDatePicker";
-
-// ─── Filter Dropdown ─────────────────────────────────────────────────────────
-
-const STATUS_OPTIONS = [
-  { value: "all", label: "Semua Status" },
-  { value: "active", label: "✅ Aktif" },
-  { value: "inactive", label: "❌ Tidak Aktif" },
-];
-
-function FilterDropdown({
-  value, onChange,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const isActive = value !== "all";
-  const selectedLabel = STATUS_OPTIONS.find((o) => o.value === value)?.label ?? "Status";
-
-  return (
-    <div className="relative">
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className={[
-          "inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-medium border transition-all select-none whitespace-nowrap",
-          isActive
-            ? "bg-[#7a1f1f] text-white border-[#7a1f1f]"
-            : "bg-white text-gray-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50",
-        ].join(" ")}
-      >
-        <span>{isActive ? selectedLabel : "Status Paket"}</span>
-        {isActive ? (
-          <X
-            className="w-3.5 h-3.5 shrink-0"
-            onClick={(e) => { e.stopPropagation(); onChange("all"); setOpen(false); }}
-          />
-        ) : (
-          <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
-        )}
-      </button>
-
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute top-[calc(100%+6px)] left-0 z-50 min-w-[180px] rounded-xl shadow-xl py-1.5" style={{ background: "#fff", border: "1px solid #e2e8f0" }}>
-            {STATUS_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => { onChange(opt.value); setOpen(false); }}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  width: "100%",
-                  textAlign: "left",
-                  padding: "8px 14px",
-                  fontSize: 14,
-                  background: opt.value === value ? "#fff1f2" : "transparent",
-                  color: opt.value === value ? "#7a1f1f" : "#374151",
-                  fontWeight: opt.value === value ? 600 : 400,
-                  transition: "background 150ms",
-                }}
-                onMouseEnter={(e) => { if (opt.value !== value) (e.currentTarget as HTMLButtonElement).style.background = "#f8fafc"; }}
-                onMouseLeave={(e) => { if (opt.value !== value) (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
-              >
-                {opt.value === value && <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#7a1f1f", display: "inline-block", flexShrink: 0 }} />}
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-const TYPE_OPTIONS = [
-  { value: "all", label: "Semua Layanan" },
-  { value: "full_package", label: "✈️ Full Paket" },
-  { value: "visa_only", label: "📄 Visa Only" },
-];
-
-function TypeFilterDropdown({
-  value, onChange,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const isActive = value !== "all";
-  const selectedLabel = TYPE_OPTIONS.find((o) => o.value === value)?.label ?? "Layanan";
-
-  return (
-    <div className="relative">
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className={[
-          "inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-medium border transition-all select-none whitespace-nowrap",
-          isActive
-            ? "bg-[#7a1f1f] text-white border-[#7a1f1f]"
-            : "bg-white text-gray-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50",
-        ].join(" ")}
-      >
-        <span>{isActive ? selectedLabel : "Tipe Layanan"}</span>
-        {isActive ? (
-          <X
-            className="w-3.5 h-3.5 shrink-0"
-            onClick={(e) => { e.stopPropagation(); onChange("all"); setOpen(false); }}
-          />
-        ) : (
-          <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
-        )}
-      </button>
-
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute top-[calc(100%+6px)] left-0 z-50 min-w-[190px] rounded-xl shadow-xl py-1.5" style={{ background: "#fff", border: "1px solid #e2e8f0" }}>
-            {TYPE_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => { onChange(opt.value); setOpen(false); }}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  width: "100%",
-                  textAlign: "left",
-                  padding: "8px 14px",
-                  fontSize: 14,
-                  background: opt.value === value ? "#fff1f2" : "transparent",
-                  color: opt.value === value ? "#7a1f1f" : "#374151",
-                  fontWeight: opt.value === value ? 600 : 400,
-                  transition: "background 150ms",
-                }}
-                onMouseEnter={(e) => { if (opt.value !== value) (e.currentTarget as HTMLButtonElement).style.background = "#f8fafc"; }}
-                onMouseLeave={(e) => { if (opt.value !== value) (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
-              >
-                {opt.value === value && <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#7a1f1f", display: "inline-block", flexShrink: 0 }} />}
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-function StageFilterDropdown({
-  value,
-  onChange,
-  filterType,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  filterType: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const isActive = value !== "all";
-
-  const getStageOptions = (type: string) => {
-    if (type === "visa_only") {
-      return [
-        { value: "all", label: "Semua Tahapan" },
-        { value: "visa_form", label: "📝 Pendaftaran" },
-        { value: "visa_input", label: "⌨️ Input Data ke Sistem" },
-        { value: "visa_processing", label: "⚡ Proses Pengajuan Visa" },
-        { value: "visa_issued", label: "✅ Visa Telah Terbit" },
-      ];
-    } else if (type === "full_package") {
-      return [
-        { value: "all", label: "Semua Tahapan" },
-        { value: "preparation", label: "📝 Persiapan" },
-        { value: "data_verification", label: "🛡️ Verifikasi Data" },
-        { value: "departure_preparation", label: "🕌 Persiapan Keberangkatan" },
-        { value: "in_journey", label: "✈️ Sedang Dalam Perjalanan" },
-        { value: "journey_completed", label: "✅ Perjalanan Telah Selesai" },
-      ];
-    } else {
-      return [
-        { value: "all", label: "Semua Tahapan" },
-        { value: "pendaftaran", label: "📝 Pendaftaran" },
-        { value: "visa_input", label: "⌨️ Input Data ke Sistem" },
-        { value: "visa_processing", label: "⚡ Proses Pengajuan Visa" },
-        { value: "visa_issued", label: "✅ Visa Telah Terbit" },
-        { value: "pkg_preparation", label: "🕌 Manasik & Persiapan" },
-        { value: "pkg_visa_flight", label: "✈️ Proses Visa & Tiket" },
-        { value: "pkg_waiting", label: "⏳ Menunggu Keberangkatan" },
-        { value: "pkg_departed", label: "🚀 Jemaah Telah Berangkat" },
-      ];
-    }
-  };
-
-  const options = getStageOptions(filterType);
-  const selectedLabel = options.find((o) => o.value === value)?.label ?? "Tahapan";
-
-  return (
-    <div className="relative">
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className={[
-          "inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-medium border transition-all select-none whitespace-nowrap",
-          isActive
-            ? "bg-[#7a1f1f] text-white border-[#7a1f1f]"
-            : "bg-white text-gray-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50",
-        ].join(" ")}
-      >
-        <span>{isActive ? selectedLabel : "Tahapan Progres"}</span>
-        {isActive ? (
-          <X
-            className="w-3.5 h-3.5 shrink-0"
-            onClick={(e) => { e.stopPropagation(); onChange("all"); setOpen(false); }}
-          />
-        ) : (
-          <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
-        )}
-      </button>
-
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute top-[calc(100%+6px)] left-0 z-50 min-w-[210px] rounded-xl shadow-xl py-1.5 max-h-[300px] overflow-y-auto" style={{ background: "#fff", border: "1px solid #e2e8f0" }}>
-            {options.map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => { onChange(opt.value); setOpen(false); }}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  width: "100%",
-                  textAlign: "left",
-                  padding: "8px 14px",
-                  fontSize: 14,
-                  background: opt.value === value ? "#fff1f2" : "transparent",
-                  color: opt.value === value ? "#7a1f1f" : "#374151",
-                  fontWeight: opt.value === value ? 600 : 400,
-                  transition: "background 150ms",
-                }}
-                onMouseEnter={(e) => { if (opt.value !== value) (e.currentTarget as HTMLButtonElement).style.background = "#f8fafc"; }}
-                onMouseLeave={(e) => { if (opt.value !== value) (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
-              >
-                {opt.value === value && <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#7a1f1f", display: "inline-block", flexShrink: 0 }} />}
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-const SORT_OPTIONS = [
-  { value: "newest", label: "🆕 Terbaru Dibuat" },
-  { value: "departure_asc", label: "📅 Tanggal Dekat" },
-  { value: "departure_desc", label: "📅 Tanggal Jauh" },
-  { value: "price_asc", label: "💰 Harga Terendah" },
-  { value: "price_desc", label: "💰 Harga Tertinggi" },
-];
-
-function SortFilterDropdown({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const isActive = value !== "newest";
-  const selectedLabel = SORT_OPTIONS.find((o) => o.value === value)?.label ?? "Urutkan";
-
-  return (
-    <div className="relative">
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className={[
-          "inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-medium border transition-all select-none whitespace-nowrap",
-          isActive
-            ? "bg-[#7a1f1f] text-white border-[#7a1f1f]"
-            : "bg-white text-gray-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50",
-        ].join(" ")}
-      >
-        <span>{selectedLabel}</span>
-        {isActive ? (
-          <X
-            className="w-3.5 h-3.5 shrink-0"
-            onClick={(e) => { e.stopPropagation(); onChange("newest"); setOpen(false); }}
-          />
-        ) : (
-          <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
-        )}
-      </button>
-
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute top-[calc(100%+6px)] left-0 z-50 min-w-[190px] rounded-xl shadow-xl py-1.5" style={{ background: "#fff", border: "1px solid #e2e8f0" }}>
-            {SORT_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => { onChange(opt.value); setOpen(false); }}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  width: "100%",
-                  textAlign: "left",
-                  padding: "8px 14px",
-                  fontSize: 14,
-                  background: opt.value === value ? "#fff1f2" : "transparent",
-                  color: opt.value === value ? "#7a1f1f" : "#374151",
-                  fontWeight: opt.value === value ? 600 : 400,
-                  transition: "background 150ms",
-                }}
-                onMouseEnter={(e) => { if (opt.value !== value) (e.currentTarget as HTMLButtonElement).style.background = "#f8fafc"; }}
-                onMouseLeave={(e) => { if (opt.value !== value) (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
-              >
-                {opt.value === value && <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#7a1f1f", display: "inline-block", flexShrink: 0 }} />}
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
+import { usePackageCatalog } from "../../../../features/package-catalog/usePackageCatalog";
+import { PackageCatalogToolbar } from "../../../../features/package-catalog/PackageCatalogToolbar";
+import { defaultPackageFilters, filterPackages, localDateKey, packageDate, stageOptions as packageStageOptions, type CatalogPackage, type PackageFilters } from "../../../../features/package-catalog/packageCatalog";
 
 // ─── Bulk status update ───────────────────────────────────────────────────────
 
@@ -643,38 +313,29 @@ function PackageStageBroadcastModal({
 
 export default function AdminServicePage() {
   const navigate = useNavigate();
-  const location = useLocation();
+  const { catalog, loading, error, refresh } = usePackageCatalog();
+  const [filters, setFilters] = useState<PackageFilters>(() => defaultPackageFilters());
+  const [currentPage, setCurrentPage] = useState(1);
+  const today = localDateKey();
+  const renderedData = useMemo(() => filterPackages(catalog?.items ?? [], filters, today), [catalog, filters, today]);
+  const pageSize = 25;
+  const totalPages = Math.max(1, Math.ceil(renderedData.length / pageSize));
+  const visiblePage = Math.min(currentPage, totalPages);
+  const displayedData = renderedData.slice((visiblePage - 1) * pageSize, visiblePage * pageSize);
+  const getAllData = useCallback(() => { setCurrentPage(1); return refresh(); }, [refresh]);
+  const deleteData = async (id: string | number) => { await useServiceStore.getState().deleteData(id); await getAllData(); };
+  const changeFilters = (patch: Partial<PackageFilters>) => { setFilters(old => ({ ...old, ...patch })); setCurrentPage(1); };
+  const resetFilters = () => { setFilters(defaultPackageFilters(filters.service)); setCurrentPage(1); };
 
-  const { services, getAllData, deleteData } = useServiceStore(
-    useShallow((state) => ({
-      services: state.services,
-      isLoading: state.isLoading,
-      isError: state.isError,
-      getAllData: state.getAllData,
-      deleteData: state.deleteData,
-    })),
-  );
-
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filterStatus, setFilterStatus] = useState<"all" | "active" | "inactive">("all");
-  const [filterType, setFilterType] = useState<"all" | "full_package" | "visa_only">("all");
-  const [filterStage, setFilterStage] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<string>("newest");
-  const [renderedData, setRenderedData] = useState<any[]>([]);
   const [updatingStages, setUpdatingStages] = useState<Record<number, boolean>>({});
 
   // ─── Broadcast WA Tahapan Modal State ───
   const [broadcastModalOpen, setBroadcastModalOpen] = useState(false);
   const [selectedPkgForBroadcast, setSelectedPkgForBroadcast] = useState<any | null>(null);
 
-  useEffect(() => {
-    setFilterStage("all");
-  }, [filterType]);
 
   const handleStageChange = async (packageId: number, fieldName: 'package_stage', newStage: string) => {
     setUpdatingStages(prev => ({ ...prev, [packageId]: true }));
-    // Optimistically update local state
-    setRenderedData(prev => prev.map(p => p.id === packageId ? { ...p, [fieldName]: newStage } : p));
     try {
       const payload: Record<string, any> = { [fieldName]: newStage };
       let success = false;
@@ -738,7 +399,6 @@ export default function AdminServicePage() {
 
   const handleActiveStatusChange = async (packageId: number, isActive: boolean) => {
     setUpdatingStages(prev => ({ ...prev, [packageId]: true }));
-    setRenderedData(prev => prev.map(p => p.id === packageId ? { ...p, is_active: isActive } : p));
     try {
       await api.patch(`/v1/paket/${packageId}/`, { is_active: isActive });
       toast.success("Status keaktifan paket berhasil diperbarui.");
@@ -916,7 +576,7 @@ export default function AdminServicePage() {
       if (res) {
         setVariantRows([]);
         setIsAddModalOpen(false);
-        await useServiceStore.getState().getAllData();
+        await getAllData();
       }
     } catch (err: any) {
       console.error(err);
@@ -925,69 +585,12 @@ export default function AdminServicePage() {
     }
   };
 
-  // Pagination state
-  const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 25;
-  const totalPages = Math.ceil(renderedData.length / pageSize) || 1;
-  const displayedData = renderedData.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-
   // Bulk confirm dialog state
   const [bulkConfirm, setBulkConfirm] = useState<{
     open: boolean;
     type: "Active" | "Inactive" | "Delete" | null;
     items: Service[];
   }>({ open: false, type: null, items: [] });
-
-  // ── Derived filtered data ──
-  useEffect(() => {
-    let data = [...services];
-    if (searchQuery) {
-      data = data.filter((s) =>
-        s.name?.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-    }
-    if (filterStatus === "active") data = data.filter((s) => s.is_active);
-    if (filterStatus === "inactive") data = data.filter((s) => !s.is_active);
-
-    if (filterType === "full_package") {
-      data = data.filter((s) => !s.has_visa_only);
-    } else if (filterType === "visa_only") {
-      data = data.filter((s) => s.has_visa_only);
-    }
-
-    if (filterStage !== "all") {
-      data = data.filter((s) => s.package_stage === filterStage);
-    }
-
-    // Sort logic
-    data.sort((a, b) => {
-      if (sortBy === "departure_asc") {
-        return new Date(a.departure_date).getTime() - new Date(b.departure_date).getTime();
-      }
-      if (sortBy === "departure_desc") {
-        return new Date(b.departure_date).getTime() - new Date(a.departure_date).getTime();
-      }
-      if (sortBy === "price_asc") {
-        const priceA = Math.max(Number(a.price || 0), Number(a.visa_price || 0));
-        const priceB = Math.max(Number(b.price || 0), Number(b.visa_price || 0));
-        return priceA - priceB;
-      }
-      if (sortBy === "price_desc") {
-        const priceA = Math.max(Number(a.price || 0), Number(a.visa_price || 0));
-        const priceB = Math.max(Number(b.price || 0), Number(b.visa_price || 0));
-        return priceB - priceA;
-      }
-      // default: newest (by id descending)
-      return Number(b.id) - Number(a.id);
-    });
-
-    setRenderedData(data);
-    setCurrentPage(1); // Reset page to 1 on filter change
-  }, [services, searchQuery, filterStatus, filterType, filterStage, sortBy]);
-
-  useEffect(() => {
-    getAllData();
-  }, []);
 
   const handleExecuteBulk = async () => {
     if (!bulkConfirm.type) return;
@@ -996,6 +599,7 @@ export default function AdminServicePage() {
     } else {
       await handleBulkStatusUpdate(bulkConfirm.items, bulkConfirm.type);
     }
+    await getAllData();
     setBulkConfirm({ open: false, type: null, items: [] });
   };
 
@@ -1010,7 +614,8 @@ export default function AdminServicePage() {
     {
       key: "name", label: "Nama Paket",
       render: (item) => {
-        const dStr = formatDate(item.departure_date);
+        const date = packageDate(item as CatalogPackage);
+        const dStr = date ? formatDate(date) : "Belum ditetapkan";
         return (
           <div className="max-w-[200px] min-w-[150px]">
             <div className="font-bold text-gray-900 text-xs leading-tight line-clamp-2">
@@ -1019,7 +624,7 @@ export default function AdminServicePage() {
             <div className="text-[10px] text-slate-400 mt-1 flex flex-wrap gap-x-1.5 items-center font-medium">
               <span>{item.group || "Reguler"}</span>
               <span className="text-gray-300">•</span>
-              <span className="whitespace-nowrap">{dStr}</span>
+              <span className="whitespace-nowrap">{item.has_visa_only ? "Batas daftar: " : ""}{dStr}</span>
             </div>
           </div>
         );
@@ -1068,27 +673,13 @@ export default function AdminServicePage() {
       },
     },
     {
-      key: "departure_date", label: "Keberangkatan",
+      key: "departure_date", label: filters.service === "visa_only" ? "Batas Pendaftaran" : "Keberangkatan",
       render: (item) => {
-        const dd = new Date(item.departure_date);
-        const isPast = dd < new Date();
-        if (item.has_visa_only) {
-          return (
-            <div className={`flex flex-col gap-0.5`}>
-              <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wider">Batas Daftar</span>
-              <div className={`flex items-center gap-1.5 text-sm font-medium ${isPast ? "text-red-500" : "text-gray-700"}`}>
-                <CalendarDays className="w-3.5 h-3.5 shrink-0" />
-                {formatDate(item.departure_date)}
-              </div>
-            </div>
-          );
-        }
-        return (
-          <div className={`flex items-center gap-1.5 text-sm font-medium ${isPast ? "text-red-500" : "text-gray-700"}`}>
-            <CalendarDays className="w-3.5 h-3.5 shrink-0" />
-            {formatDate(item.departure_date)}
-          </div>
-        );
+        const date = packageDate(item as CatalogPackage);
+        return <div className={`flex items-center gap-1.5 text-sm font-medium ${date && date < today ? "text-muted-foreground" : "text-foreground"}`}>
+          <CalendarDays aria-hidden="true" className="size-3.5 shrink-0" />
+          {date ? <time dateTime={date}>{formatDate(date)}</time> : <span>Belum ditetapkan</span>}
+        </div>;
       },
     },
     {
@@ -1181,6 +772,8 @@ export default function AdminServicePage() {
                 ) : (
                   <span className="text-xs shrink-0">🟢</span>
                 )}
+                <div className="flex flex-col gap-1.5">
+                <span className="text-xs text-muted-foreground">{packageStageOptions("visa_only").find(stage => stage.value === item.package_stage)?.label || item.package_stage || "Tahapan belum tersedia"}</span>
                 <CustomSelect
                   value={item.is_active ? "active" : "inactive"}
                   options={activeOptions}
@@ -1192,8 +785,10 @@ export default function AdminServicePage() {
                       : "bg-rose-50 text-rose-700 border-rose-200 focus:ring-rose-100"
                   }
                 />
+                </div>
               </div>
             )}
+            {!item.has_visa_only && <span className={`text-xs font-medium ${item.is_active ? "text-emerald-700" : "text-muted-foreground"}`}>{item.is_active ? "Aktif" : "Tidak Aktif"}</span>}
           </div>
         );
       },
@@ -1302,6 +897,7 @@ export default function AdminServicePage() {
                       className={item.is_active ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-emerald-600 hover:bg-emerald-700 text-white"}
                       onClick={async () => {
                         await useServiceStore.getState().updateData({ ...item, is_active: !item.is_active });
+                        await getAllData();
                       }}
                     >
                       Ya, {item.is_active ? "Nonaktifkan" : "Aktifkan"}
@@ -1351,79 +947,25 @@ export default function AdminServicePage() {
     },
   ];
 
-  const activeFilterCount = [
-    filterStatus !== "all" ? filterStatus : "",
-    filterType !== "all" ? filterType : "",
-    filterStage !== "all" ? filterStage : "",
-    sortBy !== "newest" ? sortBy : "",
-  ].filter(Boolean).length;
-
+  const categoryCount = catalog?.items.filter(item => item.has_visa_only === (filters.service === "visa_only")).length ?? 0;
   return (
     <>
       <AdminLayout>
-        <div className="container mx-auto px-4 py-6 md:py-10">
-          <h1 className="text-xl md:text-2xl font-black text-gray-900 uppercase tracking-tight">
-            Data{" "}
-            {location.pathname.split("/")[2].charAt(0).toUpperCase() +
-              location.pathname.split("/")[2].slice(1)}
-          </h1>
-
-          {/* ─── Toolbar ─── */}
-          <div className="flex flex-col md:flex-row justify-between gap-3 py-3">
-            {/* Search */}
-            <div className="relative flex-1 max-w-xl">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input
-                className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 transition-colors"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari nama paket..."
-              />
-            </div>
-            <div className="flex gap-2 items-center shrink-0">
-              <button
-                onClick={() => {
-                  setSelectedPkgForEdit(null);
-                  setIsAddModalOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-bold bg-[#7a1f1f] text-white hover:bg-[#631818] transition-all shadow-sm"
-              >
-                <Plus className="w-4 h-4" />
-                Tambah Data
-              </button>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-slate-100 mb-3">
-            <FilterDropdown value={filterStatus} onChange={(v) => setFilterStatus(v as any)} />
-            <TypeFilterDropdown value={filterType} onChange={(v) => setFilterType(v as any)} />
-            {filterType === "full_package" && (
-              <StageFilterDropdown value={filterStage} onChange={setFilterStage} filterType={filterType} />
-            )}
-            <SortFilterDropdown value={sortBy} onChange={setSortBy} />
-
-            {activeFilterCount > 0 && (
-              <button
-                onClick={() => { setFilterStatus("all"); setFilterType("all"); setFilterStage("all"); setSortBy("newest"); }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" /> Reset
-              </button>
-            )}
-
-            {/* Info chip */}
-            <span className="ml-auto text-xs text-gray-400">
-              {renderedData.length} paket ditampilkan
-            </span>
-          </div>
-
-          <MyTable
-            columns={serviceColumn}
-            data={displayedData}
-            bulkActions={myBulkActions}
-            showAddButton={false}
-            detailURL="/admin/services"
-          />
+        <div className="min-w-0 space-y-5">
+          <h1 className="font-bold">Paket Perjalanan</h1>
+          <PackageCatalogToolbar filters={filters} packages={catalog?.items ?? []} resultCount={catalog && !loading && !error ? renderedData.length : null} loading={loading}
+            onChange={changeFilters} onReset={resetFilters} onRefresh={() => void getAllData()}
+            onAdd={() => { setSelectedPkgForEdit(null); setIsAddModalOpen(true); }} />
+          <section role="tabpanel" id="package-catalog-results" aria-labelledby={`package-tab-${filters.service}`} aria-busy={loading}>
+            {loading ? <div role="status" className="admin-panel p-8 text-center text-sm text-muted-foreground">Memuat paket…</div>
+              : error ? <div role="alert" className="admin-panel p-6"><p className="text-sm">{error}</p><button type="button" onClick={() => void getAllData()} className="mt-3 min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring">Coba Lagi</button></div>
+              : !renderedData.length ? <div className="admin-panel p-8 text-center"><h2 className="!font-sans text-base font-semibold">{categoryCount ? "Tidak ada paket yang cocok" : filters.service === "full_package" ? "Belum ada paket Full Paket / Exit to Qatar" : "Belum ada paket Visa Only"}</h2><p className="mt-2 text-sm text-muted-foreground">{categoryCount ? "Coba kata kunci atau filter lain." : "Paket pada layanan ini akan tampil setelah tersedia."}</p>{categoryCount > 0 && <button type="button" onClick={resetFilters} className="mt-3 min-h-11 rounded-lg border border-input bg-card px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring">Reset Filter</button>}</div>
+              : <MyTable key={`${JSON.stringify(filters)}:${visiblePage}`} columns={serviceColumn} data={displayedData} bulkActions={myBulkActions} showAddButton={false} detailURL="/admin/services" />}
+          </section>
+          {!loading && !error && renderedData.length > 0 && <MyPagination
+            prevUrl={visiblePage > 1 ? "prev" : null} nextUrl={visiblePage < totalPages ? "next" : null}
+            currentPage={visiblePage} totalPages={totalPages}
+            onNavigate={direction => setCurrentPage(direction === "next" ? Math.min(visiblePage + 1, totalPages) : direction === "prev" ? Math.max(visiblePage - 1, 1) : direction)} />}
         </div>
 
         {/* ─── Bulk Confirmation Dialog ─── */}
@@ -1469,17 +1011,6 @@ export default function AdminServicePage() {
           </DialogContent>
         </Dialog>
 
-        <MyPagination
-          prevUrl={currentPage > 1 ? "prev" : null}
-          nextUrl={currentPage < totalPages ? "next" : null}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onNavigate={(dir) => {
-            if (dir === "next") setCurrentPage((p) => Math.min(p + 1, totalPages));
-            else if (dir === "prev") setCurrentPage((p) => Math.max(p - 1, 1));
-            else setCurrentPage(dir);
-          }}
-        />
         {isAddModalOpen && (
           <div className="fixed inset-0 bg-slate-900/20 flex items-center justify-center z-50 p-4 backdrop-blur-sm animate-in fade-in duration-200">
             <form onSubmit={handleFormSubmit} className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col border border-slate-100 animate-in zoom-in-95 duration-200">
