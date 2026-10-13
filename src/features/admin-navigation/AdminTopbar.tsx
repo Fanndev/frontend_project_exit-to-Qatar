@@ -18,6 +18,8 @@ import decodeToken from "../../utils/decodeToken";
 import { resolveAdminRole } from "./navigation";
 import { getDashboardPreview } from "../admin-dashboard/dashboardPreview";
 import { useDemoTasks } from "../admin-dashboard/demoTaskContext";
+import { useStaffNotes } from "../team-notes/staffNotesContext";
+import { teamTime } from "../team-notes/teamData";
 
 export function AdminTopbar() {
   const navigate = useNavigate();
@@ -30,6 +32,7 @@ export function AdminTopbar() {
   const [searchQuery, setSearchQuery] = useState("");
   const preview = getDashboardPreview(accountRole);
   const demoTasks = useDemoTasks();
+  const liveNotes = useStaffNotes();
   const [selectedTask, setSelectedTask] = useState<string | null>(null);
   const unreadTasks = accountRole === "staff" ? demoTasks?.tasks.filter(task => !task.readAt && !task.completedAt).length ?? 0 : 0;
 
@@ -82,11 +85,13 @@ export function AdminTopbar() {
           >
             <Bell aria-hidden="true" className="size-[1.15rem]" />
             {unreadTasks > 0 && <span className="absolute right-1 top-1 flex size-4 items-center justify-center rounded-full bg-primary text-[0.6rem] font-bold text-white" aria-label={`${unreadTasks} tugas demo belum dibaca`}>{unreadTasks}</span>}
+            {liveNotes?.role === "staff" && liveNotes.count !== null && liveNotes.count > 0 && <span className="absolute right-0 top-0 min-w-4 rounded-full bg-primary px-1 text-xs font-bold text-white" aria-label={`${liveNotes.count} catatan belum dibaca`}>{liveNotes.count > 99 ? "99+" : liveNotes.count}</span>}
+            {liveNotes?.role === "staff" && liveNotes.countError && <span className="absolute right-0 top-0 rounded-full bg-amber-100 px-1 text-xs text-amber-900" aria-label="Jumlah notifikasi belum tersedia">!</span>}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="admin-theme w-80 max-w-[calc(100vw-2rem)] border border-border p-0 shadow-lg" sideOffset={8}>
           <div className="flex items-center justify-between px-3 py-2.5">
-            <DropdownMenuLabel className="p-0 text-sm font-semibold text-foreground">Tugas & Notifikasi</DropdownMenuLabel>
+            <DropdownMenuLabel className="p-0 text-sm font-semibold text-foreground">{preview ? "Tugas & Notifikasi" : "Catatan untuk Staff"}</DropdownMenuLabel>
             <span className="text-xs font-medium text-muted-foreground">Workspace</span>
           </div>
           <DropdownMenuSeparator className="m-0" />
@@ -97,22 +102,21 @@ export function AdminTopbar() {
             {demoTasks?.tasks.map(task => <DropdownMenuItem key={task.id} className="my-1 cursor-pointer items-start rounded-lg px-3 py-3" onSelect={event => { event.preventDefault(); if (accountRole === "staff") void demoTasks.markRead(task.id).then(() => setSelectedTask(task.id)).catch(() => {}); else setSelectedTask(task.id); }}>
               <div className="min-w-0 whitespace-normal"><p className="text-xs font-semibold">{task.title}</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{task.message}</p><p className="mt-2 text-[0.65rem] text-muted-foreground">Dari {task.assignedBy}{task.readAt ? " · Dibaca (demo tersimpan)" : " · Belum dibaca"}{selectedTask === task.id && accountRole === "admin" ? " · Preview instruksi" : ""}</p></div>
             </DropdownMenuItem>)}
-          </div> : <div className="flex min-h-28 flex-col items-center justify-center gap-2 px-5 py-5 text-center" role="status">
-            <span className="flex size-9 items-center justify-center rounded-full bg-[#F7EEF1] text-[#5C0F26]">
-              <Bell aria-hidden="true" className="size-4" />
-            </span>
-            <div>
-              <p className="!mb-0 text-sm font-medium text-foreground">Tugas Staff belum terhubung</p>
-              <p className="!mb-0 mt-0.5 text-xs leading-5 text-muted-foreground">Penugasan dan notifikasi akan tampil setelah layanan tugas backend tersedia.</p>
-            </div>
+          </div> : <div className="max-h-80 overflow-y-auto px-2 py-2">
+            {liveNotes?.header.loading && <p role="status" className="p-3 text-xs text-muted-foreground">Memuat catatan…</p>}
+            {liveNotes?.role === "staff" && <p role="status" aria-atomic="true" className="px-3 py-2 text-xs text-muted-foreground">{liveNotes.countError ? "Jumlah belum dibaca belum tersedia. Coba muat ulang." : liveNotes.count === null ? "Memuat jumlah belum dibaca…" : liveNotes.count > 0 ? `${liveNotes.count} catatan belum dibaca.` : "Tidak ada catatan belum dibaca."}</p>}
+            {liveNotes?.header.error && <p role="alert" className="p-3 text-xs text-destructive">{liveNotes.header.error}</p>}
+            {(liveNotes?.header.error || liveNotes?.countError) && <DropdownMenuItem onSelect={event=>{event.preventDefault();void liveNotes.refresh();}} asChild><button type="button" className="min-h-11 w-full cursor-pointer">Coba lagi notifikasi</button></DropdownMenuItem>}
+            {!liveNotes?.header.loading && !liveNotes?.header.error && liveNotes?.header.ids.length === 0 && <p className="p-3 text-sm text-muted-foreground">Belum ada catatan.</p>}
+            {liveNotes?.header.ids.map(id=>{const note=liveNotes.entities[id];return <DropdownMenuItem key={id} className="my-1 min-h-11 cursor-pointer items-start rounded-lg p-3" onSelect={()=>void liveNotes.open(id)}><div className="min-w-0 whitespace-normal [overflow-wrap:anywhere]"><p className="text-sm font-semibold">{note.title}</p><p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{note.body}</p><p className="mt-2 text-xs text-muted-foreground">Dari {note.sender_name} · {teamTime(note.sent_at)}</p><p className="mt-1 text-xs font-medium text-primary">{note.read_at ? "Sudah dibaca" : "Belum dibaca"}</p></div></DropdownMenuItem>;})}
           </div>}
           <DropdownMenuSeparator className="m-0" />
           <DropdownMenuItem
             className="cursor-pointer px-3 py-2.5 text-sm font-semibold text-[#5C0F26] focus:bg-[#F7EEF1] focus:text-[#5C0F26]"
-            onSelect={() => navigate(preview ? "/admin/reports?view=team&tab=tasks" : "/admin/customers?status=pending_approval")}
+            onSelect={() => navigate("/admin/reports?view=team&tab=tasks")}
           >
             <UserRoundCheck aria-hidden="true" />
-            {preview ? "Tugas & Laporan Tim" : "Buka antrean persetujuan"}
+            {preview ? "Tugas & Laporan Tim" : "Lihat riwayat catatan"}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

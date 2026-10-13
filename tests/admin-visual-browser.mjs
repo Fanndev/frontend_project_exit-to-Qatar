@@ -225,6 +225,19 @@ try {
       assert.equal(await page.getByRole("button", { name: "Kirim Tugas Demo", exact: true }).count(), 0);
       assert.ok(!requests.slice(before).some(request => request.role === "staff" && /reports\/(revenue|packages\/performance)/.test(request.path)));
     });
+    await check("Normal app feedback remains unavailable without contacting the demo transport", async () => {
+      const guest = await open("/pesan-dan-kesan", null, 375);
+      assert.ok(await guest.getByRole("button", { name: "Minta Kode Demo", exact: true }).isDisabled());
+      assert.ok(await guest.getByText("Form belum tersedia. Verifikasi WhatsApp dan pengiriman masukan menunggu integrasi backend.", { exact: true }).isVisible());
+      await noOverflow(guest);
+      for (const role of ["admin", "staff"]) {
+        const page = await open("/admin/feedback", role, 768);
+        assert.ok(await page.getByRole("button", { name: "Segarkan Masukan", exact: true }).isDisabled());
+        assert.equal(await page.getByTestId("feedback-card").count(), 0);
+        assert.ok(await page.getByText("Layanan pesan dan kesan belum terhubung ke backend. Form, verifikasi WhatsApp, dan publikasi nyata belum aktif.", { exact: true }).isVisible());
+        await noOverflow(page);
+      }
+    });
     await check("Guest computed styles unchanged by admin theme", async () => {
       const page = await open("/kontak", null);
       const baseline = JSON.parse(await readFile(output + "/guest-baseline.json", "utf8"));

@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url),
+  { build } = createRequire(require.resolve("vite/package.json"))("esbuild");
+const bundle = await build({
+  entryPoints: ["src/features/team-notes/teamApi.ts"],
+  bundle: true,
+  write: false,
+  platform: "node",
+  format: "esm",
+  plugins: [
+    {
+      name: "http-auth-boundary",
+      setup(b) {
+        b.onResolve(
+          { filter: /services\/axios$|stores\/authStore$/ },
+          (args) => ({ path: args.path, namespace: "boundary" }),
+        );
+        b.onLoad({ filter: /.*/, namespace: "boundary" }, (args) => ({
+          contents: args.path.includes("axios")
+            ? "export default {request: (...args) => globalThis.teamTest.http(...args)}"
+            : "export const useAuthStore={getState:()=>globalThis.teamTest.auth}",
+        }));
+      },
+    },
+  ],
+});
+const { createTeamApi } = await import(
+  `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`
+);
+test("account switch prevents a queued write and rejects a late old-account response", async () => {
+  const controller = new AbortController();
+  let calls = 0,
+    resolve;
+  globalThis.teamTest = {
+    auth: { accessToken: "first", role: "staff" },
+    http: () => {
+      calls++;
+      return new Promise((r) => (resolve = r));
+    },
+  };
+  const api = createTeamApi("first", "staff", controller.signal),
+    pending = api.count();
+  globalThis.teamTest.auth = { accessToken: "second", role: "staff" };
+  resolve({ data: { status: true, data: { unread_count: 8 } } });
+  await assert.rejects(pending, /Sesi berubah/);
+  await assert.rejects(
+    api.createReport({
+      title: "Valid",
+      body: "Valid",
+      report_date: "2026-10-12",
+      package_label: "",
+    }),
+    /Sesi berubah/,
+  );
+  assert.equal(calls, 1);
+});
+test("aborted request remains invalid after the same-token lifecycle starts again", async () => {
+  let controller = new AbortController(),
+    resolve;
+  globalThis.teamTest = {
+    auth: { accessToken: "same", role: "staff" },
+    http: () => new Promise((r) => (resolve = r)),
+  };
+  const api = createTeamApi("same", "staff", () => controller.signal),
+    pending = api.count();
+  controller.abort();
+  controller = new AbortController();
+  resolve({ data: { status: true, data: { unread_count: 5 } } });
+  await assert.rejects(pending, /Sesi berubah/);
+});
+test("Staff report HTTP query excludes author while recipient search paginates", async () => {
+  const calls = [];
+  globalThis.teamTest = {
+    auth: { accessToken: "staff", role: "staff" },
+    http: async (config) => {
+      calls.push(config);
+      return {
+        data: {
+          status: true,
+          data: [],
+          pagination: { count: 0, num_pages: 1 },
+        },
+      };
+    },
+  };
+  let api = createTeamApi("staff", "staff", new AbortController().signal);
+  await api.reports({
+    page: 2,
+    author_id: "9",
+    search: " air ",
+    date_from: "",
+  });
+  assert.deepEqual(calls[0].params, { page: 2, page_size: 12, search: "air" });
+  assert.equal(calls[0].headers.Authorization, "Bearer staff");
+  globalThis.teamTest.auth = { accessToken: "admin", role: "admin" };
+  api = createTeamApi("admin", "admin", new AbortController().signal);
+  await api.accounts("someone", 2, true);
+  assert.deepEqual(calls[1].params, {
+    search: "someone",
+    page: 2,
+    page_size: 25,
+    role: "staff",
+    is_active: true,
+  });
+});

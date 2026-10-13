@@ -5,6 +5,7 @@ import { AdminTopbar } from "../features/admin-navigation/AdminTopbar";
 import "../features/admin-ui/admin-theme.css";
 import { getDashboardPreview } from "../features/admin-dashboard/dashboardPreview";
 import { DemoTaskProvider } from "../features/admin-dashboard/DemoTaskProvider";
+import { StaffNotesProvider } from "../features/team-notes/StaffNotesProvider";
 
 export default function AdminLayout({
   children,
@@ -12,7 +13,7 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <DemoTaskProvider><TooltipProvider>
+    <DemoTaskProvider><StaffNotesProvider><TooltipProvider>
       <SidebarProvider className="admin-theme bg-background" style={{ "--sidebar-width": "16.5rem", "--sidebar-width-icon": "4.5rem" } as React.CSSProperties}>
         <AdminSidebar />
         <main className="flex-1 min-w-0">
@@ -23,6 +24,6 @@ export default function AdminLayout({
           </div>
         </main>
       </SidebarProvider>
-    </TooltipProvider></DemoTaskProvider>
+    </TooltipProvider></StaffNotesProvider></DemoTaskProvider>
   );
 }
