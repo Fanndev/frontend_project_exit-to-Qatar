@@ -200,6 +200,31 @@ async function check(name, run) {
 }
 try {
   const staff = await open("staff", 390);
+  await check("Staff banner and message icon share notes; registration bell stays separate", async () => {
+    await staff.goto(base + "/admin/dashboard", { waitUntil: "domcontentloaded", timeout: 60000 });
+    const hero = staff.getByTestId("dashboard-hero");
+    await hero.getByRole("button", { name: "Catatan Admin", exact: true }).waitFor();
+    await hero.getByText("1 catatan baru", { exact: true }).waitFor();
+    await staff.getByRole("button", { name: "Notifikasi pendaftaran", exact: true }).click();
+    await staff.getByRole("menuitem", { name: "Antrean persetujuan jamaah", exact: true }).waitFor();
+    assert.equal(await staff.getByRole("menuitem", { name: /Air untuk perjalanan/ }).count(), 0);
+    await staff.keyboard.press("Escape");
+    await hero.getByRole("button", { name: "Catatan Admin", exact: true }).click();
+    await staff.getByRole("menuitem", { name: /Air untuk perjalanan/ }).waitFor();
+    assert.equal(requests.filter(r => r.path.endsWith("/read/")).length, 0);
+    await staff.keyboard.press("Escape");
+    await staff.getByRole("menu").waitFor({ state: "hidden" });
+    assert.ok(await staff.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await staff.screenshot({ path: output + "/staff-banner-mobile.png", fullPage: false });
+    await staff.setViewportSize({ width: 1440, height: 900 });
+    await staff.screenshot({ path: output + "/staff-banner-desktop.png", fullPage: false });
+    await staff.goto(base + "/admin/customers", { waitUntil: "domcontentloaded", timeout: 60000 });
+    await staff.getByRole("button", { name: "Catatan Admin", exact: true }).click();
+    await staff.getByRole("menuitem", { name: /Air untuk perjalanan/ }).waitFor();
+    await staff.keyboard.press("Escape");
+    await staff.setViewportSize({ width: 390, height: 900 });
+    await staff.goto(base + "/admin/reports?view=team", { waitUntil: "domcontentloaded", timeout: 60000 });
+  });
   await check(
     "Staff report form retains failed input and posts only agreed fields",
     async () => {
@@ -249,7 +274,7 @@ try {
     "Dropdown does not mark read; detail failed read retains badge and retry synchronizes page",
     async () => {
       await staff
-        .getByRole("button", { name: "Notifikasi", exact: true })
+        .getByRole("button", { name: "Catatan Admin", exact: true })
         .click();
       await staff
         .getByRole("menuitem", { name: /Air untuk perjalanan/ })
@@ -283,6 +308,14 @@ try {
         .getByRole("dialog")
         .getByRole("button", { name: "Close" })
         .click();
+      await staff.goto(base + "/admin/dashboard", { waitUntil: "domcontentloaded", timeout: 60000 });
+      const heroTrigger = staff.getByTestId("dashboard-hero").getByRole("button", { name: "Catatan Admin", exact: true });
+      await heroTrigger.getByText("Catatan Admin", { exact: true }).waitFor();
+      assert.ok(!(await heroTrigger.getAttribute("class")).includes("is-unread"));
+      await heroTrigger.press("Enter");
+      await staff.getByRole("menuitem", { name: /Air untuk perjalanan/ }).waitFor();
+      await staff.keyboard.press("Escape");
+      await staff.goto(base + "/admin/reports?view=team", { waitUntil: "domcontentloaded", timeout: 60000 });
       await staff.getByRole("tab", { name: "Catatan untuk Staff" }).click();
       await staff
         .getByTestId("staff-note-card")
@@ -302,12 +335,12 @@ try {
       failCount = true;
       await staff.evaluate(() => window.dispatchEvent(new Event("focus")));
       await staff
-        .getByRole("button", { name: "Notifikasi", exact: true })
+        .getByRole("button", { name: "Catatan Admin", exact: true })
         .click();
       await staff.getByText(/Jumlah belum dibaca belum tersedia/).waitFor();
       failCount = false;
       await staff
-        .getByRole("menuitem", { name: "Coba lagi notifikasi" })
+        .getByRole("menuitem", { name: "Coba lagi catatan" })
         .click();
       await staff
         .getByText("Tidak ada catatan belum dibaca.", { exact: true })
@@ -388,7 +421,7 @@ try {
       delayRead = true;
       await staff.reload({ waitUntil: "domcontentloaded", timeout: 60000 });
       await staff
-        .getByRole("button", { name: "Notifikasi", exact: true })
+        .getByRole("button", { name: "Catatan Admin", exact: true })
         .click();
       await staff
         .getByRole("menuitem", { name: /Air untuk perjalanan/ })
@@ -401,7 +434,7 @@ try {
         .getByRole("button", { name: "Close" })
         .click();
       await staff
-        .getByRole("button", { name: "Notifikasi", exact: true })
+        .getByRole("button", { name: "Catatan Admin", exact: true })
         .click();
       await staff.getByRole("menuitem", { name: /Catatan kedua/ }).click();
       await staff

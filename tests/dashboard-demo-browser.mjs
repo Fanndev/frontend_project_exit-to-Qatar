@@ -38,7 +38,7 @@ try {
         await page.getByLabel("Kategori layanan").getByRole("button", { name: label, exact: true }).click();
         assert.ok(await page.getByText(value, { exact: true }).first().isVisible());
       }
-      await page.getByRole("button", { name: "Notifikasi", exact: true }).click();
+      await page.getByTestId("staff-notes-navbar").click();
       const priceTask = page.getByRole("menuitem").filter({ hasText: "Perbarui harga paket" });
       assert.ok((await priceTask.innerText()).includes("4 juta menjadi 5 juta"));
       await priceTask.click();

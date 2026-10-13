@@ -274,11 +274,11 @@ try {
       ]) {
         await staff.goto(base + route, { waitUntil: "domcontentloaded" });
         await staff
-          .getByRole("button", { name: "Notifikasi", exact: true })
+          .getByTestId("staff-notes-navbar")
           .waitFor();
         await staff.evaluate(() => window.dispatchEvent(new Event("focus")));
         await staff
-          .getByRole("button", { name: "Notifikasi", exact: true })
+          .getByTestId("staff-notes-navbar")
           .click();
         await staff
           .getByRole("menuitem", { name: /Instruksi air minum QA/ })
@@ -291,7 +291,7 @@ try {
       );
       assert.equal(before.data.data.read_at, null);
       await staff
-        .getByRole("button", { name: "Notifikasi", exact: true })
+        .getByTestId("staff-notes-navbar")
         .click();
       await staff
         .getByRole("menuitem", { name: /Instruksi air minum QA/ })
@@ -397,7 +397,7 @@ try {
         .getByLabel(`${beforeCount + 1} catatan belum dibaca`, { exact: true })
         .waitFor({ timeout: 55000 });
       await other
-        .getByRole("button", { name: "Notifikasi", exact: true })
+        .getByTestId("staff-notes-navbar")
         .click();
       await other
         .getByRole("menuitem", { name: /Catatan polling QA/ })
