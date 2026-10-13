@@ -7,7 +7,7 @@ const { chromium } = require(
   process.env.PLAYWRIGHT_MODULE_PATH || "playwright",
 );
 const base = "http://127.0.0.1:5271",
-  output = "docs/qa/package-catalog";
+  output = process.env.PACKAGE_CATALOG_QA_OUTPUT || "docs/qa/package-catalog";
 const dateKey = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const today = dateKey(new Date());

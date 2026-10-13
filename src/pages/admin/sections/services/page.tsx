@@ -1,5 +1,4 @@
 import AdminLayout from "../../../../layouts/AdminLayout";
-import { CustomSelect } from "../../../../components/ui/custom-select";
 import {
   Dialog,
   DialogClose,
@@ -8,7 +7,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "./../../../../components/ui/dialog";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { BulkAction, ColumnConfig } from "../../../../types/table";
@@ -17,19 +15,13 @@ import { MyTable } from "../../../../components/MyTable";
 import MyPagination from "../../../../components/MyPagination";
 import { Button } from "../../../../components/ui/button";
 import {
-  Eye,
-  Pencil,
-  Trash,
   X,
   Bus,
   CalendarDays,
   Users,
-  BadgeCheck,
-  BadgeX,
   MessageSquare,
   Send,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import useServiceStore from "../../../../stores/serviceStore";
 import { useSettingsStore } from "../../../../stores/settingsStore";
 import { toast } from "react-toastify";
@@ -40,14 +32,10 @@ import api from "../../../../services/axios";
 import GregorianDatePicker from "../../../../components/GregorianDatePicker";
 import { usePackageCatalog } from "../../../../features/package-catalog/usePackageCatalog";
 import { PackageCatalogToolbar } from "../../../../features/package-catalog/PackageCatalogToolbar";
-import { defaultPackageFilters, filterPackages, localDateKey, packageDate, stageOptions as packageStageOptions, type CatalogPackage, type PackageFilters } from "../../../../features/package-catalog/packageCatalog";
-
-// ─── Bulk status update ───────────────────────────────────────────────────────
-
-const handleBulkStatusUpdate = async (items: Service[], newStatus: string) => {
-  const payload = items.map((i) => ({ id: i.id, is_active: newStatus === "Active" }));
-  await useServiceStore.getState().bulkUpdateData(payload);
-};
+import { defaultPackageFilters, filterPackages, localDateKey, packageDate, type CatalogPackage, type PackageFilters } from "../../../../features/package-catalog/packageCatalog";
+import { PackageRowActions, PackageStatusBadges } from "../../../../features/package-catalog/PackageRowActions";
+import { useAuthStore } from "../../../../stores/authStore";
+import { handleApiError } from "../../../../utils/handleError";
 
 // ─── Template Tahapan Defaults ───────────────────────────────────────────────
 
@@ -312,7 +300,8 @@ function PackageStageBroadcastModal({
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function AdminServicePage() {
-  const navigate = useNavigate();
+  const role = useAuthStore(state => state.role);
+  const canManage = role === "admin" || role === "staff";
   const { catalog, loading, error, refresh } = usePackageCatalog();
   const [filters, setFilters] = useState<PackageFilters>(() => defaultPackageFilters());
   const [currentPage, setCurrentPage] = useState(1);
@@ -323,100 +312,12 @@ export default function AdminServicePage() {
   const visiblePage = Math.min(currentPage, totalPages);
   const displayedData = renderedData.slice((visiblePage - 1) * pageSize, visiblePage * pageSize);
   const getAllData = useCallback(() => { setCurrentPage(1); return refresh(); }, [refresh]);
-  const deleteData = async (id: string | number) => { await useServiceStore.getState().deleteData(id); await getAllData(); };
   const changeFilters = (patch: Partial<PackageFilters>) => { setFilters(old => ({ ...old, ...patch })); setCurrentPage(1); };
   const resetFilters = () => { setFilters(defaultPackageFilters(filters.service)); setCurrentPage(1); };
 
-  const [updatingStages, setUpdatingStages] = useState<Record<number, boolean>>({});
-
   // ─── Broadcast WA Tahapan Modal State ───
   const [broadcastModalOpen, setBroadcastModalOpen] = useState(false);
-  const [selectedPkgForBroadcast, setSelectedPkgForBroadcast] = useState<any | null>(null);
-
-
-  const handleStageChange = async (packageId: number, fieldName: 'package_stage', newStage: string) => {
-    setUpdatingStages(prev => ({ ...prev, [packageId]: true }));
-    try {
-      const payload: Record<string, any> = { [fieldName]: newStage };
-      let success = false;
-
-      try {
-        await api.patch(`/v1/paket/${packageId}/`, payload);
-        success = true;
-      } catch (patchErr: any) {
-        console.warn("Primary PATCH failed, attempting store update fallback...", patchErr);
-        try {
-          await useServiceStore.getState().updateData({ id: packageId, ...payload });
-          success = true;
-        } catch (storeErr) {
-          if (newStage === "journey_completed") {
-            try {
-              await api.post(`/v1/paket/${packageId}/complete/`);
-              success = true;
-            } catch (compErr) {
-              throw patchErr;
-            }
-          } else {
-            throw patchErr;
-          }
-        }
-      }
-
-      if (success) {
-        if (newStage === "journey_completed") {
-          toast.success("✅ Perjalanan paket berhasil diselesaikan!");
-        } else {
-          toast.success("Tahapan progres sukses diperbarui dan disinkronkan ke seluruh jamaah.");
-        }
-        await getAllData();
-      }
-    } catch (err: any) {
-      console.error("Error updating stage:", err);
-      let errMsg = "Gagal memperbarui tahapan progres.";
-      if (err?.response?.data) {
-        if (typeof err.response.data === "string") {
-          errMsg = err.response.data;
-        } else if (typeof err.response.data === "object") {
-          const keys = Object.keys(err.response.data);
-          if (keys.length > 0) {
-            const firstVal = err.response.data[keys[0]];
-            errMsg = Array.isArray(firstVal)
-              ? `${keys[0]}: ${firstVal[0]}`
-              : typeof firstVal === "string"
-              ? `${keys[0]}: ${firstVal}`
-              : JSON.stringify(err.response.data);
-          }
-        }
-      } else if (err?.message) {
-        errMsg = err.message;
-      }
-      toast.error(errMsg);
-      await getAllData();
-    } finally {
-      setUpdatingStages(prev => ({ ...prev, [packageId]: false }));
-    }
-  };
-
-  const handleActiveStatusChange = async (packageId: number, isActive: boolean) => {
-    setUpdatingStages(prev => ({ ...prev, [packageId]: true }));
-    try {
-      await api.patch(`/v1/paket/${packageId}/`, { is_active: isActive });
-      toast.success("Status keaktifan paket berhasil diperbarui.");
-      await getAllData();
-    } catch (err: any) {
-      console.error("Error updating active status:", err);
-      const errMsg =
-        err?.response?.data?.detail ||
-        err?.response?.data?.message ||
-        (typeof err?.response?.data === 'string' ? err.response.data : null) ||
-        err?.message ||
-        "Gagal memperbarui status keaktifan.";
-      toast.error(errMsg);
-      await getAllData();
-    } finally {
-      setUpdatingStages(prev => ({ ...prev, [packageId]: false }));
-    }
-  };
+  const [selectedPkgForBroadcast, setSelectedPkgForBroadcast] = useState<CatalogPackage | null>(null);
 
 
   // --- Modal Form State and Handlers ---
@@ -591,23 +492,48 @@ export default function AdminServicePage() {
     type: "Active" | "Inactive" | "Delete" | null;
     items: Service[];
   }>({ open: false, type: null, items: [] });
+  const [bulkPending, setBulkPending] = useState(false);
+  const [bulkError, setBulkError] = useState("");
 
   const handleExecuteBulk = async () => {
-    if (!bulkConfirm.type) return;
-    if (bulkConfirm.type === "Delete") {
-      await useServiceStore.getState().bulkDeleteData(bulkConfirm.items.map((i) => i.id));
-    } else {
-      await handleBulkStatusUpdate(bulkConfirm.items, bulkConfirm.type);
+    const session = useAuthStore.getState();
+    if (!bulkConfirm.type || bulkPending || !canManage || !session.accessToken || !["admin", "staff"].includes(session.role || "")) return;
+    setBulkPending(true);
+    setBulkError("");
+    const removedIds = new Set<string | number>();
+    try {
+      const config = { headers: { Authorization: `Bearer ${session.accessToken}` } };
+      if (bulkConfirm.type === "Delete") {
+        for (const item of bulkConfirm.items) {
+          await api.delete(`/v1/paket/${encodeURIComponent(String(item.id))}/`, config);
+          removedIds.add(item.id);
+        }
+      } else {
+        await api.patch("/v1/paket/bulk-update/", bulkConfirm.items.map(item => ({ id: item.id, is_active: bulkConfirm.type === "Active" })), config);
+      }
+      if (useAuthStore.getState().accessToken !== session.accessToken) return;
+      toast.success(bulkConfirm.type === "Delete" ? `${removedIds.size} paket berhasil dihapus.` : "Berhasil memperbarui data massal.");
+      setBulkConfirm({ open: false, type: null, items: [] });
+      await getAllData();
+    } catch (failure) {
+      if (useAuthStore.getState().accessToken !== session.accessToken) return;
+      handleApiError(failure, "Aksi massal belum berhasil.");
+      setBulkError(removedIds.size ? `${removedIds.size} paket sudah dihapus. Paket berikutnya ditolak server; paket yang tersisa belum dihapus. Lihat pesan penolakan.` : "Aksi massal ditolak. Lihat pesan server dan coba lagi setelah masalah diselesaikan.");
+      if (removedIds.size) {
+        setBulkConfirm(old => ({ ...old, items: old.items.filter(item => !removedIds.has(item.id)) }));
+        await getAllData();
+      }
+    } finally {
+      setBulkPending(false);
     }
-    await getAllData();
-    setBulkConfirm({ open: false, type: null, items: [] });
   };
 
-  const myBulkActions: BulkAction<Service>[] = [
-    { label: "Set Aktif", onAction: (items: any) => setBulkConfirm({ open: true, type: "Active", items }) },
-    { label: "Set Non-Aktif", onAction: (items: any) => setBulkConfirm({ open: true, type: "Inactive", items }) },
-    { label: "Hapus Permanen", onAction: (items: any) => setBulkConfirm({ open: true, type: "Delete", items }) },
-  ];
+  const openBulk = (type: "Active" | "Inactive" | "Delete", items: Service[]) => { if (canManage) { setBulkError(""); setBulkConfirm({ open: true, type, items }); } };
+  const myBulkActions: BulkAction<Service>[] = canManage ? [
+    { label: "Set Aktif", onAction: items => openBulk("Active", items) },
+    { label: "Set Non-Aktif", onAction: items => openBulk("Inactive", items) },
+    { label: "Hapus Permanen", onAction: items => openBulk("Delete", items) },
+  ] : [];
 
   // ── Columns ──
   const serviceColumn: ColumnConfig<any>[] = [
@@ -637,12 +563,12 @@ export default function AdminServicePage() {
           <div className="flex flex-col gap-1.5">
             {!item.has_visa_only ? (
               <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 Full Paket
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-100 mt-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                 Visa Only
               </span>
             )}
@@ -712,238 +638,16 @@ export default function AdminServicePage() {
     },
     {
       key: "package_stage", label: "Tahapan / Status",
-      render: (item) => {
-        const isLoading = !!updatingStages[item.id];
-
-        const getStageStyle = (stage: string) => {
-          if (!stage) return "bg-slate-50 text-slate-700 border-slate-200 focus:ring-slate-100";
-          if (stage === 'preparation') {
-            return "bg-slate-50 text-slate-700 border-slate-200 focus:ring-slate-100";
-          }
-          if (stage === 'data_verification') {
-            return "bg-amber-50 text-amber-700 border-amber-200 focus:ring-amber-100";
-          }
-          if (stage === 'departure_preparation') {
-            return "bg-indigo-50 text-indigo-700 border-indigo-200 focus:ring-indigo-100";
-          }
-          if (stage === 'in_journey') {
-            return "bg-sky-50 text-sky-700 border-sky-200 focus:ring-sky-100";
-          }
-          if (stage === 'journey_completed') {
-            return "bg-emerald-50 text-emerald-700 border-emerald-200 focus:ring-emerald-100";
-          }
-          return "bg-slate-50 text-slate-700 border-slate-200 focus:ring-slate-100";
-        };
-
-        const stageOptions = [
-          { value: "preparation", label: "Persiapan", dotColor: "bg-slate-400" },
-          { value: "data_verification", label: "Verifikasi Data", dotColor: "bg-amber-500" },
-          { value: "departure_preparation", label: "Persiapan Keberangkatan", dotColor: "bg-indigo-500" },
-          { value: "in_journey", label: "Sedang Dalam Perjalanan", dotColor: "bg-sky-500" },
-          { value: "journey_completed", label: "Perjalanan Telah Selesai", dotColor: "bg-emerald-500" },
-        ];
-
-        const activeOptions = [
-          { value: "active", label: "Aktif", dotColor: "bg-emerald-500" },
-          { value: "inactive", label: "Tidak Aktif", dotColor: "bg-rose-500" },
-        ];
-
-        return (
-          <div className="flex flex-col gap-2 min-w-[170px]" onClick={(e) => e.stopPropagation()}>
-            {!item.has_visa_only ? (
-              <div className="flex items-center gap-1.5">
-                {isLoading ? (
-                  <span className="w-4 h-4 border-2 border-[#8A1538]/30 border-t-[#8A1538] rounded-full animate-spin shrink-0" />
-                ) : (
-                  <span className="text-xs shrink-0">✈️</span>
-                )}
-                <CustomSelect
-                  value={item.package_stage || "preparation"}
-                  options={stageOptions}
-                  disabled={isLoading}
-                  onChange={(val) => handleStageChange(item.id, 'package_stage', val)}
-                  getBadgeClass={getStageStyle}
-                />
-              </div>
-            ) : (
-              <div className="flex items-center gap-1.5">
-                {isLoading ? (
-                  <span className="w-4 h-4 border-2 border-[#8A1538]/30 border-t-[#8A1538] rounded-full animate-spin shrink-0" />
-                ) : (
-                  <span className="text-xs shrink-0">🟢</span>
-                )}
-                <div className="flex flex-col gap-1.5">
-                <span className="text-xs text-muted-foreground">{packageStageOptions("visa_only").find(stage => stage.value === item.package_stage)?.label || item.package_stage || "Tahapan belum tersedia"}</span>
-                <CustomSelect
-                  value={item.is_active ? "active" : "inactive"}
-                  options={activeOptions}
-                  disabled={isLoading}
-                  onChange={(val) => handleActiveStatusChange(item.id, val === "active")}
-                  getBadgeClass={(val) =>
-                    val === "active"
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-200 focus:ring-emerald-100"
-                      : "bg-rose-50 text-rose-700 border-rose-200 focus:ring-rose-100"
-                  }
-                />
-                </div>
-              </div>
-            )}
-            {!item.has_visa_only && <span className={`text-xs font-medium ${item.is_active ? "text-emerald-700" : "text-muted-foreground"}`}>{item.is_active ? "Aktif" : "Tidak Aktif"}</span>}
-          </div>
-        );
-      },
+      render: (item) => <PackageStatusBadges item={item as CatalogPackage} />,
     },
     {
       key: "actions", label: "Aksi",
-      render: (item) => {
-        return (
-          <div className="flex gap-1.5 flex-wrap">
-            {/* Lihat Detail */}
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50"
-              title="Lihat Detail Paket"
-              onClick={() => navigate(`/admin/services/${item.id}`)}
-            >
-              <Eye className="w-4 h-4 text-emerald-600" />
-            </Button>
-
-            {/* Edit */}
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50"
-              title="Edit Paket"
-              onClick={() => {
-                setSelectedPkgForEdit(item);
-                setIsAddModalOpen(true);
-              }}
-            >
-              <Pencil className="w-4 h-4 text-blue-600" />
-            </Button>
-
-            {/* 📢 Kirim Pesan Tahapan WA Manual Per Paket */}
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-8 w-8 border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700"
-              title={`Kirim Pesan Tahapan WA ke Jamaah Paket "${item.name}"`}
-              onClick={() => {
-                setSelectedPkgForBroadcast(item);
-                setBroadcastModalOpen(true);
-              }}
-            >
-              <MessageSquare className="w-4 h-4 text-emerald-700" />
-            </Button>
-
-            {/* ✅ Tombol Bus — navigasi ke halaman bus dengan filter package otomatis */}
-            {!item.has_visa_only && (
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-8 w-8 border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-600"
-                title={`Lihat Bus Paket "${item.name}"`}
-                onClick={() =>
-                  navigate(`/admin/buses?package=${item.id}&packageName=${encodeURIComponent(item.name)}`)
-                }
-              >
-                <Bus className="w-4 h-4" />
-              </Button>
-            )}
-
-            {/* Toggle Aktif/Nonaktif */}
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50"
-                  title={item.is_active ? "Nonaktifkan Paket" : "Aktifkan Paket"}
-                  onClick={(e) => {
-                    if (!item.is_active && !item.has_visa_only && (!item.bus_count || item.bus_count === 0)) {
-                      e.preventDefault();
-                      toast.error("Paket Full Paket tidak dapat diaktifkan karena belum memiliki bus aktif. Silakan tambahkan bus terlebih dahulu.");
-                    }
-                  }}
-                >
-                  {item.is_active
-                    ? <BadgeX className="w-4 h-4 text-orange-500" />
-                    : <BadgeCheck className="w-4 h-4 text-emerald-500" />}
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle className="text-xl font-bold">
-                    {item.is_active ? "Nonaktifkan Paket?" : "Aktifkan Paket?"}
-                  </DialogTitle>
-                  <DialogDescription>
-                    Apakah Anda yakin ingin{" "}
-                    {item.is_active ? "menonaktifkan" : "mengaktifkan"} paket{" "}
-                    <span className="font-semibold text-gray-700">"{item.name}"</span>?
-                    {item.is_active && (
-                      <span className="block mt-1 text-orange-600 text-xs">
-                        ⚠️ Jamaah tidak bisa mendaftar ke paket yang tidak aktif.
-                      </span>
-                    )}
-                  </DialogDescription>
-                </DialogHeader>
-                <DialogFooter className="border-t pt-3">
-                  <DialogClose asChild>
-                    <Button>Batal</Button>
-                  </DialogClose>
-                  <DialogClose asChild>
-                    <Button
-                      className={item.is_active ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-emerald-600 hover:bg-emerald-700 text-white"}
-                      onClick={async () => {
-                        await useServiceStore.getState().updateData({ ...item, is_active: !item.is_active });
-                        await getAllData();
-                      }}
-                    >
-                      Ya, {item.is_active ? "Nonaktifkan" : "Aktifkan"}
-                    </Button>
-                  </DialogClose>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-
-            {/* Hapus */}
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-8 w-8 border border-red-200 bg-red-50 hover:bg-red-100"
-                  title="Hapus Paket"
-                >
-                  <Trash className="w-4 h-4 text-red-500" />
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle className="text-xl font-bold">Hapus Paket?</DialogTitle>
-                  <DialogDescription>
-                    Data paket{" "}
-                    <span className="font-semibold text-gray-700">"{item.name}"</span>{" "}
-                    akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.
-                  </DialogDescription>
-                </DialogHeader>
-                <DialogFooter className="border-t pt-3">
-                  <DialogClose asChild>
-                    <Button>Batal</Button>
-                  </DialogClose>
-                  <Button
-                    variant="destructive"
-                    onClick={async () => await deleteData(item.id)}
-                  >
-                    Ya, Hapus
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          </div>
-        );
-      },
+      render: (item) => <PackageRowActions
+        item={item as CatalogPackage}
+        onEdit={selected => { setSelectedPkgForEdit(selected); setIsAddModalOpen(true); }}
+        onWhatsApp={selected => { setSelectedPkgForBroadcast(selected); setBroadcastModalOpen(true); }}
+        onChanged={getAllData}
+      />,
     },
   ];
 
@@ -960,7 +664,7 @@ export default function AdminServicePage() {
             {loading ? <div role="status" className="admin-panel p-8 text-center text-sm text-muted-foreground">Memuat paket…</div>
               : error ? <div role="alert" className="admin-panel p-6"><p className="text-sm">{error}</p><button type="button" onClick={() => void getAllData()} className="mt-3 min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring">Coba Lagi</button></div>
               : !renderedData.length ? <div className="admin-panel p-8 text-center"><h2 className="!font-sans text-base font-semibold">{categoryCount ? "Tidak ada paket yang cocok" : filters.service === "full_package" ? "Belum ada paket Full Paket / Exit to Qatar" : "Belum ada paket Visa Only"}</h2><p className="mt-2 text-sm text-muted-foreground">{categoryCount ? "Coba kata kunci atau filter lain." : "Paket pada layanan ini akan tampil setelah tersedia."}</p>{categoryCount > 0 && <button type="button" onClick={resetFilters} className="mt-3 min-h-11 rounded-lg border border-input bg-card px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring">Reset Filter</button>}</div>
-              : <MyTable key={`${JSON.stringify(filters)}:${visiblePage}`} columns={serviceColumn} data={displayedData} bulkActions={myBulkActions} showAddButton={false} detailURL="/admin/services" />}
+              : <div className="[&_tbody_td]:py-3 [&_tbody_td:last-child]:w-36 [&_thead_th:last-child]:w-36"><MyTable key={`${JSON.stringify(filters)}:${visiblePage}`} columns={serviceColumn} data={displayedData} bulkActions={myBulkActions} showAddButton={false} detailURL="/admin/services" /></div>}
           </section>
           {!loading && !error && renderedData.length > 0 && <MyPagination
             prevUrl={visiblePage > 1 ? "prev" : null} nextUrl={visiblePage < totalPages ? "next" : null}
@@ -970,10 +674,10 @@ export default function AdminServicePage() {
 
         {/* ─── Bulk Confirmation Dialog ─── */}
         <Dialog
-          open={bulkConfirm.open}
-          onOpenChange={(open) => !open && setBulkConfirm((p) => ({ ...p, open: false }))}
+          open={bulkConfirm.open && canManage}
+          onOpenChange={(open) => !open && !bulkPending && setBulkConfirm((p) => ({ ...p, open: false }))}
         >
-          <DialogContent>
+          <DialogContent showCloseButton={!bulkPending}>
             <DialogHeader>
               <DialogTitle className="text-xl font-bold">
                 {bulkConfirm.type === "Delete"
@@ -994,18 +698,20 @@ export default function AdminServicePage() {
                 </span>{" "}terpilih?
               </DialogDescription>
             </DialogHeader>
+            {bulkError && <p role="alert" className="text-sm text-destructive">{bulkError}</p>}
             <DialogFooter className="border-t pt-3">
               <DialogClose
                 onClick={() => setBulkConfirm({ open: false, type: null, items: [] })}
                 asChild
               >
-                <Button>Batal</Button>
+                <Button disabled={bulkPending}>Batal</Button>
               </DialogClose>
               <Button
                 className={bulkConfirm.type === "Delete" ? "bg-red-500 hover:bg-red-600 text-white" : ""}
                 onClick={handleExecuteBulk}
+                disabled={bulkPending || !canManage}
               >
-                Ya, Lanjutkan
+                {bulkPending ? "Memproses…" : "Ya, Lanjutkan"}
               </Button>
             </DialogFooter>
           </DialogContent>
