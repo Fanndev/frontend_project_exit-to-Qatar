@@ -176,13 +176,13 @@ export function AdminSidebar() {
   };
 
   return (
-    <Sidebar collapsible="icon" className="admin-sidebar border-r-0 md:!fixed md:inset-y-0 md:left-0">
+    <Sidebar collapsible="icon" className="admin-theme admin-sidebar border-r-0 md:!fixed md:inset-y-0 md:left-0">
       <SidebarHeader className="border-b border-sidebar-border px-4 py-4 group-data-[collapsible=icon]:px-2">
         <div className="flex items-center justify-between gap-2 overflow-hidden">
           <div className="flex min-w-0 items-center gap-2 group-data-[collapsible=icon]:hidden">
-            <img src="/images/logo_exit_by_misykat.png" alt="Exit By Misykat" className="size-10 shrink-0 object-contain" />
+            <img src="/images/logo_exit_by_misykat.png" alt="Exit By Misykat" className="size-8 shrink-0 object-contain" />
             <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-              <p className="!mb-0 truncate font-serif text-[1.1rem] leading-tight font-bold !text-sidebar-foreground">Exit By Misykat</p>
+              <p className="!mb-0 truncate font-serif text-base leading-tight font-bold !text-sidebar-foreground">Exit By Misykat</p>
               <p className="!mb-0 mt-0.5 text-xs leading-tight text-sidebar-foreground/65">Admin Workspace</p>
             </div>
           </div>

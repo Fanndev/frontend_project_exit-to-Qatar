@@ -1,6 +1,5 @@
 import axios from "axios";
 import { useAuthStore } from "../stores/authStore";
-import decodeToken from "../utils/decodeToken";
 import { toast } from "react-toastify";
 
 // const apiURL = import.meta.env.VITE_API_URL;
@@ -36,44 +35,11 @@ const api = axios.create({
 
 api.interceptors.request.use(
   async (config) => {
-    let accessToken = useAuthStore.getState().accessToken;
-
-    // If no token in store, try to recover from localStorage
-    if (!accessToken) {
-      const storedToken = localStorage.getItem("accessToken");
-      if (storedToken) {
-        try {
-          const decoded = decodeToken(storedToken);
-          const now = new Date();
-          const expDate = new Date(decoded.exp * 1000);
-          if (now < expDate) {
-            accessToken = storedToken;
-            useAuthStore.setState({ accessToken: storedToken, isError: false });
-          }
-        } catch {
-          // Invalid token, ignore
-        }
-      }
-    }
-
-    // Check if token is expired (access token only, no refresh)
-    if (accessToken) {
-      try {
-        const now = new Date();
-        const decoded = decodeToken(accessToken);
-        if (decoded && decoded.exp) {
-          const accessExp = new Date(decoded.exp * 1000);
-          if (now > accessExp) {
-            // Token expired — clear and redirect to login
-            useAuthStore.getState().clearSession();
-            accessToken = "";
-          }
-        }
-      } catch {
-        // Invalid token
-        accessToken = "";
-      }
-    }
+    const auth = useAuthStore.getState();
+    if (auth.syncStoredSession()) throw new axios.CanceledError("Sesi akun berubah. Ulangi aksi pada sesi terbaru.");
+    const accessToken = useAuthStore.getState().accessToken;
+    const capturedToken = config.headers.Authorization;
+    if (capturedToken && capturedToken !== "Bearer " + accessToken) throw new axios.CanceledError("Sesi permintaan sudah berubah.");
 
     if (accessToken) {
       config.headers.Authorization = `Bearer ${accessToken}`;
@@ -96,7 +62,9 @@ api.interceptors.request.use(
 );
 
 // Response Interceptors to handle HTTP 429 Rate Limiting
-const handleResponseError = (error: any) => {
+const handleResponseError = async (error: any) => {
+  useAuthStore.getState().syncStoredSession();
+  const isCurrentSession = error.config?.headers?.Authorization === `Bearer ${useAuthStore.getState().accessToken}`;
   if (error.response && error.response.status === 429) {
     toast.error(
       "Terlalu banyak permintaan. Silakan tunggu beberapa saat (Maksimal 5x per menit).",
@@ -105,13 +73,15 @@ const handleResponseError = (error: any) => {
     const isAdminRoute = typeof window !== "undefined" && window.location.pathname.startsWith('/admin');
     
     // Only notify and redirect if the user is actually on the admin dashboard / portal
-    if (isAdminRoute) {
+    if (isAdminRoute && isCurrentSession) {
       useAuthStore.getState().clearSession();
       if (window.location.pathname !== '/admin/login') {
         toast.error("Sesi Anda telah berakhir. Silakan login kembali.");
         window.location.href = '/admin/login';
       }
     }
+  } else if (error.response?.status === 403 && isCurrentSession) {
+    await useAuthStore.getState().checkCredential();
   }
   return Promise.reject(error);
 };

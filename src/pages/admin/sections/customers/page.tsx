@@ -1,6 +1,8 @@
 import React from "react";
 import axios from "axios";
 import AdminLayout from "../../../../layouts/AdminLayout";
+import { DemoJamaahPage } from "../../../../features/admin-dashboard/DemoJamaahPage";
+import { getDashboardPreview } from "../../../../features/admin-dashboard/dashboardPreview";
 import { CustomSelect } from "../../../../components/ui/custom-select";
 import {
   Dialog,
@@ -3385,6 +3387,10 @@ function ActionReasonModal({
 // ─── Main Page ───────────────────────────────────────────────────────────────
 
 export default function AdminCustomerPage() {
+  return getDashboardPreview() ? <DemoJamaahPage /> : <ExistingAdminCustomerPage />;
+}
+
+function ExistingAdminCustomerPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -4670,12 +4676,12 @@ export default function AdminCustomerPage() {
   return (
     <>
       <AdminLayout>
-        <div className="container mx-auto py-10">
-          <h1>
-            Data{" "}
-            {location.pathname.split("/")[2].charAt(0).toUpperCase() +
-              location.pathname.split("/")[2].slice(1)}
-          </h1>
+        <div className="container mx-auto py-1">
+          <header className="mb-5">
+            <p className="mb-1 text-xs font-medium text-muted-foreground">Operasional / Jamaah</p>
+            <h1 className="font-bold text-foreground">Data Jamaah</h1>
+            <p className="mt-2 text-sm text-muted-foreground">Kelola pendaftaran, dokumen, dan kesiapan perjalanan jamaah.</p>
+          </header>
 
           {/* ── Active Package Banner ── */}
           {selectedPackageDetails && (
@@ -4876,7 +4882,7 @@ export default function AdminCustomerPage() {
           })()}
 
           {/* ─── Toolbar row ─── */}
-          <div className="flex flex-col md:flex-row justify-between gap-3 py-3">
+          <div className="flex flex-col md:flex-row justify-between gap-3 rounded-xl border border-border bg-white p-3">
             {/* Search */}
             <div className="relative flex-1 max-w-xl">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />

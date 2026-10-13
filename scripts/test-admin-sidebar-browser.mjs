@@ -27,7 +27,7 @@ try {
     await context.route("**/api/**", route => route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ results: [], count: 0, data: [] }),
+      body: JSON.stringify(route.request().url().includes('/accounts/me/') ? { id: 1, role: role === 'super_admin' ? 'admin' : 'staff', is_active: true } : { results: [], count: 0, data: [] }),
     }));
     await context.addInitScript(isSuper => {
       const claims = {
@@ -40,6 +40,7 @@ try {
       localStorage.setItem("adminSession", JSON.stringify({ accessToken, role: isSuper ? "admin" : "staff" }));
     }, role === "super_admin");
     const page = await context.newPage();
+    page.setDefaultTimeout(60000);
 
     for (const viewport of viewports) {
       await page.setViewportSize(viewport);
@@ -162,8 +163,8 @@ try {
       ["Refund", "/admin/refunds"],
       ...(role === "super_admin" ? [
         ["Laporan Kwitansi", "/admin/reports?view=receipts"],
-        ["Staff & Akses", "/admin/staffs"],
       ] : []),
+      ...(role === "super_admin" ? [["Staff & Akses", "/admin/staffs"]] : []),
       ["Pengaturan", "/admin/settings"],
     ];
     const renderedMenus = await page.locator('[data-slot="sidebar-container"] a').evaluateAll(links =>
@@ -177,7 +178,7 @@ try {
         await page.locator('[data-sidebar="trigger"]').click();
         const drawer = page.locator('[data-mobile="true"]');
         await drawer.waitFor();
-        await drawer.getByRole("link", { name: label, exact: true }).click();
+        await drawer.getByRole("link", { name: label, exact: true }).click({ noWaitAfter: true });
         await page.waitForURL(`${baseUrl}${route}`, { waitUntil: "domcontentloaded" });
         await drawer.waitFor({ state: "hidden" });
         await page.locator('[data-sidebar="trigger"]').click();

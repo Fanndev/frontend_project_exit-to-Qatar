@@ -51,6 +51,7 @@ import {
   PackagePaymentPage,
   AdminThirdParty,
   AdminFeedback,
+  GuestFeedback,
 } from "./pages";
 import { MyPage } from "../pages/TestComponent";
 import NotFoundPage from "../pages/error/404";
@@ -64,6 +65,7 @@ export default function Router() {
         <Routes>
           <>
             <Route path="/" element={<HomePage />} />
+            <Route path="/pesan-dan-kesan" element={<GuestFeedback />} />
             <Route path="/jadwal-bus" element={<JadwalBusPage />} />
             <Route path="/infoterkini" element={<InfoTerkiniPage />} />
             <Route path="/infoterkini/:id" element={<InfoTerkiniDetailPage />} />

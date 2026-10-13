@@ -42,7 +42,7 @@ const navigationGroups: readonly NavigationGroup[] = [
     label: "Utama",
     items: [
       { label: "Dashboard", icon: "dashboard", href: "/admin/dashboard", roles: allRoles },
-      { label: "Laporan Tim", icon: "report", href: "/admin/reports?view=team", roles: allRoles },
+      { label: "Tugas & Laporan Tim", icon: "report", href: "/admin/reports?view=team", roles: allRoles },
       { label: "Pesan dan Kesan", icon: "feedback", href: "/admin/feedback", roles: allRoles },
     ],
   },

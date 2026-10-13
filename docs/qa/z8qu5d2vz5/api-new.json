@@ -1,0 +1,243 @@
+{
+  "vendor": "postgresql",
+  "postgresql": "PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit",
+  "database": "test_qa_accounts_z8qu5d2vz5",
+  "tests_run": 14,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "cases": [
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_blank_and_omitted_edit_password_preserve_hash",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_downgraded_token_loses_admin_access_and_me_returns_current_role",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_filter_pagination_counts_and_invalid_role",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_forged_role_claim_and_headers_are_not_permission_sources",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_guest_management_denied_but_public_contacts_remain_public (method='get', path='staff/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_guest_management_denied_but_public_contacts_remain_public (method='get', path='users/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_guest_management_denied_but_public_contacts_remain_public (method='get', path='me/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_guest_management_denied_but_public_contacts_remain_public (method='get', path='staff/18/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_guest_management_denied_but_public_contacts_remain_public (method='get', path='users/16/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_guest_management_denied_but_public_contacts_remain_public (method='post', path='staff/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_guest_management_denied_but_public_contacts_remain_public (method='post', path='users/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_guest_management_denied_but_public_contacts_remain_public (method='patch', path='staff/18/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_guest_management_denied_but_public_contacts_remain_public (method='delete', path='users/16/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_guest_management_denied_but_public_contacts_remain_public",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_invalid_role_duplicate_and_missing_or_blank_create_password (field='role')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_invalid_role_duplicate_and_missing_or_blank_create_password (field='username')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_invalid_role_duplicate_and_missing_or_blank_create_password (field='password')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_invalid_role_duplicate_and_missing_or_blank_create_password (field='password')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_invalid_role_duplicate_and_missing_or_blank_create_password",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_last_active_admin_all_exposed_mutation_paths_and_bulk_candidates (method='patch', prefix='users/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_last_active_admin_all_exposed_mutation_paths_and_bulk_candidates (method='patch', prefix='users/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_last_active_admin_all_exposed_mutation_paths_and_bulk_candidates (method='put', prefix='users/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_last_active_admin_all_exposed_mutation_paths_and_bulk_candidates (method='delete', prefix='users/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_last_active_admin_all_exposed_mutation_paths_and_bulk_candidates (method='patch', prefix='staff/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_last_active_admin_all_exposed_mutation_paths_and_bulk_candidates (method='delete', prefix='staff/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_last_active_admin_all_exposed_mutation_paths_and_bulk_candidates",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_login_and_authorization_use_application_role_not_django_flags",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_nonactive_account_cannot_login_or_continue_existing_token",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_public_contact_mutation_is_separate_and_media_is_isolated",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='get', target='')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='post', target='')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='get', target='37/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='put', target='37/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='patch', target='37/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='delete', target='37/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='get', target='35/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='put', target='35/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='patch', target='35/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='staff/', method='delete', target='35/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='get', target='')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='post', target='')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='get', target='37/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='put', target='37/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='patch', target='37/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='delete', target='37/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='get', target='35/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='put', target='35/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='patch', target='35/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self (endpoint='users/', method='delete', target='35/')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_staff_cannot_manage_any_accounts_including_legacy_and_self",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_super_admin_manages_both_roles_through_admin_contract (role='admin')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_super_admin_manages_both_roles_through_admin_contract (role='staff')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_super_admin_manages_both_roles_through_admin_contract",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.AccountAccessQA.test_unknown_account_is_404",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.LastAdminJWTConcurrencyQA.test_mixed_parallel_last_admin_removals_leave_an_active_admin (first='demote', second='disable')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.LastAdminJWTConcurrencyQA.test_mixed_parallel_last_admin_removals_leave_an_active_admin (first='delete', second='demote')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.LastAdminJWTConcurrencyQA.test_mixed_parallel_last_admin_removals_leave_an_active_admin (first='disable', second='delete')",
+      "status": "PASS"
+    },
+    {
+      "id": "accounts.tests_account_access_qa.LastAdminJWTConcurrencyQA.test_mixed_parallel_last_admin_removals_leave_an_active_admin",
+      "status": "PASS"
+    }
+  ]
+}

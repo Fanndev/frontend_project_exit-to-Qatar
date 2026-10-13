@@ -1,0 +1,2 @@
+PASS: Super Admin page, Staff component and dev guard, combined filters, page reset, API totals, legacy array, refresh, empty/no-results, retry/403, contacts, keyboard tabs, mobile layout, loading, and missing JWT role.
+Browser evidence: docs/qa/staff-directory

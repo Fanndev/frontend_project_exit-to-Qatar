@@ -27,14 +27,17 @@ const server = await createServer({
       if (url.pathname === '/api/v1/accounts/contacts/') {
         return response.end(JSON.stringify([{ id: 1, name: 'Public Contact', title: 'Kontak Operasional', phone: '628000000001', photo: null, is_active: true, is_urgent: false, is_complaint_recipient: false, order: 1, saudi_shift: '', egypt_shift: '', wib_shift: '' }]));
       }
-      if (url.pathname !== '/api/v1/accounts/staff/') return response.end('{}');
+      const claims = JSON.parse(Buffer.from(request.headers.authorization?.split('.')[1] || 'e30', 'base64url').toString());
+      const actor = records.find(row => row.id === Number(claims.user_id));
+      if (url.pathname === '/api/v1/accounts/me/') return response.end(JSON.stringify(actor || {}));
+      if (!['/api/v1/accounts/staff/', '/api/v1/accounts/users/'].includes(url.pathname)) return response.end('{}');
       assert.equal(request.method, 'GET');
       requests.push(Object.fromEntries(url.searchParams));
-      const claims = JSON.parse(Buffer.from(request.headers.authorization.split('.')[1], 'base64url').toString());
+      if (actor?.role !== 'admin') { response.statusCode = 403; return response.end('{"detail":"Super Admin only"}'); }
       if (mode === 'forbidden') { response.statusCode = 403; return response.end('{"detail":"Forbidden"}'); }
       if (mode === 'error') { response.statusCode = 500; return response.end('{"detail":"Failure"}'); }
       if (mode === 'slow') await new Promise(resolve => { releaseSlow = resolve; });
-      const allowed = mode === 'empty' ? [] : claims.role === 'staff' ? records.filter(row => row.id === claims.user_id) : records;
+      const allowed = mode === 'empty' ? [] : records;
       if (mode === 'legacy') return response.end(JSON.stringify(allowed));
       const search = (url.searchParams.get('search') || '').toLowerCase();
       const role = url.searchParams.get('role');
@@ -44,8 +47,8 @@ const server = await createServer({
       const pages = Math.ceil(filtered.length / 25);
       response.end(JSON.stringify({ data: filtered.slice((page - 1) * 25, page * 25), pagination: {
         count: filtered.length, num_pages: pages,
-        next: page < pages ? '/api/v1/accounts/staff/?page=' + (page + 1) : null,
-        previous: page > 1 ? '/api/v1/accounts/staff/?page=' + (page - 1) : null,
+        next: page < pages ? '/api/v1/accounts/users/?page=' + (page + 1) : null,
+        previous: page > 1 ? '/api/v1/accounts/users/?page=' + (page - 1) : null,
       } }));
     });
   } }],
@@ -91,7 +94,7 @@ try {
   await page.getByRole('link', { name: 'Go to next page' }).click();
   await page.getByText('Halaman 2 dari 2 · 29 hasil', { exact: true }).waitFor();
   assert.equal(requests.at(-1).search, 'account');
-  await Promise.all([page.waitForResponse(response => response.url().includes('/api/v1/accounts/staff/')), page.getByRole('button', { name: 'Refresh Akun' }).click()]);
+  await Promise.all([page.waitForResponse(response => response.url().includes('/api/v1/accounts/users/')), page.getByRole('button', { name: 'Refresh Akun' }).click()]);
   await page.getByText('Halaman 2 dari 2 · 29 hasil', { exact: true }).waitFor();
   await page.getByLabel('Username atau email').fill('no-such-account');
   await page.getByText('Tidak ada akun yang sesuai filter', { exact: true }).waitFor();
@@ -126,35 +129,16 @@ try {
   await context.close();
 
   mode = 'paginated';
+  const beforeStaff = requests.length;
   const mobile = await open('staff', 3, { width: 375, height: 812 });
   await mobile.page.getByRole('heading', { name: 'Akses halaman dibatasi', exact: true }).waitFor();
   await mobile.page.goto(base + '/__qa/staff-directory', { waitUntil: 'domcontentloaded' });
-  await mobile.page.getByText('1 akun ditemukan', { exact: true }).waitFor();
-  assert.equal(await mobile.page.getByRole('button', { name: /^Edit akun/ }).count(), 0);
-  assert.equal(await mobile.page.getByRole('button', { name: /^Lihat detail akun/ }).count(), 0);
-  assert.equal(await mobile.page.getByRole('list', { name: 'Daftar akun login' }).locator('li').count(), 1);
-  assert.equal(await mobile.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
-  await mobile.page.getByLabel('Role', { exact: true }).selectOption('admin');
-  await mobile.page.getByText('Tidak ada akun yang sesuai filter', { exact: true }).waitFor();
-  await mobile.page.getByRole('button', { name: 'Reset Filter' }).click();
-  await mobile.page.getByText('1 akun ditemukan', { exact: true }).waitFor();
-  await mobile.page.screenshot({ path: outputDir + '/mobile-staff.png', fullPage: true });
-  await mobile.page.setViewportSize({ width: 768, height: 1024 });
-  assert.equal(await mobile.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
-  await mobile.page.setViewportSize({ width: 375, height: 812 });
-  mode = 'slow';
-  await mobile.page.getByRole('button', { name: 'Refresh Akun' }).click();
-  await mobile.page.getByText('Memuat daftar akun…', { exact: true }).first().waitFor();
-  assert.equal(await mobile.page.getByText('0 akun ditemukan', { exact: true }).count(), 0);
-  await mobile.page.waitForFunction(() => document.querySelector('section[aria-busy="true"]') !== null);
-  mode = 'paginated';
-  while (!releaseSlow) await new Promise(resolve => setTimeout(resolve, 20));
-  releaseSlow();
-  await mobile.page.getByText('1 akun ditemukan', { exact: true }).waitFor();
-  mode = 'forbidden';
-  await mobile.page.getByRole('button', { name: 'Refresh Akun' }).click();
   await mobile.page.getByRole('heading', { name: 'Akses ditolak', exact: true }).waitFor();
-
+  assert.equal(await mobile.page.getByRole('list', { name: 'Daftar akun login' }).count(), 0);
+  assert.equal(await mobile.page.getByRole('button', { name: /^Edit akun|^Lihat detail akun|^Tambah Akun/ }).count(), 0);
+  assert.equal(requests.length, beforeStaff);
+  assert.equal(await mobile.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  await mobile.page.screenshot({ path: outputDir + '/mobile-staff.png', fullPage: true });
   await mobile.context.close();
 
   mode = 'paginated';

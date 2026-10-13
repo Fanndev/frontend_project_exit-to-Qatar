@@ -1,0 +1,138 @@
+{
+  "frontend_commit": "44e5208da6342b450b1a3ce113e6d3a9d4d635cc",
+  "backend_commit": "29478155268618778811599755cb6041fc0a2a77",
+  "database": "qa_accounts_z8qu5d2vz5",
+  "postgresql": "PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit",
+  "real_api": true,
+  "response_mocking": false,
+  "pass": 25,
+  "fail": 0,
+  "blocked": 0,
+  "cases": [
+    {
+      "id": "UI-01",
+      "acceptance": "Admin list includes both roles and uses the admin contract",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-02",
+      "acceptance": "Search/status/role reset and pagination work on the rendered data",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-03",
+      "acceptance": "Admin can create an Admin account through the UI",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-04",
+      "acceptance": "Existing Admin direct URL/detail/edit loads the real account",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-05",
+      "acceptance": "Staff cannot open account management or bypass it through either API contract",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-06",
+      "acceptance": "Guest denied management, public contacts remain visible",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-07",
+      "acceptance": "Staff create/password requirement/direct URL/reload works for Admin",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-08",
+      "acceptance": "Duplicate username/API failure retains input and never shows success",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-09",
+      "acceptance": "Cancel status confirmation sends no PATCH and status stays active",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-10",
+      "acceptance": "Desktop/mobile form/detail remain usable with keyboard",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-14",
+      "acceptance": "Staff direct URLs and reload deny account list, create, edit and detail on desktop/mobile",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-15",
+      "acceptance": "Admin role confirmation persists both promotion and downgrade; Staff cannot load an Admin",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-16",
+      "acceptance": "Last active Admin rejection is visible and preserves input without false success",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-17",
+      "acceptance": "Mobile directory/no-result/filter reset and public-contact tab work with real data",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-18",
+      "acceptance": "Account directory transport error clears totals/rows and retry uses real response",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-19",
+      "acceptance": "Logout/login/refresh aligns the Staff role and clears previous session storage",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-20",
+      "acceptance": "A real 403 after external downgrade revalidates role and discards Admin account cache",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-21",
+      "acceptance": "Back navigation cannot mount account detail before its fresh server session check",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-22",
+      "acceptance": "Self downgrade and deactivation immediately clear revoked controls/cache or session",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-23",
+      "acceptance": "Unknown account produces a visible not-found state and retry never shows another account",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-24",
+      "acceptance": "A real login in another tab reconciles the older tab without leaking its Admin cache",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-25",
+      "acceptance": "Delayed storage events cannot authorize an old Admin refresh or stale form submission",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-13",
+      "acceptance": "Session account identity matches the actual API model for self synchronization",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-11",
+      "acceptance": "External downgrade + reload does not retain Admin role/control",
+      "status": "PASS"
+    },
+    {
+      "id": "UI-12",
+      "acceptance": "Deactivation rejects existing token and FE removes the old session",
+      "status": "PASS"
+    }
+  ]
+}

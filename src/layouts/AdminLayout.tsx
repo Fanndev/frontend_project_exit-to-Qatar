@@ -1,40 +1,29 @@
-import { useEffect } from "react";
 import { SidebarProvider } from "../components/ui/sidebar";
 import { TooltipProvider } from "../components/ui/tooltip";
 import { AdminSidebar } from "../features/admin-navigation/AdminSidebar";
 import { AdminTopbar } from "../features/admin-navigation/AdminTopbar";
-import { useAuthStore } from "../stores/authStore";
-import { useShallow } from "zustand/shallow";
-import { useNavigate } from "react-router-dom";
+import "../features/admin-ui/admin-theme.css";
+import { getDashboardPreview } from "../features/admin-dashboard/dashboardPreview";
+import { DemoTaskProvider } from "../features/admin-dashboard/DemoTaskProvider";
+import { StaffNotesProvider } from "../features/team-notes/StaffNotesProvider";
 
 export default function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { checkCredential } = useAuthStore(
-    useShallow((state) => ({
-      checkCredential: state.checkCredential,
-    })),
-  );
-
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    checkCredential().then((isValid) => {
-      if (!isValid) navigate("/admin/login");
-    });
-  }, [checkCredential, navigate]);
-
   return (
-    <TooltipProvider>
-      <SidebarProvider>
+    <DemoTaskProvider><StaffNotesProvider><TooltipProvider>
+      <SidebarProvider className="admin-theme bg-background" style={{ "--sidebar-width": "16.5rem", "--sidebar-width-icon": "4.5rem" } as React.CSSProperties}>
         <AdminSidebar />
         <main className="flex-1 min-w-0">
           <AdminTopbar />
-          <div className="p-3 sm:p-6">{children}</div>
+          <div className="admin-content">
+            {getDashboardPreview() && <p role="note" className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-900">DATA DEMO — preview frontend terpisah. Seluruh angka, jamaah, dan tugas adalah contoh; database tidak diubah.</p>}
+            {children}
+          </div>
         </main>
       </SidebarProvider>
-    </TooltipProvider>
+    </TooltipProvider></StaffNotesProvider></DemoTaskProvider>
   );
 }

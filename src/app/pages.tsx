@@ -120,6 +120,7 @@ export const AdminReports = lazy(
 export const AdminFeedback = lazy(
   () => import("../pages/admin/sections/feedback/page"),
 );
+export const GuestFeedback = lazy(() => import('../pages/guest/FeedbackPage'));
 
 // Admin/Buses
 export const AdminBus = lazy(() => import("../pages/admin/sections/bus/page"));
