@@ -5,13 +5,14 @@ import { noteInput, reportInput, reportQuery, readData, readPage, readReport, re
 const reports = "/v1/admin/reports/team-reports/";
 const notes = "/v1/admin/reports/staff-notes/";
 
-export function createTeamApi(token: string, role: TeamRole, signal: AbortSignal) {
-  const config = { signal, headers:{Authorization:`Bearer ${token}`} };
-  const active = () => !signal.aborted && useAuthStore.getState().accessToken === token && useAuthStore.getState().role === role;
+export function createTeamApi(token: string, role: TeamRole, signal: AbortSignal | (() => AbortSignal)) {
+  const currentSignal = () => typeof signal === "function" ? signal() : signal;
+  const active = () => !currentSignal().aborted && useAuthStore.getState().accessToken === token && useAuthStore.getState().role === role;
   async function request(method: "get" | "post" | "patch", url: string, data?: unknown, params?: Record<string,string|number|boolean>) {
     if(!active()) throw new Error("Sesi berubah. Silakan buka kembali halaman tim.");
-    const result = await api.request({...config,method,url,data,params});
-    if(!active()) throw new Error("Sesi berubah. Silakan buka kembali halaman tim.");
+    const capturedSignal = currentSignal();
+    const result = await api.request({signal:capturedSignal,headers:{Authorization:`Bearer ${token}`},method,url,data,params});
+    if(capturedSignal.aborted || !active()) throw new Error("Sesi berubah. Silakan buka kembali halaman tim.");
     return result.data;
   }
   return {

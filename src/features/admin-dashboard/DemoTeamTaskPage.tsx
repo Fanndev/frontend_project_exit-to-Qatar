@@ -4,13 +4,17 @@ import AdminLayout from "../../layouts/AdminLayout";
 import { useDemoTasks } from "./demoTaskContext";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 import { TeamNotesDashboard } from "../team-notes/TeamNotesDashboard";
+import { useStaffNotes } from "../team-notes/staffNotesContext";
+import { TeamReportsPanel } from "../team-notes/TeamReportsPanel";
+import { StaffNotesPanel } from "../team-notes/StaffNotesPanel";
 
 export function DemoTeamTaskPage() { return <AdminLayout><TeamWorkspace /></AdminLayout>; }
 
 function TeamWorkspace() {
+  const live = useStaffNotes();
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "tasks" || params.has("task") ? "tasks" : "notes";
-  return <div className="space-y-6"><header><p className="text-xs text-muted-foreground">Sistem / Tim</p><h1 className="mt-1">Tugas & Laporan Tim</h1><p className="mt-2 text-sm text-muted-foreground">Catatan lapangan, rincian operasional, dan tugas tim dalam satu ruang kerja.</p></header><div role="tablist" aria-label="Bagian tim" className="flex gap-2 border-b border-border pb-3">{[["notes", "Catatan Lapangan"], ["tasks", "Tugas"]].map(([value, label]) => <button key={value} role="tab" type="button" aria-selected={tab === value} aria-controls={`team-${value}`} id={`team-tab-${value}`} className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${tab === value ? "bg-primary text-white" : "bg-muted text-foreground hover:bg-accent"}`} onClick={() => { const next = new URLSearchParams(params); next.set("tab", value); next.delete("task"); setParams(next); }}>{label}</button>)}</div><section role="tabpanel" id={`team-${tab}`} aria-labelledby={`team-tab-${tab}`}>{tab === "notes" ? <TeamNotesDashboard /> : <DemoTeamTaskContent />}</section></div>;
+  return <div className="space-y-6"><header><p className="text-xs text-muted-foreground">Sistem / Tim</p><h1 className="mt-1">Tugas & Laporan Tim</h1><p className="mt-2 text-sm text-muted-foreground">{live ? "Laporan kegiatan dan catatan pribadi untuk koordinasi tim." : "Catatan lapangan, rincian operasional, dan tugas tim dalam satu ruang kerja."}</p></header><div role="tablist" aria-label="Bagian tim" className="flex gap-2 border-b border-border pb-3">{[["notes", live ? "Laporan Tim" : "Catatan Lapangan"], ["tasks", live ? "Catatan untuk Staff" : "Tugas"]].map(([value, label]) => <button key={value} role="tab" type="button" tabIndex={tab === value ? 0 : -1} onKeyDown={event => { if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) { event.preventDefault(); const nextValue = event.key === "Home" ? "notes" : event.key === "End" ? "tasks" : value === "notes" ? "tasks" : "notes"; const next = new URLSearchParams(params); next.set("tab", nextValue); next.delete("task"); setParams(next); document.getElementById(`team-tab-${nextValue}`)?.focus(); } }} aria-selected={tab === value} aria-controls={`team-${value}`} id={`team-tab-${value}`} className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${tab === value ? "bg-primary text-white" : "bg-muted text-foreground hover:bg-accent"}`} onClick={() => { const next = new URLSearchParams(params); next.set("tab", value); next.delete("task"); setParams(next); }}>{label}</button>)}</div><section role="tabpanel" id={`team-${tab}`} aria-labelledby={`team-tab-${tab}`}>{live ? (tab === "notes" ? <TeamReportsPanel /> : <StaffNotesPanel />) : (tab === "notes" ? <TeamNotesDashboard /> : <DemoTeamTaskContent />)}</section></div>;
 }
 
 function DemoTeamTaskContent() {

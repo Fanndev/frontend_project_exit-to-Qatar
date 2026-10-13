@@ -6,6 +6,7 @@ export type NoteInput = { title: string; body: string; recipient: number };
 export type Page<T> = { items: T[]; count: number; pages: number };
 export type AccountChoice = { id: number; username: string; role: TeamRole; is_active: boolean };
 export type ReportFilters = { search?: string; date_from?: string; date_to?: string; author_id?: string; page: number };
+export const teamTime=(value:string)=>new Date(value).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"});
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Respons layanan tidak valid. Coba lagi.");
