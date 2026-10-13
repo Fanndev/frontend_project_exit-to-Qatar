@@ -19,6 +19,9 @@
     --border: #e9e5e0;
     --input: #d6d1cb;
     --ring: #851b3b;
+    --staff-note-highlight: #f2c452;
+    --staff-note-highlight-hover: #ffda70;
+    --staff-note-foreground: #491124;
     --chart-1: #a32b50;
     --chart-2: #d6a335;
     --chart-3: #d96689;
@@ -101,8 +104,11 @@
   .admin-theme [data-slot="table-container"] { border-radius: 12px; }
   .admin-theme [data-slot="table-head"] { height: 44px; }
   .admin-login { background: radial-gradient(ellipse at 15% 0%, #f5e4eb 0%, transparent 45%), var(--background); }
-  .admin-task-notice { animation: admin-task-nudge 1.8s ease-in-out 2; }
-  @keyframes admin-task-nudge { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.025); box-shadow: 0 0 0 5px #f2c45222; } }
+  .admin-staff-note-trigger { background: #fffdfbeF !important; color: var(--staff-note-foreground) !important; border: 1px solid #ffffff80 !important; }
+  .admin-staff-note-trigger.is-unread { background: var(--staff-note-highlight) !important; }
+  .admin-staff-note-trigger:hover { background: #ffffff !important; }
+  .admin-staff-note-trigger.is-unread:hover { background: var(--staff-note-highlight-hover) !important; }
+  .admin-staff-note-trigger:focus-visible { outline: 2px solid white; outline-offset: 4px; }
   @media (max-width: 639px) {
     .admin-content { padding: 20px 16px 32px; }
     .admin-dashboard-hero { background-position: 60% center; }
