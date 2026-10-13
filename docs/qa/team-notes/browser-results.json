@@ -20,19 +20,19 @@
   "requests": [
     {
       "method": "GET",
-      "url": "http://127.0.0.1:5222/api/v1/accounts/me/"
-    },
-    {
-      "method": "GET",
-      "url": "http://127.0.0.1:5222/api/v1/accounts/me/"
-    },
-    {
-      "method": "GET",
       "url": "http://127.0.0.1:5221/api/v1/accounts/me/"
     },
     {
       "method": "GET",
       "url": "http://127.0.0.1:5221/api/v1/accounts/me/"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5222/api/v1/accounts/me/"
+    },
+    {
+      "method": "GET",
+      "url": "http://127.0.0.1:5222/api/v1/accounts/me/"
     },
     {
       "method": "GET",

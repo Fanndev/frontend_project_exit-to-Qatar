@@ -27,24 +27,24 @@
 
 **Files:** src/features/team-notes/teamApi.ts, teamData.ts; tests/team-live.test.mjs.
 **Interfaces:** TeamReport, StaffNote, Page<T>; reportInput, noteInput, reportQuery; authenticated createTeamApi(token, signal) with list/detail/create/read/count/accounts methods.
-- [ ] Write/run failing tests for trim/boundaries/date/pagination/unknown count/read merge.
-- [ ] Implement wire types, validation/parsing and authenticated adapter with captured session token.
-- [ ] Run node --test tests/team-live.test.mjs; expect all pass. Commit scoped files.
+- [x] Write/run failing tests for trim/boundaries/date/pagination/unknown count/read merge.
+- [x] Implement wire types, validation/parsing and authenticated adapter with captured session token.
+- [x] Run node --test tests/team-live.test.mjs; expect all pass. Commit scoped files.
 
 ### Task 2: Shared notes and existing UI integration
 
 **Files:** StaffNotesProvider.tsx, staffNotesContext.ts, StaffNotesPanel.tsx, TeamReportsPanel.tsx, AccountPicker.tsx, teamUi.tsx; modify NoteComposer.tsx, DemoTeamTaskPage.tsx, AdminTopbar.tsx, AdminLayout.tsx.
 **Interfaces:** useStaffNotes exposes one entity store, header page, history page, selected detail, server count, refresh/open/read/create. Task 1 supplies API contract.
-- [ ] Write/run browser regression covering normal route, no demo requests, forms, recipients, filters, failed read/count, direct header detail and session reset.
-- [ ] Implement provider session key, abort/cleanup, 45s polling; preserve read timestamp across stale list merges.
-- [ ] Integrate reports/notes into existing workspace; reuse NoteComposer with explicit report mode and no transactions. Existing header renders live notes dropdown and shared dialog.
-- [ ] Verify focused lint/build/browser tests; expect pass. Commit scoped files.
+- [x] Write/run browser regression covering normal route, no demo requests, forms, recipients, filters, failed read/count, direct header detail and session reset.
+- [x] Implement provider session key, abort/cleanup, 45s polling; preserve read timestamp across stale list merges.
+- [x] Integrate reports/notes into existing workspace; reuse NoteComposer with explicit report mode and no transactions. Existing header renders live notes dropdown and shared dialog.
+- [x] Verify focused lint/build/browser tests; expect pass. Commit scoped files.
 
 ### Task 3: Real API/PostgreSQL verification and handoff
 
 **Files:** tests/team-live-browser.mjs, scripts/qa_team/*, docs/qa/team-live/HANDOVER.md.
 **Interfaces:** Existing local Django/PostgreSQL, real login endpoints; isolated QA accounts only.
-- [ ] Inspect runtime and migrations, create isolated QA fixtures with notifications disabled, migrate new table-only migrations if needed.
-- [ ] Verify Admin/two Staff report isolation, recipient restrictions, header at team/dashboard/jamaah, pagination, read persistence, focus refresh, responsive keyboard flows with real API. Record evidence.
-- [ ] Run full Node unit suite, build, focused lint and existing demo browser regressions. Record unrelated failures.
-- [ ] One final independent review; fix important findings with regression tests. Commit and document remaining limits; no push requested.
+- [x] Inspect runtime and migrations, create isolated QA fixtures with notifications disabled, migrate new table-only migrations if needed.
+- [x] Verify Admin/two Staff report isolation, recipient restrictions, header at team/dashboard/jamaah, pagination, read persistence, focus refresh, responsive keyboard flows with real API. Record evidence.
+- [x] Run full Node unit suite, build, focused lint and existing demo browser regressions. Record unrelated failures.
+- [x] One final independent review; fix important findings with regression tests. Commit and document remaining limits; no push requested.
