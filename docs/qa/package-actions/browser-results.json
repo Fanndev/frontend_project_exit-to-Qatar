@@ -1,0 +1,507 @@
+{
+  "results": [
+    {
+      "name": "Admin rows only expose Detail and More; badges are read-only; menu is labelled and keyboard/Escape accessible",
+      "status": "PASS"
+    },
+    {
+      "name": "Detail and bus navigation keep the selected package ID and bus filter",
+      "status": "PASS"
+    },
+    {
+      "name": "Edit loads selected package; cancel never writes; failed save keeps the form; successful save refreshes with search retained",
+      "status": "PASS"
+    },
+    {
+      "name": "WhatsApp opens the selected package and loads only its jamaah; cancellation sends no broadcast",
+      "status": "PASS"
+    },
+    {
+      "name": "Stage change requires explicit confirmation; 400/403 retain dialog and never fallback to another request or false success",
+      "status": "PASS"
+    },
+    {
+      "name": "Active status confirmation, failure/retry, and Full activation without bus keep existing validation",
+      "status": "PASS"
+    },
+    {
+      "name": "Historical delete rejection remains clear in the dialog; cancel never deletes; successful delete refreshes the list",
+      "status": "PASS"
+    },
+    {
+      "name": "Bulk actions retain labels/payload, cancellation and failure keep the confirmation; successful update refreshes",
+      "status": "PASS"
+    },
+    {
+      "name": "Staff mobile actions follow existing role contract; Visa never offers bus; stage and activation use selected Visa and preserve its tab",
+      "status": "PASS"
+    },
+    {
+      "name": "Partial bulk delete reports completed items and keeps historical package protected without overall false success",
+      "status": "PASS"
+    },
+    {
+      "name": "Guest direct access exposes no management UI or writes; no browser exceptions",
+      "status": "PASS"
+    }
+  ],
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/",
+      "query": {
+        "page": "1",
+        "page_size": "5"
+      },
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/paket/",
+      "query": {
+        "page": "1",
+        "page_size": "100",
+        "ordering": "-created_at"
+      },
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/",
+      "query": {
+        "page": "1",
+        "page_size": "5"
+      },
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/paket/",
+      "query": {
+        "page": "1",
+        "page_size": "100",
+        "ordering": "-created_at"
+      },
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/",
+      "query": {
+        "page": "1",
+        "page_size": "5"
+      },
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/paket/",
+      "query": {
+        "page": "1",
+        "page_size": "100",
+        "ordering": "-created_at"
+      },
+      "body": null
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/paket/11/",
+      "query": {},
+      "body": {
+        "name": "Exit QA Utama Diperbarui",
+        "group": "Batch 11",
+        "description": "QA only",
+        "package_type": "full_package",
+        "package_stage": "preparation",
+        "is_registration_closed": false,
+        "registration_start_date": null,
+        "registration_end_date": null,
+        "departure_date": "2026-10-13",
+        "terms_and_conditions": "<p>Syarat&nbsp;QA</p>",
+        "price": 7500000,
+        "dp": 1500000,
+        "visa_price": null,
+        "id": 11
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/paket/11/",
+      "query": {},
+      "body": {
+        "name": "Exit QA Utama Diperbarui",
+        "group": "Batch 11",
+        "description": "QA only",
+        "package_type": "full_package",
+        "package_stage": "preparation",
+        "is_registration_closed": false,
+        "registration_start_date": null,
+        "registration_end_date": null,
+        "departure_date": "2026-10-13",
+        "terms_and_conditions": "<p>Syarat&nbsp;QA</p>",
+        "price": 7500000,
+        "dp": 1500000,
+        "visa_price": null,
+        "id": 11
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/paket/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/paket/",
+      "query": {
+        "page": "1",
+        "page_size": "100",
+        "ordering": "-created_at"
+      },
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/core/settings/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/jamaah/by-paket/",
+      "query": {
+        "package_id": "11",
+        "verified": "true",
+        "page_size": "1000"
+      },
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/core/settings/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/jamaah/by-paket/",
+      "query": {
+        "package_id": "11",
+        "verified": "true",
+        "page_size": "1000"
+      },
+      "body": null
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/paket/11/",
+      "query": {},
+      "body": {
+        "package_stage": "data_verification"
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/paket/11/",
+      "query": {},
+      "body": {
+        "package_stage": "data_verification"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/paket/11/",
+      "query": {},
+      "body": {
+        "package_stage": "data_verification"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/paket/",
+      "query": {
+        "page": "1",
+        "page_size": "100",
+        "ordering": "-created_at"
+      },
+      "body": null
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/paket/11/",
+      "query": {},
+      "body": {
+        "is_active": false
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/paket/11/",
+      "query": {},
+      "body": {
+        "is_active": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/paket/",
+      "query": {
+        "page": "1",
+        "page_size": "100",
+        "ordering": "-created_at"
+      },
+      "body": null
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/paket/14/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/paket/12/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/paket/",
+      "query": {
+        "page": "1",
+        "page_size": "100",
+        "ordering": "-created_at"
+      },
+      "body": null
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/paket/bulk-update/",
+      "query": {},
+      "body": [
+        {
+          "id": 11,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/paket/bulk-update/",
+      "query": {},
+      "body": [
+        {
+          "id": 11,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/paket/",
+      "query": {
+        "page": "1",
+        "page_size": "100",
+        "ordering": "-created_at"
+      },
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/me/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/",
+      "query": {
+        "page": "1",
+        "page_size": "5"
+      },
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/paket/",
+      "query": {
+        "page": "1",
+        "page_size": "100",
+        "ordering": "-created_at"
+      },
+      "body": null
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/paket/21/",
+      "query": {},
+      "body": {
+        "package_stage": "visa_counting"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/paket/",
+      "query": {
+        "page": "1",
+        "page_size": "100",
+        "ordering": "-created_at"
+      },
+      "body": null
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/paket/21/",
+      "query": {},
+      "body": {
+        "is_active": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/paket/",
+      "query": {
+        "page": "1",
+        "page_size": "100",
+        "ordering": "-created_at"
+      },
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/paket/",
+      "query": {
+        "page": "1",
+        "page_size": "100",
+        "ordering": "-created_at"
+      },
+      "body": null
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/paket/10/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/paket/14/",
+      "query": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/paket/",
+      "query": {
+        "page": "1",
+        "page_size": "100",
+        "ordering": "-created_at"
+      },
+      "body": null
+    }
+  ],
+  "errors": []
+}

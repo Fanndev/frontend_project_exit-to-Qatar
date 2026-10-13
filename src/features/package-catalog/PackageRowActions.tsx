@@ -1,0 +1,366 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  Bus,
+  Ellipsis,
+  ListChecks,
+  MessageSquare,
+  Pencil,
+  Power,
+  Trash2,
+} from "lucide-react";
+import { isAxiosError } from "axios";
+import { toast } from "react-toastify";
+import api from "../../services/axios";
+import { useAuthStore } from "../../stores/authStore";
+import { Button } from "../../components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "../../components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../../components/ui/dialog";
+import { stageOptions, type CatalogPackage } from "./packageCatalog";
+
+function errorMessage(error: unknown): string {
+  if (isAxiosError(error)) {
+    const data: unknown = error.response?.data;
+    if (typeof data === "string" && data.trim()) return data;
+    if (data && typeof data === "object") {
+      const messages = Object.values(data)
+        .flat()
+        .filter(
+          (value): value is string =>
+            typeof value === "string" && !!value.trim(),
+        );
+      if (messages.length) return messages.join(" ");
+    }
+  }
+  return "Perubahan belum berhasil. Periksa koneksi lalu coba lagi.";
+}
+
+export function PackageStatusBadges({ item }: { item: CatalogPackage }) {
+  const stage = stageOptions(
+    item.has_visa_only ? "visa_only" : "full_package",
+  ).find((option) => option.value === item.package_stage)?.label;
+  return (
+    <div
+      className="flex max-w-56 flex-col items-start gap-1.5"
+      data-package-badges
+    >
+      <span className="rounded-md border border-border bg-muted px-2 py-1 text-xs leading-4 whitespace-normal text-foreground">
+        {stage || item.package_stage || "Tahapan belum tersedia"}
+      </span>
+      <span
+        className={`rounded-md border px-2 py-0.5 text-xs ${item.is_active ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-border bg-muted text-muted-foreground"}`}
+      >
+        {item.is_active ? "Aktif" : "Tidak Aktif"}
+      </span>
+    </div>
+  );
+}
+
+type ActionDialog = "stage" | "active" | "delete";
+
+export function PackageRowActions({
+  item,
+  onEdit,
+  onWhatsApp,
+  onChanged,
+}: {
+  item: CatalogPackage;
+  onEdit: (item: CatalogPackage) => void;
+  onWhatsApp: (item: CatalogPackage) => void;
+  onChanged: () => Promise<void>;
+}) {
+  const navigate = useNavigate();
+  const role = useAuthStore((state) => state.role);
+  const token = useAuthStore((state) => state.accessToken);
+  // TravelPackageViewSet uses IsAdminOrStaff for update, destroy and broadcast.
+  const canManage = !!token && (role === "admin" || role === "staff");
+  const [dialog, setDialog] = useState<ActionDialog | null>(null);
+  const [stage, setStage] = useState(item.package_stage || "");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const stages = stageOptions(
+    item.has_visa_only ? "visa_only" : "full_package",
+  );
+  const activationBlocked =
+    !item.is_active && !item.has_visa_only && !item.bus_count;
+  const isCurrentSession = () =>
+    canManage &&
+    useAuthStore.getState().accessToken === token &&
+    useAuthStore.getState().role === role;
+  const openDialog = (action: ActionDialog) => {
+    if (!isCurrentSession()) return;
+    setStage(item.package_stage || "");
+    setError("");
+    setDialog(action);
+  };
+  const confirm = async () => {
+    if (!dialog || pending || !isCurrentSession()) return;
+    if (dialog === "active" && activationBlocked) return;
+    if (
+      dialog === "stage" &&
+      (!stages.some((option) => option.value === stage) ||
+        stage === item.package_stage)
+    )
+      return;
+    setPending(true);
+    setError("");
+    try {
+      const path = `/v1/paket/${encodeURIComponent(String(item.id))}/`;
+      const config = { headers: { Authorization: `Bearer ${token}` } };
+      if (dialog === "delete") await api.delete(path, config);
+      else
+        await api.patch(
+          path,
+          dialog === "stage"
+            ? { package_stage: stage }
+            : { is_active: !item.is_active },
+          config,
+        );
+      if (!isCurrentSession()) return;
+      setDialog(null);
+      toast.success(
+        dialog === "delete"
+          ? "Paket berhasil dihapus."
+          : dialog === "stage"
+            ? "Tahapan paket berhasil diperbarui."
+            : "Status keaktifan paket berhasil diperbarui.",
+      );
+      await onChanged();
+    } catch (failure) {
+      if (isCurrentSession()) setError(errorMessage(failure));
+    } finally {
+      setPending(false);
+    }
+  };
+  const title =
+    dialog === "delete"
+      ? "Hapus Paket?"
+      : dialog === "stage"
+        ? "Ubah Tahapan Paket"
+        : item.is_active
+          ? "Nonaktifkan Paket?"
+          : "Aktifkan Paket?";
+  return (
+    <>
+      <div
+        className="inline-flex flex-nowrap items-center gap-2"
+        data-package-actions
+        onClick={(event) => event.stopPropagation()}
+      >
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 shrink-0 px-3 text-sm"
+          aria-label={`Detail ${item.name}`}
+          onClick={() =>
+            navigate(`/admin/services/${encodeURIComponent(String(item.id))}`)
+          }
+        >
+          Detail
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              className="size-11 shrink-0 border border-input bg-card hover:bg-muted"
+              aria-label={`Aksi lainnya ${item.name}`}
+              title="Aksi lainnya"
+              disabled={!canManage || pending}
+            >
+              <Ellipsis aria-hidden="true" className="size-5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            className="admin-theme w-64 max-w-[calc(100vw-2rem)] motion-reduce:!animate-none"
+            onCloseAutoFocus={(event) => {
+              if (dialog) event.preventDefault();
+            }}
+          >
+            {canManage && (
+              <>
+                <DropdownMenuItem
+                  className="min-h-11 cursor-pointer"
+                  onSelect={() => {
+                    if (isCurrentSession()) onEdit(item);
+                  }}
+                >
+                  <Pencil aria-hidden="true" />
+                  Edit Paket
+                </DropdownMenuItem>
+                {!item.has_visa_only && (
+                  <DropdownMenuItem
+                    className="min-h-11 cursor-pointer"
+                    onSelect={() => {
+                      if (isCurrentSession())
+                        navigate(
+                          `/admin/buses?${new URLSearchParams({ package: String(item.id), packageName: item.name })}`,
+                        );
+                    }}
+                  >
+                    <Bus aria-hidden="true" />
+                    Lihat Bus
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem
+                  className="min-h-11 cursor-pointer"
+                  onSelect={() => {
+                    if (isCurrentSession()) onWhatsApp(item);
+                  }}
+                >
+                  <MessageSquare aria-hidden="true" />
+                  Kirim Pesan WhatsApp
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="min-h-11 cursor-pointer"
+                  onSelect={() => openDialog("stage")}
+                >
+                  <ListChecks aria-hidden="true" />
+                  Ubah Tahapan
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="min-h-11 cursor-pointer"
+                  disabled={activationBlocked}
+                  onSelect={() => openDialog("active")}
+                >
+                  <Power aria-hidden="true" />
+                  <span>
+                    {item.is_active ? "Nonaktifkan" : "Aktifkan"}
+                    {activationBlocked && (
+                      <span className="block text-xs leading-4">
+                        Tambahkan bus aktif terlebih dahulu
+                      </span>
+                    )}
+                  </span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  className="min-h-11 cursor-pointer"
+                  onSelect={() => openDialog("delete")}
+                >
+                  <Trash2 aria-hidden="true" />
+                  Hapus Paket
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <Dialog
+        open={dialog !== null && canManage}
+        onOpenChange={(open) => {
+          if (!open && !pending) setDialog(null);
+        }}
+      >
+        <DialogContent
+          className="admin-theme sm:max-w-md motion-reduce:!animate-none"
+          showCloseButton={!pending}
+        >
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>
+              <span className="block font-semibold text-foreground break-words">
+                {item.name}
+              </span>
+              {dialog === "delete"
+                ? "Paket akan dihapus permanen. Tindakan ini tidak bisa dibatalkan; paket dengan riwayat operasional tetap mengikuti perlindungan server."
+                : dialog === "stage"
+                  ? "Perubahan tahapan mengikuti validasi server dan memperbarui status jamaah terkait."
+                  : item.is_active
+                    ? "Jamaah tidak bisa mendaftar ke paket yang tidak aktif."
+                    : "Paket akan diaktifkan kembali sesuai validasi server."}
+            </DialogDescription>
+          </DialogHeader>
+          {dialog === "stage" && (
+            <div className="space-y-2">
+              <label
+                htmlFor={`package-stage-${item.id}`}
+                className="text-sm font-medium"
+              >
+                Tahapan baru
+              </label>
+              <select
+                id={`package-stage-${item.id}`}
+                value={stage}
+                onChange={(event) => {
+                  setStage(event.target.value);
+                  setError("");
+                }}
+                disabled={pending}
+                className="min-h-11 w-full rounded-lg border border-input bg-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {!stages.some((option) => option.value === stage) && (
+                  <option value="" disabled>
+                    Pilih tahapan
+                  </option>
+                )}
+                {stages.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {error && (
+            <p
+              role="alert"
+              className="rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-sm text-destructive"
+            >
+              {error}
+            </p>
+          )}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending}
+              className="min-h-11"
+              onClick={() => setDialog(null)}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant={dialog === "delete" ? "destructive" : "default"}
+              disabled={
+                pending ||
+                !canManage ||
+                (dialog === "stage" &&
+                  (stage === item.package_stage ||
+                    !stages.some((option) => option.value === stage)))
+              }
+              className="min-h-11"
+              onClick={() => void confirm()}
+            >
+              {pending
+                ? "Memproses…"
+                : dialog === "delete"
+                  ? "Ya, Hapus"
+                  : dialog === "stage"
+                    ? "Simpan Tahapan"
+                    : item.is_active
+                      ? "Ya, Nonaktifkan"
+                      : "Ya, Aktifkan"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
