@@ -174,6 +174,24 @@ test('mobile dialog supports keyboard cancellation without horizontal overflow',
   assert.equal(f.requests.filter(r => r.method === 'POST').length, 0);
 });
 
+test('successful keyboard handover focuses its recorded status even when the follow-up GET fails', async t => {
+  for (const reloadFails of [false, true]) {
+    let saved = false;
+    const f = await open(t, { handover: async request => {
+      if (request.method() === 'POST') { saved = true; return { body: confirmed }; }
+      return saved ? reloadFails ? { status: 503, body: { detail: 'Pemuatan status gagal.' } } : { body: confirmed } : { body: unconfirmed };
+    } });
+    await f.panel.getByRole('button', { name: 'Konfirmasi Visa Sudah Diserahkan', exact: true }).focus();
+    await f.page.keyboard.press('Enter');
+    await f.page.getByRole('dialog').getByRole('button', { name: 'Catat Penyerahan', exact: true }).focus();
+    await f.page.keyboard.press('Enter');
+    await f.panel.getByText('Sudah dikonfirmasi', { exact: true }).waitFor();
+    await f.page.waitForFunction(() => document.activeElement?.textContent === 'Sudah dikonfirmasi');
+    assert.equal(await f.panel.getByText('Sudah dikonfirmasi', { exact: true }).evaluate(element => element === document.activeElement), true);
+    assert.equal(f.requests.filter(request => request.method === 'POST').length, 1);
+  }
+});
+
 test('permission denial is distinct from an unconfirmed status and disables mutation', async t => {
   const f = await open(t, { handover: async () => ({ status: 403, body: { detail: 'Forbidden' } }) });
   await f.panel.getByRole('alert').filter({ hasText: 'Akses penyerahan visa ditolak.' }).waitFor();

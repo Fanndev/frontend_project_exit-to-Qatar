@@ -42,6 +42,7 @@ function HandoverContent({ jamaah, token, role }: { jamaah: Jamaah; token: strin
   const [loading, setLoading] = useState(true), [pending, setPending] = useState(false);
   const [open, setOpen] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
   const lifetime = useRef<AbortController | null>(null), locked = useRef(false), errorRef = useRef<HTMLParagraphElement>(null);
+  const confirmedStatusRef = useRef<HTMLParagraphElement>(null);
   const endpoint = `/v1/jamaah/${jamaah.id}/visa-handover/`;
   const active = useCallback((signal: AbortSignal) => !signal.aborted &&
     useAuthStore.getState().accessToken === token && useAuthStore.getState().role === role, [token, role]);
@@ -95,7 +96,7 @@ function HandoverContent({ jamaah, token, role }: { jamaah: Jamaah; token: strin
     <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">Penyerahan Visa Only</h2>
     {loading && <p role="status" className="text-sm">Memuat status penyerahan…</p>}
     {status && <>
-      <p className="text-sm font-semibold">{status.is_confirmed ? 'Sudah dikonfirmasi' : 'Belum dikonfirmasi'}</p>
+      <p ref={status.is_confirmed ? confirmedStatusRef : null} tabIndex={status.is_confirmed ? -1 : undefined} className="text-sm font-semibold">{status.is_confirmed ? 'Sudah dikonfirmasi' : 'Belum dikonfirmasi'}</p>
       {status.is_confirmed && <dl className="space-y-2 text-sm">
         <div><dt className="text-slate-500">Waktu penyerahan</dt><dd><time dateTime={status.confirmed_at!}>{new Date(status.confirmed_at!).toLocaleString('id-ID')}</time></dd></div>
         <div><dt className="text-slate-500">Petugas</dt><dd className="wrap-anywhere">{status.confirmed_by_name}</dd></div>
@@ -109,7 +110,11 @@ function HandoverContent({ jamaah, token, role }: { jamaah: Jamaah; token: strin
     {error && !open && <Button type="button" variant="outline" disabled={loading || pending} className="min-h-11" onClick={() => void reload()}>Muat Ulang Status</Button>}
     {!status?.is_confirmed && <Dialog open={open} onOpenChange={value => { if (!locked.current) { setOpen(value); setError(''); } }}>
       <DialogTrigger asChild><Button type="button" disabled={!canConfirm} className="min-h-11 w-full whitespace-normal">Konfirmasi Visa Sudah Diserahkan</Button></DialogTrigger>
-      <DialogContent showCloseButton={false} className="admin-theme sm:max-w-md">
+      <DialogContent showCloseButton={false} onCloseAutoFocus={event => {
+        const signal = lifetime.current?.signal;
+        if (!signal || !active(signal)) { event.preventDefault(); return; }
+        if (confirmedStatusRef.current) { event.preventDefault(); confirmedStatusRef.current.focus(); }
+      }} className="admin-theme sm:max-w-md">
         <DialogHeader><DialogTitle>Konfirmasi Penyerahan Visa</DialogTitle><DialogDescription>Pastikan visa benar-benar sudah diserahkan kepada jamaah. Waktu dan petugas dicatat otomatis. Undangan feedback diproses sesuai jadwal.</DialogDescription></DialogHeader>
         {error && <p ref={errorRef} tabIndex={-1} role="alert" className="text-sm text-red-800 wrap-anywhere">{error}</p>}
         <DialogFooter>
