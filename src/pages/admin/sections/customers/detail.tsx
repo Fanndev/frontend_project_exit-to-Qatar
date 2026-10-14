@@ -37,6 +37,7 @@ import {
   AlertCircle
 } from "lucide-react";
 import VerifyPaymentModal from "./VerifyPaymentModal";
+import { VisaHandoverPanel } from "../../../../features/feedback/VisaHandoverPanel";
 
 export const resolveUrl = (src: string) => {
   if (!src) return "";
@@ -619,6 +620,10 @@ export default function CustomerDetail() {
                      </Button>
                    </div>
                  </div>
+
+                 {String(customer.id) === id && customer.service_type === 'visa_only' && (
+                   <VisaHandoverPanel jamaah={customer} />
+                 )}
 
                  {/* Address & Emergency */}
                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">

@@ -23,6 +23,7 @@ export interface DynamicTableProps<T> {
   selectedIds?: (string | number)[];
   onSelectionChange?: (selectedIds: (string | number)[]) => void;
   disableBulkActionBar?: boolean;
+  showSelection?: boolean;
 }
 export interface BulkAction<T> {
   label: string;
