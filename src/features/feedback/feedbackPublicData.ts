@@ -20,14 +20,22 @@ export function readFeedbackToken(hash: string): string | null {
 }
 
 export function readPublicFeedbackForm(value: unknown): PublicFeedbackForm {
-  const item = feedbackRecord(value), context = feedbackRecord(item.context), form = feedbackRecord(item.form);
+  const item = feedbackRecord(value), context = feedbackRecord(item.context), form = readFeedbackDefinition(item.form);
   const date = context.departure_date;
   if (!['full_package', 'visa_only'].includes(item.service_type as string) ||
       typeof item.expires_at !== 'string' || !Number.isFinite(Date.parse(item.expires_at)) ||
       typeof context.package_name !== 'string' || typeof context.package_group !== 'string' ||
       (date !== null && (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-        !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) ||
-      form.version !== 1 || !Array.isArray(form.fields) || form.fields.length !== 5) throw new Error('Formulir tidak sesuai kontrak.');
+        !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date))) throw new Error('Formulir tidak sesuai kontrak.');
+  return {
+    service_type: item.service_type as PublicFeedbackForm['service_type'], expires_at: item.expires_at,
+    context: { package_name: context.package_name, package_group: context.package_group, departure_date: date as string | null }, form,
+  };
+}
+
+export function readFeedbackDefinition(value: unknown): PublicFeedbackForm['form'] {
+  const form = feedbackRecord(value);
+  if (form.version !== 1 || !Array.isArray(form.fields) || form.fields.length !== 5) throw new Error('Formulir tidak sesuai kontrak.');
   const names = new Set<string>();
   const fields = form.fields.map(value => {
     const field = feedbackRecord(value), name = field.name;
@@ -47,11 +55,7 @@ export function readPublicFeedbackForm(value: unknown): PublicFeedbackForm {
     if (field.type !== 'boolean' || field.required !== true) throw new Error('Pilihan izin tidak valid.');
     return { ...base, name: 'allow_follow_up', type: 'boolean', required: true } as ConsentField;
   });
-  return {
-    service_type: item.service_type as PublicFeedbackForm['service_type'], expires_at: item.expires_at,
-    context: { package_name: context.package_name, package_group: context.package_group, departure_date: date as string | null },
-    form: { version: 1, fields },
-  };
+  return { version: 1, fields };
 }
 
 export function trimFeedbackText(value: string): string {

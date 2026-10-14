@@ -1,49 +1,115 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ExternalLink, MessageCircleHeart, RefreshCw, Star } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Tabs } from 'radix-ui';
+import MyTable from '../../components/MyTable';
+import MyPagination from '../../components/MyPagination';
+import type { ColumnConfig } from '../../types/table';
+import { Button } from '../../components/ui/button';
+import { Input } from '../../components/ui/input';
+import { Label } from '../../components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import { useAuthStore } from '../../stores/authStore';
-import type { Feedback } from './feedbackData';
-import { feedbackFormUrl, feedbackPreviewEnabled, feedbackTransport } from './feedbackTransport';
-import { FeedbackDetail } from './FeedbackDetail';
+import { teamTime } from '../team-notes/teamData';
+import { createFeedbackInternalApi, feedbackInternalError, type FeedbackInternalApi } from './feedbackInternalApi';
+import { deliveryLabels, type FeedbackFilters, type FeedbackTab, type FeedbackPage, type FeedbackSummary, type Invitation, type FeedbackResponse, type PackageChoice } from './feedbackInternalData';
+import { FeedbackDetail, type FeedbackSelection } from './FeedbackDetail';
+import { trimFeedbackText } from './feedbackPublicData';
 
-const control = 'mt-2 min-h-11 w-full rounded-lg border border-input bg-white px-3 text-sm focus:outline-2 focus:outline-primary';
+const emptyFilters: FeedbackFilters = { search: '', service_type: '', package_id: '', date_from: '', date_to: '', reviewed: '', delivery_status: '' };
 export function FeedbackInbox() {
-  const role = useAuthStore(state => state.role);
-  return <InboxContent key={role} canCurate={role === 'admin'} />;
+  const token = useAuthStore(state => state.accessToken), role = useAuthStore(state => state.role);
+  if (!token || (role !== 'staff' && role !== 'admin')) return <p role="alert">Akses pengelolaan feedback ditolak.</p>;
+  return <InboxContent key={`${token}:${role}`} token={token} role={role} />;
 }
-function InboxContent({ canCurate }: { canCurate: boolean }) {
-  const enabled = feedbackPreviewEnabled();
-  const [items, setItems] = useState<Feedback[] | null>(null), [loading, setLoading] = useState(enabled), [error, setError] = useState('');
-  const [search, setSearch] = useState(''), [packageName, setPackageName] = useState(''), [rating, setRating] = useState(''), [status, setStatus] = useState('');
-  const [selected, setSelected] = useState<Feedback | null>(null);
-  const request = useRef<AbortController | null>(null);
-  const refresh = useCallback(async () => {
-    if (!enabled) return;
-    request.current?.abort(); const controller = new AbortController(); request.current = controller;
-    setLoading(true); setError(''); setItems(null);
-    try { const result = await feedbackTransport.list(controller.signal); if (!controller.signal.aborted) setItems(result); }
-    catch (failure) { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Masukan gagal dimuat.'); }
-    finally { if (!controller.signal.aborted) setLoading(false); }
-  }, [enabled]);
-  useEffect(() => { void refresh(); return () => request.current?.abort(); }, [refresh]);
-  const filtered = useMemo(() => items?.filter(item =>
-    (!packageName || item.packageName === packageName) && (!rating || item.rating === Number(rating)) &&
-    (!status || (status === 'published' ? item.published : status === 'pending' ? !item.reviewed : item.reviewed)) &&
-    `${item.jamaahName} ${item.comment} ${item.packageName}`.toLowerCase().includes(search.toLowerCase())) || [], [items, search, packageName, rating, status]);
-  const summaries = [
-    { label: 'Masukan diterima', value: items?.length, icon: MessageCircleHeart },
-    { label: 'Menunggu tinjauan', value: items?.filter(item => !item.reviewed).length, icon: RefreshCw },
-    { label: 'Testimoni terpilih', value: items?.filter(item => item.published).length, icon: Star },
-  ];
-  return <main className="space-y-6" aria-labelledby="feedback-page-title">
-    <header className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs text-muted-foreground">Utama / Pengalaman Jamaah</p><h1 id="feedback-page-title" className="mt-1">Pesan & Kesan</h1><p className="mt-2 text-sm text-muted-foreground">Dengarkan cerita jamaah, pelajari masukan, dan pilih testimoni terbaik.</p></div><div className="flex flex-wrap gap-2"><Link to={feedbackFormUrl()} target="_blank" rel="noopener noreferrer" className="flex! min-h-11! items-center gap-2 rounded-lg border border-border bg-white px-4 text-xs font-semibold"><ExternalLink aria-hidden="true" size={15} />Lihat Form Jamaah</Link><button type="button" disabled={!enabled || loading} onClick={() => void refresh()} className="flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-semibold text-white disabled:opacity-50"><RefreshCw aria-hidden="true" size={15} />Segarkan Masukan</button></div></header>
-    {enabled ? <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">DATA DEMO — seluruh komentar contoh. Kurasi hanya mengubah preview; database dan website produksi tidak berubah.</p> : <p role="status" className="admin-panel p-5 text-sm">Layanan pesan dan kesan belum terhubung ke backend. Form, verifikasi WhatsApp, dan publikasi nyata belum aktif.</p>}
-    <div className="grid gap-4 sm:grid-cols-3">{summaries.map(({ label, value, icon: Icon }) => <section key={label} className="admin-panel flex items-center gap-4 p-5"><div className="admin-priority-icon"><Icon aria-hidden="true" size={20} /></div><div><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{value ?? '—'}</p></div></section>)}</div>
-    <section className="admin-panel p-5"><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><label className="text-xs font-semibold">Cari pesan dan kesan<input type="search" value={search} onChange={event => setSearch(event.target.value)} className={control} placeholder="Nama, paket, atau komentar…" /></label><label className="text-xs font-semibold">Filter paket<select aria-label="Filter paket" value={packageName} onChange={event => setPackageName(event.target.value)} className={control}><option value="">Semua paket</option>{[...new Set(items?.map(item => item.packageName))].map(name => <option key={name}>{name}</option>)}</select></label><label className="text-xs font-semibold">Filter rating<select aria-label="Filter rating" value={rating} onChange={event => setRating(event.target.value)} className={control}><option value="">Semua rating</option>{[5, 4, 3, 2, 1].map(value => <option key={value} value={value}>{value} bintang</option>)}</select></label><label className="text-xs font-semibold">Filter status<select aria-label="Filter status" value={status} onChange={event => setStatus(event.target.value)} className={control}><option value="">Semua masukan</option><option value="pending">Menunggu tinjauan</option><option value="reviewed">Sudah ditinjau</option><option value="published">Tampil di website</option></select></label></div><p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">Komentar tidak diterbitkan otomatis. Masukan tanpa persetujuan tetap tersedia untuk evaluasi internal.</p></section>
-    {loading && <p role="status" className="admin-panel p-6 text-sm text-muted-foreground">Memuat masukan jamaah…</p>}
-    {error && <div role="alert" className="admin-panel p-5"><p>{error}</p><button type="button" onClick={() => void refresh()} className="mt-3 min-h-11 rounded-lg bg-accent px-4 font-semibold text-primary">Coba Lagi</button></div>}
-    {items && !filtered.length && <div className="admin-panel p-8 text-center"><MessageCircleHeart aria-hidden="true" className="mx-auto mb-3 size-8 text-primary" /><h2>{items.length ? 'Tidak ada masukan sesuai filter' : 'Belum ada cerita jamaah'}</h2><p className="mt-2 text-sm text-muted-foreground">{items.length ? 'Ubah pencarian atau filter untuk melihat masukan lainnya.' : 'Masukan akan muncul setelah jamaah selesai perjalanan dan mengisi form.'}</p></div>}
-    <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">{filtered.map(item => <article key={item.id} data-testid="feedback-card" className="admin-panel flex min-w-0 flex-col p-5"><div className="flex flex-wrap items-center justify-between gap-2"><p className="flex items-center gap-1.5 font-semibold text-primary"><Star aria-hidden="true" size={16} fill="currentColor" />{item.rating}<span className="text-xs font-normal text-muted-foreground">/5</span></p><span className="rounded-full bg-muted px-2.5 py-1 text-xs">{item.published ? 'Tampil di website' : item.reviewed ? 'Sudah ditinjau' : 'Menunggu tinjauan'}</span></div><h2 className="mt-4 wrap-anywhere">{item.jamaahName}</h2><p className="mt-1 text-xs text-muted-foreground">{item.packageName} · {new Date(item.createdAt).toLocaleDateString('id-ID')}</p><p className="my-4 line-clamp-4 whitespace-pre-wrap text-sm leading-relaxed wrap-anywhere">{item.comment}</p><div className="mt-auto border-t border-border pt-3"><p className="text-xs text-muted-foreground">{item.consent ? 'Izin testimoni diberikan' : 'Hanya untuk evaluasi internal'}</p><button type="button" onClick={() => setSelected(item)} className="mt-3 min-h-11 rounded-lg bg-accent px-4 text-xs font-semibold text-primary">Buka masukan</button></div></article>)}</div>
-    {selected && <FeedbackDetail key={selected.id} feedback={selected} canCurate={canCurate} onClose={() => setSelected(null)} onUpdated={next => { setItems(current => current?.map(item => item.id === next.id ? next : item) || null); setSelected(next); }} />}
+function InboxContent({ token, role }: { token: string; role: 'admin' | 'staff' }) {
+  const api = useMemo(() => createFeedbackInternalApi(token, role), [token, role]);
+  const originFocus = useRef<HTMLElement | null>(null), mainRef = useRef<HTMLElement | null>(null);
+  const restoreFocus = () => {
+    const session = useAuthStore.getState();
+    if (session.accessToken !== token || session.role !== role || document.querySelector('[role="dialog"]')) return;
+    const target = originFocus.current?.isConnected ? originFocus.current : mainRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    target?.focus();
+  };
+  const [tab, setTab] = useState<FeedbackTab>('invitations'), [draft, setDraft] = useState(emptyFilters), [filters, setFilters] = useState(emptyFilters);
+  const [page, setPage] = useState(1), [version, setVersion] = useState(0), [selected, setSelected] = useState<FeedbackSelection | null>(null);
+  const [packages, setPackages] = useState<PackageChoice[] | null>(null), [packageError, setPackageError] = useState(''), [packageRetry, setPackageRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    void api.packages(controller.signal).then(items => { if (api.active(controller.signal)) setPackages(items); }).catch(error => { if (api.active(controller.signal)) setPackageError(feedbackInternalError(error)); });
+    return () => controller.abort();
+  }, [api, packageRetry]);
+  const switchTab = (value: string) => {
+    const next = value as FeedbackTab; setTab(next); setPage(1); setSelected(null);
+    if (next === 'responses') { setDraft(current => ({ ...current, delivery_status: '' })); setFilters(current => ({ ...current, delivery_status: '' })); }
+  };
+  const choose = (name: keyof FeedbackFilters, value: string) => {
+    setDraft(current => ({ ...current, [name]: value }));
+    setFilters(current => ({ ...current, [name]: value })); setPage(1); setSelected(null);
+  };
+  const option = (name: keyof FeedbackFilters, label: string, options: [string, string][], disabled = false) => <div className="space-y-2"><Label htmlFor={`filter-${name}`}>{label}</Label><Select value={draft[name] || 'all'} disabled={disabled} onValueChange={value => choose(name, value === 'all' ? '' : value)}><SelectTrigger id={`filter-${name}`} className="min-h-11 w-full"><SelectValue /></SelectTrigger><SelectContent>{options.map(([value, text]) => <SelectItem key={value} value={value}>{text}</SelectItem>)}</SelectContent></Select></div>;
+  return <main ref={mainRef} aria-labelledby="feedback-page-title" className="space-y-6">
+    <header className="flex flex-wrap items-start justify-between gap-3"><div><h1 id="feedback-page-title">Pesan dan Kesan</h1><p className="mt-2 text-sm text-muted-foreground">Pantau undangan, baca masukan jamaah, dan catat tindak lanjut internal.</p></div><Button type="button" variant="outline" className="min-h-11" onClick={() => { setSelected(null); setVersion(value => value + 1); }}>Segarkan Data</Button></header>
+    <section className="admin-panel space-y-4 p-5" aria-label="Filter feedback"><form onSubmit={event => { event.preventDefault(); setFilters({ ...draft, search: trimFeedbackText(draft.search ?? '') }); setPage(1); setSelected(null); }} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="space-y-2"><Label htmlFor="feedback-search">Cari undangan atau respons</Label><Input id="feedback-search" type="search" value={draft.search} onChange={event => setDraft(current => ({ ...current, search: event.target.value }))} className="min-h-11" placeholder="Nama, paket, atau teks respons" /></div>
+      {option('service_type', 'Layanan', [['all', 'Semua layanan'], ['full_package', 'Full Package'], ['visa_only', 'Visa Only']])}
+      {option('package_id', 'Paket/perjalanan', [['all', packages ? 'Semua paket' : packageError ? 'Pilihan paket belum tersedia' : 'Memuat paket…'], ...(packages ?? []).map(item => [String(item.id), item.name + (item.group ? ' · ' + item.group : '')] as [string, string])], !packages)}
+      <div className="space-y-2"><Label htmlFor="feedback-date-from">Tanggal mulai</Label><Input id="feedback-date-from" type="date" value={draft.date_from} onChange={event => setDraft(current => ({ ...current, date_from: event.target.value }))} className="min-h-11" /></div>
+      <div className="space-y-2"><Label htmlFor="feedback-date-to">Tanggal akhir</Label><Input id="feedback-date-to" type="date" value={draft.date_to} onChange={event => setDraft(current => ({ ...current, date_to: event.target.value }))} className="min-h-11" /></div>
+      {option('reviewed', 'Status peninjauan', [['all', 'Semua status peninjauan'], ['false', 'Belum ditinjau'], ['true', 'Sudah ditinjau']])}
+      {tab === 'invitations' && option('delivery_status', 'Status pengiriman', [['all', 'Semua status pengiriman'], ...Object.entries(deliveryLabels)])}
+      <div className="flex flex-wrap items-end gap-2"><Button type="submit" className="min-h-11">Terapkan Filter</Button><Button type="button" variant="outline" className="min-h-11" onClick={() => { setDraft(emptyFilters); setFilters(emptyFilters); setPage(1); setSelected(null); }}>Reset Filter</Button></div>
+    </form>{packageError && <div role="alert" className="space-y-2 text-sm"><p>Pilihan paket belum tersedia: {packageError}</p><Button type="button" variant="outline" className="min-h-11" onClick={() => { setPackageError(''); setPackages(null); setPackageRetry(value => value + 1); }}>Muat Ulang Paket</Button></div>}
+      <p className="text-xs text-muted-foreground">Tanggal Undangan mengikuti waktu dibuat; tanggal Respons mengikuti waktu pengisian. Filter peninjauan hanya mencakup undangan yang sudah memiliki respons.</p>
+    </section>
+    <Summary key={JSON.stringify(filters) + tab + version} api={api} filters={filters} tab={tab} />
+    <Tabs.Root value={tab} onValueChange={switchTab}><Tabs.List aria-label="Pengelolaan feedback" className="mb-4 flex gap-2"><Tabs.Trigger value="invitations" asChild><Button type="button" variant="outline" className="min-h-11 data-[state=active]:bg-primary data-[state=active]:text-white">Undangan</Button></Tabs.Trigger><Tabs.Trigger value="responses" asChild><Button type="button" variant="outline" className="min-h-11 data-[state=active]:bg-primary data-[state=active]:text-white">Respons</Button></Tabs.Trigger></Tabs.List>
+      <Tabs.Content value={tab}><FeedbackList key={JSON.stringify(filters) + tab + page + version} api={api} tab={tab} filters={filters} page={page} onPage={value => { setPage(value); setSelected(null); }} onOpen={id => { originFocus.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null; setSelected({ tab, id }); }} /></Tabs.Content>
+    </Tabs.Root>
+    {selected && <FeedbackDetail key={`${selected.tab}:${selected.id}`} selection={selected} api={api} onClose={() => setSelected(null)} onRestoreFocus={restoreFocus} onUpdated={() => { setPage(1); setVersion(value => value + 1); }} onResponse={id => { switchTab('responses'); setSelected({ tab: 'responses', id }); }} />}
   </main>;
+}
+
+function Summary({ api, filters, tab }: { api: FeedbackInternalApi; filters: FeedbackFilters; tab: FeedbackTab }) {
+  const [data, setData] = useState<FeedbackSummary | null>(null), [error, setError] = useState(''), [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    void api.summary(filters, tab, controller.signal).then(value => { if (api.active(controller.signal)) setData(value); }).catch(failure => { if (api.active(controller.signal)) setError(feedbackInternalError(failure)); });
+    return () => controller.abort();
+  }, [api, filters, tab, retry]);
+  return <section aria-label="Ringkasan feedback" className="space-y-3"><div className="grid gap-3 sm:grid-cols-3">{[['Undangan', data?.invitations_count], ['Respons masuk', data?.responses_count], ['Belum ditinjau', data?.unreviewed_count]].map(([label, value]) => <section key={label} aria-label={'Ringkasan ' + label} className="admin-panel p-5"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-semibold">{value ?? '—'}</p></section>)}</div>
+    {!data && !error && <p role="status" className="text-sm">Memuat ringkasan…</p>}
+    {error && <div role="alert" className="space-y-2 text-sm"><p>{error}</p><Button type="button" variant="outline" className="min-h-11" onClick={() => { setError(''); setData(null); setRetry(value => value + 1); }}>Muat Ulang Ringkasan</Button></div>}
+    <p className="text-xs text-muted-foreground">Ringkasan mengikuti kelompok undangan dan tanggal undangan. Pencarian ringkasan memakai nama jamaah/paket.</p>
+  </section>;
+}
+
+function FeedbackList({ api, tab, filters, page, onPage, onOpen }: { api: FeedbackInternalApi; tab: FeedbackTab; filters: FeedbackFilters; page: number; onPage: (page: number) => void; onOpen: (id: string) => void }) {
+  const [data, setData] = useState<FeedbackPage<Invitation | FeedbackResponse> | null>(null), [error, setError] = useState(''), [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    const promise = tab === 'invitations' ? api.invitations(filters, page, controller.signal) : api.responses(filters, page, controller.signal);
+    void promise.then(value => { if (api.active(controller.signal)) setData(value); }).catch(failure => { if (api.active(controller.signal)) setError(feedbackInternalError(failure)); });
+    return () => controller.abort();
+  }, [api, tab, filters, page, retry]);
+  if (error) return <div role="alert" className="admin-panel space-y-3 p-5"><p>{error}</p><Button type="button" variant="outline" className="min-h-11" onClick={() => { setError(''); setData(null); setRetry(value => value + 1); }}>Coba Lagi</Button></div>;
+  if (!data) return <p role="status" className="admin-panel p-5">{tab === 'invitations' ? 'Memuat undangan…' : 'Memuat respons…'}</p>;
+  if (!data.items.length) return <section className="admin-panel space-y-2 p-8 text-center"><h2>{Object.values(filters).some(Boolean) ? 'Tidak ada hasil sesuai filter' : tab === 'invitations' ? 'Belum ada undangan' : 'Belum ada respons'}</h2><p className="text-sm text-muted-foreground">{Object.values(filters).some(Boolean) ? 'Ubah atau reset filter untuk melihat data lainnya.' : 'Data akan tampil setelah layanan selesai dan proses undangan berjalan.'}</p></section>;
+  const rows = data.items.map(item => ({
+    id: item.id, jamaah_name: item.jamaah_name,
+    package_name: `${item.service_type === 'visa_only' ? 'Visa Only' : 'Full Package'} · ${item.package_name || 'Tanpa paket'}${item.package_group ? ' · ' + item.package_group : ''}`,
+    display_time: 'delivery_status' in item ? item.created_at : item.submitted_at,
+    display_status: 'delivery_status' in item ? deliveryLabels[item.delivery_status] : item.reviewed_at ? 'Sudah ditinjau' : 'Belum ditinjau',
+    result: 'delivery_status' in item ? item.response_id || item.consumed_at ? 'Sudah mengisi' : 'Belum mengisi' : `Keseluruhan ${item.overall_rating}/5 · Tim ${item.staff_rating}/5`,
+  }));
+  const columns: ColumnConfig<typeof rows[number]>[] = [
+    { key: 'jamaah_name', label: 'Penerima', render: item => <span className="wrap-anywhere">{item.jamaah_name}</span> },
+    { key: 'package_name', label: 'Layanan/perjalanan', render: item => <span className="whitespace-normal wrap-anywhere">{item.package_name}</span> },
+    { key: 'display_time', label: tab === 'invitations' ? 'Waktu undangan' : 'Waktu pengisian', render: item => <time dateTime={item.display_time}>{teamTime(item.display_time)}</time> },
+    { key: 'display_status', label: tab === 'invitations' ? 'Status pengiriman' : 'Status peninjauan' },
+    { key: 'result', label: tab === 'invitations' ? 'Pengisian' : 'Penilaian' },
+    { key: 'actions', label: 'Detail', render: item => <Button type="button" variant="outline" className="min-h-11" aria-label={`Buka detail ${tab === 'invitations' ? 'undangan' : 'respons'} ${item.jamaah_name}`} onClick={() => onOpen(item.id)}>Buka Detail</Button> },
+  ];
+  return <section className="space-y-4"><p className="text-sm text-muted-foreground">{data.count} {tab === 'invitations' ? 'undangan' : 'respons'} · Halaman {page} dari {data.pages}</p>
+    <MyTable columns={columns} data={rows} showAddButton={false} showSelection={false} onRowClick={item => onOpen(item.id)} />
+    <MyPagination prevUrl={data.previous} nextUrl={data.next} currentPage={page} totalPages={data.pages} onNavigate={direction => onPage(typeof direction === 'number' ? direction : page + (direction === 'next' ? 1 : -1))} />
+  </section>;
 }
