@@ -87,7 +87,9 @@ const handleResponseError = async (error: any) => {
 };
 
 const publicHandleResponseError = (error: any) => {
-  if (error.response && error.response.status === 429) {
+  // Feedback shows its own server errors and Retry-After, separate from registration throttling.
+  const isFeedbackRequest = error.config?.url === '/v1/feedback/form/' || error.config?.url === '/v1/feedback/responses/';
+  if (error.response && error.response.status === 429 && !isFeedbackRequest) {
     toast.error(
       "Terlalu banyak permintaan. Silakan tunggu beberapa saat (Maksimal 5x per menit).",
     );
