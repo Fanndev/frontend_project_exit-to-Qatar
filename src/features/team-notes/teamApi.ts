@@ -10,6 +10,7 @@ import {
   readStaffNote,
   readCount,
   readAccount,
+  readReportPackage,
   type TeamRole,
   type ReportFilters,
   type ReportInput,
@@ -61,6 +62,15 @@ export function createTeamApi(
     report: async (id: string) =>
       readReport(
         readData(await request("get", reports + encodeURIComponent(id) + "/")),
+      ),
+    packages: async (search: string, page: number) =>
+      readPage(
+        await request("get", "/v1/paket/", undefined, {
+          search,
+          page,
+          page_size: 12,
+        }),
+        readReportPackage,
       ),
     createReport: async (input: ReportInput) =>
       readReport(readData(await request("post", reports, reportInput(input)))),
