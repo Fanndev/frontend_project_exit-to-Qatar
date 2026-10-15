@@ -7,7 +7,7 @@ const { chromium } = require(
   process.env.PLAYWRIGHT_MODULE_PATH || "playwright",
 );
 const base = "http://127.0.0.1:5265",
-  output = "docs/qa/team-live";
+  output = ".qa_runtime/team-live";
 const requests = [],
   results = [],
   errors = [];
@@ -88,7 +88,10 @@ const server = await createServer({
               role: claims.role,
               is_active: true,
             });
-          if (url.pathname.includes("/accounts/users/") && url.searchParams.get("page") === "2")
+          if (
+            url.pathname.includes("/accounts/users/") &&
+            url.searchParams.get("page") === "2"
+          )
             return send({ detail: "Halaman akun tidak tersedia" }, 404);
           if (url.pathname.includes("/accounts/users/"))
             return send(
@@ -109,6 +112,29 @@ const server = await createServer({
             return failCount
               ? send({ detail: "Count gagal" }, 503)
               : send(envelope({ unread_count: note.read_at ? 0 : 1 }));
+          if (url.pathname.endsWith("/report-assignments/"))
+            return send(
+              paged([
+                {
+                  id: 1,
+                  staff: 2,
+                  package: 12,
+                  report_type: "hotel",
+                  is_active: true,
+                },
+              ]),
+            );
+          if (url.pathname.endsWith("/paket/12/"))
+            return send(
+              envelope({
+                id: 12,
+                name: "Qatar",
+                group: "Batch QA",
+                departure_date: null,
+                variants: [],
+                is_archived: false,
+              }),
+            );
           if (url.pathname.endsWith("/read/")) {
             if (failRead) return send({ detail: "Gagal tandai dibaca" }, 503);
             const target = url.pathname.includes("note-2") ? second : note;
@@ -128,13 +154,25 @@ const server = await createServer({
                 : send(envelope({ ...note, ...body }), 201);
             return send(paged(showSecond ? [note, second] : [note]));
           }
-          if (url.pathname.endsWith("/team-reports/report-1/"))
-            return send(envelope(reports[0]));
+          if (/\/team-reports\/report-\d+\/$/.test(url.pathname))
+            return send(
+              envelope(reports.find((r) => url.pathname.endsWith(`/${r.id}/`))),
+            );
           if (url.pathname.endsWith("/team-reports/")) {
             if (req.method === "POST") {
               if (failCreate)
                 return send({ body: ["Gagal menyimpan, coba lagi."] }, 400);
-              const created = { ...reports[0], ...body, id: "report-2" };
+              const created = {
+                ...reports[0],
+                ...body,
+                id: "report-2",
+                title: "Hotel final dari server",
+                body: "",
+                schema_version: 1,
+                context_snapshot: {},
+                source_snapshot: {},
+                result: {},
+              };
               reports.unshift(created);
               return send(envelope(created), 201);
             }
@@ -200,31 +238,75 @@ async function check(name, run) {
 }
 try {
   const staff = await open("staff", 390);
-  await check("Staff banner and message icon share notes; registration bell stays separate", async () => {
-    await staff.goto(base + "/admin/dashboard", { waitUntil: "domcontentloaded", timeout: 60000 });
-    const hero = staff.getByTestId("dashboard-hero");
-    await hero.getByRole("button", { name: "Catatan Admin", exact: true }).waitFor();
-    await hero.getByText("1 catatan baru", { exact: true }).waitFor();
-    await staff.getByRole("button", { name: "Notifikasi pendaftaran", exact: true }).click();
-    await staff.getByRole("menuitem", { name: "Antrean persetujuan jamaah", exact: true }).waitFor();
-    assert.equal(await staff.getByRole("menuitem", { name: /Air untuk perjalanan/ }).count(), 0);
-    await staff.keyboard.press("Escape");
-    await hero.getByRole("button", { name: "Catatan Admin", exact: true }).click();
-    await staff.getByRole("menuitem", { name: /Air untuk perjalanan/ }).waitFor();
-    assert.equal(requests.filter(r => r.path.endsWith("/read/")).length, 0);
-    await staff.keyboard.press("Escape");
-    await staff.getByRole("menu").waitFor({ state: "hidden" });
-    assert.ok(await staff.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-    await staff.screenshot({ path: output + "/staff-banner-mobile.png", fullPage: false });
-    await staff.setViewportSize({ width: 1440, height: 900 });
-    await staff.screenshot({ path: output + "/staff-banner-desktop.png", fullPage: false });
-    await staff.goto(base + "/admin/customers", { waitUntil: "domcontentloaded", timeout: 60000 });
-    await staff.getByRole("button", { name: "Catatan Admin", exact: true }).click();
-    await staff.getByRole("menuitem", { name: /Air untuk perjalanan/ }).waitFor();
-    await staff.keyboard.press("Escape");
-    await staff.setViewportSize({ width: 390, height: 900 });
-    await staff.goto(base + "/admin/reports?view=team", { waitUntil: "domcontentloaded", timeout: 60000 });
-  });
+  await check(
+    "Staff banner and message icon share notes; registration bell stays separate",
+    async () => {
+      await staff.goto(base + "/admin/dashboard", {
+        waitUntil: "domcontentloaded",
+        timeout: 60000,
+      });
+      const hero = staff.getByTestId("dashboard-hero");
+      await hero
+        .getByRole("button", { name: "Catatan Admin", exact: true })
+        .waitFor();
+      await hero.getByText("1 catatan baru", { exact: true }).waitFor();
+      await staff
+        .getByRole("button", { name: "Notifikasi pendaftaran", exact: true })
+        .click();
+      await staff
+        .getByRole("menuitem", {
+          name: "Antrean persetujuan jamaah",
+          exact: true,
+        })
+        .waitFor();
+      assert.equal(
+        await staff
+          .getByRole("menuitem", { name: /Air untuk perjalanan/ })
+          .count(),
+        0,
+      );
+      await staff.keyboard.press("Escape");
+      await hero
+        .getByRole("button", { name: "Catatan Admin", exact: true })
+        .click();
+      await staff
+        .getByRole("menuitem", { name: /Air untuk perjalanan/ })
+        .waitFor();
+      assert.equal(requests.filter((r) => r.path.endsWith("/read/")).length, 0);
+      await staff.keyboard.press("Escape");
+      await staff.getByRole("menu").waitFor({ state: "hidden" });
+      assert.ok(
+        await staff.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+      );
+      await staff.screenshot({
+        path: output + "/staff-banner-mobile.png",
+        fullPage: false,
+      });
+      await staff.setViewportSize({ width: 1440, height: 900 });
+      await staff.screenshot({
+        path: output + "/staff-banner-desktop.png",
+        fullPage: false,
+      });
+      await staff.goto(base + "/admin/customers", {
+        waitUntil: "domcontentloaded",
+        timeout: 60000,
+      });
+      await staff
+        .getByRole("button", { name: "Catatan Admin", exact: true })
+        .click();
+      await staff
+        .getByRole("menuitem", { name: /Air untuk perjalanan/ })
+        .waitFor();
+      await staff.keyboard.press("Escape");
+      await staff.setViewportSize({ width: 390, height: 900 });
+      await staff.goto(base + "/admin/reports?view=team", {
+        waitUntil: "domcontentloaded",
+        timeout: 60000,
+      });
+    },
+  );
   await check(
     "Staff report form retains failed input and posts only agreed fields",
     async () => {
@@ -235,9 +317,18 @@ try {
       await staff
         .getByRole("button", { name: "Buat Laporan", exact: true })
         .click();
-      await staff.getByLabel("Judul laporan").fill("Laporan siang");
       await staff
-        .getByLabel("Isi kegiatan/kendala")
+        .getByLabel("Paket laporan *", { exact: true })
+        .selectOption("12");
+      await staff
+        .getByLabel("Format laporan *", { exact: true })
+        .selectOption("hotel");
+      await staff
+        .getByLabel("Hotel *", { exact: true })
+        .selectOption("Ajwa Al Hutaim");
+      await staff.getByLabel("Nomor kamar 1 *", { exact: true }).fill("101");
+      await staff
+        .getByLabel("Nama 1 kamar 1 *", { exact: true })
         .fill("Seluruh jamaah hadir.");
       await staff
         .getByRole("button", { name: "Simpan Laporan", exact: true })
@@ -247,16 +338,18 @@ try {
         .filter({ hasText: "Gagal menyimpan" })
         .waitFor();
       assert.equal(
-        await staff.getByLabel("Judul laporan").inputValue(),
-        "Laporan siang",
+        await staff
+          .getByLabel("Nama 1 kamar 1 *", { exact: true })
+          .inputValue(),
+        "Seluruh jamaah hadir.",
       );
       failCreate = false;
       await staff
         .getByRole("button", { name: "Simpan Laporan", exact: true })
         .click();
       await staff
-        .getByRole("status")
-        .filter({ hasText: "Laporan berhasil disimpan" })
+        .getByRole("dialog")
+        .getByRole("heading", { name: "Hotel final dari server", exact: true })
         .waitFor();
       assert.deepEqual(
         Object.keys(
@@ -266,8 +359,9 @@ try {
             )
             .at(-1).body,
         ).sort(),
-        ["body", "package_label", "report_date", "title"],
+        ["package", "report_data", "report_date", "report_type"],
       );
+      await staff.getByRole("button", { name: "Kembali ke daftar", exact: true }).click();
     },
   );
   await check(
@@ -308,14 +402,26 @@ try {
         .getByRole("dialog")
         .getByRole("button", { name: "Close" })
         .click();
-      await staff.goto(base + "/admin/dashboard", { waitUntil: "domcontentloaded", timeout: 60000 });
-      const heroTrigger = staff.getByTestId("dashboard-hero").getByRole("button", { name: "Catatan Admin", exact: true });
+      await staff.goto(base + "/admin/dashboard", {
+        waitUntil: "domcontentloaded",
+        timeout: 60000,
+      });
+      const heroTrigger = staff
+        .getByTestId("dashboard-hero")
+        .getByRole("button", { name: "Catatan Admin", exact: true });
       await heroTrigger.getByText("Catatan Admin", { exact: true }).waitFor();
-      assert.ok(!(await heroTrigger.getAttribute("class")).includes("is-unread"));
+      assert.ok(
+        !(await heroTrigger.getAttribute("class")).includes("is-unread"),
+      );
       await heroTrigger.press("Enter");
-      await staff.getByRole("menuitem", { name: /Air untuk perjalanan/ }).waitFor();
+      await staff
+        .getByRole("menuitem", { name: /Air untuk perjalanan/ })
+        .waitFor();
       await staff.keyboard.press("Escape");
-      await staff.goto(base + "/admin/reports?view=team", { waitUntil: "domcontentloaded", timeout: 60000 });
+      await staff.goto(base + "/admin/reports?view=team", {
+        waitUntil: "domcontentloaded",
+        timeout: 60000,
+      });
       await staff.getByRole("tab", { name: "Catatan untuk Staff" }).click();
       await staff
         .getByTestId("staff-note-card")
@@ -339,9 +445,7 @@ try {
         .click();
       await staff.getByText(/Jumlah belum dibaca belum tersedia/).waitFor();
       failCount = false;
-      await staff
-        .getByRole("menuitem", { name: "Coba lagi catatan" })
-        .click();
+      await staff.getByRole("menuitem", { name: "Coba lagi catatan" }).click();
       await staff
         .getByText("Tidak ada catatan belum dibaca.", { exact: true })
         .waitFor();
@@ -404,14 +508,24 @@ try {
       });
     },
   );
-  await check("Recipient retry recovers an unavailable page without losing selection", async () => {
-    const picker = admin.getByRole("dialog").locator("fieldset");
-    await picker.getByRole("button", { name: "Berikutnya" }).click();
-    await picker.getByRole("alert").filter({ hasText: "Halaman akun tidak tersedia" }).waitFor();
-    await picker.getByRole("button", { name: "Coba Lagi", exact: true }).click();
-    await picker.getByRole("button", { name: "Staff halaman kedua", exact: true }).waitFor();
-    await picker.getByText(/Terpilih: Staff halaman kedua/).waitFor();
-  });
+  await check(
+    "Recipient retry recovers an unavailable page without losing selection",
+    async () => {
+      const picker = admin.getByRole("dialog").locator("fieldset");
+      await picker.getByRole("button", { name: "Berikutnya" }).click();
+      await picker
+        .getByRole("alert")
+        .filter({ hasText: "Halaman akun tidak tersedia" })
+        .waitFor();
+      await picker
+        .getByRole("button", { name: "Coba Lagi", exact: true })
+        .click();
+      await picker
+        .getByRole("button", { name: "Staff halaman kedua", exact: true })
+        .waitFor();
+      await picker.getByText(/Terpilih: Staff halaman kedua/).waitFor();
+    },
+  );
   await check(
     "Opening a second note while first read is pending marks both independently",
     async () => {

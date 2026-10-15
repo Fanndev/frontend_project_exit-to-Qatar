@@ -1,5 +1,6 @@
 import api from "../../services/axios";
 import { useAuthStore } from "../../stores/authStore";
+import { createEditorApi } from "./report-editor/editorApi";
 import {
   noteInput,
   reportInput,
@@ -54,6 +55,7 @@ export function createTeamApi(
   }
   return {
     active,
+    editor: createEditorApi(request, role),
     reports: async (filters: ReportFilters) =>
       readPage(
         await request("get", reports, undefined, reportQuery(filters, role)),

@@ -22,7 +22,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "../../components/ui/dropdown-menu";
-import { NoteComposer } from "./NoteComposer";
+import { ReportEditorPage } from "./report-editor/ReportEditorPage";
 import { TeamReportFilters } from "./TeamReportFilters";
 import { ReportSnapshot } from "./ReportSnapshot";
 import { useStaffNotes } from "./staffNotesContext";
@@ -123,6 +123,26 @@ export function TeamReportsPanel() {
     setParams(updateReportFilters(params, { ...patch, page: 1 }, role));
   const hasFilters = Object.keys(filters).some((key) => key !== "page");
   const kind = (row: TeamReport) => reportTypes[row.report_type || "legacy"];
+  if (compose)
+    return (
+      <ReportEditorPage
+        onClose={close}
+        onSaved={(report) => {
+          if (!api.active()) return;
+          setNotice({
+            message:
+              "Laporan berhasil disimpan. Hasil final berasal dari server.",
+          });
+          setDetailResponse({
+            owner: api,
+            key: `${report.id}:${detailRetry}`,
+            data: report,
+          });
+          setVersion((n) => n + 1);
+          setParams(reportNavigation(params, report.id), { replace: true });
+        }}
+      />
+    );
   const actions = (row: TeamReport) => {
     const url = `${window.location.origin}${window.location.pathname}?${reportNavigation(params, row.id)}`;
     return (
@@ -412,33 +432,6 @@ export function TeamReportsPanel() {
           )
         )}
       </section>
-      {compose && (
-        <NoteComposer
-          mode="report"
-          open
-          onClose={close}
-          onCloseAutoFocus={restoreFocus}
-          onSave={async (input) => {
-            try {
-              await api.createReport({
-                title: input.title,
-                body: input.body,
-                report_date: input.date,
-                package_label: input.packageName,
-              });
-              if (api.active()) {
-                setNotice({
-                  message:
-                    "Laporan berhasil disimpan. Daftar tetap mengikuti filter aktif.",
-                });
-                setVersion((n) => n + 1);
-              }
-            } catch (error) {
-              throw new Error(teamError(error));
-            }
-          }}
-        />
-      )}
       <Dialog
         open={!!selected}
         onOpenChange={(open) => {

@@ -105,3 +105,68 @@ test("Staff report HTTP query excludes author while recipient search paginates",
     is_active: true,
   });
 });
+
+test("editor loads every assignment page and only assigned package IDs for Staff; stale editor calls are blocked", async () => {
+  const calls = [];
+  const pack = {
+    id: 12,
+    name: "Asli",
+    group: "",
+    departure_date: null,
+    is_archived: false,
+    variants: [],
+  };
+  globalThis.teamTest = {
+    auth: { accessToken: "staff-editor", role: "staff" },
+    http: async (config) => {
+      calls.push(config);
+      const page = config.params?.page || 1;
+      const items = config.url.includes("report-assignments")
+        ? [
+            {
+              id: page,
+              package: page === 1 ? 12 : 13,
+              report_type: "hotel",
+              is_active: true,
+            },
+          ]
+        : null;
+      return {
+        data: items
+          ? {
+              status: true,
+              data: items,
+              pagination: {
+                count: 2,
+                num_pages: 2,
+                next: page === 1 ? "page2" : null,
+                previous: null,
+              },
+            }
+          : {
+              status: true,
+              data: { ...pack, id: config.url.includes("/13/") ? 13 : 12 },
+            },
+      };
+    },
+  };
+  const api = createTeamApi(
+    "staff-editor",
+    "staff",
+    new AbortController().signal,
+  );
+  const catalog = await api.editor.catalog();
+  assert.deepEqual(
+    catalog.packages.map((p) => p.id),
+    [12, 13],
+  );
+  assert.equal(
+    calls.filter((c) => c.url.includes("report-assignments")).length,
+    2,
+  );
+  assert.ok(!calls.some((c) => c.url === "/v1/paket/"));
+  globalThis.teamTest.auth = { accessToken: "new-user", role: "staff" };
+  const before = calls.length;
+  await assert.rejects(api.editor.catalog(), /Sesi berubah/);
+  assert.equal(calls.length, before);
+});
