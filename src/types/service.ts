@@ -22,6 +22,9 @@ export interface Service {
   terms_and_conditions: string;
   whatsapp_group: string;
   is_active: string | boolean;
+  is_archived?: boolean;
+  archived_at?: string | null;
+  archived_by?: number | null;
   visa_price?: number;
   visa_dp?: number;
   package_type?: 'full_package' | 'visa_only';

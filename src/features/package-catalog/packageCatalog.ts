@@ -2,6 +2,7 @@ import type { Service } from "../../types/service";
 export type PackageServiceType = "full_package" | "visa_only";
 export type PackageFilters = {
   service: PackageServiceType;
+  archive: "operational" | "archived";
   query: string;
   packageId: string;
   stage: string;
@@ -17,6 +18,7 @@ export const defaultPackageFilters = (
   service: PackageServiceType = "full_package",
 ): PackageFilters => ({
   service,
+  archive: "operational",
   query: "",
   packageId: "all",
   stage: "all",
@@ -66,6 +68,7 @@ export function filterPackages(
   const filtered = items.filter(
     (item) =>
       item.has_visa_only === (filters.service === "visa_only") &&
+      (item.is_archived === true) === (filters.archive === "archived") &&
       (filters.packageId === "all" || String(item.id) === filters.packageId) &&
       (!query ||
         `${item.name} ${item.group}`

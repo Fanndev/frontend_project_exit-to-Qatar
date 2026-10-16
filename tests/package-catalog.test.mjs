@@ -220,3 +220,15 @@ test("the current unpaginated endpoint returns a complete array, including a val
     count: 0,
   });
 });
+
+test("operational catalog excludes archives but retains inactive packages for both services", () => {
+  const data = [row(1), row(2, { is_active: false }), row(3, { is_archived: true, is_active: false }), row(4, { has_visa_only: true }), row(5, { has_visa_only: true, is_archived: true, is_active: false })];
+  assert.deepEqual(filterPackages(data, defaultPackageFilters(), "2026-10-16").map(x => x.id), [1, 2]);
+  assert.deepEqual(filterPackages(data, defaultPackageFilters("visa_only"), "2026-10-16").map(x => x.id), [4]);
+});
+
+test("archive selection combines with service, query, package, stage and status", () => {
+  const data = [row(1), row(2, { is_archived: true, is_active: false }), row(3, { has_visa_only: true, is_archived: true, is_active: false })];
+  assert.deepEqual(filterPackages(data, { ...defaultPackageFilters(), archive: "archived" }, "2026-10-16").map(x => x.id), [2]);
+  assert.deepEqual(filterPackages(data, { ...defaultPackageFilters("visa_only"), archive: "archived", packageId: "3", query: "Batch 3", stage: "preparation", status: "inactive" }, "2026-10-16").map(x => x.id), [3]);
+});
