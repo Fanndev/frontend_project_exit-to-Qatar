@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "test:team-reports:real": "node tests/team-reports-structured-real.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",

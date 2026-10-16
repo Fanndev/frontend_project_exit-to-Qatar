@@ -1,0 +1,470 @@
+[
+  {
+    "case": "Staff editor catalog with valid assignment",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real Staff: invalid Hotel focuses linked error summary",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Invalid editor does not POST",
+    "status": "PASS",
+    "expected": 0,
+    "actual": 0
+  },
+  {
+    "case": "Hotel reduction cancellation preserves occupied names",
+    "status": "PASS",
+    "expected": "UI Nama 3",
+    "actual": "UI Nama 3"
+  },
+  {
+    "case": "Format change cancellation preserves Hotel context",
+    "status": "PASS",
+    "expected": "hotel",
+    "actual": "hotel"
+  },
+  {
+    "case": "Transport failure retains meaningful input",
+    "status": "PASS",
+    "expected": "UI Nama 3",
+    "actual": "UI Nama 3"
+  },
+  {
+    "case": "Real save survives clipboard failure without false copied success",
+    "status": "PASS",
+    "expected": 2,
+    "actual": 2
+  },
+  {
+    "case": "Native clipboard receives saved Hotel snapshot",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Salin Lagi never POSTs a duplicate",
+    "status": "PASS",
+    "expected": 2,
+    "actual": 2
+  },
+  {
+    "case": "Per-room copy keeps package/date and only selected room",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real UI single-report PDF download",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real Staff UI visa happy path saves server snapshot",
+    "status": "PASS",
+    "expected": "visa",
+    "actual": "visa"
+  },
+  {
+    "case": "Real Staff UI visa copy uses final saved result",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real Staff UI full_package happy path saves server snapshot",
+    "status": "PASS",
+    "expected": "full_package",
+    "actual": "full_package"
+  },
+  {
+    "case": "Real Staff UI full_package copy uses final saved result",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real Staff UI field_1 happy path saves server snapshot",
+    "status": "PASS",
+    "expected": "field_1",
+    "actual": "field_1"
+  },
+  {
+    "case": "Real Staff UI field_1 copy uses final saved result",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real Staff UI field_2 happy path saves server snapshot",
+    "status": "PASS",
+    "expected": "field_2",
+    "actual": "field_2"
+  },
+  {
+    "case": "Real Staff UI field_2 copy uses final saved result",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Historical Visa copy includes all 137 names beyond page and not new source",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Historical hotel native clipboard matches displayed saved message (LF/CRLF normalized)",
+    "status": "PASS",
+    "expected": "✅ Laporan tersimpan\n📋 Hotel\nHotel · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_staff\nKeberangkatan: 20 Okt 2026\nID laporan: 0b4a3552-9f81-4c55-810f-6846e630407a\n\n🏨 Ajwa Al Hutaim\nJumlah kamar: 2\nJumlah orang: 5\nJumlah kasur: 6\n\n🏨 Ajwa Al Hutaim\nKamar 101\nKasur: 2\nOrang: 3\n1. Amin QA\n2. Budi QA\n3. Citra QA\n\n🏨 Ajwa Al Hutaim\nKamar 202\nKasur: 4\nOrang: 2\n1. Dewi QA\n2. Eka QA\nCatatan:\nDua kamar, kasur bukan jumlah orang.",
+    "actual": "✅ Laporan tersimpan\n📋 Hotel\nHotel · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_staff\nKeberangkatan: 20 Okt 2026\nID laporan: 0b4a3552-9f81-4c55-810f-6846e630407a\n\n🏨 Ajwa Al Hutaim\nJumlah kamar: 2\nJumlah orang: 5\nJumlah kasur: 6\n\n🏨 Ajwa Al Hutaim\nKamar 101\nKasur: 2\nOrang: 3\n1. Amin QA\n2. Budi QA\n3. Citra QA\n\n🏨 Ajwa Al Hutaim\nKamar 202\nKasur: 4\nOrang: 2\n1. Dewi QA\n2. Eka QA\nCatatan:\nDua kamar, kasur bukan jumlah orang."
+  },
+  {
+    "case": "Historical hotel copy does not POST",
+    "status": "PASS",
+    "expected": 6,
+    "actual": 6
+  },
+  {
+    "case": "Clipboard denial exposes manually selectable saved text",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Clipboard retry on real saved report does not POST",
+    "status": "PASS",
+    "expected": 6,
+    "actual": 6
+  },
+  {
+    "case": "Real Hotel per-room clipboard retains package/date context",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Historical visa native clipboard matches displayed saved message (LF/CRLF normalized)",
+    "status": "PASS",
+    "expected": "✅ Laporan tersimpan\n📋 Visa\nVisa · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_staff\nKeberangkatan: 20 Okt 2026\nID laporan: 51d51c9a-c087-4681-845e-eb49c2e9c563\n\n📝 Ringkasan kegiatan:\nMemeriksa visa belum terbit\n\n🛂 Visa\nBelum terbit: 137\n1. QA Visa pending 000\n2. QA Visa pending 001\n3. QA Visa pending 002\n4. QA Visa pending 003\n5. QA Visa pending 004\n6. QA Visa pending 005\n7. QA Visa pending 006\n8. QA Visa pending 007\n9. QA Visa pending 008\n10. QA Visa pending 009\n11. QA Visa pending 010\n12. QA Visa pending 011\n13. QA Visa pending 012\n14. QA Visa pending 013\n15. QA Visa pending 014\n16. QA Visa pending 015\n17. QA Visa pending 016\n18. QA Visa pending 017\n19. QA Visa pending 018\n20. QA Visa pending 019\n21. QA Visa pending 020\n22. QA Visa pending 021\n23. QA Visa pending 022\n24. QA Visa pending 023\n25. QA Visa pending 024\n26. QA Visa pending 025\n27. QA Visa pending 026\n28. QA Visa pending 027\n29. QA Visa pending 028\n30. QA Visa pending 029\n31. QA Visa pending 030\n32. QA Visa pending 031\n33. QA Visa pending 032\n34. QA Visa pending 033\n35. QA Visa pending 034\n36. QA Visa pending 035\n37. QA Visa pending 036\n38. QA Visa pending 037\n39. QA Visa pending 038\n40. QA Visa pending 039\n41. QA Visa pending 040\n42. QA Visa pending 041\n43. QA Visa pending 042\n44. QA Visa pending 043\n45. QA Visa pending 044\n46. QA Visa pending 045\n47. QA Visa pending 046\n48. QA Visa pending 047\n49. QA Visa pending 048\n50. QA Visa pending 049\n51. QA Visa pending 050\n52. QA Visa pending 051\n53. QA Visa pending 052\n54. QA Visa pending 053\n55. QA Visa pending 054\n56. QA Visa pending 055\n57. QA Visa pending 056\n58. QA Visa pending 057\n59. QA Visa pending 058\n60. QA Visa pending 059\n61. QA Visa pending 060\n62. QA Visa pending 061\n63. QA Visa pending 062\n64. QA Visa pending 063\n65. QA Visa pending 064\n66. QA Visa pending 065\n67. QA Visa pending 066\n68. QA Visa pending 067\n69. QA Visa pending 068\n70. QA Visa pending 069\n71. QA Visa pending 070\n72. QA Visa pending 071\n73. QA Visa pending 072\n74. QA Visa pending 073\n75. QA Visa pending 074\n76. QA Visa pending 075\n77. QA Visa pending 076\n78. QA Visa pending 077\n79. QA Visa pending 078\n80. QA Visa pending 079\n81. QA Visa pending 080\n82. QA Visa pending 081\n83. QA Visa pending 082\n84. QA Visa pending 083\n85. QA Visa pending 084\n86. QA Visa pending 085\n87. QA Visa pending 086\n88. QA Visa pending 087\n89. QA Visa pending 088\n90. QA Visa pending 089\n91. QA Visa pending 090\n92. QA Visa pending 091\n93. QA Visa pending 092\n94. QA Visa pending 093\n95. QA Visa pending 094\n96. QA Visa pending 095\n97. QA Visa pending 096\n98. QA Visa pending 097\n99. QA Visa pending 098\n100. QA Visa pending 099\n101. QA Visa pending 100\n102. QA Visa pending 101\n103. QA Visa pending 102\n104. QA Visa pending 103\n105. QA Visa pending 104\n106. QA Visa pending 105\n107. QA Visa pending 106\n108. QA Visa pending 107\n109. QA Visa pending 108\n110. QA Visa pending 109\n111. QA Visa pending 110\n112. QA Visa pending 111\n113. QA Visa pending 112\n114. QA Visa pending 113\n115. QA Visa pending 114\n116. QA Visa pending 115\n117. QA Visa pending 116\n118. QA Visa pending 117\n119. QA Visa pending 118\n120. QA Visa pending 119\n121. QA Visa pending 120\n122. QA Visa pending 121\n123. QA Visa pending 122\n124. QA Visa pending 123\n125. QA Visa pending 124\n126. QA Visa pending 125\n127. QA Visa pending 126\n128. QA Visa pending 127\n129. QA Visa pending 128\n130. QA Visa pending 129\n131. QA Visa pending 130\n132. QA Visa pending 131\n133. QA Visa pending 132\n134. QA Visa pending 133\n135. QA Visa pending 134\n136. QA Visa pending 135\n137. QA Visa pending 136\n\nStatus visa belum tersedia: 2\n1. QA Visa unknown 000\n2. QA Visa unknown 001\nCatatan:\nVisa tersendiri",
+    "actual": "✅ Laporan tersimpan\n📋 Visa\nVisa · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_staff\nKeberangkatan: 20 Okt 2026\nID laporan: 51d51c9a-c087-4681-845e-eb49c2e9c563\n\n📝 Ringkasan kegiatan:\nMemeriksa visa belum terbit\n\n🛂 Visa\nBelum terbit: 137\n1. QA Visa pending 000\n2. QA Visa pending 001\n3. QA Visa pending 002\n4. QA Visa pending 003\n5. QA Visa pending 004\n6. QA Visa pending 005\n7. QA Visa pending 006\n8. QA Visa pending 007\n9. QA Visa pending 008\n10. QA Visa pending 009\n11. QA Visa pending 010\n12. QA Visa pending 011\n13. QA Visa pending 012\n14. QA Visa pending 013\n15. QA Visa pending 014\n16. QA Visa pending 015\n17. QA Visa pending 016\n18. QA Visa pending 017\n19. QA Visa pending 018\n20. QA Visa pending 019\n21. QA Visa pending 020\n22. QA Visa pending 021\n23. QA Visa pending 022\n24. QA Visa pending 023\n25. QA Visa pending 024\n26. QA Visa pending 025\n27. QA Visa pending 026\n28. QA Visa pending 027\n29. QA Visa pending 028\n30. QA Visa pending 029\n31. QA Visa pending 030\n32. QA Visa pending 031\n33. QA Visa pending 032\n34. QA Visa pending 033\n35. QA Visa pending 034\n36. QA Visa pending 035\n37. QA Visa pending 036\n38. QA Visa pending 037\n39. QA Visa pending 038\n40. QA Visa pending 039\n41. QA Visa pending 040\n42. QA Visa pending 041\n43. QA Visa pending 042\n44. QA Visa pending 043\n45. QA Visa pending 044\n46. QA Visa pending 045\n47. QA Visa pending 046\n48. QA Visa pending 047\n49. QA Visa pending 048\n50. QA Visa pending 049\n51. QA Visa pending 050\n52. QA Visa pending 051\n53. QA Visa pending 052\n54. QA Visa pending 053\n55. QA Visa pending 054\n56. QA Visa pending 055\n57. QA Visa pending 056\n58. QA Visa pending 057\n59. QA Visa pending 058\n60. QA Visa pending 059\n61. QA Visa pending 060\n62. QA Visa pending 061\n63. QA Visa pending 062\n64. QA Visa pending 063\n65. QA Visa pending 064\n66. QA Visa pending 065\n67. QA Visa pending 066\n68. QA Visa pending 067\n69. QA Visa pending 068\n70. QA Visa pending 069\n71. QA Visa pending 070\n72. QA Visa pending 071\n73. QA Visa pending 072\n74. QA Visa pending 073\n75. QA Visa pending 074\n76. QA Visa pending 075\n77. QA Visa pending 076\n78. QA Visa pending 077\n79. QA Visa pending 078\n80. QA Visa pending 079\n81. QA Visa pending 080\n82. QA Visa pending 081\n83. QA Visa pending 082\n84. QA Visa pending 083\n85. QA Visa pending 084\n86. QA Visa pending 085\n87. QA Visa pending 086\n88. QA Visa pending 087\n89. QA Visa pending 088\n90. QA Visa pending 089\n91. QA Visa pending 090\n92. QA Visa pending 091\n93. QA Visa pending 092\n94. QA Visa pending 093\n95. QA Visa pending 094\n96. QA Visa pending 095\n97. QA Visa pending 096\n98. QA Visa pending 097\n99. QA Visa pending 098\n100. QA Visa pending 099\n101. QA Visa pending 100\n102. QA Visa pending 101\n103. QA Visa pending 102\n104. QA Visa pending 103\n105. QA Visa pending 104\n106. QA Visa pending 105\n107. QA Visa pending 106\n108. QA Visa pending 107\n109. QA Visa pending 108\n110. QA Visa pending 109\n111. QA Visa pending 110\n112. QA Visa pending 111\n113. QA Visa pending 112\n114. QA Visa pending 113\n115. QA Visa pending 114\n116. QA Visa pending 115\n117. QA Visa pending 116\n118. QA Visa pending 117\n119. QA Visa pending 118\n120. QA Visa pending 119\n121. QA Visa pending 120\n122. QA Visa pending 121\n123. QA Visa pending 122\n124. QA Visa pending 123\n125. QA Visa pending 124\n126. QA Visa pending 125\n127. QA Visa pending 126\n128. QA Visa pending 127\n129. QA Visa pending 128\n130. QA Visa pending 129\n131. QA Visa pending 130\n132. QA Visa pending 131\n133. QA Visa pending 132\n134. QA Visa pending 133\n135. QA Visa pending 134\n136. QA Visa pending 135\n137. QA Visa pending 136\n\nStatus visa belum tersedia: 2\n1. QA Visa unknown 000\n2. QA Visa unknown 001\nCatatan:\nVisa tersendiri"
+  },
+  {
+    "case": "Historical visa copy does not POST",
+    "status": "PASS",
+    "expected": 6,
+    "actual": 6
+  },
+  {
+    "case": "Historical full_package native clipboard matches displayed saved message (LF/CRLF normalized)",
+    "status": "PASS",
+    "expected": "✅ Laporan tersimpan\n📋 Exit Qatar / Full Paket\nExit Qatar / Full Paket · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_staff\nKeberangkatan: 20 Okt 2026\nID laporan: 16e611ff-4391-42d4-bde7-8c6e0d00ad63\n\n📝 Ringkasan kegiatan:\nKoordinasi keberangkatan\nTindak lanjut:\nKonfirmasi bus\n\n👥 Jamaah pada waktu snapshot: 74\nSudah check-in: 10\n1. QA Full full 000\n2. QA Full plane 000\n3. QA Full full 001\n4. QA Full plane 001\n5. QA Full full 002\n6. QA Full plane 002\n7. QA Full full 003\n8. QA Full plane 003\n9. QA Full full 004\n10. QA Full plane 004\n11. QA Full full 005\n12. QA Full plane 005\n13. QA Full full 006\n14. QA Full plane 006\n15. QA Full full 007\n16. QA Full plane 007\n17. QA Full full 008\n18. QA Full plane 008\n19. QA Full full 009\n20. QA Full plane 009\n21. QA Full full 010\n22. QA Full plane 010\n23. QA Full full 011\n24. QA Full plane 011\n25. QA Full full 012\n26. QA Full plane 012\n27. QA Full full 013\n28. QA Full plane 013\n29. QA Full full 014\n30. QA Full plane 014\n31. QA Full full 015\n32. QA Full plane 015\n33. QA Full full 016\n34. QA Full plane 016\n35. QA Full full 017\n36. QA Full plane 017\n37. QA Full full 018\n38. QA Full plane 018\n39. QA Full full 019\n40. QA Full plane 019\n41. QA Full full 020\n42. QA Full plane 020\n43. QA Full full 021\n44. QA Full plane 021\n45. QA Full full 022\n46. QA Full plane 022\n47. QA Full full 023\n48. QA Full plane 023\n49. QA Full full 024\n50. QA Full plane 024\n51. QA Full full 025\n52. QA Full plane 025\n53. QA Full full 026\n54. QA Full plane 026\n55. QA Full full 027\n56. QA Full plane 027\n57. QA Full full 028\n58. QA Full plane 028\n59. QA Full full 029\n60. QA Full plane 029\n61. QA Full full 030\n62. QA Full plane 030\n63. QA Full full 031\n64. QA Full plane 031\n65. QA Full full 032\n66. QA Full plane 032\n67. QA Full full 033\n68. QA Full plane 033\n69. QA Full full 034\n70. QA Full plane 034\n71. QA Full full 035\n72. QA Full plane 035\n73. QA Unknown null\n74. QA Unknown foreign\nCatatan:\nFull Paket tersendiri",
+    "actual": "✅ Laporan tersimpan\n📋 Exit Qatar / Full Paket\nExit Qatar / Full Paket · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_staff\nKeberangkatan: 20 Okt 2026\nID laporan: 16e611ff-4391-42d4-bde7-8c6e0d00ad63\n\n📝 Ringkasan kegiatan:\nKoordinasi keberangkatan\nTindak lanjut:\nKonfirmasi bus\n\n👥 Jamaah pada waktu snapshot: 74\nSudah check-in: 10\n1. QA Full full 000\n2. QA Full plane 000\n3. QA Full full 001\n4. QA Full plane 001\n5. QA Full full 002\n6. QA Full plane 002\n7. QA Full full 003\n8. QA Full plane 003\n9. QA Full full 004\n10. QA Full plane 004\n11. QA Full full 005\n12. QA Full plane 005\n13. QA Full full 006\n14. QA Full plane 006\n15. QA Full full 007\n16. QA Full plane 007\n17. QA Full full 008\n18. QA Full plane 008\n19. QA Full full 009\n20. QA Full plane 009\n21. QA Full full 010\n22. QA Full plane 010\n23. QA Full full 011\n24. QA Full plane 011\n25. QA Full full 012\n26. QA Full plane 012\n27. QA Full full 013\n28. QA Full plane 013\n29. QA Full full 014\n30. QA Full plane 014\n31. QA Full full 015\n32. QA Full plane 015\n33. QA Full full 016\n34. QA Full plane 016\n35. QA Full full 017\n36. QA Full plane 017\n37. QA Full full 018\n38. QA Full plane 018\n39. QA Full full 019\n40. QA Full plane 019\n41. QA Full full 020\n42. QA Full plane 020\n43. QA Full full 021\n44. QA Full plane 021\n45. QA Full full 022\n46. QA Full plane 022\n47. QA Full full 023\n48. QA Full plane 023\n49. QA Full full 024\n50. QA Full plane 024\n51. QA Full full 025\n52. QA Full plane 025\n53. QA Full full 026\n54. QA Full plane 026\n55. QA Full full 027\n56. QA Full plane 027\n57. QA Full full 028\n58. QA Full plane 028\n59. QA Full full 029\n60. QA Full plane 029\n61. QA Full full 030\n62. QA Full plane 030\n63. QA Full full 031\n64. QA Full plane 031\n65. QA Full full 032\n66. QA Full plane 032\n67. QA Full full 033\n68. QA Full plane 033\n69. QA Full full 034\n70. QA Full plane 034\n71. QA Full full 035\n72. QA Full plane 035\n73. QA Unknown null\n74. QA Unknown foreign\nCatatan:\nFull Paket tersendiri"
+  },
+  {
+    "case": "Historical full_package copy does not POST",
+    "status": "PASS",
+    "expected": 6,
+    "actual": 6
+  },
+  {
+    "case": "Historical field_1 native clipboard matches displayed saved message (LF/CRLF normalized)",
+    "status": "PASS",
+    "expected": "✅ Laporan tersimpan\n📋 Lapangan 1\nLapangan 1 · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_staff\nKeberangkatan: 20 Okt 2026\nID laporan: 826ae4ec-933f-4469-8141-8a4fd41fda50\n\n👥 Jamaah pada sumber: 216\n\n💰 Pengeluaran\n1. Air\n   Dasar: 2 bus nyata, satu unit per bus\n   2 × SAR 15.00\n   Total item: SAR 30.00\n2. Tip sopir\n   Dasar: 2 penerima yang dikonfirmasi\n   2 × SAR 10.00\n   Total item: SAR 20.00\n3. eSIM\n   Dasar: 7 penerima, bukan seluruh jamaah\n   7 × SAR 2.00\n   Total item: SAR 14.00\n4. Transport\n   Dasar: 4 unit manual\n   4 × IDR 5000.00\n   Total item: IDR 20000.00\n\n💰 Saldo IDR\nDana awal: IDR 50000.00\nDana masuk tambahan: IDR 0.00\nTotal pengeluaran: IDR 20000.00\nSisa dana hitungan: IDR 30000.00\nUang fisik akhir: Tidak dicatat\nSelisih: Tidak dicatat\n\n💰 Saldo SAR\nDana awal: SAR 100.00\nDana masuk tambahan: SAR 20.00\nTotal pengeluaran: SAR 64.00\nSisa dana hitungan: SAR 56.00\nUang fisik akhir: SAR 55.00\nSelisih: SAR -1.00\nKeterangan saldo:\nSelisih satu SAR dicatat eksplisit.",
+    "actual": "✅ Laporan tersimpan\n📋 Lapangan 1\nLapangan 1 · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_staff\nKeberangkatan: 20 Okt 2026\nID laporan: 826ae4ec-933f-4469-8141-8a4fd41fda50\n\n👥 Jamaah pada sumber: 216\n\n💰 Pengeluaran\n1. Air\n   Dasar: 2 bus nyata, satu unit per bus\n   2 × SAR 15.00\n   Total item: SAR 30.00\n2. Tip sopir\n   Dasar: 2 penerima yang dikonfirmasi\n   2 × SAR 10.00\n   Total item: SAR 20.00\n3. eSIM\n   Dasar: 7 penerima, bukan seluruh jamaah\n   7 × SAR 2.00\n   Total item: SAR 14.00\n4. Transport\n   Dasar: 4 unit manual\n   4 × IDR 5000.00\n   Total item: IDR 20000.00\n\n💰 Saldo IDR\nDana awal: IDR 50000.00\nDana masuk tambahan: IDR 0.00\nTotal pengeluaran: IDR 20000.00\nSisa dana hitungan: IDR 30000.00\nUang fisik akhir: Tidak dicatat\nSelisih: Tidak dicatat\n\n💰 Saldo SAR\nDana awal: SAR 100.00\nDana masuk tambahan: SAR 20.00\nTotal pengeluaran: SAR 64.00\nSisa dana hitungan: SAR 56.00\nUang fisik akhir: SAR 55.00\nSelisih: SAR -1.00\nKeterangan saldo:\nSelisih satu SAR dicatat eksplisit."
+  },
+  {
+    "case": "Historical field_1 copy does not POST",
+    "status": "PASS",
+    "expected": 6,
+    "actual": 6
+  },
+  {
+    "case": "Historical field_2 native clipboard matches displayed saved message (LF/CRLF normalized)",
+    "status": "PASS",
+    "expected": "✅ Laporan tersimpan\n📋 Lapangan 2\nLapangan 2 · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_staff\nKeberangkatan: 20 Okt 2026\nID laporan: 864340f4-294b-47dd-a7f9-c3cba940e7d3\n\n👥 Total jamaah: 216\n\n📦 Paket Bus\nSubtotal: 36\n1. QA Full full 000\n2. QA Full full 001\n3. QA Full full 002\n4. QA Full full 003\n5. QA Full full 004\n6. QA Full full 005\n7. QA Full full 006\n8. QA Full full 007\n9. QA Full full 008\n10. QA Full full 009\n11. QA Full full 010\n12. QA Full full 011\n13. QA Full full 012\n14. QA Full full 013\n15. QA Full full 014\n16. QA Full full 015\n17. QA Full full 016\n18. QA Full full 017\n19. QA Full full 018\n20. QA Full full 019\n21. QA Full full 020\n22. QA Full full 021\n23. QA Full full 022\n24. QA Full full 023\n25. QA Full full 024\n26. QA Full full 025\n27. QA Full full 026\n28. QA Full full 027\n29. QA Full full 028\n30. QA Full full 029\n31. QA Full full 030\n32. QA Full full 031\n33. QA Full full 032\n34. QA Full full 033\n35. QA Full full 034\n36. QA Full full 035\n\n📦 Pesawat Bus\nSubtotal: 36\n1. QA Full plane 000\n2. QA Full plane 001\n3. QA Full plane 002\n4. QA Full plane 003\n5. QA Full plane 004\n6. QA Full plane 005\n7. QA Full plane 006\n8. QA Full plane 007\n9. QA Full plane 008\n10. QA Full plane 009\n11. QA Full plane 010\n12. QA Full plane 011\n13. QA Full plane 012\n14. QA Full plane 013\n15. QA Full plane 014\n16. QA Full plane 015\n17. QA Full plane 016\n18. QA Full plane 017\n19. QA Full plane 018\n20. QA Full plane 019\n21. QA Full plane 020\n22. QA Full plane 021\n23. QA Full plane 022\n24. QA Full plane 023\n25. QA Full plane 024\n26. QA Full plane 025\n27. QA Full plane 026\n28. QA Full plane 027\n29. QA Full plane 028\n30. QA Full plane 029\n31. QA Full plane 030\n32. QA Full plane 031\n33. QA Full plane 032\n34. QA Full plane 033\n35. QA Full plane 034\n36. QA Full plane 035\n\n📦 Visa Only\nSubtotal: 142\n1. QA Visa pending 000\n2. QA Visa pending 001\n3. QA Visa pending 002\n4. QA Visa pending 003\n5. QA Visa pending 004\n6. QA Visa pending 005\n7. QA Visa pending 006\n8. QA Visa pending 007\n9. QA Visa pending 008\n10. QA Visa pending 009\n11. QA Visa pending 010\n12. QA Visa pending 011\n13. QA Visa pending 012\n14. QA Visa pending 013\n15. QA Visa pending 014\n16. QA Visa pending 015\n17. QA Visa pending 016\n18. QA Visa pending 017\n19. QA Visa pending 018\n20. QA Visa pending 019\n21. QA Visa pending 020\n22. QA Visa pending 021\n23. QA Visa pending 022\n24. QA Visa pending 023\n25. QA Visa pending 024\n26. QA Visa pending 025\n27. QA Visa pending 026\n28. QA Visa pending 027\n29. QA Visa pending 028\n30. QA Visa pending 029\n31. QA Visa pending 030\n32. QA Visa pending 031\n33. QA Visa pending 032\n34. QA Visa pending 033\n35. QA Visa pending 034\n36. QA Visa pending 035\n37. QA Visa pending 036\n38. QA Visa pending 037\n39. QA Visa pending 038\n40. QA Visa pending 039\n41. QA Visa pending 040\n42. QA Visa pending 041\n43. QA Visa pending 042\n44. QA Visa pending 043\n45. QA Visa pending 044\n46. QA Visa pending 045\n47. QA Visa pending 046\n48. QA Visa pending 047\n49. QA Visa pending 048\n50. QA Visa pending 049\n51. QA Visa pending 050\n52. QA Visa pending 051\n53. QA Visa pending 052\n54. QA Visa pending 053\n55. QA Visa pending 054\n56. QA Visa pending 055\n57. QA Visa pending 056\n58. QA Visa pending 057\n59. QA Visa pending 058\n60. QA Visa pending 059\n61. QA Visa pending 060\n62. QA Visa pending 061\n63. QA Visa pending 062\n64. QA Visa pending 063\n65. QA Visa pending 064\n66. QA Visa pending 065\n67. QA Visa pending 066\n68. QA Visa pending 067\n69. QA Visa pending 068\n70. QA Visa pending 069\n71. QA Visa pending 070\n72. QA Visa pending 071\n73. QA Visa pending 072\n74. QA Visa pending 073\n75. QA Visa pending 074\n76. QA Visa pending 075\n77. QA Visa pending 076\n78. QA Visa pending 077\n79. QA Visa pending 078\n80. QA Visa pending 079\n81. QA Visa pending 080\n82. QA Visa pending 081\n83. QA Visa pending 082\n84. QA Visa pending 083\n85. QA Visa pending 084\n86. QA Visa pending 085\n87. QA Visa pending 086\n88. QA Visa pending 087\n89. QA Visa pending 088\n90. QA Visa pending 089\n91. QA Visa pending 090\n92. QA Visa pending 091\n93. QA Visa pending 092\n94. QA Visa pending 093\n95. QA Visa pending 094\n96. QA Visa pending 095\n97. QA Visa pending 096\n98. QA Visa pending 097\n99. QA Visa pending 098\n100. QA Visa pending 099\n101. QA Visa pending 100\n102. QA Visa pending 101\n103. QA Visa pending 102\n104. QA Visa pending 103\n105. QA Visa pending 104\n106. QA Visa pending 105\n107. QA Visa pending 106\n108. QA Visa pending 107\n109. QA Visa pending 108\n110. QA Visa pending 109\n111. QA Visa pending 110\n112. QA Visa pending 111\n113. QA Visa pending 112\n114. QA Visa pending 113\n115. QA Visa pending 114\n116. QA Visa pending 115\n117. QA Visa pending 116\n118. QA Visa pending 117\n119. QA Visa pending 118\n120. QA Visa pending 119\n121. QA Visa pending 120\n122. QA Visa pending 121\n123. QA Visa pending 122\n124. QA Visa pending 123\n125. QA Visa pending 124\n126. QA Visa pending 125\n127. QA Visa pending 126\n128. QA Visa pending 127\n129. QA Visa pending 128\n130. QA Visa pending 129\n131. QA Visa pending 130\n132. QA Visa pending 131\n133. QA Visa pending 132\n134. QA Visa pending 133\n135. QA Visa pending 134\n136. QA Visa pending 135\n137. QA Visa pending 136\n138. QA Visa issued 000\n139. QA Visa issued 001\n140. QA Visa issued 002\n141. QA Visa unknown 000\n142. QA Visa unknown 001\n\n📦 Varian Kosong\nSubtotal: 0\nTidak ada nama pada sumber ini.\n\n📦 Tanpa varian\nSubtotal: 1\n1. QA Unknown null\n\n📦 Varian tidak dikenali\nSubtotal: 1\n1. QA Unknown foreign\nCatatan:\nRekap seluruh varian termasuk unknown",
+    "actual": "✅ Laporan tersimpan\n📋 Lapangan 2\nLapangan 2 · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_staff\nKeberangkatan: 20 Okt 2026\nID laporan: 864340f4-294b-47dd-a7f9-c3cba940e7d3\n\n👥 Total jamaah: 216\n\n📦 Paket Bus\nSubtotal: 36\n1. QA Full full 000\n2. QA Full full 001\n3. QA Full full 002\n4. QA Full full 003\n5. QA Full full 004\n6. QA Full full 005\n7. QA Full full 006\n8. QA Full full 007\n9. QA Full full 008\n10. QA Full full 009\n11. QA Full full 010\n12. QA Full full 011\n13. QA Full full 012\n14. QA Full full 013\n15. QA Full full 014\n16. QA Full full 015\n17. QA Full full 016\n18. QA Full full 017\n19. QA Full full 018\n20. QA Full full 019\n21. QA Full full 020\n22. QA Full full 021\n23. QA Full full 022\n24. QA Full full 023\n25. QA Full full 024\n26. QA Full full 025\n27. QA Full full 026\n28. QA Full full 027\n29. QA Full full 028\n30. QA Full full 029\n31. QA Full full 030\n32. QA Full full 031\n33. QA Full full 032\n34. QA Full full 033\n35. QA Full full 034\n36. QA Full full 035\n\n📦 Pesawat Bus\nSubtotal: 36\n1. QA Full plane 000\n2. QA Full plane 001\n3. QA Full plane 002\n4. QA Full plane 003\n5. QA Full plane 004\n6. QA Full plane 005\n7. QA Full plane 006\n8. QA Full plane 007\n9. QA Full plane 008\n10. QA Full plane 009\n11. QA Full plane 010\n12. QA Full plane 011\n13. QA Full plane 012\n14. QA Full plane 013\n15. QA Full plane 014\n16. QA Full plane 015\n17. QA Full plane 016\n18. QA Full plane 017\n19. QA Full plane 018\n20. QA Full plane 019\n21. QA Full plane 020\n22. QA Full plane 021\n23. QA Full plane 022\n24. QA Full plane 023\n25. QA Full plane 024\n26. QA Full plane 025\n27. QA Full plane 026\n28. QA Full plane 027\n29. QA Full plane 028\n30. QA Full plane 029\n31. QA Full plane 030\n32. QA Full plane 031\n33. QA Full plane 032\n34. QA Full plane 033\n35. QA Full plane 034\n36. QA Full plane 035\n\n📦 Visa Only\nSubtotal: 142\n1. QA Visa pending 000\n2. QA Visa pending 001\n3. QA Visa pending 002\n4. QA Visa pending 003\n5. QA Visa pending 004\n6. QA Visa pending 005\n7. QA Visa pending 006\n8. QA Visa pending 007\n9. QA Visa pending 008\n10. QA Visa pending 009\n11. QA Visa pending 010\n12. QA Visa pending 011\n13. QA Visa pending 012\n14. QA Visa pending 013\n15. QA Visa pending 014\n16. QA Visa pending 015\n17. QA Visa pending 016\n18. QA Visa pending 017\n19. QA Visa pending 018\n20. QA Visa pending 019\n21. QA Visa pending 020\n22. QA Visa pending 021\n23. QA Visa pending 022\n24. QA Visa pending 023\n25. QA Visa pending 024\n26. QA Visa pending 025\n27. QA Visa pending 026\n28. QA Visa pending 027\n29. QA Visa pending 028\n30. QA Visa pending 029\n31. QA Visa pending 030\n32. QA Visa pending 031\n33. QA Visa pending 032\n34. QA Visa pending 033\n35. QA Visa pending 034\n36. QA Visa pending 035\n37. QA Visa pending 036\n38. QA Visa pending 037\n39. QA Visa pending 038\n40. QA Visa pending 039\n41. QA Visa pending 040\n42. QA Visa pending 041\n43. QA Visa pending 042\n44. QA Visa pending 043\n45. QA Visa pending 044\n46. QA Visa pending 045\n47. QA Visa pending 046\n48. QA Visa pending 047\n49. QA Visa pending 048\n50. QA Visa pending 049\n51. QA Visa pending 050\n52. QA Visa pending 051\n53. QA Visa pending 052\n54. QA Visa pending 053\n55. QA Visa pending 054\n56. QA Visa pending 055\n57. QA Visa pending 056\n58. QA Visa pending 057\n59. QA Visa pending 058\n60. QA Visa pending 059\n61. QA Visa pending 060\n62. QA Visa pending 061\n63. QA Visa pending 062\n64. QA Visa pending 063\n65. QA Visa pending 064\n66. QA Visa pending 065\n67. QA Visa pending 066\n68. QA Visa pending 067\n69. QA Visa pending 068\n70. QA Visa pending 069\n71. QA Visa pending 070\n72. QA Visa pending 071\n73. QA Visa pending 072\n74. QA Visa pending 073\n75. QA Visa pending 074\n76. QA Visa pending 075\n77. QA Visa pending 076\n78. QA Visa pending 077\n79. QA Visa pending 078\n80. QA Visa pending 079\n81. QA Visa pending 080\n82. QA Visa pending 081\n83. QA Visa pending 082\n84. QA Visa pending 083\n85. QA Visa pending 084\n86. QA Visa pending 085\n87. QA Visa pending 086\n88. QA Visa pending 087\n89. QA Visa pending 088\n90. QA Visa pending 089\n91. QA Visa pending 090\n92. QA Visa pending 091\n93. QA Visa pending 092\n94. QA Visa pending 093\n95. QA Visa pending 094\n96. QA Visa pending 095\n97. QA Visa pending 096\n98. QA Visa pending 097\n99. QA Visa pending 098\n100. QA Visa pending 099\n101. QA Visa pending 100\n102. QA Visa pending 101\n103. QA Visa pending 102\n104. QA Visa pending 103\n105. QA Visa pending 104\n106. QA Visa pending 105\n107. QA Visa pending 106\n108. QA Visa pending 107\n109. QA Visa pending 108\n110. QA Visa pending 109\n111. QA Visa pending 110\n112. QA Visa pending 111\n113. QA Visa pending 112\n114. QA Visa pending 113\n115. QA Visa pending 114\n116. QA Visa pending 115\n117. QA Visa pending 116\n118. QA Visa pending 117\n119. QA Visa pending 118\n120. QA Visa pending 119\n121. QA Visa pending 120\n122. QA Visa pending 121\n123. QA Visa pending 122\n124. QA Visa pending 123\n125. QA Visa pending 124\n126. QA Visa pending 125\n127. QA Visa pending 126\n128. QA Visa pending 127\n129. QA Visa pending 128\n130. QA Visa pending 129\n131. QA Visa pending 130\n132. QA Visa pending 131\n133. QA Visa pending 132\n134. QA Visa pending 133\n135. QA Visa pending 134\n136. QA Visa pending 135\n137. QA Visa pending 136\n138. QA Visa issued 000\n139. QA Visa issued 001\n140. QA Visa issued 002\n141. QA Visa unknown 000\n142. QA Visa unknown 001\n\n📦 Varian Kosong\nSubtotal: 0\nTidak ada nama pada sumber ini.\n\n📦 Tanpa varian\nSubtotal: 1\n1. QA Unknown null\n\n📦 Varian tidak dikenali\nSubtotal: 1\n1. QA Unknown foreign\nCatatan:\nRekap seluruh varian termasuk unknown"
+  },
+  {
+    "case": "Historical field_2 copy does not POST",
+    "status": "PASS",
+    "expected": 6,
+    "actual": 6
+  },
+  {
+    "case": "Real UI filtered all-page Excel download",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real list has no document overflow 375px",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real list has no document overflow 768px",
+    "status": "FAIL",
+    "expected": true,
+    "actual": false
+  },
+  {
+    "case": "Real list has no document overflow 1024px",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real list has no document overflow 1440px",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real detail return preserves search filter",
+    "status": "PASS",
+    "expected": "QA4546 legacy",
+    "actual": "QA4546 legacy"
+  },
+  {
+    "case": "List secondary menu keyboard Enter/Escape closes cleanly",
+    "status": "PASS",
+    "expected": 0,
+    "actual": 0
+  },
+  {
+    "case": "Real list package picker loads official packages",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real editor has no document overflow 375px",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Editor footer remains reachable 375px",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real editor has no document overflow 768px",
+    "status": "FAIL",
+    "expected": true,
+    "actual": false
+  },
+  {
+    "case": "Editor footer remains reachable 768px",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real editor has no document overflow 1024px",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Editor footer remains reachable 1024px",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real editor has no document overflow 1440px",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Editor footer remains reachable 1440px",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Supplementary CSS 200% reflow: no document overflow",
+    "status": "FAIL",
+    "expected": true,
+    "actual": false
+  },
+  {
+    "case": "Real Staff notes show inline body and sender",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real Staff has no unsupported reply/admin composer",
+    "status": "PASS",
+    "expected": 0,
+    "actual": 0
+  },
+  {
+    "case": "Real Staff cannot see other recipient message",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Notes inline content stays within viewport 375px",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Notes inline content stays within viewport 768px",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Notes inline content stays within viewport 1024px",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Notes inline content stays within viewport 1440px",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real Admin workspace loads without login redirect",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real Admin notes exclude other administrator sent message",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Admin note cancellation sends no POST",
+    "status": "PASS",
+    "expected": 0,
+    "actual": 0
+  },
+  {
+    "case": "Real Admin note composer uses existing endpoint",
+    "status": "PASS",
+    "expected": 201,
+    "actual": 201
+  },
+  {
+    "case": "Real Admin historical hotel copy matches saved message",
+    "status": "PASS",
+    "expected": "✅ Laporan tersimpan\n📋 Hotel\nHotel · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_admin\nKeberangkatan: 20 Okt 2026\nID laporan: 54aee002-319d-48f2-8f34-46d431a93358\n\n🏨 Ajwa Al Hutaim\nJumlah kamar: 2\nJumlah orang: 5\nJumlah kasur: 6\n\n🏨 Ajwa Al Hutaim\nKamar 101\nKasur: 2\nOrang: 3\n1. Amin QA\n2. Budi QA\n3. Citra QA\n\n🏨 Ajwa Al Hutaim\nKamar 202\nKasur: 4\nOrang: 2\n1. Dewi QA\n2. Eka QA\nCatatan:\nDua kamar, kasur bukan jumlah orang.",
+    "actual": "✅ Laporan tersimpan\n📋 Hotel\nHotel · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_admin\nKeberangkatan: 20 Okt 2026\nID laporan: 54aee002-319d-48f2-8f34-46d431a93358\n\n🏨 Ajwa Al Hutaim\nJumlah kamar: 2\nJumlah orang: 5\nJumlah kasur: 6\n\n🏨 Ajwa Al Hutaim\nKamar 101\nKasur: 2\nOrang: 3\n1. Amin QA\n2. Budi QA\n3. Citra QA\n\n🏨 Ajwa Al Hutaim\nKamar 202\nKasur: 4\nOrang: 2\n1. Dewi QA\n2. Eka QA\nCatatan:\nDua kamar, kasur bukan jumlah orang."
+  },
+  {
+    "case": "Real Admin historical visa copy matches saved message",
+    "status": "PASS",
+    "expected": "✅ Laporan tersimpan\n📋 Visa\nVisa · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_admin\nKeberangkatan: 20 Okt 2026\nID laporan: c2c0bc63-b8df-4b50-a552-a8d9600e695c\n\n📝 Ringkasan kegiatan:\nMemeriksa visa belum terbit\n\n🛂 Visa\nBelum terbit: 137\n1. QA Visa pending 000\n2. QA Visa pending 001\n3. QA Visa pending 002\n4. QA Visa pending 003\n5. QA Visa pending 004\n6. QA Visa pending 005\n7. QA Visa pending 006\n8. QA Visa pending 007\n9. QA Visa pending 008\n10. QA Visa pending 009\n11. QA Visa pending 010\n12. QA Visa pending 011\n13. QA Visa pending 012\n14. QA Visa pending 013\n15. QA Visa pending 014\n16. QA Visa pending 015\n17. QA Visa pending 016\n18. QA Visa pending 017\n19. QA Visa pending 018\n20. QA Visa pending 019\n21. QA Visa pending 020\n22. QA Visa pending 021\n23. QA Visa pending 022\n24. QA Visa pending 023\n25. QA Visa pending 024\n26. QA Visa pending 025\n27. QA Visa pending 026\n28. QA Visa pending 027\n29. QA Visa pending 028\n30. QA Visa pending 029\n31. QA Visa pending 030\n32. QA Visa pending 031\n33. QA Visa pending 032\n34. QA Visa pending 033\n35. QA Visa pending 034\n36. QA Visa pending 035\n37. QA Visa pending 036\n38. QA Visa pending 037\n39. QA Visa pending 038\n40. QA Visa pending 039\n41. QA Visa pending 040\n42. QA Visa pending 041\n43. QA Visa pending 042\n44. QA Visa pending 043\n45. QA Visa pending 044\n46. QA Visa pending 045\n47. QA Visa pending 046\n48. QA Visa pending 047\n49. QA Visa pending 048\n50. QA Visa pending 049\n51. QA Visa pending 050\n52. QA Visa pending 051\n53. QA Visa pending 052\n54. QA Visa pending 053\n55. QA Visa pending 054\n56. QA Visa pending 055\n57. QA Visa pending 056\n58. QA Visa pending 057\n59. QA Visa pending 058\n60. QA Visa pending 059\n61. QA Visa pending 060\n62. QA Visa pending 061\n63. QA Visa pending 062\n64. QA Visa pending 063\n65. QA Visa pending 064\n66. QA Visa pending 065\n67. QA Visa pending 066\n68. QA Visa pending 067\n69. QA Visa pending 068\n70. QA Visa pending 069\n71. QA Visa pending 070\n72. QA Visa pending 071\n73. QA Visa pending 072\n74. QA Visa pending 073\n75. QA Visa pending 074\n76. QA Visa pending 075\n77. QA Visa pending 076\n78. QA Visa pending 077\n79. QA Visa pending 078\n80. QA Visa pending 079\n81. QA Visa pending 080\n82. QA Visa pending 081\n83. QA Visa pending 082\n84. QA Visa pending 083\n85. QA Visa pending 084\n86. QA Visa pending 085\n87. QA Visa pending 086\n88. QA Visa pending 087\n89. QA Visa pending 088\n90. QA Visa pending 089\n91. QA Visa pending 090\n92. QA Visa pending 091\n93. QA Visa pending 092\n94. QA Visa pending 093\n95. QA Visa pending 094\n96. QA Visa pending 095\n97. QA Visa pending 096\n98. QA Visa pending 097\n99. QA Visa pending 098\n100. QA Visa pending 099\n101. QA Visa pending 100\n102. QA Visa pending 101\n103. QA Visa pending 102\n104. QA Visa pending 103\n105. QA Visa pending 104\n106. QA Visa pending 105\n107. QA Visa pending 106\n108. QA Visa pending 107\n109. QA Visa pending 108\n110. QA Visa pending 109\n111. QA Visa pending 110\n112. QA Visa pending 111\n113. QA Visa pending 112\n114. QA Visa pending 113\n115. QA Visa pending 114\n116. QA Visa pending 115\n117. QA Visa pending 116\n118. QA Visa pending 117\n119. QA Visa pending 118\n120. QA Visa pending 119\n121. QA Visa pending 120\n122. QA Visa pending 121\n123. QA Visa pending 122\n124. QA Visa pending 123\n125. QA Visa pending 124\n126. QA Visa pending 125\n127. QA Visa pending 126\n128. QA Visa pending 127\n129. QA Visa pending 128\n130. QA Visa pending 129\n131. QA Visa pending 130\n132. QA Visa pending 131\n133. QA Visa pending 132\n134. QA Visa pending 133\n135. QA Visa pending 134\n136. QA Visa pending 135\n137. QA Visa pending 136\n\nStatus visa belum tersedia: 2\n1. QA Visa unknown 000\n2. QA Visa unknown 001\nCatatan:\nVisa tersendiri",
+    "actual": "✅ Laporan tersimpan\n📋 Visa\nVisa · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_admin\nKeberangkatan: 20 Okt 2026\nID laporan: c2c0bc63-b8df-4b50-a552-a8d9600e695c\n\n📝 Ringkasan kegiatan:\nMemeriksa visa belum terbit\n\n🛂 Visa\nBelum terbit: 137\n1. QA Visa pending 000\n2. QA Visa pending 001\n3. QA Visa pending 002\n4. QA Visa pending 003\n5. QA Visa pending 004\n6. QA Visa pending 005\n7. QA Visa pending 006\n8. QA Visa pending 007\n9. QA Visa pending 008\n10. QA Visa pending 009\n11. QA Visa pending 010\n12. QA Visa pending 011\n13. QA Visa pending 012\n14. QA Visa pending 013\n15. QA Visa pending 014\n16. QA Visa pending 015\n17. QA Visa pending 016\n18. QA Visa pending 017\n19. QA Visa pending 018\n20. QA Visa pending 019\n21. QA Visa pending 020\n22. QA Visa pending 021\n23. QA Visa pending 022\n24. QA Visa pending 023\n25. QA Visa pending 024\n26. QA Visa pending 025\n27. QA Visa pending 026\n28. QA Visa pending 027\n29. QA Visa pending 028\n30. QA Visa pending 029\n31. QA Visa pending 030\n32. QA Visa pending 031\n33. QA Visa pending 032\n34. QA Visa pending 033\n35. QA Visa pending 034\n36. QA Visa pending 035\n37. QA Visa pending 036\n38. QA Visa pending 037\n39. QA Visa pending 038\n40. QA Visa pending 039\n41. QA Visa pending 040\n42. QA Visa pending 041\n43. QA Visa pending 042\n44. QA Visa pending 043\n45. QA Visa pending 044\n46. QA Visa pending 045\n47. QA Visa pending 046\n48. QA Visa pending 047\n49. QA Visa pending 048\n50. QA Visa pending 049\n51. QA Visa pending 050\n52. QA Visa pending 051\n53. QA Visa pending 052\n54. QA Visa pending 053\n55. QA Visa pending 054\n56. QA Visa pending 055\n57. QA Visa pending 056\n58. QA Visa pending 057\n59. QA Visa pending 058\n60. QA Visa pending 059\n61. QA Visa pending 060\n62. QA Visa pending 061\n63. QA Visa pending 062\n64. QA Visa pending 063\n65. QA Visa pending 064\n66. QA Visa pending 065\n67. QA Visa pending 066\n68. QA Visa pending 067\n69. QA Visa pending 068\n70. QA Visa pending 069\n71. QA Visa pending 070\n72. QA Visa pending 071\n73. QA Visa pending 072\n74. QA Visa pending 073\n75. QA Visa pending 074\n76. QA Visa pending 075\n77. QA Visa pending 076\n78. QA Visa pending 077\n79. QA Visa pending 078\n80. QA Visa pending 079\n81. QA Visa pending 080\n82. QA Visa pending 081\n83. QA Visa pending 082\n84. QA Visa pending 083\n85. QA Visa pending 084\n86. QA Visa pending 085\n87. QA Visa pending 086\n88. QA Visa pending 087\n89. QA Visa pending 088\n90. QA Visa pending 089\n91. QA Visa pending 090\n92. QA Visa pending 091\n93. QA Visa pending 092\n94. QA Visa pending 093\n95. QA Visa pending 094\n96. QA Visa pending 095\n97. QA Visa pending 096\n98. QA Visa pending 097\n99. QA Visa pending 098\n100. QA Visa pending 099\n101. QA Visa pending 100\n102. QA Visa pending 101\n103. QA Visa pending 102\n104. QA Visa pending 103\n105. QA Visa pending 104\n106. QA Visa pending 105\n107. QA Visa pending 106\n108. QA Visa pending 107\n109. QA Visa pending 108\n110. QA Visa pending 109\n111. QA Visa pending 110\n112. QA Visa pending 111\n113. QA Visa pending 112\n114. QA Visa pending 113\n115. QA Visa pending 114\n116. QA Visa pending 115\n117. QA Visa pending 116\n118. QA Visa pending 117\n119. QA Visa pending 118\n120. QA Visa pending 119\n121. QA Visa pending 120\n122. QA Visa pending 121\n123. QA Visa pending 122\n124. QA Visa pending 123\n125. QA Visa pending 124\n126. QA Visa pending 125\n127. QA Visa pending 126\n128. QA Visa pending 127\n129. QA Visa pending 128\n130. QA Visa pending 129\n131. QA Visa pending 130\n132. QA Visa pending 131\n133. QA Visa pending 132\n134. QA Visa pending 133\n135. QA Visa pending 134\n136. QA Visa pending 135\n137. QA Visa pending 136\n\nStatus visa belum tersedia: 2\n1. QA Visa unknown 000\n2. QA Visa unknown 001\nCatatan:\nVisa tersendiri"
+  },
+  {
+    "case": "Real Admin historical full_package copy matches saved message",
+    "status": "PASS",
+    "expected": "✅ Laporan tersimpan\n📋 Exit Qatar / Full Paket\nExit Qatar / Full Paket · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_admin\nKeberangkatan: 20 Okt 2026\nID laporan: b9b19538-c56e-4262-9c30-9fa3a3f5682c\n\n📝 Ringkasan kegiatan:\nKoordinasi keberangkatan\nTindak lanjut:\nKonfirmasi bus\n\n👥 Jamaah pada waktu snapshot: 74\nSudah check-in: 10\n1. QA Full full 000\n2. QA Full plane 000\n3. QA Full full 001\n4. QA Full plane 001\n5. QA Full full 002\n6. QA Full plane 002\n7. QA Full full 003\n8. QA Full plane 003\n9. QA Full full 004\n10. QA Full plane 004\n11. QA Full full 005\n12. QA Full plane 005\n13. QA Full full 006\n14. QA Full plane 006\n15. QA Full full 007\n16. QA Full plane 007\n17. QA Full full 008\n18. QA Full plane 008\n19. QA Full full 009\n20. QA Full plane 009\n21. QA Full full 010\n22. QA Full plane 010\n23. QA Full full 011\n24. QA Full plane 011\n25. QA Full full 012\n26. QA Full plane 012\n27. QA Full full 013\n28. QA Full plane 013\n29. QA Full full 014\n30. QA Full plane 014\n31. QA Full full 015\n32. QA Full plane 015\n33. QA Full full 016\n34. QA Full plane 016\n35. QA Full full 017\n36. QA Full plane 017\n37. QA Full full 018\n38. QA Full plane 018\n39. QA Full full 019\n40. QA Full plane 019\n41. QA Full full 020\n42. QA Full plane 020\n43. QA Full full 021\n44. QA Full plane 021\n45. QA Full full 022\n46. QA Full plane 022\n47. QA Full full 023\n48. QA Full plane 023\n49. QA Full full 024\n50. QA Full plane 024\n51. QA Full full 025\n52. QA Full plane 025\n53. QA Full full 026\n54. QA Full plane 026\n55. QA Full full 027\n56. QA Full plane 027\n57. QA Full full 028\n58. QA Full plane 028\n59. QA Full full 029\n60. QA Full plane 029\n61. QA Full full 030\n62. QA Full plane 030\n63. QA Full full 031\n64. QA Full plane 031\n65. QA Full full 032\n66. QA Full plane 032\n67. QA Full full 033\n68. QA Full plane 033\n69. QA Full full 034\n70. QA Full plane 034\n71. QA Full full 035\n72. QA Full plane 035\n73. QA Unknown null\n74. QA Unknown foreign\nCatatan:\nFull Paket tersendiri",
+    "actual": "✅ Laporan tersimpan\n📋 Exit Qatar / Full Paket\nExit Qatar / Full Paket · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_admin\nKeberangkatan: 20 Okt 2026\nID laporan: b9b19538-c56e-4262-9c30-9fa3a3f5682c\n\n📝 Ringkasan kegiatan:\nKoordinasi keberangkatan\nTindak lanjut:\nKonfirmasi bus\n\n👥 Jamaah pada waktu snapshot: 74\nSudah check-in: 10\n1. QA Full full 000\n2. QA Full plane 000\n3. QA Full full 001\n4. QA Full plane 001\n5. QA Full full 002\n6. QA Full plane 002\n7. QA Full full 003\n8. QA Full plane 003\n9. QA Full full 004\n10. QA Full plane 004\n11. QA Full full 005\n12. QA Full plane 005\n13. QA Full full 006\n14. QA Full plane 006\n15. QA Full full 007\n16. QA Full plane 007\n17. QA Full full 008\n18. QA Full plane 008\n19. QA Full full 009\n20. QA Full plane 009\n21. QA Full full 010\n22. QA Full plane 010\n23. QA Full full 011\n24. QA Full plane 011\n25. QA Full full 012\n26. QA Full plane 012\n27. QA Full full 013\n28. QA Full plane 013\n29. QA Full full 014\n30. QA Full plane 014\n31. QA Full full 015\n32. QA Full plane 015\n33. QA Full full 016\n34. QA Full plane 016\n35. QA Full full 017\n36. QA Full plane 017\n37. QA Full full 018\n38. QA Full plane 018\n39. QA Full full 019\n40. QA Full plane 019\n41. QA Full full 020\n42. QA Full plane 020\n43. QA Full full 021\n44. QA Full plane 021\n45. QA Full full 022\n46. QA Full plane 022\n47. QA Full full 023\n48. QA Full plane 023\n49. QA Full full 024\n50. QA Full plane 024\n51. QA Full full 025\n52. QA Full plane 025\n53. QA Full full 026\n54. QA Full plane 026\n55. QA Full full 027\n56. QA Full plane 027\n57. QA Full full 028\n58. QA Full plane 028\n59. QA Full full 029\n60. QA Full plane 029\n61. QA Full full 030\n62. QA Full plane 030\n63. QA Full full 031\n64. QA Full plane 031\n65. QA Full full 032\n66. QA Full plane 032\n67. QA Full full 033\n68. QA Full plane 033\n69. QA Full full 034\n70. QA Full plane 034\n71. QA Full full 035\n72. QA Full plane 035\n73. QA Unknown null\n74. QA Unknown foreign\nCatatan:\nFull Paket tersendiri"
+  },
+  {
+    "case": "Real Admin historical field_1 copy matches saved message",
+    "status": "PASS",
+    "expected": "✅ Laporan tersimpan\n📋 Lapangan 1\nLapangan 1 · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_admin\nKeberangkatan: 20 Okt 2026\nID laporan: 3945aeb9-24d3-4e6a-ab21-e776e472e583\n\n👥 Jamaah pada sumber: 216\n\n💰 Pengeluaran\n1. Air\n   Dasar: 2 bus nyata, satu unit per bus\n   2 × SAR 15.00\n   Total item: SAR 30.00\n2. Tip sopir\n   Dasar: 2 penerima yang dikonfirmasi\n   2 × SAR 10.00\n   Total item: SAR 20.00\n3. eSIM\n   Dasar: 7 penerima, bukan seluruh jamaah\n   7 × SAR 2.00\n   Total item: SAR 14.00\n4. Transport\n   Dasar: 4 unit manual\n   4 × IDR 5000.00\n   Total item: IDR 20000.00\n\n💰 Saldo IDR\nDana awal: IDR 50000.00\nDana masuk tambahan: IDR 0.00\nTotal pengeluaran: IDR 20000.00\nSisa dana hitungan: IDR 30000.00\nUang fisik akhir: Tidak dicatat\nSelisih: Tidak dicatat\n\n💰 Saldo SAR\nDana awal: SAR 100.00\nDana masuk tambahan: SAR 20.00\nTotal pengeluaran: SAR 64.00\nSisa dana hitungan: SAR 56.00\nUang fisik akhir: SAR 55.00\nSelisih: SAR -1.00\nKeterangan saldo:\nSelisih satu SAR dicatat eksplisit.",
+    "actual": "✅ Laporan tersimpan\n📋 Lapangan 1\nLapangan 1 · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_admin\nKeberangkatan: 20 Okt 2026\nID laporan: 3945aeb9-24d3-4e6a-ab21-e776e472e583\n\n👥 Jamaah pada sumber: 216\n\n💰 Pengeluaran\n1. Air\n   Dasar: 2 bus nyata, satu unit per bus\n   2 × SAR 15.00\n   Total item: SAR 30.00\n2. Tip sopir\n   Dasar: 2 penerima yang dikonfirmasi\n   2 × SAR 10.00\n   Total item: SAR 20.00\n3. eSIM\n   Dasar: 7 penerima, bukan seluruh jamaah\n   7 × SAR 2.00\n   Total item: SAR 14.00\n4. Transport\n   Dasar: 4 unit manual\n   4 × IDR 5000.00\n   Total item: IDR 20000.00\n\n💰 Saldo IDR\nDana awal: IDR 50000.00\nDana masuk tambahan: IDR 0.00\nTotal pengeluaran: IDR 20000.00\nSisa dana hitungan: IDR 30000.00\nUang fisik akhir: Tidak dicatat\nSelisih: Tidak dicatat\n\n💰 Saldo SAR\nDana awal: SAR 100.00\nDana masuk tambahan: SAR 20.00\nTotal pengeluaran: SAR 64.00\nSisa dana hitungan: SAR 56.00\nUang fisik akhir: SAR 55.00\nSelisih: SAR -1.00\nKeterangan saldo:\nSelisih satu SAR dicatat eksplisit."
+  },
+  {
+    "case": "Real Admin historical field_2 copy matches saved message",
+    "status": "PASS",
+    "expected": "✅ Laporan tersimpan\n📋 Lapangan 2\nLapangan 2 · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_admin\nKeberangkatan: 20 Okt 2026\nID laporan: d2e333b9-9508-4793-8f04-0acf0ca7ebf2\n\n👥 Total jamaah: 216\n\n📦 Paket Bus\nSubtotal: 36\n1. QA Full full 000\n2. QA Full full 001\n3. QA Full full 002\n4. QA Full full 003\n5. QA Full full 004\n6. QA Full full 005\n7. QA Full full 006\n8. QA Full full 007\n9. QA Full full 008\n10. QA Full full 009\n11. QA Full full 010\n12. QA Full full 011\n13. QA Full full 012\n14. QA Full full 013\n15. QA Full full 014\n16. QA Full full 015\n17. QA Full full 016\n18. QA Full full 017\n19. QA Full full 018\n20. QA Full full 019\n21. QA Full full 020\n22. QA Full full 021\n23. QA Full full 022\n24. QA Full full 023\n25. QA Full full 024\n26. QA Full full 025\n27. QA Full full 026\n28. QA Full full 027\n29. QA Full full 028\n30. QA Full full 029\n31. QA Full full 030\n32. QA Full full 031\n33. QA Full full 032\n34. QA Full full 033\n35. QA Full full 034\n36. QA Full full 035\n\n📦 Pesawat Bus\nSubtotal: 36\n1. QA Full plane 000\n2. QA Full plane 001\n3. QA Full plane 002\n4. QA Full plane 003\n5. QA Full plane 004\n6. QA Full plane 005\n7. QA Full plane 006\n8. QA Full plane 007\n9. QA Full plane 008\n10. QA Full plane 009\n11. QA Full plane 010\n12. QA Full plane 011\n13. QA Full plane 012\n14. QA Full plane 013\n15. QA Full plane 014\n16. QA Full plane 015\n17. QA Full plane 016\n18. QA Full plane 017\n19. QA Full plane 018\n20. QA Full plane 019\n21. QA Full plane 020\n22. QA Full plane 021\n23. QA Full plane 022\n24. QA Full plane 023\n25. QA Full plane 024\n26. QA Full plane 025\n27. QA Full plane 026\n28. QA Full plane 027\n29. QA Full plane 028\n30. QA Full plane 029\n31. QA Full plane 030\n32. QA Full plane 031\n33. QA Full plane 032\n34. QA Full plane 033\n35. QA Full plane 034\n36. QA Full plane 035\n\n📦 Visa Only\nSubtotal: 142\n1. QA Visa pending 000\n2. QA Visa pending 001\n3. QA Visa pending 002\n4. QA Visa pending 003\n5. QA Visa pending 004\n6. QA Visa pending 005\n7. QA Visa pending 006\n8. QA Visa pending 007\n9. QA Visa pending 008\n10. QA Visa pending 009\n11. QA Visa pending 010\n12. QA Visa pending 011\n13. QA Visa pending 012\n14. QA Visa pending 013\n15. QA Visa pending 014\n16. QA Visa pending 015\n17. QA Visa pending 016\n18. QA Visa pending 017\n19. QA Visa pending 018\n20. QA Visa pending 019\n21. QA Visa pending 020\n22. QA Visa pending 021\n23. QA Visa pending 022\n24. QA Visa pending 023\n25. QA Visa pending 024\n26. QA Visa pending 025\n27. QA Visa pending 026\n28. QA Visa pending 027\n29. QA Visa pending 028\n30. QA Visa pending 029\n31. QA Visa pending 030\n32. QA Visa pending 031\n33. QA Visa pending 032\n34. QA Visa pending 033\n35. QA Visa pending 034\n36. QA Visa pending 035\n37. QA Visa pending 036\n38. QA Visa pending 037\n39. QA Visa pending 038\n40. QA Visa pending 039\n41. QA Visa pending 040\n42. QA Visa pending 041\n43. QA Visa pending 042\n44. QA Visa pending 043\n45. QA Visa pending 044\n46. QA Visa pending 045\n47. QA Visa pending 046\n48. QA Visa pending 047\n49. QA Visa pending 048\n50. QA Visa pending 049\n51. QA Visa pending 050\n52. QA Visa pending 051\n53. QA Visa pending 052\n54. QA Visa pending 053\n55. QA Visa pending 054\n56. QA Visa pending 055\n57. QA Visa pending 056\n58. QA Visa pending 057\n59. QA Visa pending 058\n60. QA Visa pending 059\n61. QA Visa pending 060\n62. QA Visa pending 061\n63. QA Visa pending 062\n64. QA Visa pending 063\n65. QA Visa pending 064\n66. QA Visa pending 065\n67. QA Visa pending 066\n68. QA Visa pending 067\n69. QA Visa pending 068\n70. QA Visa pending 069\n71. QA Visa pending 070\n72. QA Visa pending 071\n73. QA Visa pending 072\n74. QA Visa pending 073\n75. QA Visa pending 074\n76. QA Visa pending 075\n77. QA Visa pending 076\n78. QA Visa pending 077\n79. QA Visa pending 078\n80. QA Visa pending 079\n81. QA Visa pending 080\n82. QA Visa pending 081\n83. QA Visa pending 082\n84. QA Visa pending 083\n85. QA Visa pending 084\n86. QA Visa pending 085\n87. QA Visa pending 086\n88. QA Visa pending 087\n89. QA Visa pending 088\n90. QA Visa pending 089\n91. QA Visa pending 090\n92. QA Visa pending 091\n93. QA Visa pending 092\n94. QA Visa pending 093\n95. QA Visa pending 094\n96. QA Visa pending 095\n97. QA Visa pending 096\n98. QA Visa pending 097\n99. QA Visa pending 098\n100. QA Visa pending 099\n101. QA Visa pending 100\n102. QA Visa pending 101\n103. QA Visa pending 102\n104. QA Visa pending 103\n105. QA Visa pending 104\n106. QA Visa pending 105\n107. QA Visa pending 106\n108. QA Visa pending 107\n109. QA Visa pending 108\n110. QA Visa pending 109\n111. QA Visa pending 110\n112. QA Visa pending 111\n113. QA Visa pending 112\n114. QA Visa pending 113\n115. QA Visa pending 114\n116. QA Visa pending 115\n117. QA Visa pending 116\n118. QA Visa pending 117\n119. QA Visa pending 118\n120. QA Visa pending 119\n121. QA Visa pending 120\n122. QA Visa pending 121\n123. QA Visa pending 122\n124. QA Visa pending 123\n125. QA Visa pending 124\n126. QA Visa pending 125\n127. QA Visa pending 126\n128. QA Visa pending 127\n129. QA Visa pending 128\n130. QA Visa pending 129\n131. QA Visa pending 130\n132. QA Visa pending 131\n133. QA Visa pending 132\n134. QA Visa pending 133\n135. QA Visa pending 134\n136. QA Visa pending 135\n137. QA Visa pending 136\n138. QA Visa issued 000\n139. QA Visa issued 001\n140. QA Visa issued 002\n141. QA Visa unknown 000\n142. QA Visa unknown 001\n\n📦 Varian Kosong\nSubtotal: 0\nTidak ada nama pada sumber ini.\n\n📦 Tanpa varian\nSubtotal: 1\n1. QA Unknown null\n\n📦 Varian tidak dikenali\nSubtotal: 1\n1. QA Unknown foreign\nCatatan:\nRekap seluruh varian termasuk unknown",
+    "actual": "✅ Laporan tersimpan\n📋 Lapangan 2\nLapangan 2 · QA4546 Qatar · Batch audit · 2026-10-16\nPaket: QA4546 Qatar · Batch audit\nTanggal laporan: 16 Okt 2026\nStaff: qa4546_admin\nKeberangkatan: 20 Okt 2026\nID laporan: d2e333b9-9508-4793-8f04-0acf0ca7ebf2\n\n👥 Total jamaah: 216\n\n📦 Paket Bus\nSubtotal: 36\n1. QA Full full 000\n2. QA Full full 001\n3. QA Full full 002\n4. QA Full full 003\n5. QA Full full 004\n6. QA Full full 005\n7. QA Full full 006\n8. QA Full full 007\n9. QA Full full 008\n10. QA Full full 009\n11. QA Full full 010\n12. QA Full full 011\n13. QA Full full 012\n14. QA Full full 013\n15. QA Full full 014\n16. QA Full full 015\n17. QA Full full 016\n18. QA Full full 017\n19. QA Full full 018\n20. QA Full full 019\n21. QA Full full 020\n22. QA Full full 021\n23. QA Full full 022\n24. QA Full full 023\n25. QA Full full 024\n26. QA Full full 025\n27. QA Full full 026\n28. QA Full full 027\n29. QA Full full 028\n30. QA Full full 029\n31. QA Full full 030\n32. QA Full full 031\n33. QA Full full 032\n34. QA Full full 033\n35. QA Full full 034\n36. QA Full full 035\n\n📦 Pesawat Bus\nSubtotal: 36\n1. QA Full plane 000\n2. QA Full plane 001\n3. QA Full plane 002\n4. QA Full plane 003\n5. QA Full plane 004\n6. QA Full plane 005\n7. QA Full plane 006\n8. QA Full plane 007\n9. QA Full plane 008\n10. QA Full plane 009\n11. QA Full plane 010\n12. QA Full plane 011\n13. QA Full plane 012\n14. QA Full plane 013\n15. QA Full plane 014\n16. QA Full plane 015\n17. QA Full plane 016\n18. QA Full plane 017\n19. QA Full plane 018\n20. QA Full plane 019\n21. QA Full plane 020\n22. QA Full plane 021\n23. QA Full plane 022\n24. QA Full plane 023\n25. QA Full plane 024\n26. QA Full plane 025\n27. QA Full plane 026\n28. QA Full plane 027\n29. QA Full plane 028\n30. QA Full plane 029\n31. QA Full plane 030\n32. QA Full plane 031\n33. QA Full plane 032\n34. QA Full plane 033\n35. QA Full plane 034\n36. QA Full plane 035\n\n📦 Visa Only\nSubtotal: 142\n1. QA Visa pending 000\n2. QA Visa pending 001\n3. QA Visa pending 002\n4. QA Visa pending 003\n5. QA Visa pending 004\n6. QA Visa pending 005\n7. QA Visa pending 006\n8. QA Visa pending 007\n9. QA Visa pending 008\n10. QA Visa pending 009\n11. QA Visa pending 010\n12. QA Visa pending 011\n13. QA Visa pending 012\n14. QA Visa pending 013\n15. QA Visa pending 014\n16. QA Visa pending 015\n17. QA Visa pending 016\n18. QA Visa pending 017\n19. QA Visa pending 018\n20. QA Visa pending 019\n21. QA Visa pending 020\n22. QA Visa pending 021\n23. QA Visa pending 022\n24. QA Visa pending 023\n25. QA Visa pending 024\n26. QA Visa pending 025\n27. QA Visa pending 026\n28. QA Visa pending 027\n29. QA Visa pending 028\n30. QA Visa pending 029\n31. QA Visa pending 030\n32. QA Visa pending 031\n33. QA Visa pending 032\n34. QA Visa pending 033\n35. QA Visa pending 034\n36. QA Visa pending 035\n37. QA Visa pending 036\n38. QA Visa pending 037\n39. QA Visa pending 038\n40. QA Visa pending 039\n41. QA Visa pending 040\n42. QA Visa pending 041\n43. QA Visa pending 042\n44. QA Visa pending 043\n45. QA Visa pending 044\n46. QA Visa pending 045\n47. QA Visa pending 046\n48. QA Visa pending 047\n49. QA Visa pending 048\n50. QA Visa pending 049\n51. QA Visa pending 050\n52. QA Visa pending 051\n53. QA Visa pending 052\n54. QA Visa pending 053\n55. QA Visa pending 054\n56. QA Visa pending 055\n57. QA Visa pending 056\n58. QA Visa pending 057\n59. QA Visa pending 058\n60. QA Visa pending 059\n61. QA Visa pending 060\n62. QA Visa pending 061\n63. QA Visa pending 062\n64. QA Visa pending 063\n65. QA Visa pending 064\n66. QA Visa pending 065\n67. QA Visa pending 066\n68. QA Visa pending 067\n69. QA Visa pending 068\n70. QA Visa pending 069\n71. QA Visa pending 070\n72. QA Visa pending 071\n73. QA Visa pending 072\n74. QA Visa pending 073\n75. QA Visa pending 074\n76. QA Visa pending 075\n77. QA Visa pending 076\n78. QA Visa pending 077\n79. QA Visa pending 078\n80. QA Visa pending 079\n81. QA Visa pending 080\n82. QA Visa pending 081\n83. QA Visa pending 082\n84. QA Visa pending 083\n85. QA Visa pending 084\n86. QA Visa pending 085\n87. QA Visa pending 086\n88. QA Visa pending 087\n89. QA Visa pending 088\n90. QA Visa pending 089\n91. QA Visa pending 090\n92. QA Visa pending 091\n93. QA Visa pending 092\n94. QA Visa pending 093\n95. QA Visa pending 094\n96. QA Visa pending 095\n97. QA Visa pending 096\n98. QA Visa pending 097\n99. QA Visa pending 098\n100. QA Visa pending 099\n101. QA Visa pending 100\n102. QA Visa pending 101\n103. QA Visa pending 102\n104. QA Visa pending 103\n105. QA Visa pending 104\n106. QA Visa pending 105\n107. QA Visa pending 106\n108. QA Visa pending 107\n109. QA Visa pending 108\n110. QA Visa pending 109\n111. QA Visa pending 110\n112. QA Visa pending 111\n113. QA Visa pending 112\n114. QA Visa pending 113\n115. QA Visa pending 114\n116. QA Visa pending 115\n117. QA Visa pending 116\n118. QA Visa pending 117\n119. QA Visa pending 118\n120. QA Visa pending 119\n121. QA Visa pending 120\n122. QA Visa pending 121\n123. QA Visa pending 122\n124. QA Visa pending 123\n125. QA Visa pending 124\n126. QA Visa pending 125\n127. QA Visa pending 126\n128. QA Visa pending 127\n129. QA Visa pending 128\n130. QA Visa pending 129\n131. QA Visa pending 130\n132. QA Visa pending 131\n133. QA Visa pending 132\n134. QA Visa pending 133\n135. QA Visa pending 134\n136. QA Visa pending 135\n137. QA Visa pending 136\n138. QA Visa issued 000\n139. QA Visa issued 001\n140. QA Visa issued 002\n141. QA Visa unknown 000\n142. QA Visa unknown 001\n\n📦 Varian Kosong\nSubtotal: 0\nTidak ada nama pada sumber ini.\n\n📦 Tanpa varian\nSubtotal: 1\n1. QA Unknown null\n\n📦 Varian tidak dikenali\nSubtotal: 1\n1. QA Unknown foreign\nCatatan:\nRekap seluruh varian termasuk unknown"
+  },
+  {
+    "case": "Real Admin may open Staff report per existing access",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Admin editor catalog",
+    "status": "PASS",
+    "expected": true,
+    "actual": true
+  },
+  {
+    "case": "Real Admin UI hotel saves with server identity",
+    "status": "PASS",
+    "expected": [
+      "hotel",
+      1
+    ],
+    "actual": [
+      "hotel",
+      1
+    ]
+  },
+  {
+    "case": "Real Admin UI visa saves with server identity",
+    "status": "PASS",
+    "expected": [
+      "visa",
+      1
+    ],
+    "actual": [
+      "visa",
+      1
+    ]
+  },
+  {
+    "case": "Real Admin UI full_package saves with server identity",
+    "status": "PASS",
+    "expected": [
+      "full_package",
+      1
+    ],
+    "actual": [
+      "full_package",
+      1
+    ]
+  },
+  {
+    "case": "Real Admin UI field_1 saves with server identity",
+    "status": "PASS",
+    "expected": [
+      "field_1",
+      1
+    ],
+    "actual": [
+      "field_1",
+      1
+    ]
+  },
+  {
+    "case": "Real Admin UI field_2 saves with server identity",
+    "status": "PASS",
+    "expected": [
+      "field_2",
+      1
+    ],
+    "actual": [
+      "field_2",
+      1
+    ]
+  }
+]

@@ -13,6 +13,7 @@ import { TeamNotesDashboard } from "../team-notes/TeamNotesDashboard";
 import { useStaffNotes } from "../team-notes/staffNotesContext";
 import { TeamReportsPanel } from "../team-notes/TeamReportsPanel";
 import { StaffNotesPanel } from "../team-notes/StaffNotesPanel";
+import "../team-notes/team-workspace.css";
 
 export function DemoTeamTaskPage() {
   return (
@@ -40,8 +41,8 @@ function TeamWorkspace() {
   };
   // Keep the report workspace mounted across editor -> saved detail transitions.
   return (
-    <div className="space-y-6">
-      <header className={editing ? "hidden" : undefined}>
+    <div className="team-workspace min-w-0 space-y-6">
+      <header className={editing ? "hidden" : "team-workspace-hero"}>
         <p className="text-xs text-muted-foreground">Sistem / Tim</p>
         <h1 className="mt-1">Tugas & Laporan Tim</h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -53,9 +54,7 @@ function TeamWorkspace() {
       <div
         role="tablist"
         aria-label="Bagian tim"
-        className={
-          editing ? "hidden" : "flex gap-2 border-b border-border pb-3"
-        }
+        className={editing ? "hidden" : "team-workspace-tabs flex gap-2"}
       >
         {[
           ["notes", live ? "Laporan Tim" : "Catatan Lapangan"],

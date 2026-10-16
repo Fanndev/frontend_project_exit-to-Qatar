@@ -196,6 +196,44 @@ const timeline = (p) => p.getByRole("region", { name: "Timeline catatan" });
 const readRequests = (s) =>
   s.requests.filter((r) => r.method === "PATCH" && r.path.endsWith("/read/"));
 
+test("wave cards stay decorative, static and inside the team workspace at supported widths", async (t) => {
+  const { page } = await open(t, { role: "admin", count: 1 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.getByTestId("staff-note-card").waitFor();
+  for (const width of [375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const visual = await page.evaluate(() => {
+      const hero = document.querySelector(".team-workspace-hero");
+      const card = document.querySelector('[data-testid="staff-note-card"]');
+      const workspace = document.querySelector(".team-workspace");
+      const style = hero && getComputedStyle(hero);
+      const rect = workspace?.getBoundingClientRect();
+      return {
+        hero: !!hero,
+        heroBackground: style?.backgroundImage,
+        cardBackground: getComputedStyle(card).backgroundImage,
+        animation: style?.animationName,
+        bounded: !!rect && rect.left >= 0 && rect.right <= innerWidth + 1,
+      };
+    });
+    assert.equal(
+      visual.hero,
+      true,
+      "shared team header has the approved wave treatment",
+    );
+    assert.match(visual.heroBackground, /url\(/);
+    assert.match(visual.cardBackground, /url\(/);
+    assert.equal(visual.animation, "none");
+    assert.equal(visual.bounded, true, `workspace stays inside ${width}px`);
+  }
+  await page
+    .getByRole("tab", { name: "Laporan Tim", exact: true })
+    .press("Enter");
+  await page
+    .getByRole("heading", { name: "Laporan Tim", exact: true })
+    .waitFor();
+});
+
 test("A body first rendered in a hidden tab is read only after the tab becomes visible", async (t) => {
   const { page, state } = await open(t, { count: 1, hidden: true });
   await timeline(page).waitFor();

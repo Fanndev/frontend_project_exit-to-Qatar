@@ -324,6 +324,20 @@ export function readPage<T>(
     pages: integer(pagination.num_pages, 1),
   };
 }
+// Paket's native endpoints return an object/complete array, unlike reports.
+// Keep this compatibility at the Paket boundary; report errors stay strict.
+export function readPackageData(value: unknown): unknown {
+  const data = record(value);
+  return Object.hasOwn(data, "status") ? readData(data) : data;
+}
+export function readPackagePage<T>(
+  value: unknown,
+  parse: (item: unknown) => T,
+): Page<T> {
+  return Array.isArray(value)
+    ? { items: value.map(parse), count: value.length, pages: 1 }
+    : readPage(value, parse);
+}
 export function readCount(value: unknown): number {
   return integer(record(readData(value)).unread_count);
 }

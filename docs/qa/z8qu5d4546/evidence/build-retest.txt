@@ -1,0 +1,158 @@
+vite v7.3.1 building client environment for production...
+transforming...
+✓ 3513 modules transformed.
+rendering chunks...
+[plugin vite:reporter]
+(!) C:/Users/user/.codex/worktrees/laporan-tim-workspace/frontend_project_exit-to-Qatar/src/pages/error/404.tsx is dynamically imported by C:/Users/user/.codex/worktrees/laporan-tim-workspace/frontend_project_exit-to-Qatar/src/app/pages.tsx but also statically imported by C:/Users/user/.codex/worktrees/laporan-tim-workspace/frontend_project_exit-to-Qatar/src/app/router.tsx, dynamic import will not move module into another chunk.
+
+computing gzip size...
+dist/index.html                                           1.38 kB │ gzip:   0.53 kB
+dist/assets/geist-cyrillic-wght-normal-CHSlOQsW.woff2    14.69 kB
+dist/assets/geist-latin-ext-wght-normal-DMtmJ5ZE.woff2   15.31 kB
+dist/assets/geist-latin-wght-normal-Dm3htQBi.woff2       28.40 kB
+dist/assets/VisaRegistrationPage-CIGW-MKW.css            15.61 kB │ gzip:   6.46 kB
+dist/assets/index-CAVxcGGn.css                          311.50 kB │ gzip:  46.29 kB
+dist/assets/debounce-USKMpcwC.js                          0.12 kB │ gzip:   0.12 kB
+dist/assets/loader-circle-CVadFeAr.js                     0.14 kB │ gzip:   0.15 kB
+dist/assets/plus-Dxp6JcAN.js                              0.15 kB │ gzip:   0.15 kB
+dist/assets/clock-YyOWM_xw.js                             0.17 kB │ gzip:   0.17 kB
+dist/assets/arrow-right-D0-HIeu7.js                       0.17 kB │ gzip:   0.16 kB
+dist/assets/arrow-up-right-8IIBfeDz.js                    0.17 kB │ gzip:   0.16 kB
+dist/assets/ban-bDFdb9qp.js                               0.18 kB │ gzip:   0.17 kB
+dist/assets/user-D1G3PE22.js                              0.19 kB │ gzip:   0.18 kB
+dist/assets/usePayment-DATBcYeV.js                        0.20 kB │ gzip:   0.17 kB
+dist/assets/circle-x-BRJpV9RY.js                          0.20 kB │ gzip:   0.18 kB
+dist/assets/credit-card-DQV6DhIg.js                       0.21 kB │ gzip:   0.19 kB
+dist/assets/mail-Bjmy-5Xr.js                              0.21 kB │ gzip:   0.20 kB
+dist/assets/dollar-sign-CC5y7Bry.js                       0.22 kB │ gzip:   0.19 kB
+dist/assets/ellipsis-DPMClRoD.js                          0.22 kB │ gzip:   0.16 kB
+dist/assets/upload-B4yFhbi_.js                            0.23 kB │ gzip:   0.19 kB
+dist/assets/ellipsis-vertical-DEcDfc_w.js                 0.23 kB │ gzip:   0.17 kB
+dist/assets/copy-C0FfgJ8a.js                              0.23 kB │ gzip:   0.21 kB
+dist/assets/download-8rthBDQr.js                          0.23 kB │ gzip:   0.19 kB
+dist/assets/activity-fWjP9qQb.js                          0.24 kB │ gzip:   0.20 kB
+dist/assets/globe-Dg09Nl8q.js                             0.24 kB │ gzip:   0.19 kB
+dist/assets/user-check-exuC5ypx.js                        0.24 kB │ gzip:   0.21 kB
+dist/assets/banknote-BngDCRVP.js                          0.24 kB │ gzip:   0.21 kB
+dist/assets/message-circle-vzypHl21.js                    0.24 kB │ gzip:   0.21 kB
+dist/assets/circle-question-mark-_MyP9oc1.js              0.24 kB │ gzip:   0.21 kB
+dist/assets/circle-alert-CJNHgV4H.js                      0.25 kB │ gzip:   0.19 kB
+dist/assets/external-link-CfnVOfnZ.js                     0.25 kB │ gzip:   0.20 kB
+dist/assets/eye-Bzt8zYnT.js                               0.25 kB │ gzip:   0.20 kB
+dist/assets/trash-a12-oxLU.js                             0.25 kB │ gzip:   0.19 kB
+dist/assets/formatRupiah-CAkKd9Hm.js                      0.25 kB │ gzip:   0.21 kB
+dist/assets/map-pin-Dv6n1XqG.js                           0.26 kB │ gzip:   0.22 kB
+dist/assets/calendar-DH_8yHAX.js                          0.26 kB │ gzip:   0.21 kB
+dist/assets/triangle-alert-DIgYKEAZ.js                    0.27 kB │ gzip:   0.22 kB
+dist/assets/image-D1_acAKY.js                             0.27 kB │ gzip:   0.22 kB
+dist/assets/pencil-BbrGUXAG.js                            0.28 kB │ gzip:   0.23 kB
+dist/assets/wallet-ClthyUux.js                            0.29 kB │ gzip:   0.21 kB
+dist/assets/hash-DRGYpAku.js                              0.30 kB │ gzip:   0.19 kB
+dist/assets/plane-DAr_Z1Uo.js                             0.30 kB │ gzip:   0.25 kB
+dist/assets/badge-check-CC7LwfwR.js                       0.31 kB │ gzip:   0.21 kB
+dist/assets/shield-check-e8zs8sbo.js                      0.32 kB │ gzip:   0.25 kB
+dist/assets/square-pen-DDTsnN0W.js                        0.32 kB │ gzip:   0.24 kB
+dist/assets/refresh-cw-CjjYQtzX.js                        0.32 kB │ gzip:   0.23 kB
+dist/assets/phone-BS0ryZVN.js                             0.32 kB │ gzip:   0.23 kB
+dist/assets/id-card-ACC1zuwQ.js                           0.32 kB │ gzip:   0.25 kB
+dist/assets/trash-2-tRUV2UVp.js                           0.33 kB │ gzip:   0.22 kB
+dist/assets/camera-DZZW1YAw.js                            0.34 kB │ gzip:   0.25 kB
+dist/assets/bookingStore-BP_xC7rD.js                      0.34 kB │ gzip:   0.19 kB
+dist/assets/file-down-B2rvipfe.js                         0.36 kB │ gzip:   0.25 kB
+dist/assets/hourglass-jpPBwE_c.js                         0.36 kB │ gzip:   0.24 kB
+dist/assets/package-BW7VCl-l.js                           0.37 kB │ gzip:   0.26 kB
+dist/assets/building-2-D3AJ9Xoc.js                        0.38 kB │ gzip:   0.24 kB
+dist/assets/landmark-DS2brz53.js                          0.40 kB │ gzip:   0.26 kB
+dist/assets/file-image-kwAFaF7U.js                        0.40 kB │ gzip:   0.28 kB
+dist/assets/layers-DaKvzc0N.js                            0.42 kB │ gzip:   0.24 kB
+dist/assets/sliders-horizontal-BjYV0pFP.js                0.43 kB │ gzip:   0.24 kB
+dist/assets/star-LTeFcHm9.js                              0.47 kB │ gzip:   0.29 kB
+dist/assets/useStaffAccount-SAV9c6Bh.js                   0.55 kB │ gzip:   0.38 kB
+dist/assets/stamp-7nU9twDP.js                             0.58 kB │ gzip:   0.35 kB
+dist/assets/qr-code-Q0CJ7lwt.js                           0.65 kB │ gzip:   0.31 kB
+dist/assets/receipt-ClsRPo9P.js                           0.66 kB │ gzip:   0.29 kB
+dist/assets/stayFilter-CiRUOKFk.js                        0.73 kB │ gzip:   0.45 kB
+dist/assets/shallow-BucHFSxO.js                           0.88 kB │ gzip:   0.45 kB
+dist/assets/receipt-text-DKVfb4Lp.js                      0.93 kB │ gzip:   0.40 kB
+dist/assets/staffContactStore-qRwyo9JY.js                 1.15 kB │ gzip:   0.45 kB
+dist/assets/textarea-BDCN__Ey.js                          1.26 kB │ gzip:   0.62 kB
+dist/assets/bankAccountStore-DnZet0se.js                  1.61 kB │ gzip:   0.59 kB
+dist/assets/invoiceStore-CXU5jboK.js                      1.63 kB │ gzip:   0.62 kB
+dist/assets/serviceStore-CJUsgVkF.js                      1.64 kB │ gzip:   0.56 kB
+dist/assets/busStore-4d0XRsEt.js                          1.81 kB │ gzip:   0.60 kB
+dist/assets/destinationStore-BVx2zwsA.js                  2.01 kB │ gzip:   0.68 kB
+dist/assets/form-CqMx1OHV.js                              2.05 kB │ gzip:   0.94 kB
+dist/assets/customerStore-Dg3tO1XH.js                     2.20 kB │ gzip:   0.83 kB
+dist/assets/index-B4KL89Wi.js                             2.24 kB │ gzip:   1.05 kB
+dist/assets/detail-DnE4w0om.js                            2.38 kB │ gzip:   1.04 kB
+dist/assets/MyPagination-C50zwdzN.js                      2.45 kB │ gzip:   0.96 kB
+dist/assets/feedbackPublicData-B-hlxLv-.js                2.96 kB │ gzip:   1.23 kB
+dist/assets/TentangKami-sORrUbnq.js                       3.10 kB │ gzip:   1.28 kB
+dist/assets/paymentStore-4RdClFHY.js                      3.19 kB │ gzip:   0.94 kB
+dist/assets/VerifyPaymentModal-DGssVPwB.js                3.51 kB │ gzip:   1.46 kB
+dist/assets/RefundCreateDialog-B0e3jJLz.js                3.82 kB │ gzip:   1.28 kB
+dist/assets/form-DFD68ooe.js                              3.89 kB │ gzip:   1.73 kB
+dist/assets/LoginPage-BhmozoK_.js                         5.05 kB │ gzip:   1.79 kB
+dist/assets/detail-CYB9EY3y.js                            5.47 kB │ gzip:   1.78 kB
+dist/assets/RefundPage-PZ55aywh.js                        5.49 kB │ gzip:   1.94 kB
+dist/assets/page-H1OV-RT4.js                              5.60 kB │ gzip:   2.13 kB
+dist/assets/Navbar-DRyS0Cbm.js                            5.88 kB │ gzip:   1.59 kB
+dist/assets/useJamaahStore-0kTUnG5Z.js                    5.99 kB │ gzip:   1.56 kB
+dist/assets/PackageSearchCombobox-COsgK9_w.js             6.13 kB │ gzip:   2.40 kB
+dist/assets/form-D4NjzjF4.js                              6.44 kB │ gzip:   2.08 kB
+dist/assets/InfoTerkiniDetail-BmEmo3Cl.js                 6.54 kB │ gzip:   2.32 kB
+dist/assets/staffStore-D0tSxRtx.js                        7.17 kB │ gzip:   2.70 kB
+dist/assets/CheckInPage-Cqu5E0Xu.js                       7.18 kB │ gzip:   2.36 kB
+dist/assets/InfoTerkini-B5p41vTW.js                       7.22 kB │ gzip:   2.68 kB
+dist/assets/form-CW41PmJk.js                              8.49 kB │ gzip:   2.97 kB
+dist/assets/form-DG2YFi1d.js                              9.19 kB │ gzip:   2.91 kB
+dist/assets/custom-select-LzErOJGH.js                     9.35 kB │ gzip:   3.13 kB
+dist/assets/page-Bjdrq4jk.js                              9.79 kB │ gzip:   2.75 kB
+dist/assets/page-DKUuXME0.js                              9.96 kB │ gzip:   3.71 kB
+dist/assets/form-bPQHwpVJ.js                             10.06 kB │ gzip:   3.15 kB
+dist/assets/page-Dg0_zL5l.js                             10.24 kB │ gzip:   3.81 kB
+dist/assets/MyForm-BvOAd1az.js                           10.48 kB │ gzip:   3.63 kB
+dist/assets/FeedbackPage-CDWpTXqJ.js                     10.55 kB │ gzip:   3.99 kB
+dist/assets/page-CWa9Ev4S.js                             10.98 kB │ gzip:   3.33 kB
+dist/assets/page-BfcU7SGr.js                             11.04 kB │ gzip:   3.18 kB
+dist/assets/MyTable-CjFLLyPs.js                          11.29 kB │ gzip:   4.08 kB
+dist/assets/detail-D-9VIEHg.js                           12.41 kB │ gzip:   3.41 kB
+dist/assets/PaymentStatusPage-C4vfw9Ts.js                12.54 kB │ gzip:   3.58 kB
+dist/assets/DuplicateDataModal-DAE6cztR.js               12.71 kB │ gzip:   4.59 kB
+dist/assets/Kontak-BzMGecXe.js                           13.52 kB │ gzip:   4.37 kB
+dist/assets/VisaPaymentPage-BjQUAj9C.js                  13.93 kB │ gzip:   4.06 kB
+dist/assets/form-BYtDsJ9X.js                             15.22 kB │ gzip:   4.02 kB
+dist/assets/page-BFODrShm.js                             16.10 kB │ gzip:   5.18 kB
+dist/assets/detail-crXsEn3S.js                           18.17 kB │ gzip:   5.02 kB
+dist/assets/index-CahHt5F8.js                            18.23 kB │ gzip:   6.96 kB
+dist/assets/Home-DZQ-IfvC.js                             19.83 kB │ gzip:   5.67 kB
+dist/assets/InvoiceDetailPage-C8LwTXOI.js                20.95 kB │ gzip:   5.18 kB
+dist/assets/page-BhtPMIiL.js                             21.32 kB │ gzip:   5.32 kB
+dist/assets/detail-CO_BDrHH.js                           23.50 kB │ gzip:   4.79 kB
+dist/assets/detail-dDn1vnb6.js                           24.09 kB │ gzip:   6.52 kB
+dist/assets/AddJamaahPage-C4cOiosG.js                    24.31 kB │ gzip:   5.44 kB
+dist/assets/PackagePaymentPage-Db9EcFPi.js               24.73 kB │ gzip:   6.47 kB
+dist/assets/JadwalBus-CZg1fcP1.js                        28.26 kB │ gzip:   7.92 kB
+dist/assets/page-BhFh6C5I.js                             28.52 kB │ gzip:   7.56 kB
+dist/assets/Dashboard-K-zmQ8KC.js                        32.76 kB │ gzip:   9.33 kB
+dist/assets/page-D5MHSN3V.js                             34.68 kB │ gzip:   9.03 kB
+dist/assets/detail-CHUg1Hh6.js                           41.26 kB │ gzip:  10.77 kB
+dist/assets/page-CiBInV2e.js                             41.85 kB │ gzip:  10.62 kB
+dist/assets/RegisterPage-u5FFJZxX.js                     44.81 kB │ gzip:   9.92 kB
+dist/assets/detail-C8wIbb4F.js                           48.22 kB │ gzip:  11.30 kB
+dist/assets/page-C1PHOVeb.js                             48.59 kB │ gzip:  15.23 kB
+dist/assets/page-Do0dzb7e.js                             54.41 kB │ gzip:  15.10 kB
+dist/assets/CalculatorPage-Ck5UzOUM.js                   73.93 kB │ gzip:  16.84 kB
+dist/assets/sweetalert2.esm.all-DE6NlnlT.js              78.94 kB │ gzip:  20.95 kB
+dist/assets/page-DmVME8ZE.js                            112.44 kB │ gzip:  30.49 kB
+dist/assets/page-xvtIbTh2.js                            133.36 kB │ gzip:  29.73 kB
+dist/assets/VisaRegistrationPage-Cn0A7Ok2.js            192.72 kB │ gzip:  52.38 kB
+dist/assets/AreaChart-CVqoCvXI.js                       370.95 kB │ gzip: 109.16 kB
+dist/assets/page-CW9JldOk.js                            400.06 kB │ gzip: 117.43 kB
+dist/assets/index-92PXRGiz.js                           788.13 kB │ gzip: 245.45 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 32.61s

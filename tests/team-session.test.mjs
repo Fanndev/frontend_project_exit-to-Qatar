@@ -187,10 +187,7 @@ test("editor loads every assignment page and only assigned package IDs for Staff
                 previous: null,
               },
             }
-          : {
-              status: true,
-              data: { ...pack, id: config.url.includes("/13/") ? 13 : 12 },
-            },
+          : { ...pack, id: config.url.includes("/13/") ? 13 : 12 },
       };
     },
   };
@@ -213,4 +210,55 @@ test("editor loads every assignment page and only assigned package IDs for Staff
   const before = calls.length;
   await assert.rejects(api.editor.catalog(), /Sesi berubah/);
   assert.equal(calls.length, before);
+});
+
+test("Admin editor accepts the native complete Paket array without truncating at requested page_size", async () => {
+  const packages = Array.from({ length: 125 }, (_, index) => ({
+    id: index + 1,
+    name: `Paket ${index + 1}`,
+    group: "Batch nyata",
+    departure_date: "2026-10-20",
+    is_archived: false,
+    variants: [],
+  }));
+  globalThis.teamTest = {
+    auth: { accessToken: "admin-catalog", role: "admin" },
+    http: async () => ({ data: packages }),
+  };
+  const api = createTeamApi(
+    "admin-catalog",
+    "admin",
+    new AbortController().signal,
+  );
+  const catalog = await api.editor.catalog();
+  assert.equal(catalog.packages.length, 125);
+  assert.equal(catalog.packages.at(-1).id, 125);
+});
+
+test("Paket filter reads the native unpaginated array and keeps errors distinct from an empty list", async () => {
+  let body = [{ id: 71, name: "Qatar", group: "Batch 1" }];
+  globalThis.teamTest = {
+    auth: { accessToken: "staff-packages", role: "staff" },
+    http: async () => ({ data: body }),
+  };
+  const api = createTeamApi(
+    "staff-packages",
+    "staff",
+    new AbortController().signal,
+  );
+  assert.deepEqual(await api.packages("Qatar", 1), {
+    items: [{ id: 71, name: "Qatar", group: "Batch 1" }],
+    count: 1,
+    pages: 1,
+  });
+  body = [];
+  assert.deepEqual(await api.packages("absent", 1), {
+    items: [],
+    count: 0,
+    pages: 1,
+  });
+  body = { status: false, detail: "Service failed" };
+  await assert.rejects(api.packages("", 1));
+  body = { count: 50 }; // Missing results must not become a successful empty list.
+  await assert.rejects(api.packages("", 1));
 });

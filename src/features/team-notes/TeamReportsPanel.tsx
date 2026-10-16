@@ -456,7 +456,7 @@ export function TeamReportsPanel() {
       >
         <DialogContent
           onCloseAutoFocus={restoreFocus}
-          className="admin-theme max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
+          className="admin-theme team-workspace-dialog max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
         >
           <DialogHeader>
             <DialogTitle className="[overflow-wrap:anywhere]">
