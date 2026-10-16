@@ -656,7 +656,7 @@ export default function AdminServicePage() {
     <>
       <AdminLayout>
         <div className="min-w-0 space-y-5">
-          <h1 className="font-bold">Paket Perjalanan</h1>
+          <h1 id="package-catalog-heading" tabIndex={-1} className="font-bold">Paket Perjalanan</h1>
           <PackageCatalogToolbar filters={filters} packages={catalog?.items ?? []} resultCount={catalog && !loading && !error ? renderedData.length : null} loading={loading}
             onChange={changeFilters} onReset={resetFilters} onRefresh={() => void getAllData()}
             onAdd={() => { setSelectedPkgForEdit(null); setIsAddModalOpen(true); }} />

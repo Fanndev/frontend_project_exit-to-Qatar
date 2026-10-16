@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Bus,
@@ -8,6 +8,8 @@ import {
   Pencil,
   Power,
   Trash2,
+  Archive,
+  ArchiveRestore,
 } from "lucide-react";
 import { isAxiosError } from "axios";
 import { toast } from "react-toastify";
@@ -74,7 +76,7 @@ export function PackageStatusBadges({ item }: { item: CatalogPackage }) {
   );
 }
 
-type ActionDialog = "stage" | "active" | "delete";
+type ActionDialog = "stage" | "active" | "delete" | "archive" | "unarchive";
 
 export function PackageRowActions({
   item,
@@ -90,23 +92,25 @@ export function PackageRowActions({
   const navigate = useNavigate();
   const role = useAuthStore((state) => state.role);
   const token = useAuthStore((state) => state.accessToken);
-  // TravelPackageViewSet uses IsAdminOrStaff for update, destroy and broadcast.
+  // Match TravelPackageViewSet's IsAdminOrStaff permissions.
   const canManage = !!token && (role === "admin" || role === "staff");
   const [dialog, setDialog] = useState<ActionDialog | null>(null);
   const [stage, setStage] = useState(item.package_stage || "");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const archiveCompleted = useRef(false);
   const stages = stageOptions(
     item.has_visa_only ? "visa_only" : "full_package",
   );
   const activationBlocked =
-    !item.is_active && !item.has_visa_only && !item.bus_count;
+    !!item.is_archived || (!item.is_active && !item.has_visa_only && !item.bus_count);
   const isCurrentSession = () =>
     canManage &&
     useAuthStore.getState().accessToken === token &&
     useAuthStore.getState().role === role;
   const openDialog = (action: ActionDialog) => {
     if (!isCurrentSession()) return;
+    archiveCompleted.current = false;
     setStage(item.package_stage || "");
     setError("");
     setDialog(action);
@@ -126,6 +130,8 @@ export function PackageRowActions({
       const path = `/v1/paket/${encodeURIComponent(String(item.id))}/`;
       const config = { headers: { Authorization: `Bearer ${token}` } };
       if (dialog === "delete") await api.delete(path, config);
+      else if (dialog === "archive" || dialog === "unarchive")
+        await api.post(`${path}${dialog}/`, {}, config);
       else
         await api.patch(
           path,
@@ -135,13 +141,18 @@ export function PackageRowActions({
           config,
         );
       if (!isCurrentSession()) return;
+      archiveCompleted.current = dialog === "archive" || dialog === "unarchive";
       setDialog(null);
       toast.success(
-        dialog === "delete"
-          ? "Paket berhasil dihapus."
-          : dialog === "stage"
-            ? "Tahapan paket berhasil diperbarui."
-            : "Status keaktifan paket berhasil diperbarui.",
+        dialog === "archive"
+          ? "Paket berhasil diarsipkan."
+          : dialog === "unarchive"
+            ? "Paket berhasil dipulihkan."
+            : dialog === "delete"
+              ? "Paket berhasil dihapus."
+              : dialog === "stage"
+                ? "Tahapan paket berhasil diperbarui."
+                : "Status keaktifan paket berhasil diperbarui.",
       );
       await onChanged();
     } catch (failure) {
@@ -151,13 +162,17 @@ export function PackageRowActions({
     }
   };
   const title =
-    dialog === "delete"
-      ? "Hapus Paket?"
-      : dialog === "stage"
-        ? "Ubah Tahapan Paket"
-        : item.is_active
-          ? "Nonaktifkan Paket?"
-          : "Aktifkan Paket?";
+    dialog === "archive"
+      ? "Arsipkan Paket?"
+      : dialog === "unarchive"
+        ? "Pulihkan Paket?"
+        : dialog === "delete"
+          ? "Hapus Paket?"
+          : dialog === "stage"
+            ? "Ubah Tahapan Paket"
+            : item.is_active
+              ? "Nonaktifkan Paket?"
+              : "Aktifkan Paket?";
   return (
     <>
       <div
@@ -247,12 +262,19 @@ export function PackageRowActions({
                     {item.is_active ? "Nonaktifkan" : "Aktifkan"}
                     {activationBlocked && (
                       <span className="block text-xs leading-4">
-                        Tambahkan bus aktif terlebih dahulu
+                        {item.is_archived ? "Pulihkan paket terlebih dahulu" : "Tambahkan bus aktif terlebih dahulu"}
                       </span>
                     )}
                   </span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className="min-h-11 cursor-pointer"
+                  onSelect={() => openDialog(item.is_archived ? "unarchive" : "archive")}
+                >
+                  {item.is_archived ? <ArchiveRestore aria-hidden="true" /> : <Archive aria-hidden="true" />}
+                  {item.is_archived ? "Pulihkan Paket" : "Arsipkan Paket"}
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   variant="destructive"
                   className="min-h-11 cursor-pointer"
@@ -275,6 +297,13 @@ export function PackageRowActions({
         <DialogContent
           className="admin-theme sm:max-w-md motion-reduce:!animate-none"
           showCloseButton={!pending}
+          onCloseAutoFocus={(event) => {
+            if (archiveCompleted.current) {
+              event.preventDefault();
+              document.getElementById("package-catalog-heading")?.focus();
+              archiveCompleted.current = false;
+            }
+          }}
         >
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
@@ -282,13 +311,17 @@ export function PackageRowActions({
               <span className="block font-semibold text-foreground break-words">
                 {item.name}
               </span>
-              {dialog === "delete"
-                ? "Paket akan dihapus permanen. Tindakan ini tidak bisa dibatalkan; paket dengan riwayat operasional tetap mengikuti perlindungan server."
-                : dialog === "stage"
-                  ? "Perubahan tahapan mengikuti validasi server dan memperbarui status jamaah terkait."
-                  : item.is_active
-                    ? "Jamaah tidak bisa mendaftar ke paket yang tidak aktif."
-                    : "Paket akan diaktifkan kembali sesuai validasi server."}
+              {dialog === "archive"
+                ? "Mengarsipkan paket akan menyembunyikannya dari operasional aktif dan halaman publik. Arsip tidak menghapus jamaah maupun transaksi. Paket dapat dipulihkan kembali."
+                : dialog === "unarchive"
+                  ? "Paket akan aktif kembali dan masuk ke daftar operasional. Paket dapat tampil kembali di halaman publik sesuai aturan pendaftaran. Riwayat jamaah dan transaksi tetap tersimpan."
+                  : dialog === "delete"
+                    ? "Paket akan dihapus permanen. Tindakan ini tidak bisa dibatalkan; paket dengan riwayat operasional tetap mengikuti perlindungan server."
+                    : dialog === "stage"
+                      ? "Perubahan tahapan mengikuti validasi server dan memperbarui status jamaah terkait."
+                      : item.is_active
+                        ? "Jamaah tidak bisa mendaftar ke paket yang tidak aktif."
+                        : "Paket akan diaktifkan kembali sesuai validasi server."}
             </DialogDescription>
           </DialogHeader>
           {dialog === "stage" && (
@@ -355,13 +388,17 @@ export function PackageRowActions({
             >
               {pending
                 ? "Memproses…"
-                : dialog === "delete"
-                  ? "Ya, Hapus"
-                  : dialog === "stage"
-                    ? "Simpan Tahapan"
-                    : item.is_active
-                      ? "Ya, Nonaktifkan"
-                      : "Ya, Aktifkan"}
+                : dialog === "archive"
+                  ? "Ya, Arsipkan"
+                  : dialog === "unarchive"
+                    ? "Ya, Pulihkan"
+                    : dialog === "delete"
+                      ? "Ya, Hapus"
+                      : dialog === "stage"
+                        ? "Simpan Tahapan"
+                        : item.is_active
+                          ? "Ya, Nonaktifkan"
+                          : "Ya, Aktifkan"}
             </Button>
           </DialogFooter>
         </DialogContent>
