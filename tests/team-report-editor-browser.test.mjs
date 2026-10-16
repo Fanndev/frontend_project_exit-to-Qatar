@@ -364,6 +364,18 @@ async function fillHotel(page) {
       .fill(`Nama manual ${i}`);
 }
 
+test("wave editor header keeps the save status readable on its light chip", async (t) => {
+  const { page } = await open(t);
+  const chip = page.locator('[data-testid="report-editor"] > header > span');
+  assert.equal(await chip.innerText(), "Belum disimpan");
+  const colors = await chip.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { text: style.color, background: style.backgroundColor };
+  });
+  assert.equal(colors.text, "rgb(23, 35, 56)");
+  assert.equal(colors.background, "rgb(250, 248, 245)");
+});
+
 test("mobile preview tabs preserve input, keyboard navigation works, and unsaved content cannot be copied or downloaded", async (t) => {
   const { page, state } = await open(t, { width: 375 });
   await fillHotel(page);

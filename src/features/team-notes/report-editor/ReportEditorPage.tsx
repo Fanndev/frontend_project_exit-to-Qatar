@@ -302,7 +302,7 @@ export function ReportEditorPage({
   };
   return (
     <div data-testid="report-editor" className="min-w-0 space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="team-workspace-hero flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium text-primary">
             Laporan Tim / Laporan Baru
@@ -319,7 +319,7 @@ export function ReportEditorPage({
             simpan.
           </p>
         </div>
-        <span className="rounded-full border border-border bg-background px-3 py-1.5 text-xs">
+        <span className="rounded-full border border-border bg-background px-3 py-1.5 text-xs text-foreground">
           {saving
             ? "Menyimpan…"
             : saveFailed

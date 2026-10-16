@@ -272,7 +272,7 @@ function NoteForm({
         if (!value && !saving) onClose();
       }}
     >
-      <DialogContent className="admin-theme max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="admin-theme team-workspace-dialog max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Kirim Catatan untuk Staff</DialogTitle>
           <DialogDescription>

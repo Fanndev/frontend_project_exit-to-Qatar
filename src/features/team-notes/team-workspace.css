@@ -1,0 +1,101 @@
+/* Page-scoped decoration: background images cannot intercept input or focus.
+   Keep tables compact and form controls plain; waves never animate. */
+.team-workspace,
+.team-workspace-dialog {
+  --team-card-shadow: 0 3px 14px #510e2706;
+}
+
+.team-workspace .team-workspace-hero {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid #ffffff14;
+  border-radius: 1.5rem;
+  color: #ffffff;
+  background-color: #510e27;
+  background-image:
+    url("./assets/hero-wave.svg"),
+    linear-gradient(115deg, #510e27 0%, #751330 58%, #962349 100%);
+  background-repeat: no-repeat;
+  background-position:
+    right bottom,
+    center;
+  background-size:
+    auto 100%,
+    cover;
+  box-shadow: 0 6px 20px #510e2714;
+}
+
+.team-workspace-hero :is(h1, h2) {
+  color: #ffffff;
+  outline-color: #ffffff;
+}
+
+.team-workspace-hero p {
+  max-width: 44rem;
+  color: #f7e7ed;
+}
+
+.team-workspace-hero > p:first-child,
+.team-workspace-hero > div > p:first-child {
+  color: #f5d993;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.team-workspace .admin-panel,
+.team-workspace-dialog,
+.team-workspace-dialog .admin-panel {
+  border-radius: 1.25rem;
+  background-color: var(--card);
+  background-image: url("./assets/card-wave.svg");
+  background-position: right bottom;
+  background-repeat: no-repeat;
+  background-size: 15rem 7.5rem;
+  box-shadow: var(--team-card-shadow);
+}
+
+.team-workspace .team-workspace-tabs {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+}
+
+.team-workspace-tabs [role="tab"] {
+  border-radius: 0.75rem;
+  background: transparent;
+}
+
+.team-workspace-tabs [role="tab"][aria-selected="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 2px 5px #510e2714;
+}
+
+@media (hover: hover) {
+  .team-workspace-tabs [role="tab"][aria-selected="false"]:hover {
+    background: var(--accent);
+  }
+}
+
+@media (max-width: 639px) {
+  .team-workspace .team-workspace-hero {
+    border-radius: 1.25rem;
+    background-size:
+      auto 75%,
+      cover;
+  }
+
+  .team-workspace .admin-panel,
+  .team-workspace-dialog,
+  .team-workspace-dialog .admin-panel {
+    background-size: 11rem 5.5rem;
+  }
+
+  .team-workspace-tabs [role="tab"] {
+    padding-inline: 0.75rem;
+  }
+}
