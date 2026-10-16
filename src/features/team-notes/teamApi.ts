@@ -13,6 +13,7 @@ import {
   reportQuery,
   readData,
   readPage,
+  readPackagePage,
   readReport,
   readStaffNote,
   readCount,
@@ -105,7 +106,7 @@ export function createTeamApi(
         readData(await request("get", reports + encodeURIComponent(id) + "/")),
       ),
     packages: async (search: string, page: number) =>
-      readPage(
+      readPackagePage(
         await request("get", "/v1/paket/", undefined, {
           search,
           page,

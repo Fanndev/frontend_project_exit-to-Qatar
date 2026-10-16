@@ -1,4 +1,11 @@
-import { readData, readPage, readReport, type TeamRole } from "../teamData";
+import {
+  readData,
+  readPage,
+  readPackageData,
+  readPackagePage,
+  readReport,
+  type TeamRole,
+} from "../teamData";
 import {
   readAssignment,
   readBus,
@@ -21,12 +28,13 @@ export function createEditorApi(request: Request, role: TeamRole) {
     url: string,
     read: (value: unknown) => T,
     filters = {},
+    readResponse = readPage<T>,
   ) {
     const items: T[] = [];
     let page = 1,
       pages = 1;
     do {
-      const result = readPage(
+      const result = readResponse(
         await request("get", url, undefined, {
           ...filters,
           page,
@@ -58,13 +66,18 @@ export function createEditorApi(request: Request, role: TeamRole) {
                 ),
               ].map(async (id) =>
                 readEditorPackage(
-                  readData(await request("get", `/v1/paket/${id}/`)),
+                  readPackageData(await request("get", `/v1/paket/${id}/`)),
                 ),
               ),
             )
-          : await allPages("/v1/paket/", readEditorPackage, {
-              is_archived: false,
-            });
+          : await allPages(
+              "/v1/paket/",
+              readEditorPackage,
+              {
+                is_archived: false,
+              },
+              readPackagePage,
+            );
       return {
         assignments,
         packages: [

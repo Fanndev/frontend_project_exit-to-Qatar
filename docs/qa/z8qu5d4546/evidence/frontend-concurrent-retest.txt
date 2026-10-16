@@ -1,0 +1,310 @@
+✔ backend counters remain authoritative even when KPI/page counts differ (7.5242ms)
+✔ Staff snapshot never retains financial fields, rankings, or financial activities (1.3241ms)
+✔ true empty response keeps legitimate zero counts and empty arrays (0.8936ms)
+✔ missing, invalid and failed counters throw instead of silently becoming zero (2.1552ms)
+✔ today-only check-in fields are copied only when server supplies both; busless stays null (1.2736ms)
+✔ incomplete seat pair is rejected rather than inventing capacity (0.6838ms)
+✔ Admin retains supplied finance while absent finance does not block operations (1.3356ms)
+✔ financial reports follow existing contract and accept a valid empty chart (1.3214ms)
+✔ selected package identity forms the existing departure detail route safely (1.0694ms)
+✔ dashboard preview seed writes reproducible synthetic data without a database (1222.1178ms)
+✔ seeder rejects invalid calendar dates instead of generating misleading timelines (329.3122ms)
+✔ demo payload cannot activate in production or normal dev; role mismatch also ignores it (552.9327ms)
+✔ feedback validates rating and trimmed comment boundaries without requiring publication consent (4.5542ms)
+✔ feedback response rejects malformed data and projects only allowed public keys (2.3844ms)
+✔ demo rejects guest internal access, Staff publication, null JSON and forged roles (380.6413ms)
+✔ demo verification enforces wrong-code attempts, expiry, cooldown and travel eligibility (360.9329ms)
+✔ demo saves one review atomically and derives identity instead of accepting forged publication (291.5822ms)
+✔ public response exposes only curated consented testimonials and unpublish preserves internal comments (413.9959ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ staff: existing module loads real invitation/response APIs and review remains explicit (33648.6306ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ admin: existing module loads real invitation/response APIs and review remains explicit (6509.7647ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ filters use server parameters, package choices include later pages, and changing filters resets pagination (15182.338ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ summary uses server totals and visibly explains invitation cohort dates (5242.0859ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ internal notes are separate, Unicode validated, and display server author/time without auto-review (7916.3261ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ failed mutations retain note text, show error, and never invent review metadata (6152.0669ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ restricted retry requires confirmation and 202 means pending, never delivered/read (6055.358ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ retry is absent for answered, expired, exhausted, accepted, and uncertain invitations (30636.4456ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ backend retry refusal is shown without changing delivery status (5287.9441ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ empty, filtered no-match, API error, and permission denial are distinct (15291.6252ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ guest cannot load internal data (3272.8528ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ account switch and logout clear a pending internal response and its private details (5725.5893ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ mobile detail has no overflow and keyboard tabs/dialog remain usable (4386.2935ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ acknowledged notes survive a failed reload and block duplicate saves until detail refresh (4287.7724ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ queued retry with failed reload cannot resend until a fresh server state is read (4081.9536ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ late review from a previous account cannot populate the new account session (5950.036ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ reviewing the last filtered page reloads page one when the reviewed row leaves the cohort (5206.3429ms)
+ℹ Error: Test hook "before" at tests\feedback-internal-browser.test.mjs:11:1 generated asynchronous activity after the test ended. This activity created the error "Error: EBUSY: resource busy or locked, watch 'C:\Users\user\.codex\worktrees\laporan-tim-workspace\frontend_project_exit-to-Qatar\.qa_runtime\exit-team-qa-z8qu5d4546-20261016\browser-retest\hotel-ui.pdf'" and would have caused the test to fail, but instead triggered an unhandledRejection event.
+✖ tests\feedback-internal-browser.test.mjs (168634.2877ms)
+✔ internal records retain server snapshots and omit tokens, links, identity documents and finance (10.9401ms)
+✔ nullable historical actor/package IDs retain their server names and original text (0.924ms)
+✔ malformed records, false-success envelopes, duplicate IDs and invalid counters are errors (2.695ms)
+✔ summary and pagination use server totals rather than current page length (0.687ms)
+✔ typed filters trim search, preserve explicit false, and omit invitation-only state on response queries (2.5027ms)
+✔ retry candidates exclude nonfailed, answered, consumed, expired and exhausted records (0.8308ms)
+✔ note payload is textual, nonblank, counts Unicode and excludes client actors (1.5553ms)
+✔ existing table keeps default selection but can hide it for feedback (8843.3456ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ full_package: invitation context resolves and saves five fields without identity or admin auth (36299.7046ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ visa_only: invitation context resolves and saves five fields without identity or admin auth (7780.9793ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ missing, malformed, duplicate, and query-only tokens never resolve or submit (14361.1556ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ invalid_token: resolve shows a terminal state without answers (3242.0213ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ expired_token: resolve shows a terminal state without answers (3303.7816ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ used_token: resolve shows a terminal state without answers (3307.8099ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ required ratings, whitespace-only message, explicit consent, and Unicode limits block invalid submissions (8220.2614ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ double click sends one POST and success waits for persisted acknowledgement (4341.7856ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ server field errors and failed network preserve answers for an explicit retry (7189.8828ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+3:50:27 PM [vite] http proxy error: /api/v1/feedback/form/
+Error: connect ECONNREFUSED 127.0.0.1:8000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+✖ malformed or non-201 acknowledgements never claim successful storage (11303.3581ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ token used or expired during submit ends the form without displaying earlier answers (11281.2164ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ load errors can be retried while an unsupported form never renders identity inputs (6342.7118ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ loading is explicit; switching invitations discards late old resolve responses (2467.5245ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ switching invitations clears entered answers and ignores a late old submission (6190.587ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ mobile keyboard form uses safe text and error navigation does not replace the invitation token (6678.3617ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ rate limit preserves answers and does not show the unrelated registration limit (5161.6815ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ registration throttling keeps its existing global notification outside feedback (3166.8225ms)
+✔ only the complete opaque token fragment authorizes the form (3.9074ms)
+✔ public projection keeps server context and questions but omits identity, tokens, and internal data (8.6274ms)
+✔ malformed, duplicate, unsupported, or incomplete questions fail closed (1.7816ms)
+✔ submission trims like backend Python, counts Unicode code points, and projects only five answer fields (2.6236ms)
+✔ rating types, bounds, and explicit boolean consent match backend requirements (1.6964ms)
+✔ text validation uses limits supplied by the resolved form (1.1096ms)
+✔ catalog reads all API pages before global filters and verifies the supplied count (9.9656ms)
+✔ category uses only the explicit backend flag, never names or prices (43.5219ms)
+✔ today and future precede past dates across the full result, with missing dates last (0.9576ms)
+✔ Visa date ordering uses registration deadline and never the placeholder departure date (0.6821ms)
+✔ package, batch query, stage and active status combine before pagination (4.173ms)
+✔ incomplete, unstable, duplicated or unclassified API data fails instead of showing a partial success (13.68ms)
+✔ a failed later page and cancellation never publish a truncated catalog (1.8666ms)
+✔ the current unpaginated endpoint returns a complete array, including a valid empty array (16.7353ms)
+✔ create failures return field errors and do not show success (9.6755ms)
+✔ a stale directory cannot request Admin data after a peer login (8.8459ms)
+✔ a stale form cannot send any mutation after a peer login (2.224ms)
+✔ storage events clear the previous account cache and update the idle tab identity (2.039ms)
+✔ direct detail/edit requests always fetch the target and never use a stale cache fallback (2.9546ms)
+✔ Super Admin uses the account endpoint and Staff detail never sends a request (2.9972ms)
+✔ credential validation normalizes identity and applies the current server role (2.0235ms)
+✔ revoked credentials remove the session and sensitive account cache (1.4296ms)
+✔ an old credential response cannot clear a newer login (1.0109ms)
+✔ a login in another tab replaces local identity without erasing its persisted session (1.9286ms)
+✔ a late credential success cannot overwrite a login made in another tab (2.2161ms)
+✔ a late credential failure cannot erase a login made in another tab (2.4976ms)
+✔ same-token peer role changes are reconciled with the authoritative current account (1.4834ms)
+✔ a pending own downgrade cannot overwrite a peer login (1.8042ms)
+✔ a pending own deactivation cannot remove a peer login (1.3538ms)
+✔ password is required for create and empty edit password is omitted from PATCH (7.0089ms)
+✔ Staff cannot send an admin role or modify an Admin target (16.4332ms)
+✔ Staff cannot list or mutate accounts even when the requested role is staff (2.6994ms)
+✔ Super Admin role requests must be confirmed by the response, not silently ignored (2.0329ms)
+✔ a pending save cannot produce duplicate requests (1.3442ms)
+✔ last-admin, 403, and 404 results remain failures with readable server messages (2.1371ms)
+✔ own role changes persist the server-confirmed session role and clear private caches (3.5659ms)
+✔ own deactivation clears the token, persisted session, and previous account data (1.596ms)
+✔ a late mutation from an old session cannot populate the new session or show success (0.9687ms)
+✔ a directory refresh failure does not unlock an in-flight account save (1.8483ms)
+✔ session persistence failure after own downgrade fails closed instead of retaining Admin access (1.4041ms)
+✔ create responses cannot change the existing authenticated account role (0.5153ms)
+✔ fresh own-account reads synchronize a revoked role and discard previous account cache (1.0267ms)
+✔ a same-session detail 404 cannot release the pending mutation lock (1.5155ms)
+✔ two application roles use exact labels; Django flags never grant account management (4.5843ms)
+✔ server JWT string identity is normalized and invalid identities fail closed (1.5701ms)
+✔ loading clears previous totals instead of showing zero accounts (4.0747ms)
+✔ paginated results use API total, not current page length; combined query reaches HTTP (1.0638ms)
+✔ 403 clears old rows and totals; retry clears the previous error (1.1911ms)
+✔ unpaginated contract filters the full authorized response and paginates locally (1.1182ms)
+✔ a late response cannot overwrite a newer filter result (0.9246ms)
+✔ a session change clears account data and rejects the previous session response (2.8682ms)
+✔ DRF pagination uses the supplied total and never filters a partial server page (4.5683ms)
+✔ malformed responses are errors rather than successful empty lists (6.3403ms)
+✔ existing edit forms retain the full authorized account cache outside the filtered page (10.0329ms)
+✔ directory uses the login session role even when JWT has no role claim (0.8525ms)
+✔ a role change with the same token clears both directory and edit caches (0.5526ms)
+✔ A body first rendered in a hidden tab is read only after the tab becomes visible (32925.7266ms)
+3:49:21 PM [vite] http proxy error: /api/v1/admin/reports/staff-notes/unread-count/
+Error: connect ECONNREFUSED 127.0.0.1:8000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+✔ Timeline behind the header modal does not mark messages read until the modal closes (5935.6358ms)
+✔ Fresh deep-link read status wins over an older list entity (3421.6701ms)
+✔ A successful refresh confirming read_at clears a previous read-failure message (5116.9992ms)
+✔ Staff sees complete inline messages and only actually visible bodies are marked read (4964.6913ms)
+✔ Admin navigation focuses inline message with keyboard and never calls read/count; mobile is one panel (7919.7386ms)
+✔ Refresh error/loading retains loaded messages and pagination; initial error is not successful empty (12064.1204ms)
+✔ Failed read does not invent read_at; explicit retry updates response status without opening a modal (4001.8029ms)
+✔ Deep link denied remains inline with back/retry and cannot expose cached messages (3849.0021ms)
+✔ Admin composer preserves failed input, cancellation sends nothing, success shows the sent note inline (5881.4954ms)
+✔ Logout aborts old list lifecycle and cannot paint a delayed old response (3578.5529ms)
+✔ Switching Admin to another Staff account clears history and ignores the old in-flight list (3601.9955ms)
+✔ reports trim, restrict payload, validate limits and real calendar dates (11.4822ms)
+✔ notes require one positive real account ID, trimmed content and no task workflow payload (1.5217ms)
+✔ queries omit blank filters and staff author filter; invalid ranges rejected (1.1031ms)
+✔ malformed envelopes and counts fail instead of becoming successful empty data (1.8843ms)
+✔ stale list response never reverts confirmed read or decreases it a second time (0.6894ms)
+✔ note money uses exact minor units and keeps IDR and SAR separate (68.3043ms)
+✔ invalid amounts and incomplete note responses do not silently become zero (7.0605ms)
+✔ mobile preview tabs preserve input, keyboard navigation works, and unsaved content cannot be copied or downloaded (35482.794ms)
+✔ save succeeds once despite clipboard failure; retry and per-room copy use final snapshot without POST and keep focus (8797.6673ms)
+✔ failed save never copies and unavailable clipboard offers a selectable manual fallback after save (9518.5802ms)
+✔ delayed export success/error preserves the keyboard focus on its trigger and does not allow another request (9035.6958ms)
+✔ downloads distinguish saved report from all filtered pages, respect role query, and show JSON errors without files (10156.0202ms)
+✔ unsaved manual input survives browser Back and sidebar navigation, but explicit discard clears it (9402.8162ms)
+✔ Back and reopen during pending save do not duplicate POST or let stale callbacks navigate a new editor (9885.5763ms)
+✔ full-page editor uses real package/assignment formats and has no dialog; Staff empty/error does not unlock formats (13992.6696ms)
+✔ account switch clears retained manual input and source expiry requires manual refresh without POST (5115.2463ms)
+✔ Hotel dynamic names follow people, destructive context/room changes confirm and cancel preserves names (6927.8462ms)
+✔ validation focuses linked summary; server errors preserve input; success is server-owned and no duplicate POST (8190.9037ms)
+✔ Visa source totals include all 125 rows; conflict keeps manual text and requires explicit new source confirmation (7416.9405ms)
+✔ Lapangan 2 uses backend variants, including unknown; Full Paket has distinct fields and real bus options (3960.2212ms)
+✔ Admin can create with official formats; Lapangan 1 explicit quantities and separate balances survive server finalization (8588.8148ms)
+✔ responsive manual fields, error links and footer stay inside workspace at 375–1440; source failure is not zero (11569.3247ms)
+✔ official variants and active package assignments, never names/prices, determine available formats (6.9899ms)
+✔ Hotel payload follows people, not beds; trims inputs and never accepts client title/author (16.5738ms)
+✔ money preview uses exact decimal minor units and keeps SAR/IDR balances separate (3.8201ms)
+✔ precision, overflow, negative remaining without explanation and missing context token are rejected (2.0673ms)
+✔ format-specific payloads do not leak fields across forms or invent automatic names/quantities (0.7922ms)
+✔ nested API errors stay linked to their field paths including array rows (1.5267ms)
+✔ source parser preserves complete backend groups and rejects malformed or cross-context data (5.715ms)
+✔ Hotel whole and per-room copy retain saved context, numbering, people/beds and multiline notes (69.523ms)
+✔ Visa, Full Paket and variants use saved sources/counts, preserve unknown groups and all names (4.6639ms)
+✔ expenses copy uses result line totals and currency balances without recalculating or combining them (3.5847ms)
+✔ unsaved preview is explicitly provisional and incomplete quantities never become a false zero (2.2603ms)
+✔ export scope excludes pagination and Staff author filters; response requires real bytes and safe filename (10.799ms)
+✔ combined filters use official package/type and never send author for Staff (10.0243ms)
+✔ structured report metadata and frozen content survive parsing, legacy is not inferred from name (2.8377ms)
+✔ URL restores only list filters and role-safe author while malformed pages start at one (1.0104ms)
+✔ filter changes reset page, remove detail/editor, preserve unrelated route context (0.8418ms)
+✔ reset clears all owned filters and navigation preserves the exact list context (1.1011ms)
+✔ calendar date formatting does not shift report_date to a different day (209.4284ms)
+✔ report downloads are GET-only, use file_type and all filtered pages, and reject late account responses (10.3851ms)
+✔ account switch prevents a queued write and rejects a late old-account response (4.2878ms)
+✔ aborted request remains invalid after the same-token lifecycle starts again (0.9896ms)
+✔ Staff report HTTP query excludes author while recipient search paginates (1.4316ms)
+✔ editor loads every assignment page and only assigned package IDs for Staff; stale editor calls are blocked (3.1124ms)
+✔ Admin editor accepts the native complete Paket array without truncating at requested page_size (2.5329ms)
+✔ Paket filter reads the native unpaginated array and keeps errors distinct from an empty list (1.3788ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ staff: explicit dialog confirms once with server actor and time (33714.5577ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ admin: explicit dialog confirms once with server actor and time (6794.2384ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ Full Package and guests do not expose handover actions or request its API (6128.8157ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ unissued visa or absent document disables confirmation without overwriting server state (7181.4451ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ historical handover survives missing document and deleted account ID (3807.3317ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ server rejection remains an error and never shows a recorded handover (4694.7964ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ staff can retry a rejected POST from the same confirmation dialog (4512.6204ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ failed or malformed GET blocks confirmation until status reload succeeds (11113.6146ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ successful POST followed by failed GET preserves server confirmation and prevents another POST (4407.5615ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ mobile dialog supports keyboard cancellation without horizontal overflow (3594.553ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✖ successful keyboard handover focuses its recorded status even when the follow-up GET fails (10489.4303ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ permission denial is distinct from an unconfirmed status and disables mutation (3873.677ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ logout discards a pending status request and hides the handover panel (3403.0324ms)
+The request id "C:\fanndev\project\exitbymisykat\frontend_project_exit-to-Qatar\node_modules\.pnpm\@fontsource-variable+geist@5.2.8\node_modules\@fontsource-variable\geist\files\geist-latin-wght-normal.woff2" is outside of Vite serving allow list.
+✔ account switch cannot expose an old pending confirmation or send it under the new token (4930.1527ms)
+ℹ tests 190
+ℹ suites 0
+ℹ pass 187
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 168779.0862
+
+✖ failing tests:
+
+test at tests\feedback-internal-browser.test.mjs:1:1
+✖ tests\feedback-internal-browser.test.mjs (168634.2877ms)
+  'test failed'
+
+test at tests\feedback-public-browser.test.mjs:153:1
+✖ malformed or non-201 acknowledgements never claim successful storage (11303.3581ms)
+  locator.check: Timeout 5000ms exceeded.
+  Call log:
+  [2m  - waiting for getByRole('group', { name: 'Pengalaman layanan', exact: true }).getByRole('radio', { name: '5 dari 5', exact: true })[22m
+
+      at fill (C:\Users\user\.codex\worktrees\laporan-tim-workspace\frontend_project_exit-to-Qatar\tests\feedback-public-browser.test.mjs:46:132)
+      at TestContext.<anonymous> (C:\Users\user\.codex\worktrees\laporan-tim-workspace\frontend_project_exit-to-Qatar\tests\feedback-public-browser.test.mjs:156:11) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for getByRole('group', { name: 'Pengalaman layanan', exact: true }).getByRole('radio', { name: '5 dari 5', exact: true })" ]
+  }
+
+test at tests\visa-handover-browser.test.mjs:177:1
+✖ successful keyboard handover focuses its recorded status even when the follow-up GET fails (10489.4303ms)
+  locator.waitFor: Timeout 5000ms exceeded.
+  Call log:
+  [2m  - waiting for getByRole('heading', { name: 'Jamaah Fixture', exact: true }) to be visible[22m
+  [2m    - waiting for navigation to finish...[22m
+  [2m    - navigated to "http://127.0.0.1:5284/admin/customers/42"[22m
+
+      at open (C:\Users\user\.codex\worktrees\laporan-tim-workspace\frontend_project_exit-to-Qatar\tests\visa-handover-browser.test.mjs:48:86)
+      at async TestContext.<anonymous> (C:\Users\user\.codex\worktrees\laporan-tim-workspace\frontend_project_exit-to-Qatar\tests\visa-handover-browser.test.mjs:180:15) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for getByRole('heading', { name: 'Jamaah Fixture', exact: true }) to be visible", '    - waiting for navigation to finish...', '    - navigated to "http://127.0.0.1:5284/admin/customers/42"' ]
+  }

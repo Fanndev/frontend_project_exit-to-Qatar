@@ -1,0 +1,621 @@
+[
+  {
+    "actor": "staff",
+    "method": "GET all pages",
+    "path": "admin/reports/team-reports/",
+    "status": 200,
+    "count": 33,
+    "distinct_author_ids": [
+      3
+    ],
+    "all_rows_have_expected_scope": true,
+    "duplicate_ids": false
+  },
+  {
+    "actor": "other",
+    "method": "GET all pages",
+    "path": "admin/reports/team-reports/",
+    "status": 200,
+    "count": 1,
+    "distinct_author_ids": [
+      4
+    ],
+    "all_rows_have_expected_scope": true,
+    "duplicate_ids": false
+  },
+  {
+    "actor": "admin",
+    "method": "GET all pages",
+    "path": "admin/reports/team-reports/",
+    "status": 200,
+    "count": 39,
+    "distinct_author_ids": [
+      1,
+      3,
+      4
+    ],
+    "all_rows_have_expected_scope": true,
+    "duplicate_ids": false
+  },
+  {
+    "actor": "staff",
+    "method": "POST",
+    "path": "admin/reports/team-reports/",
+    "payload": {
+      "package": 1,
+      "report_type": "hotel",
+      "report_date": "2026-10-16",
+      "report_data": {
+        "hotel": "Ajwa Al Hutaim",
+        "rooms": [
+          {
+            "number": "101",
+            "beds": 2,
+            "people": 3,
+            "names": [
+              "Amin QA",
+              "Budi QA"
+            ],
+            "notes": ""
+          },
+          {
+            "number": "202",
+            "beds": 4,
+            "people": 2,
+            "names": [
+              "Dewi QA",
+              "Eka QA"
+            ],
+            "notes": ""
+          }
+        ],
+        "notes": "Dua kamar, kasur bukan jumlah orang."
+      }
+    },
+    "status": 400,
+    "response": {
+      "report_data": {
+        "rooms": {
+          "0": {
+            "names": [
+              "Jumlah nama harus sesuai jumlah orang, bukan kasur."
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "actor": "staff",
+    "method": "POST",
+    "path": "admin/reports/team-reports/",
+    "payload": {
+      "package": 1,
+      "report_type": "visa",
+      "report_date": "2026-10-16",
+      "report_data": {
+        "activity_summary": "   ",
+        "issues": "",
+        "notes": "Visa tersendiri"
+      },
+      "preview_token": "<omitted signed preview token>"
+    },
+    "status": 400,
+    "response": {
+      "report_data": {
+        "activity_summary": [
+          "This field may not be blank."
+        ]
+      }
+    }
+  },
+  {
+    "actor": "staff",
+    "method": "POST",
+    "path": "admin/reports/team-reports/",
+    "payload": {
+      "package": 1,
+      "report_type": "full_package",
+      "report_date": "2026-10-16",
+      "report_data": {
+        "activity_summary": "   ",
+        "issues": "",
+        "notes": "Full Paket tersendiri",
+        "follow_up": "Konfirmasi bus"
+      }
+    },
+    "status": 400,
+    "response": {
+      "report_data": {
+        "activity_summary": [
+          "This field may not be blank."
+        ]
+      }
+    }
+  },
+  {
+    "actor": "staff",
+    "method": "POST",
+    "path": "admin/reports/team-reports/",
+    "payload": {
+      "package": 1,
+      "report_type": "field_1",
+      "report_date": "2026-10-16",
+      "report_data": {
+        "notes": "",
+        "expenses": [
+          {
+            "item": "Air",
+            "basis": "2 bus nyata, satu unit per bus",
+            "quantity": true,
+            "unit_price": "15.00",
+            "currency": "SAR"
+          },
+          {
+            "item": "Tip sopir",
+            "basis": "2 penerima yang dikonfirmasi",
+            "quantity": 2,
+            "unit_price": "10.00",
+            "currency": "SAR"
+          },
+          {
+            "item": "eSIM",
+            "basis": "7 penerima, bukan seluruh jamaah",
+            "quantity": 7,
+            "unit_price": "2.00",
+            "currency": "SAR"
+          },
+          {
+            "item": "Transport",
+            "basis": "4 unit manual",
+            "quantity": 4,
+            "unit_price": "5000.00",
+            "currency": "IDR"
+          }
+        ],
+        "balances": [
+          {
+            "currency": "SAR",
+            "opening_balance": "100.00",
+            "additional_funds": "20.00",
+            "cash_on_hand": "55.00",
+            "discrepancy_note": "Selisih satu SAR dicatat eksplisit."
+          },
+          {
+            "currency": "IDR",
+            "opening_balance": "50000.00",
+            "additional_funds": "0.00",
+            "cash_on_hand": null,
+            "discrepancy_note": ""
+          }
+        ]
+      },
+      "preview_token": "<omitted signed preview token>"
+    },
+    "status": 400,
+    "response": {
+      "report_data": {
+        "expenses": {
+          "0": {
+            "quantity": [
+              "A valid integer is required."
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "actor": "staff",
+    "method": "POST",
+    "path": "admin/reports/team-reports/",
+    "payload": {
+      "package": 1,
+      "report_type": "field_2",
+      "report_date": "2026-10-16",
+      "report_data": {
+        "notes": "Rekap seluruh varian termasuk unknown",
+        "jamaah": [
+          "Client manifest must not be accepted"
+        ]
+      },
+      "preview_token": "<omitted signed preview token>"
+    },
+    "status": 400,
+    "response": {
+      "report_data": {
+        "jamaah": [
+          "Unknown field."
+        ]
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "method": "POST",
+    "path": "admin/reports/team-reports/",
+    "payload": {
+      "package": 1,
+      "report_type": "hotel",
+      "report_date": "2026-10-16",
+      "report_data": {
+        "hotel": "Ajwa Al Hutaim",
+        "rooms": [
+          {
+            "number": "101",
+            "beds": 2,
+            "people": 3,
+            "names": [
+              "Amin QA",
+              "Budi QA"
+            ],
+            "notes": ""
+          },
+          {
+            "number": "202",
+            "beds": 4,
+            "people": 2,
+            "names": [
+              "Dewi QA",
+              "Eka QA"
+            ],
+            "notes": ""
+          }
+        ],
+        "notes": "Dua kamar, kasur bukan jumlah orang."
+      }
+    },
+    "status": 400,
+    "response": {
+      "report_data": {
+        "rooms": {
+          "0": {
+            "names": [
+              "Jumlah nama harus sesuai jumlah orang, bukan kasur."
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "method": "POST",
+    "path": "admin/reports/team-reports/",
+    "payload": {
+      "package": 1,
+      "report_type": "visa",
+      "report_date": "2026-10-16",
+      "report_data": {
+        "activity_summary": "   ",
+        "issues": "",
+        "notes": "Visa tersendiri"
+      },
+      "preview_token": "<omitted signed preview token>"
+    },
+    "status": 400,
+    "response": {
+      "report_data": {
+        "activity_summary": [
+          "This field may not be blank."
+        ]
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "method": "POST",
+    "path": "admin/reports/team-reports/",
+    "payload": {
+      "package": 1,
+      "report_type": "full_package",
+      "report_date": "2026-10-16",
+      "report_data": {
+        "activity_summary": "   ",
+        "issues": "",
+        "notes": "Full Paket tersendiri",
+        "follow_up": "Konfirmasi bus"
+      }
+    },
+    "status": 400,
+    "response": {
+      "report_data": {
+        "activity_summary": [
+          "This field may not be blank."
+        ]
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "method": "POST",
+    "path": "admin/reports/team-reports/",
+    "payload": {
+      "package": 1,
+      "report_type": "field_1",
+      "report_date": "2026-10-16",
+      "report_data": {
+        "notes": "",
+        "expenses": [
+          {
+            "item": "Air",
+            "basis": "2 bus nyata, satu unit per bus",
+            "quantity": true,
+            "unit_price": "15.00",
+            "currency": "SAR"
+          },
+          {
+            "item": "Tip sopir",
+            "basis": "2 penerima yang dikonfirmasi",
+            "quantity": 2,
+            "unit_price": "10.00",
+            "currency": "SAR"
+          },
+          {
+            "item": "eSIM",
+            "basis": "7 penerima, bukan seluruh jamaah",
+            "quantity": 7,
+            "unit_price": "2.00",
+            "currency": "SAR"
+          },
+          {
+            "item": "Transport",
+            "basis": "4 unit manual",
+            "quantity": 4,
+            "unit_price": "5000.00",
+            "currency": "IDR"
+          }
+        ],
+        "balances": [
+          {
+            "currency": "SAR",
+            "opening_balance": "100.00",
+            "additional_funds": "20.00",
+            "cash_on_hand": "55.00",
+            "discrepancy_note": "Selisih satu SAR dicatat eksplisit."
+          },
+          {
+            "currency": "IDR",
+            "opening_balance": "50000.00",
+            "additional_funds": "0.00",
+            "cash_on_hand": null,
+            "discrepancy_note": ""
+          }
+        ]
+      },
+      "preview_token": "<omitted signed preview token>"
+    },
+    "status": 400,
+    "response": {
+      "report_data": {
+        "expenses": {
+          "0": {
+            "quantity": [
+              "A valid integer is required."
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "actor": "admin",
+    "method": "POST",
+    "path": "admin/reports/team-reports/",
+    "payload": {
+      "package": 1,
+      "report_type": "field_2",
+      "report_date": "2026-10-16",
+      "report_data": {
+        "notes": "Rekap seluruh varian termasuk unknown",
+        "jamaah": [
+          "Client manifest must not be accepted"
+        ]
+      },
+      "preview_token": "<omitted signed preview token>"
+    },
+    "status": 400,
+    "response": {
+      "report_data": {
+        "jamaah": [
+          "Unknown field."
+        ]
+      }
+    }
+  },
+  {
+    "actor": "staff",
+    "method": "GET",
+    "path": "admin/reports/team-reports/ba246b39-be9a-4efc-92c7-ce89c62f66e2/export/?file_type=pdf",
+    "payload": null,
+    "status": 404,
+    "response": {
+      "detail": "No TeamReport matches the given query."
+    }
+  },
+  {
+    "actor": "staff",
+    "method": "GET",
+    "path": "admin/reports/team-reports/ba246b39-be9a-4efc-92c7-ce89c62f66e2/export/?file_type=xlsx",
+    "payload": null,
+    "status": 404,
+    "response": {
+      "detail": "No TeamReport matches the given query."
+    }
+  },
+  {
+    "actor": "staff",
+    "method": "GET",
+    "path": "admin/reports/team-reports/ba246b39-be9a-4efc-92c7-ce89c62f66e2/?role=admin",
+    "payload": null,
+    "status": 404,
+    "response": {
+      "detail": "No TeamReport matches the given query."
+    }
+  },
+  {
+    "actor": null,
+    "method": "GET",
+    "path": "admin/reports/team-reports/export/?file_type=pdf",
+    "payload": null,
+    "status": 401,
+    "response": {
+      "detail": "Authentication credentials were not provided."
+    }
+  },
+  {
+    "actor": "staff",
+    "method": "GET",
+    "path": "admin/reports/team-reports/export/?file_type=xlsx&author_id=4",
+    "payload": null,
+    "status": 403,
+    "response": {
+      "detail": "Filter penulis hanya tersedia untuk admin."
+    }
+  },
+  {
+    "actor": "staff",
+    "method": "GET",
+    "path": "admin/reports/team-reports/export/?file_type=pdf&search=QA4546_NOT_FOUND_zz",
+    "payload": null,
+    "status": 404,
+    "response": {
+      "detail": "Tidak ada laporan yang sesuai filter dan hak akses Anda."
+    }
+  },
+  {
+    "actor": "staff",
+    "method": "GET",
+    "path": "admin/reports/staff-notes/5e8a60a1-c4a6-4d00-96b4-721f00f38ff3/",
+    "payload": null,
+    "status": 404,
+    "response": {
+      "detail": "No StaffNote matches the given query."
+    }
+  },
+  {
+    "actor": "admin",
+    "method": "GET",
+    "path": "admin/reports/staff-notes/1b28a410-40dc-463e-90d6-ff7b29781f1b/",
+    "payload": null,
+    "status": 404,
+    "response": {
+      "detail": "No StaffNote matches the given query."
+    }
+  },
+  {
+    "actor": "staff",
+    "method": "POST",
+    "path": "admin/reports/staff-notes/",
+    "payload": {
+      "recipient": 1,
+      "title": "Reply denied",
+      "body": "No unsupported reply"
+    },
+    "status": 403,
+    "response": {
+      "detail": "You do not have permission to perform this action."
+    }
+  },
+  {
+    "actor": "staff",
+    "method": "GET",
+    "path": "paket/",
+    "status": 200,
+    "response_shape": "array",
+    "keys": null,
+    "first_item_keys": [
+      "id",
+      "name",
+      "group",
+      "description",
+      "price",
+      "dp",
+      "visa_price",
+      "visa_dp",
+      "has_visa_only",
+      "quota",
+      "sisa_quota",
+      "total_jamaah",
+      "checked_in_count",
+      "package_stage",
+      "legacy_package_stage",
+      "departure_date",
+      "terms_and_conditions",
+      "whatsapp_group",
+      "is_active",
+      "is_archived",
+      "archived_at",
+      "archived_by",
+      "is_registration_closed",
+      "registration_closed_reason",
+      "registration_start_date",
+      "registration_end_date",
+      "is_open",
+      "bus_count",
+      "buses",
+      "variants",
+      "created_at",
+      "display_name"
+    ]
+  },
+  {
+    "actor": "staff",
+    "method": "GET",
+    "path": "paket/1/",
+    "status": 200,
+    "response_shape": "object",
+    "keys": [
+      "id",
+      "name",
+      "group",
+      "description",
+      "price",
+      "dp",
+      "visa_price",
+      "visa_dp",
+      "has_visa_only",
+      "quota",
+      "sisa_quota",
+      "total_jamaah",
+      "jamaah_summary",
+      "checked_in_count",
+      "package_stage",
+      "legacy_package_stage",
+      "departure_date",
+      "terms_and_conditions",
+      "whatsapp_group",
+      "is_active",
+      "is_archived",
+      "archived_at",
+      "archived_by",
+      "is_registration_closed",
+      "registration_closed_reason",
+      "registration_start_date",
+      "registration_end_date",
+      "is_open",
+      "bus_count",
+      "buses",
+      "variants",
+      "created_by",
+      "created_at",
+      "updated_at",
+      "display_name"
+    ],
+    "first_item_keys": null
+  },
+  {
+    "actor": "staff",
+    "method": "GET",
+    "path": "admin/reports/report-assignments/?page_size=100",
+    "status": 200,
+    "response_shape": "object",
+    "keys": [
+      "status",
+      "message",
+      "data",
+      "pagination"
+    ],
+    "first_item_keys": null
+  }
+]
