@@ -1,0 +1,232 @@
+import { reportDate, reportTypes, type TeamReport } from "./teamData";
+import {
+  expensePreview,
+  type Draft,
+  type EditorPackage,
+  type Format,
+  type ReportBus,
+  type ReportContext,
+} from "./report-editor/editorData";
+
+export type ReportMessage = {
+  text: string;
+  parts: { key: string; label: string; text: string }[];
+};
+const object = (value: unknown): Record<string, unknown> =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+const rows = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+const value = (input: unknown, empty = "Tidak tersimpan") =>
+  typeof input === "string" || typeof input === "number"
+    ? String(input) || empty
+    : empty;
+const numbered = (items: unknown) =>
+  !Array.isArray(items)
+    ? "Daftar nama tidak tersimpan."
+    : items.length
+      ? items
+          .map(
+            (item, i) =>
+              `${i + 1}. ${value(typeof item === "string" ? item : object(item).full_name, "Nama tidak tersimpan")}`,
+          )
+          .join("\n")
+      : "Tidak ada nama pada sumber ini.";
+const paragraph = (label: string, input: unknown) =>
+  typeof input === "string" && input.trim() ? `\n${label}\n${input}` : "";
+
+// Templates are the agreed recommendation, not an asserted copy of a client sample.
+// Saved counts and money come only from result/snapshot, never live APIs or recalculation.
+export function formatReportMessage(
+  report: TeamReport,
+  unsaved = false,
+): ReportMessage {
+  const kind = report.report_type || "legacy";
+  const data = object(report.report_data),
+    result = object(report.result),
+    source = object(report.source_snapshot);
+  const context = object(report.context_snapshot),
+    pkg = object(context.package);
+  const bus = object(context.selected_bus || pkg.bus);
+  const header = [
+    unsaved
+      ? "⚠️ Belum disimpan · pratinjau sementara"
+      : "✅ Laporan tersimpan",
+    `📋 ${reportTypes[kind]}`,
+    report.title,
+    `Paket: ${report.package_label || "Tidak terkait paket"}`,
+    `Tanggal laporan: ${report.report_date ? reportDate(report.report_date) : "Belum diisi"}`,
+    `Staff: ${report.author_name}`,
+    ...(pkg.departure_date
+      ? [`Keberangkatan: ${reportDate(value(pkg.departure_date))}`]
+      : []),
+    ...(bus.bus_number !== undefined ? [`Bus: ${value(bus.bus_number)}`] : []),
+    ...(!unsaved && report.id ? [`ID laporan: ${report.id}`] : []),
+  ].join("\n");
+  const parts: ReportMessage["parts"] = [];
+  let body = "";
+  if (kind === "legacy") body = report.body;
+  else if (report.schema_version !== 1)
+    body =
+      "Versi laporan belum didukung. Buka rincian laporan; jangan menganggap angka yang tidak tersedia sebagai nol.";
+  else if (kind === "hotel") {
+    body = `🏨 ${value(data.hotel)}\nJumlah kamar: ${value(result.room_count)}\nJumlah orang: ${value(result.people_count)}\nJumlah kasur: ${value(result.bed_count)}`;
+    rows(data.rooms).forEach((input, i) => {
+      const room = object(input),
+        label = `Kamar ${value(room.number)}`;
+      const section = `🏨 ${value(data.hotel)}\n${label}\nKasur: ${value(room.beds)}\nOrang: ${value(room.people)}\n${numbered(room.names)}${paragraph("Catatan kamar:", room.notes)}`;
+      parts.push({ key: `room-${i}`, label, text: `${header}\n\n${section}` });
+      body += `\n\n${section}`;
+    });
+  } else if (kind === "visa" || kind === "full_package") {
+    body =
+      paragraph("📝 Ringkasan kegiatan:", data.activity_summary) +
+      paragraph("Kendala:", data.issues) +
+      paragraph("Tindak lanjut:", data.follow_up);
+    if (kind === "visa")
+      body += `\n\n🛂 Visa\nBelum terbit: ${value(result.pending_count)}\n${numbered(source.pending)}\n\nStatus visa belum tersedia: ${value(result.unknown_count)}\n${numbered(source.unknown)}`;
+    else
+      body += `\n\n👥 Jamaah pada waktu snapshot: ${value(result.jamaah_count)}\nSudah check-in: ${value(result.checked_in_count)}\n${numbered(source.jamaah)}`;
+  } else if (kind === "field_2") {
+    body = `👥 Total jamaah: ${value(result.jamaah_count)}`;
+    rows(source.groups).forEach((input, i) => {
+      const group = object(input),
+        label = value(group.variant_name);
+      const section = `📦 ${label}\nSubtotal: ${value(group.count)}\n${numbered(group.jamaah)}`;
+      parts.push({
+        key: `variant-${i}`,
+        label: `Varian ${label}`,
+        text: `${header}\n\n${section}`,
+      });
+      body += `\n\n${section}`;
+    });
+  } else if (kind === "field_1") {
+    body = `👥 Jamaah pada sumber: ${value(result.jamaah_count)}\n\n💰 Pengeluaran`;
+    const expenses = rows(result.expenses);
+    body += expenses.length
+      ? "\n" +
+        expenses
+          .map((input, i) => {
+            const item = object(input),
+              currency = value(item.currency);
+            return `${i + 1}. ${value(item.item)}\n   Dasar: ${value(item.basis)}\n   ${value(item.quantity)} × ${currency} ${value(item.unit_price)}\n   Total item: ${currency} ${value(item.line_total)}`;
+          })
+          .join("\n")
+      : Array.isArray(result.expenses)
+        ? "\nTidak ada pengeluaran tercatat."
+        : "\nRincian pengeluaran tidak tersimpan.";
+    for (const [currency, input] of Object.entries(object(result.currencies))) {
+      const balance = object(input);
+      body +=
+        `\n\n💰 Saldo ${currency}\n` +
+        [
+          ["Dana awal", balance.opening_balance],
+          ["Dana masuk tambahan", balance.additional_funds],
+          ["Total pengeluaran", balance.expenses_total],
+          ["Sisa dana hitungan", balance.remaining],
+          ["Uang fisik akhir", balance.cash_on_hand],
+          ["Selisih", balance.discrepancy],
+        ]
+          .map(
+            ([label, amount]) =>
+              `${label}: ${amount === null ? "Tidak dicatat" : `${currency} ${value(amount)}`}`,
+          )
+          .join("\n");
+      const note = rows(data.balances)
+        .map(object)
+        .find((row) => row.currency === currency);
+      body += paragraph("Keterangan saldo:", note?.discrepancy_note);
+    }
+  }
+  if (kind !== "legacy") body += paragraph("Catatan:", data.notes);
+  return { text: `${header}\n\n${body.trim()}`, parts };
+}
+
+export function previewReportMessage(
+  pkg: EditorPackage,
+  kind: Format,
+  date: string,
+  draft: Draft,
+  context?: ReportContext,
+  buses?: ReportBus[],
+): ReportMessage {
+  const data: Record<string, unknown> = {
+    ...draft,
+    balances: Object.entries(draft.balances).map(([currency, balance]) => ({
+      currency,
+      ...balance,
+    })),
+    rooms: draft.rooms.map((room) => ({
+      ...room,
+      names: room.names.map((name) => name || "Belum diisi"),
+    })),
+  };
+  let result: Record<string, unknown> = { ...context?.result };
+  if (kind === "hotel") {
+    const count = (key: "people" | "beds") =>
+      draft.rooms.every((room) => /^\d+$/.test(room[key]) && +room[key] > 0)
+        ? draft.rooms.reduce((sum, room) => sum + +room[key], 0)
+        : "Belum lengkap";
+    result = {
+      room_count: draft.rooms.length,
+      people_count: count("people"),
+      bed_count: count("beds"),
+    };
+  } else if (kind === "field_1") {
+    try {
+      const preview = expensePreview(draft);
+      result = {
+        ...result,
+        expenses: draft.expenses.map((row, i) => ({
+          ...row,
+          line_total: preview.lines[i],
+        })),
+        currencies: Object.fromEntries(
+          Object.entries(preview.currencies).map(([currency, balance]) => [
+            currency,
+            {
+              ...draft.balances[currency as "SAR" | "IDR"],
+              ...balance,
+              cash_on_hand:
+                draft.balances[currency as "SAR" | "IDR"].cash_on_hand || null,
+            },
+          ]),
+        ),
+      };
+    } catch {
+      result = {
+        ...result,
+        expenses: draft.expenses.map((row) => ({
+          ...row,
+          quantity: row.quantity || "Belum lengkap",
+          unit_price: row.unit_price || "Belum lengkap",
+          line_total: "Belum lengkap",
+        })),
+      };
+    }
+  }
+  const report: TeamReport = {
+    id: "",
+    title: [reportTypes[kind], pkg.name, pkg.group, date]
+      .filter(Boolean)
+      .join(" · "),
+    body: "",
+    package_label: [pkg.name, pkg.group].filter(Boolean).join(" · "),
+    report_date: date,
+    author: null,
+    author_name: "Akun aktif · ditetapkan server saat simpan",
+    created_at: "",
+    report_type: kind,
+    schema_version: 1,
+    report_data: data,
+    result,
+    source_snapshot: context?.source_snapshot || {},
+    context_snapshot: {
+      package: context?.package || pkg,
+      selected_bus:
+        context?.selected_bus ||
+        buses?.find((bus) => String(bus.id) === draft.bus),
+    },
+  };
+  return formatReportMessage(report, true);
+}

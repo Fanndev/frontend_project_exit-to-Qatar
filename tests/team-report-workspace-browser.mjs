@@ -88,7 +88,16 @@ const server = await createServer({
             );
           if (url.pathname.endsWith("/paket/"))
             return send(
-              paged([{ id: 12, name: "Qatar Oktober", group: "Batch 12" }]),
+              paged([
+                {
+                  id: 12,
+                  name: "Qatar Oktober",
+                  group: "Batch 12",
+                  departure_date: null,
+                  is_archived: false,
+                  variants: [],
+                },
+              ]),
             );
           if (url.pathname.endsWith("/staff-notes/unread-count/"))
             return send(envelope({ unread_count: 0 }));
@@ -107,7 +116,7 @@ const server = await createServer({
                 ...JSON.parse(raw),
                 id: "new-report",
                 author: claims.user_id,
-                report_type: "legacy",
+                title: "Hotel baru - server",
               };
               records.unshift(created);
               return send(envelope(created), 201);
@@ -389,33 +398,50 @@ try {
       await admin
         .getByRole("button", { name: "Buat Laporan", exact: true })
         .click();
-      await admin.getByRole("button", { name: "Batal", exact: true }).click();
+      await admin
+        .getByRole("button", { name: "Kembali ke daftar", exact: true })
+        .click();
       assert.equal(requests.filter((r) => r.method === "POST").length, 0);
       await admin
         .getByRole("button", { name: "Buat Laporan", exact: true })
         .click();
       await admin
-        .getByLabel("Judul laporan", { exact: true })
-        .fill("Hotel baru");
+        .getByLabel("Paket laporan *", { exact: true })
+        .selectOption("12");
       await admin
-        .getByLabel("Isi kegiatan/kendala", { exact: true })
-        .fill("Laporan contoh tersimpan.");
+        .getByLabel("Format laporan *", { exact: true })
+        .selectOption("hotel");
       await admin
-        .getByRole("button", { name: "Simpan Laporan", exact: true })
+        .getByLabel("Hotel *", { exact: true })
+        .selectOption("Ajwa Al Hutaim");
+      await admin.getByLabel("Nomor kamar 1 *", { exact: true }).fill("101");
+      await admin
+        .getByLabel("Nama 1 kamar 1 *", { exact: true })
+        .fill("Nama manual tetap");
+      await admin
+        .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
         .click();
       await admin
         .getByRole("alert")
         .filter({ hasText: "Simpan gagal" })
         .waitFor();
       assert.equal(
-        await admin.getByLabel("Judul laporan", { exact: true }).inputValue(),
-        "Hotel baru",
+        await admin
+          .getByLabel("Nama 1 kamar 1 *", { exact: true })
+          .inputValue(),
+        "Nama manual tetap",
       );
       failSave = false;
       await admin
-        .getByRole("button", { name: "Simpan Laporan", exact: true })
+        .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
         .click();
-      await admin.getByRole("dialog").waitFor({ state: "hidden" });
+      await admin
+        .getByRole("dialog")
+        .getByText("Hotel baru - server", { exact: true })
+        .waitFor();
+      await admin
+        .getByRole("button", { name: "Kembali ke daftar", exact: true })
+        .click();
       await waitList(admin);
       assert.equal(new URL(admin.url()).searchParams.get("page"), "2");
       assert.equal(new URL(admin.url()).searchParams.get("search"), "Hotel");

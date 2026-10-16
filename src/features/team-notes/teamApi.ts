@@ -1,5 +1,12 @@
 import api from "../../services/axios";
 import { useAuthStore } from "../../stores/authStore";
+import { createEditorApi } from "./report-editor/editorApi";
+import {
+  exportParams,
+  readReportDownload,
+  reportDownloadError,
+  type ReportFileType,
+} from "./reportDownloads";
 import {
   noteInput,
   reportInput,
@@ -36,6 +43,7 @@ export function createTeamApi(
     url: string,
     data?: unknown,
     params?: Record<string, string | number | boolean>,
+    binary = false,
   ) {
     if (!active())
       throw new Error("Sesi berubah. Silakan buka kembali halaman tim.");
@@ -47,13 +55,46 @@ export function createTeamApi(
       url,
       data,
       params,
+      ...(binary ? { responseType: "blob" as const } : {}),
     });
     if (capturedSignal.aborted || !active())
       throw new Error("Sesi berubah. Silakan buka kembali halaman tim.");
-    return result.data;
+    return binary ? result : result.data;
+  }
+  async function download(
+    url: string,
+    fileType: ReportFileType,
+    params: Record<string, string | number | boolean>,
+  ) {
+    const capturedSignal = currentSignal();
+    try {
+      const file = await readReportDownload(
+        await request("get", url, undefined, params, true),
+        fileType,
+      );
+      if (capturedSignal.aborted || !active())
+        throw new Error("Sesi berubah. Unduhan dibatalkan.");
+      return file;
+    } catch (error) {
+      const message = await reportDownloadError(error);
+      if (capturedSignal.aborted || !active())
+        throw new Error("Sesi berubah. Unduhan dibatalkan.");
+      throw new Error(message);
+    }
   }
   return {
     active,
+    editor: createEditorApi(request, role),
+    exportReport: (id: string, fileType: ReportFileType) =>
+      download(`${reports}${encodeURIComponent(id)}/export/`, fileType, {
+        file_type: fileType,
+      }),
+    exportReports: (fileType: ReportFileType, filters: ReportFilters) =>
+      download(
+        `${reports}export/`,
+        fileType,
+        exportParams(filters, role, fileType),
+      ),
     reports: async (filters: ReportFilters) =>
       readPage(
         await request("get", reports, undefined, reportQuery(filters, role)),

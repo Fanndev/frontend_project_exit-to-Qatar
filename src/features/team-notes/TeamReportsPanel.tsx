@@ -22,9 +22,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "../../components/ui/dropdown-menu";
-import { NoteComposer } from "./NoteComposer";
+import { ReportEditorPage } from "./report-editor/ReportEditorPage";
 import { TeamReportFilters } from "./TeamReportFilters";
 import { ReportSnapshot } from "./ReportSnapshot";
+import { ReportMessageView } from "./ReportMessageView";
+import { copyReportText } from "./reportClipboard";
+import { formatReportMessage } from "./reportMessage";
+import { ReportExportMenu } from "./ReportExportMenu";
 import { useStaffNotes } from "./staffNotesContext";
 import {
   readReportFilters,
@@ -54,6 +58,11 @@ export function TeamReportsPanel() {
   const [response, setResponse] = useState<Response<Page<TeamReport>>>(),
     [detailResponse, setDetailResponse] = useState<Response<TeamReport>>();
   const [notice, setNotice] = useState<{ message: string; error?: boolean }>();
+  const [autoCopy, setAutoCopy] = useState<{
+    owner: TeamApi;
+    id: string;
+    promise: Promise<boolean>;
+  }>();
   const returnFocus = useRef<HTMLElement | null>(null),
     heading = useRef<HTMLHeadingElement>(null);
   const selected = params.get("report") || "",
@@ -123,6 +132,27 @@ export function TeamReportsPanel() {
     setParams(updateReportFilters(params, { ...patch, page: 1 }, role));
   const hasFilters = Object.keys(filters).some((key) => key !== "page");
   const kind = (row: TeamReport) => reportTypes[row.report_type || "legacy"];
+  if (compose)
+    return (
+      <ReportEditorPage
+        onClose={close}
+        onSaved={(report) => {
+          if (!api.active()) return;
+          setAutoCopy({
+            owner: api,
+            id: report.id,
+            promise: copyReportText(formatReportMessage(report).text),
+          });
+          setDetailResponse({
+            owner: api,
+            key: `${report.id}:${detailRetry}`,
+            data: report,
+          });
+          setVersion((n) => n + 1);
+          setParams(reportNavigation(params, report.id), { replace: true });
+        }}
+      />
+    );
   const actions = (row: TeamReport) => {
     const url = `${window.location.origin}${window.location.pathname}?${reportNavigation(params, row.id)}`;
     return (
@@ -217,6 +247,12 @@ export function TeamReportsPanel() {
         filters={filters}
         apply={apply}
         reset={() => setParams(resetReportFilters(params))}
+      />
+      <ReportExportMenu
+        key={`${filterKey}:${role}`}
+        filters={filters}
+        count={data?.count}
+        disabled={!current || !!current.error}
       />
       {notice && (
         <p
@@ -412,33 +448,6 @@ export function TeamReportsPanel() {
           )
         )}
       </section>
-      {compose && (
-        <NoteComposer
-          mode="report"
-          open
-          onClose={close}
-          onCloseAutoFocus={restoreFocus}
-          onSave={async (input) => {
-            try {
-              await api.createReport({
-                title: input.title,
-                body: input.body,
-                report_date: input.date,
-                package_label: input.packageName,
-              });
-              if (api.active()) {
-                setNotice({
-                  message:
-                    "Laporan berhasil disimpan. Daftar tetap mengikuti filter aktif.",
-                });
-                setVersion((n) => n + 1);
-              }
-            } catch (error) {
-              throw new Error(teamError(error));
-            }
-          }}
-        />
-      )}
       <Dialog
         open={!!selected}
         onOpenChange={(open) => {
@@ -469,6 +478,20 @@ export function TeamReportsPanel() {
           ) : (
             detail && (
               <div className="space-y-4 text-sm [overflow-wrap:anywhere]">
+                <ReportMessageView
+                  key={detail.id}
+                  message={formatReportMessage(detail)}
+                  saved
+                  initialCopy={
+                    autoCopy?.owner === api && autoCopy.id === detail.id
+                      ? autoCopy.promise
+                      : undefined
+                  }
+                />
+                <ReportExportMenu
+                  key={`export:${detail.id}`}
+                  reportId={detail.id}
+                />
                 <dl className="grid gap-3 rounded-lg bg-muted/40 p-3 sm:grid-cols-2">
                   <div>
                     <dt className="text-muted-foreground">
