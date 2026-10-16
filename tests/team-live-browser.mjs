@@ -331,7 +331,7 @@ try {
         .getByLabel("Nama 1 kamar 1 *", { exact: true })
         .fill("Seluruh jamaah hadir.");
       await staff
-        .getByRole("button", { name: "Simpan Laporan", exact: true })
+        .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
         .click();
       await staff
         .getByRole("alert")
@@ -345,7 +345,7 @@ try {
       );
       failCreate = false;
       await staff
-        .getByRole("button", { name: "Simpan Laporan", exact: true })
+        .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
         .click();
       await staff
         .getByRole("dialog")

@@ -29,6 +29,50 @@ const bundle = await build({
 const { createTeamApi } = await import(
   `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`
 );
+
+test("report downloads are GET-only, use file_type and all filtered pages, and reject late account responses", async () => {
+  const calls = [];
+  let release;
+  globalThis.teamTest = {
+    auth: { accessToken: "export-owner", role: "staff" },
+    http: (config) => {
+      calls.push(config);
+      return new Promise((resolve) => {
+        release = resolve;
+      });
+    },
+  };
+  const api = createTeamApi(
+    "export-owner",
+    "staff",
+    new AbortController().signal,
+  );
+  const download = api.exportReports("pdf", {
+    page: 4,
+    author_id: "1",
+    search: "Air",
+    package_id: "12",
+  });
+  assert.equal(calls[0].method, "get");
+  assert.equal(calls[0].url, "/v1/admin/reports/team-reports/export/");
+  assert.deepEqual(calls[0].params, {
+    search: "Air",
+    package_id: 12,
+    file_type: "pdf",
+  });
+  assert.equal(calls[0].responseType, "blob");
+  globalThis.teamTest.auth = { accessToken: "other-owner", role: "staff" };
+  release({
+    data: new Blob(["%PDF-1.7"]),
+    headers: {
+      "content-type": "application/pdf",
+      "content-disposition": 'attachment; filename="laporan-tim-1.pdf"',
+    },
+  });
+  await assert.rejects(download, /Sesi berubah/);
+  await assert.rejects(api.exportReport("saved-1", "pdf"), /Sesi berubah/);
+  assert.equal(calls.length, 1);
+});
 test("account switch prevents a queued write and rejects a late old-account response", async () => {
   const controller = new AbortController();
   let calls = 0,

@@ -419,7 +419,7 @@ try {
         .getByLabel("Nama 1 kamar 1 *", { exact: true })
         .fill("Nama manual tetap");
       await admin
-        .getByRole("button", { name: "Simpan Laporan", exact: true })
+        .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
         .click();
       await admin
         .getByRole("alert")
@@ -433,7 +433,7 @@ try {
       );
       failSave = false;
       await admin
-        .getByRole("button", { name: "Simpan Laporan", exact: true })
+        .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
         .click();
       await admin
         .getByRole("dialog")

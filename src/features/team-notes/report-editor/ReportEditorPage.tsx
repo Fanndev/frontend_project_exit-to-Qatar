@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Save } from "lucide-react";
+import { Tabs } from "radix-ui";
+import { ReportMessageView } from "../ReportMessageView";
+import { previewReportMessage } from "../reportMessage";
 import { Button } from "../../../components/ui/button";
 import {
   Dialog,
@@ -56,6 +59,8 @@ export function ReportEditorPage({
   onSaved: (report: TeamReport) => void;
 }) {
   const { api, role } = useStaffNotes()!;
+  const [editorTab, setEditorTab] = useState("input");
+  const [saveFailed, setSaveFailed] = useState(false);
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -118,6 +123,7 @@ export function ReportEditorPage({
       } catch (error) {
         if (mounted.current && api.active() && consumeEditorSave(operation)) {
           const fields = fieldErrors(error);
+          setSaveFailed(true);
           setErrors(fields);
           if (
             (error as { response?: { status?: number } }).response?.status ===
@@ -241,6 +247,7 @@ export function ReportEditorPage({
     setPending(undefined);
   };
   const resetSource = () => {
+    setSaveFailed(false);
     setRestoredPending(false);
     setCycle((value) => ({ version: value.version + 1 }));
     setSourceBlocked(false);
@@ -282,13 +289,16 @@ export function ReportEditorPage({
     else leave();
   };
   const focusField = (path: string) => {
-    let target: HTMLElement | null = null;
-    while (path && !target) {
-      target = document.getElementById(path);
-      path = path.includes(".") ? path.slice(0, path.lastIndexOf(".")) : "";
-    }
-    target?.focus();
-    target?.scrollIntoView({ block: "center", behavior: "instant" });
+    setEditorTab("input");
+    requestAnimationFrame(() => {
+      let target: HTMLElement | null = null;
+      while (path && !target) {
+        target = document.getElementById(path);
+        path = path.includes(".") ? path.slice(0, path.lastIndexOf(".")) : "";
+      }
+      target?.focus();
+      target?.scrollIntoView({ block: "center", behavior: "instant" });
+    });
   };
   return (
     <div data-testid="report-editor" className="min-w-0 space-y-5">
@@ -310,7 +320,11 @@ export function ReportEditorPage({
           </p>
         </div>
         <span className="rounded-full border border-border bg-background px-3 py-1.5 text-xs">
-          Belum disimpan
+          {saving
+            ? "Menyimpan…"
+            : saveFailed
+              ? "Gagal simpan · isian dipertahankan"
+              : "Belum disimpan"}
         </span>
       </header>
       {restored && (
@@ -363,6 +377,7 @@ export function ReportEditorPage({
               return;
             }
             savingRef.current = true;
+            setSaveFailed(false);
             setSaving(true);
             setErrors({});
             await settleSave(
@@ -458,261 +473,330 @@ export function ReportEditorPage({
             </div>
           )
         )}
-        <fieldset disabled={saving} className="min-w-0 space-y-5">
-          <FormSection title="1. Konteks laporan">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              <EditorSelect
-                path="package"
-                label="Paket laporan *"
-                value={packageId}
-                change={(id) => changeContext(id, "")}
-                errors={errors}
-                hint={
-                  role === "staff"
-                    ? "Sumber API: hanya paket dalam penugasan aktif Anda."
-                    : "Sumber API: paket nyata, bukan nama bebas."
-                }
-              >
-                <option value="">Pilih paket</option>
-                {catalog?.data?.packages.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                    {item.group ? ` · ${item.group}` : ""}
-                  </option>
-                ))}
-              </EditorSelect>
-              <EditorSelect
-                path="report_type"
-                label="Format laporan *"
-                value={kind}
-                change={(value) => changeContext(packageId, value as Format)}
-                errors={errors}
-              >
-                <option value="">Pilih format</option>
-                {allowed.map((format) => (
-                  <option key={format} value={format}>
-                    {reportTypes[format]}
-                  </option>
-                ))}
-              </EditorSelect>
-              <EditorInput
-                path="report_date"
-                label="Tanggal laporan *"
-                type="date"
-                value={date}
-                change={setDate}
-                errors={errors}
-                hint="Input manual. Berbeda dari waktu snapshot sumber saat simpan."
-              />
-            </div>
-            {pkg && !allowed.length && (
-              <p className="text-sm text-muted-foreground">
-                Format belum tersedia untuk penugasan/kategori resmi paket ini.
-                Hubungi Super Admin; kategori tidak ditebak dari nama atau
-                harga.
-              </p>
-            )}
-            {shownPackage && (
-              <div className="rounded-lg bg-muted/40 p-3 text-sm [overflow-wrap:anywhere]">
-                <p className="text-xs text-muted-foreground">
-                  Keberangkatan · sumber paket
-                </p>
-                <p className="mt-1">
-                  {shownPackage.departure_date
-                    ? reportDate(shownPackage.departure_date)
-                    : "Paket tidak mencantumkan tanggal keberangkatan"}
-                </p>
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Judul otomatis · pratinjau, final ditetapkan server
-                </p>
-                <p className="mt-1 font-medium">
-                  {kind
-                    ? [
-                        reportTypes[kind],
-                        shownPackage.name,
-                        shownPackage.group,
-                        date,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")
-                    : "Pilih format laporan"}
-                </p>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Penulis mengikuti akun login; tidak dapat diubah melalui form.
-                </p>
-              </div>
-            )}
-          </FormSection>
-          {kind && allowed.includes(kind) && (
-            <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-              <div className="min-w-0 space-y-5">
-                {["full_package", "field_1", "field_2"].includes(kind) && (
-                  <FormSection title="Cakupan bus">
+        <Tabs.Root
+          value={editorTab}
+          onValueChange={setEditorTab}
+          className="min-w-0 space-y-4"
+        >
+          <Tabs.List
+            aria-label="Tampilan editor laporan"
+            className="flex gap-2 border-b pb-3 xl:hidden"
+          >
+            <Tabs.Trigger
+              value="input"
+              className="min-h-11 rounded-lg px-4 text-sm font-semibold focus-visible:outline-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              Isi
+            </Tabs.Trigger>
+            <Tabs.Trigger
+              value="preview"
+              className="min-h-11 rounded-lg px-4 text-sm font-semibold focus-visible:outline-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              Pratinjau
+            </Tabs.Trigger>
+          </Tabs.List>
+          <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <Tabs.Content
+              value="input"
+              forceMount
+              className="min-w-0 data-[state=inactive]:hidden xl:!block"
+            >
+              <fieldset disabled={saving} className="min-w-0 space-y-5">
+                <FormSection title="1. Konteks laporan">
+                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     <EditorSelect
-                      path="report_data.bus"
-                      label="Bus laporan"
-                      value={draft.bus}
-                      change={(bus) => {
-                        const apply = () => {
-                          setDraft({ ...draft, bus });
-                          resetSource();
-                        };
-                        if (dirty)
-                          confirm(
-                            "Mengganti bus mengubah sumber jamaah. Isian manual tetap dipertahankan; periksa sumber baru sebelum simpan.",
-                            apply,
-                          );
-                        else apply();
-                      }}
+                      path="package"
+                      label="Paket laporan *"
+                      value={packageId}
+                      change={(id) => changeContext(id, "")}
                       errors={errors}
-                      hint="Opsional. Hanya bus nyata paket; tidak menebak dari kuota atau jumlah jamaah."
+                      hint={
+                        role === "staff"
+                          ? "Sumber API: hanya paket dalam penugasan aktif Anda."
+                          : "Sumber API: paket nyata, bukan nama bebas."
+                      }
                     >
-                      <option value="">
-                        Seluruh paket / tanpa memilih bus
-                      </option>
-                      {choices?.map((bus) => (
-                        <option value={bus.id} key={bus.id}>
-                          Bus {bus.bus_number}
-                          {bus.status === "active" ? "" : ` · ${bus.status}`}
+                      <option value="">Pilih paket</option>
+                      {catalog?.data?.packages.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                          {item.group ? ` · ${item.group}` : ""}
                         </option>
                       ))}
                     </EditorSelect>
-                    {kind === "full_package" &&
-                      (!currentBuses ? (
-                        <p role="status">Memuat bus paket…</p>
-                      ) : currentBuses.error ? (
-                        <div role="alert">
-                          <p>{currentBuses.error}</p>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setCatalogRetry((n) => n + 1)}
-                          >
-                            Coba muat bus lagi
-                          </Button>
-                        </div>
-                      ) : (
-                        !choices?.length && (
-                          <p className="text-xs text-muted-foreground">
-                            Paket tanpa bus. Tidak ada kapasitas buatan.
-                          </p>
-                        )
+                    <EditorSelect
+                      path="report_type"
+                      label="Format laporan *"
+                      value={kind}
+                      change={(value) =>
+                        changeContext(packageId, value as Format)
+                      }
+                      errors={errors}
+                    >
+                      <option value="">Pilih format</option>
+                      {allowed.map((format) => (
+                        <option key={format} value={format}>
+                          {reportTypes[format]}
+                        </option>
                       ))}
-                  </FormSection>
-                )}
-                {kind === "visa" && <VisaReportForm {...props} />}
-                {kind === "full_package" && (
-                  <FullPackageReportForm {...props} />
-                )}
-                {kind === "hotel" && (
-                  <HotelReportForm {...props} confirm={confirm} />
-                )}
-                {kind === "field_1" && (
-                  <ExpensesReportForm {...props} confirm={confirm} />
-                )}
-                {kind === "field_2" && <VariantReportForm {...props} />}
-              </div>
-              <aside
-                className="min-w-0 space-y-4"
-                aria-label="Pemeriksaan sebelum simpan"
-              >
-                <FormSection title="2. Periksa sebelum simpan">
-                  {kind === "hotel" ? (
+                    </EditorSelect>
+                    <EditorInput
+                      path="report_date"
+                      label="Tanggal laporan *"
+                      type="date"
+                      value={date}
+                      change={setDate}
+                      errors={errors}
+                      hint="Input manual. Berbeda dari waktu snapshot sumber saat simpan."
+                    />
+                  </div>
+                  {pkg && !allowed.length && (
                     <p className="text-sm text-muted-foreground">
-                      Periksa hotel, nomor kamar, kasur, orang, dan setiap nama
-                      manual. Total final kamar/orang/kasur divalidasi dan
-                      dikembalikan backend saat simpan.
+                      Format belum tersedia untuk penugasan/kategori resmi paket
+                      ini. Hubungi Super Admin; kategori tidak ditebak dari nama
+                      atau harga.
                     </p>
-                  ) : kind === "full_package" ? (
-                    <p className="text-sm text-muted-foreground">
-                      Periksa konteks paket, bus, kegiatan, kendala dan tindak
-                      lanjut. Manifest final akan diambil server saat simpan.
-                    </p>
-                  ) : (
-                    <div id="preview_token" tabIndex={-1} className="space-y-4">
-                      <span className="inline-block rounded-full bg-accent px-2 py-1 text-xs text-accent-foreground">
-                        Data otomatis · backend
-                      </span>
-                      {!current ? (
-                        <p role="status">Memuat sumber lengkap…</p>
-                      ) : current.error ? (
-                        <p role="alert" className="text-sm text-destructive">
-                          {current.error}
-                        </p>
-                      ) : (
-                        context && (
-                          <SourcePanel
-                            key={sourceKey}
-                            context={context}
-                            kind={kind}
-                          />
-                        )
+                  )}
+                  {shownPackage && (
+                    <div className="rounded-lg bg-muted/40 p-3 text-sm [overflow-wrap:anywhere]">
+                      <p className="text-xs text-muted-foreground">
+                        Keberangkatan · sumber paket
+                      </p>
+                      <p className="mt-1">
+                        {shownPackage.departure_date
+                          ? reportDate(shownPackage.departure_date)
+                          : "Paket tidak mencantumkan tanggal keberangkatan"}
+                      </p>
+                      <p className="mt-3 text-xs text-muted-foreground">
+                        Judul otomatis · pratinjau, final ditetapkan server
+                      </p>
+                      <p className="mt-1 font-medium">
+                        {kind
+                          ? [
+                              reportTypes[kind],
+                              shownPackage.name,
+                              shownPackage.group,
+                              date,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")
+                          : "Pilih format laporan"}
+                      </p>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        Penulis mengikuti akun login; tidak dapat diubah melalui
+                        form.
+                      </p>
+                    </div>
+                  )}
+                </FormSection>
+                {kind && allowed.includes(kind) && (
+                  <div className="min-w-0 space-y-5">
+                    <div className="min-w-0 space-y-5">
+                      {["full_package", "field_1", "field_2"].includes(
+                        kind,
+                      ) && (
+                        <FormSection title="Cakupan bus">
+                          <EditorSelect
+                            path="report_data.bus"
+                            label="Bus laporan"
+                            value={draft.bus}
+                            change={(bus) => {
+                              const apply = () => {
+                                setDraft({ ...draft, bus });
+                                resetSource();
+                              };
+                              if (dirty)
+                                confirm(
+                                  "Mengganti bus mengubah sumber jamaah. Isian manual tetap dipertahankan; periksa sumber baru sebelum simpan.",
+                                  apply,
+                                );
+                              else apply();
+                            }}
+                            errors={errors}
+                            hint="Opsional. Hanya bus nyata paket; tidak menebak dari kuota atau jumlah jamaah."
+                          >
+                            <option value="">
+                              Seluruh paket / tanpa memilih bus
+                            </option>
+                            {choices?.map((bus) => (
+                              <option value={bus.id} key={bus.id}>
+                                Bus {bus.bus_number}
+                                {bus.status === "active"
+                                  ? ""
+                                  : ` · ${bus.status}`}
+                              </option>
+                            ))}
+                          </EditorSelect>
+                          {kind === "full_package" &&
+                            (!currentBuses ? (
+                              <p role="status">Memuat bus paket…</p>
+                            ) : currentBuses.error ? (
+                              <div role="alert">
+                                <p>{currentBuses.error}</p>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  onClick={() => setCatalogRetry((n) => n + 1)}
+                                >
+                                  Coba muat bus lagi
+                                </Button>
+                              </div>
+                            ) : (
+                              !choices?.length && (
+                                <p className="text-xs text-muted-foreground">
+                                  Paket tanpa bus. Tidak ada kapasitas buatan.
+                                </p>
+                              )
+                            ))}
+                        </FormSection>
                       )}
-                      {errors.preview_token && (
-                        <p className="text-sm text-destructive">
-                          {errors.preview_token}
-                        </p>
+                      {kind === "visa" && <VisaReportForm {...props} />}
+                      {kind === "full_package" && (
+                        <FullPackageReportForm {...props} />
                       )}
-                      {sourceBlocked && (
-                        <p className="text-sm text-destructive">
-                          Sumber perlu diperiksa ulang. Isian manual tetap
-                          dipertahankan.
-                        </p>
+                      {kind === "hotel" && (
+                        <HotelReportForm {...props} confirm={confirm} />
                       )}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-11"
-                        onClick={refreshSource}
-                      >
-                        Muat ulang sumber
-                      </Button>
-                      {(cycle.previous || restoredPending) &&
-                        context &&
-                        reviewedKey !== sourceKey && (
-                          <div className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-950">
-                            <p className="text-sm font-semibold">
-                              Periksa sumber terbaru sebelum menggunakan token
-                              baru.
-                            </p>
-                            {cycle.previous && (
-                              <details>
-                                <summary className="min-h-11 cursor-pointer py-2 text-sm">
-                                  Bandingkan dengan sumber sebelumnya
-                                </summary>
+                      {kind === "field_1" && (
+                        <ExpensesReportForm {...props} confirm={confirm} />
+                      )}
+                      {kind === "field_2" && <VariantReportForm {...props} />}
+                    </div>
+                    <aside
+                      className="min-w-0 space-y-4"
+                      aria-label="Pemeriksaan sebelum simpan"
+                    >
+                      <FormSection title="2. Periksa sebelum simpan">
+                        {kind === "hotel" ? (
+                          <p className="text-sm text-muted-foreground">
+                            Periksa hotel, nomor kamar, kasur, orang, dan setiap
+                            nama manual. Total final kamar/orang/kasur
+                            divalidasi dan dikembalikan backend saat simpan.
+                          </p>
+                        ) : kind === "full_package" ? (
+                          <p className="text-sm text-muted-foreground">
+                            Periksa konteks paket, bus, kegiatan, kendala dan
+                            tindak lanjut. Manifest final akan diambil server
+                            saat simpan.
+                          </p>
+                        ) : (
+                          <div
+                            id="preview_token"
+                            tabIndex={-1}
+                            className="space-y-4"
+                          >
+                            <span className="inline-block rounded-full bg-accent px-2 py-1 text-xs text-accent-foreground">
+                              Data otomatis · backend
+                            </span>
+                            {!current ? (
+                              <p role="status">Memuat sumber lengkap…</p>
+                            ) : current.error ? (
+                              <p
+                                role="alert"
+                                className="text-sm text-destructive"
+                              >
+                                {current.error}
+                              </p>
+                            ) : (
+                              context && (
                                 <SourcePanel
-                                  context={cycle.previous}
+                                  key={sourceKey}
+                                  context={context}
                                   kind={kind}
                                 />
-                              </details>
+                              )
+                            )}
+                            {errors.preview_token && (
+                              <p className="text-sm text-destructive">
+                                {errors.preview_token}
+                              </p>
+                            )}
+                            {sourceBlocked && (
+                              <p className="text-sm text-destructive">
+                                Sumber perlu diperiksa ulang. Isian manual tetap
+                                dipertahankan.
+                              </p>
                             )}
                             <Button
                               type="button"
                               variant="outline"
-                              className="min-h-11 whitespace-normal"
-                              onClick={() => {
-                                setReviewedKey(sourceKey);
-                                setRestoredPending(false);
-                                setSourceBlocked(false);
-                                setErrors({});
-                              }}
+                              className="min-h-11"
+                              onClick={refreshSource}
                             >
-                              Gunakan sumber terbaru
+                              Muat ulang sumber
                             </Button>
+                            {(cycle.previous || restoredPending) &&
+                              context &&
+                              reviewedKey !== sourceKey && (
+                                <div className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-950">
+                                  <p className="text-sm font-semibold">
+                                    Periksa sumber terbaru sebelum menggunakan
+                                    token baru.
+                                  </p>
+                                  {cycle.previous && (
+                                    <details>
+                                      <summary className="min-h-11 cursor-pointer py-2 text-sm">
+                                        Bandingkan dengan sumber sebelumnya
+                                      </summary>
+                                      <SourcePanel
+                                        context={cycle.previous}
+                                        kind={kind}
+                                      />
+                                    </details>
+                                  )}
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="min-h-11 whitespace-normal"
+                                    onClick={() => {
+                                      setReviewedKey(sourceKey);
+                                      setRestoredPending(false);
+                                      setSourceBlocked(false);
+                                      setErrors({});
+                                    }}
+                                  >
+                                    Gunakan sumber terbaru
+                                  </Button>
+                                </div>
+                              )}
                           </div>
                         )}
-                    </div>
+                        <p className="text-xs leading-5 text-muted-foreground">
+                          Belum ada laporan tersimpan sampai server menyatakan
+                          berhasil. Angka SAR dan IDR tetap terpisah; tidak ada
+                          konversi atau perubahan data jamaah.
+                        </p>
+                      </FormSection>
+                    </aside>
+                  </div>
+                )}
+              </fieldset>
+            </Tabs.Content>
+            <Tabs.Content
+              value="preview"
+              forceMount
+              className="min-w-0 data-[state=inactive]:hidden xl:!block"
+            >
+              {pkg && kind && allowed.includes(kind) ? (
+                <ReportMessageView
+                  message={previewReportMessage(
+                    pkg,
+                    kind,
+                    date,
+                    draft,
+                    context,
+                    choices,
                   )}
-                  <p className="text-xs leading-5 text-muted-foreground">
-                    Belum ada laporan tersimpan sampai server menyatakan
-                    berhasil. Angka SAR dan IDR tetap terpisah; tidak ada
-                    konversi atau perubahan data jamaah.
-                  </p>
-                </FormSection>
-              </aside>
-            </div>
-          )}
-        </fieldset>
+                />
+              ) : (
+                <div className="admin-panel p-5 text-sm text-muted-foreground">
+                  Pilih paket dan format untuk melihat pratinjau teks laporan.
+                  Belum ada laporan tersimpan.
+                </div>
+              )}
+            </Tabs.Content>
+          </div>
+        </Tabs.Root>
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-4">
           <Button
             type="button"
@@ -737,7 +821,7 @@ export function ReportEditorPage({
             className="min-h-11"
           >
             <Save aria-hidden="true" className="size-4" />
-            {saving ? "Menyimpan…" : "Simpan Laporan"}
+            {saving ? "Menyimpan…" : "Simpan & Salin Pesan"}
           </Button>
         </footer>
       </form>

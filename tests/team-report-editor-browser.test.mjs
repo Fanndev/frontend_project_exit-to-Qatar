@@ -65,6 +65,7 @@ async function open(
     width = 1440,
     assigned = ["hotel", "visa", "full_package", "field_1", "field_2"],
     catalogError = false,
+    listCount = 0,
   } = {},
 ) {
   const context = await browser.newContext({
@@ -102,6 +103,9 @@ async function open(
     contextError: false,
     saved: null,
     errorData: null,
+    finalName: "",
+    exportError: false,
+    exportDelay: 0,
   };
   await context.route("**/api/**", async (route) => {
     const request = route.request(),
@@ -119,6 +123,25 @@ async function open(
         contentType: "application/json",
         body: JSON.stringify(body),
       });
+    if (url.pathname.endsWith("/export/")) {
+      if (state.exportDelay)
+        await new Promise((resolve) => setTimeout(resolve, state.exportDelay));
+      if (state.exportError)
+        return send({ detail: "Hasil filter kosong atau unduhan gagal." }, 404);
+      const xlsx = url.searchParams.get("file_type") === "xlsx";
+      return route.fulfill({
+        status: 200,
+        contentType: xlsx
+          ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          : "application/pdf",
+        headers: {
+          "Content-Disposition": `attachment; filename="laporan-tim-${url.pathname.includes("saved-editor") ? "saved-editor" : "hasil-filter-26"}.${xlsx ? "xlsx" : "pdf"}"`,
+        },
+        body: xlsx
+          ? Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00])
+          : "%PDF-1.7\nQA fixture",
+      });
+    }
     if (url.pathname.endsWith("/accounts/me/"))
       return send({
         id: JSON.parse(
@@ -274,10 +297,41 @@ async function open(
                 }
               : { pending_count: 126 },
       };
+      if (state.finalName && raw.report_type === "hotel")
+        state.saved.report_data = {
+          ...raw.report_data,
+          rooms: raw.report_data.rooms.map((room, i) =>
+            i === 0
+              ? { ...room, names: [state.finalName, ...room.names.slice(1)] }
+              : room,
+          ),
+        };
       return send(envelope(state.saved), 201);
     }
     if (url.pathname.endsWith("/team-reports/saved-editor/"))
       return send(envelope(state.saved));
+    if (url.pathname.endsWith("/team-reports/") && listCount)
+      return send({
+        ...pageData([
+          {
+            id: "list-1",
+            title: "Laporan terjaga",
+            body: "Isi lama",
+            report_date: "2026-10-16",
+            package_label: "Qatar nyata",
+            author: 2,
+            author_name: "Staff",
+            created_at: "2026-10-16T01:00:00Z",
+            report_type: "legacy",
+          },
+        ]),
+        pagination: {
+          count: listCount,
+          num_pages: 3,
+          next: null,
+          previous: null,
+        },
+      });
     return send(pageData([]));
   });
   const page = await context.newPage();
@@ -309,6 +363,236 @@ async function fillHotel(page) {
       .getByLabel(`Nama ${i} kamar 1 *`, { exact: true })
       .fill(`Nama manual ${i}`);
 }
+
+test("mobile preview tabs preserve input, keyboard navigation works, and unsaved content cannot be copied or downloaded", async (t) => {
+  const { page, state } = await open(t, { width: 375 });
+  await fillHotel(page);
+  await page.getByRole("tab", { name: "Pratinjau", exact: true }).click();
+  const preview = page.getByLabel("Teks pesan laporan", { exact: true });
+  await preview.waitFor();
+  assert.ok((await preview.inputValue()).includes("Belum disimpan"));
+  assert.ok((await preview.inputValue()).includes("Nama manual 3"));
+  assert.equal(
+    await page.getByLabel("Hotel *", { exact: true }).isVisible(),
+    false,
+  );
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Salin Pesan", exact: true })
+      .count(),
+    0,
+  );
+  await page
+    .getByRole("tab", { name: "Pratinjau", exact: true })
+    .press("ArrowLeft");
+  assert.equal(
+    await page.getByLabel("Nama 3 kamar 1 *", { exact: true }).inputValue(),
+    "Nama manual 3",
+  );
+  for (const width of [375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const bounds = await page.getByTestId("report-editor").boundingBox();
+    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width + 1);
+  }
+  assert.equal(state.requests.filter((r) => r.method === "POST").length, 0);
+});
+
+async function clipboard(page, fail = true) {
+  await page.evaluate((fail) => {
+    window.reportClipboard = { fail, calls: [] };
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text) => {
+          window.reportClipboard.calls.push(text);
+          if (window.reportClipboard.delay)
+            await new Promise((resolve) =>
+              setTimeout(resolve, window.reportClipboard.delay),
+            );
+          if (window.reportClipboard.fail) throw new Error("Clipboard denied");
+        },
+      },
+    });
+  }, fail);
+}
+test("save succeeds once despite clipboard failure; retry and per-room copy use final snapshot without POST and keep focus", async (t) => {
+  const { page, state } = await open(t);
+  await fillHotel(page);
+  await clipboard(page);
+  state.finalName = "Nama final server";
+  await page
+    .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
+    .click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Laporan tersimpan, pesan belum tersalin" })
+    .waitFor();
+  const fallback = page.getByLabel("Teks pesan laporan", { exact: true });
+  assert.ok((await fallback.inputValue()).includes("Nama final server"));
+  assert.ok(!(await fallback.inputValue()).includes("Nama manual 1"));
+  await page.evaluate(() => {
+    window.reportClipboard.fail = false;
+    window.reportClipboard.delay = 400;
+  });
+  const retry = page.getByRole("button", { name: "Salin Lagi", exact: true });
+  await retry.click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Pesan tersalin" })
+    .waitFor();
+  assert.equal(
+    await retry.evaluate((el) => document.activeElement === el),
+    true,
+  );
+  await page.getByText("Salin per kamar / varian", { exact: true }).click();
+  await page
+    .getByRole("button", { name: "Salin Kamar 101", exact: true })
+    .click();
+  assert.equal(state.requests.filter((r) => r.method === "POST").length, 1);
+  const copied = await page.evaluate(() => window.reportClipboard.calls.at(-1));
+  assert.ok(
+    copied.includes("Qatar snapshot") &&
+      copied.includes("Nama final server") &&
+      copied.includes("Tanggal laporan:"),
+  );
+});
+test("failed save never copies and unavailable clipboard offers a selectable manual fallback after save", async (t) => {
+  const { page, state } = await open(t);
+  await fillHotel(page);
+  await clipboard(page, false);
+  state.fail = true;
+  await page
+    .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
+    .click();
+  await page.getByRole("alert", { name: "Periksa isian laporan" }).waitFor();
+  await page
+    .getByText("Gagal simpan · isian dipertahankan", { exact: true })
+    .waitFor();
+  assert.deepEqual(await page.evaluate(() => window.reportClipboard.calls), []);
+  assert.equal(
+    await page.getByLabel("Nama 1 kamar 1 *", { exact: true }).inputValue(),
+    "Nama manual 1",
+  );
+  state.fail = false;
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: undefined,
+    }),
+  );
+  await page
+    .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
+    .click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "pesan belum tersalin" })
+    .waitFor();
+  await page
+    .getByRole("button", { name: "Pilih teks untuk salin manual", exact: true })
+    .click();
+  assert.ok(
+    await page
+      .getByLabel("Teks pesan laporan", { exact: true })
+      .evaluate((el) => el.selectionEnd > el.selectionStart),
+  );
+  assert.equal(state.requests.filter((r) => r.method === "POST").length, 2);
+});
+test("delayed export success/error preserves the keyboard focus on its trigger and does not allow another request", async (t) => {
+  const { page, state } = await open(t, { listCount: 26 });
+  await page
+    .getByRole("button", { name: "Kembali ke daftar", exact: true })
+    .click();
+  state.exportDelay = 1000;
+  for (const fail of [false, true]) {
+    state.exportError = fail;
+    const response = page.waitForResponse((res) =>
+      new URL(res.url()).pathname.endsWith("/team-reports/export/"),
+    );
+    await page
+      .getByRole("button", { name: "Unduh hasil filter", exact: true })
+      .press("Enter");
+    await page
+      .getByRole("menuitem", { name: "PDF · hasil filter", exact: true })
+      .press("Enter");
+    await page.getByRole("menu").waitFor({ state: "hidden" });
+    assert.equal(
+      await page
+        .getByRole("button", { name: "Menyiapkan unduhan…", exact: true })
+        .evaluate((el) => document.activeElement === el),
+      true,
+    );
+    await page.keyboard.press("Enter");
+    assert.equal(await page.getByRole("menu").count(), 0);
+    await response;
+    await page
+      .getByRole("button", { name: "Unduh hasil filter", exact: true })
+      .waitFor();
+    assert.equal(
+      await page
+        .getByRole("button", { name: "Unduh hasil filter", exact: true })
+        .evaluate((el) => document.activeElement === el),
+      true,
+    );
+  }
+  assert.equal(
+    state.requests.filter((r) => r.path.endsWith("/export/")).length,
+    2,
+  );
+});
+
+test("downloads distinguish saved report from all filtered pages, respect role query, and show JSON errors without files", async (t) => {
+  const { page, state } = await open(t, { listCount: 26 });
+  await fillHotel(page);
+  await clipboard(page, false);
+  await page
+    .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("heading", { name: "Judul final dari server", exact: true })
+    .waitFor();
+  await page
+    .getByRole("button", { name: "Unduh laporan ini", exact: true })
+    .click();
+  const one = page.waitForEvent("download");
+  await page
+    .getByRole("menuitem", { name: "PDF · laporan ini", exact: true })
+    .click();
+  assert.equal((await one).suggestedFilename(), "laporan-tim-saved-editor.pdf");
+  await page
+    .getByRole("button", { name: "Kembali ke daftar", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Unduh hasil filter", exact: true })
+    .click();
+  const all = page.waitForEvent("download");
+  await page
+    .getByRole("menuitem", { name: "Excel · hasil filter", exact: true })
+    .click();
+  assert.equal(
+    (await all).suggestedFilename(),
+    "laporan-tim-hasil-filter-26.xlsx",
+  );
+  const exportRequest = state.requests
+    .filter((r) => r.path.endsWith("/team-reports/export/"))
+    .at(-1);
+  assert.deepEqual(exportRequest.query, {
+    search: "terjaga",
+    file_type: "xlsx",
+  });
+  state.exportError = true;
+  await page
+    .getByRole("button", { name: "Unduh hasil filter", exact: true })
+    .click();
+  await page
+    .getByRole("menuitem", { name: "PDF · hasil filter", exact: true })
+    .click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Hasil filter kosong atau unduhan gagal." })
+    .waitFor();
+  assert.equal(state.requests.filter((r) => r.method === "POST").length, 1);
+});
 
 test("unsaved manual input survives browser Back and sidebar navigation, but explicit discard clears it", async (t) => {
   const { page } = await open(t);
@@ -353,7 +637,7 @@ test("Back and reopen during pending save do not duplicate POST or let stale cal
   await fillHotel(page);
   state.slowSave = 3500;
   await page
-    .getByRole("button", { name: "Simpan Laporan", exact: true })
+    .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
     .click();
   await page.goBack();
   await page.getByRole("button", { name: "Buat Laporan", exact: true }).click();
@@ -364,7 +648,7 @@ test("Back and reopen during pending save do not duplicate POST or let stale cal
   );
   assert.equal(
     await page
-      .getByRole("button", { name: /Menyimpan|Simpan Laporan/ })
+      .getByRole("button", { name: /Menyimpan|Simpan & Salin Pesan/ })
       .isDisabled(),
     true,
   );
@@ -393,7 +677,7 @@ test("full-page editor uses real package/assignment formats and has no dialog; S
     .waitFor();
   assert.equal(
     await empty.page
-      .getByRole("button", { name: "Simpan Laporan", exact: true })
+      .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
       .isEnabled(),
     false,
   );
@@ -428,7 +712,7 @@ test("account switch clears retained manual input and source expiry requires man
     Date.now = () => now() + 1801001;
   });
   await page
-    .getByRole("button", { name: "Simpan Laporan", exact: true })
+    .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
     .click();
   await page.getByRole("link", { name: /Pratinjau kedaluwarsa/ }).waitFor();
   assert.equal(state.requests.filter((r) => r.method === "POST").length, 0);
@@ -513,7 +797,7 @@ test("validation focuses linked summary; server errors preserve input; success i
   const { page, state } = await open(t);
   await choose(page, "hotel");
   await page
-    .getByRole("button", { name: "Simpan Laporan", exact: true })
+    .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
     .click();
   await page.getByRole("alert", { name: "Periksa isian laporan" }).waitFor();
   assert.equal(
@@ -526,7 +810,7 @@ test("validation focuses linked summary; server errors preserve input; success i
   await fillHotel(page);
   state.fail = true;
   await page
-    .getByRole("button", { name: "Simpan Laporan", exact: true })
+    .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
     .click();
   await page
     .getByText("Nama wajib sesuai dokumen.", { exact: true })
@@ -545,7 +829,7 @@ test("validation focuses linked summary; server errors preserve input; success i
   state.fail = false;
   state.slowSave = true;
   await page
-    .getByRole("button", { name: "Simpan Laporan", exact: true })
+    .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
     .dblclick();
   await page
     .getByRole("dialog")
@@ -571,7 +855,7 @@ test("Visa source totals include all 125 rows; conflict keeps manual text and re
   assert.equal(await page.getByLabel("Hotel *", { exact: true }).count(), 0);
   state.conflict = true;
   await page
-    .getByRole("button", { name: "Simpan Laporan", exact: true })
+    .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
     .click();
   await page
     .getByText(/Data sumber berubah/)
@@ -590,7 +874,7 @@ test("Visa source totals include all 125 rows; conflict keeps manual text and re
   assert.equal(state.requests.filter((r) => r.method === "POST").length, 1);
   assert.equal(
     await page
-      .getByRole("button", { name: "Simpan Laporan", exact: true })
+      .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
       .isEnabled(),
     false,
   );
@@ -598,7 +882,7 @@ test("Visa source totals include all 125 rows; conflict keeps manual text and re
     .getByRole("button", { name: "Gunakan sumber terbaru", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Simpan Laporan", exact: true })
+    .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
     .click();
   await page
     .getByRole("dialog")
@@ -673,7 +957,7 @@ test("Admin can create with official formats; Lapangan 1 explicit quantities and
     "balances.0.additional_funds": "Saldo tersedia melampaui batas.",
   };
   await page
-    .getByRole("button", { name: "Simpan Laporan", exact: true })
+    .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
     .click();
   await page
     .getByRole("link", { name: "Saldo tersedia melampaui batas.", exact: true })
@@ -690,7 +974,7 @@ test("Admin can create with official formats; Lapangan 1 explicit quantities and
   );
   state.errorData = null;
   await page
-    .getByRole("button", { name: "Simpan Laporan", exact: true })
+    .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
     .click();
   await page
     .getByRole("dialog")
@@ -710,6 +994,18 @@ test("responsive manual fields, error links and footer stay inside workspace at 
   await fillHotel(page);
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
+    if (width < 1280)
+      await page.getByRole("tab", { name: "Pratinjau", exact: true }).click();
+    else
+      assert.equal(
+        await page.getByLabel("Hotel *", { exact: true }).isVisible(),
+        true,
+      );
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({
+      path: `.qa_runtime/report-editor/delivery-preview-${width}.png`,
+      fullPage: true,
+    });
     assert.deepEqual(
       await page.locator('[data-testid="report-editor"]').evaluate((el) =>
         [...el.querySelectorAll("*")]

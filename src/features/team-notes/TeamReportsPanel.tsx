@@ -25,6 +25,10 @@ import {
 import { ReportEditorPage } from "./report-editor/ReportEditorPage";
 import { TeamReportFilters } from "./TeamReportFilters";
 import { ReportSnapshot } from "./ReportSnapshot";
+import { ReportMessageView } from "./ReportMessageView";
+import { copyReportText } from "./reportClipboard";
+import { formatReportMessage } from "./reportMessage";
+import { ReportExportMenu } from "./ReportExportMenu";
 import { useStaffNotes } from "./staffNotesContext";
 import {
   readReportFilters,
@@ -54,6 +58,11 @@ export function TeamReportsPanel() {
   const [response, setResponse] = useState<Response<Page<TeamReport>>>(),
     [detailResponse, setDetailResponse] = useState<Response<TeamReport>>();
   const [notice, setNotice] = useState<{ message: string; error?: boolean }>();
+  const [autoCopy, setAutoCopy] = useState<{
+    owner: TeamApi;
+    id: string;
+    promise: Promise<boolean>;
+  }>();
   const returnFocus = useRef<HTMLElement | null>(null),
     heading = useRef<HTMLHeadingElement>(null);
   const selected = params.get("report") || "",
@@ -129,9 +138,10 @@ export function TeamReportsPanel() {
         onClose={close}
         onSaved={(report) => {
           if (!api.active()) return;
-          setNotice({
-            message:
-              "Laporan berhasil disimpan. Hasil final berasal dari server.",
+          setAutoCopy({
+            owner: api,
+            id: report.id,
+            promise: copyReportText(formatReportMessage(report).text),
           });
           setDetailResponse({
             owner: api,
@@ -237,6 +247,12 @@ export function TeamReportsPanel() {
         filters={filters}
         apply={apply}
         reset={() => setParams(resetReportFilters(params))}
+      />
+      <ReportExportMenu
+        key={`${filterKey}:${role}`}
+        filters={filters}
+        count={data?.count}
+        disabled={!current || !!current.error}
       />
       {notice && (
         <p
@@ -462,6 +478,20 @@ export function TeamReportsPanel() {
           ) : (
             detail && (
               <div className="space-y-4 text-sm [overflow-wrap:anywhere]">
+                <ReportMessageView
+                  key={detail.id}
+                  message={formatReportMessage(detail)}
+                  saved
+                  initialCopy={
+                    autoCopy?.owner === api && autoCopy.id === detail.id
+                      ? autoCopy.promise
+                      : undefined
+                  }
+                />
+                <ReportExportMenu
+                  key={`export:${detail.id}`}
+                  reportId={detail.id}
+                />
                 <dl className="grid gap-3 rounded-lg bg-muted/40 p-3 sm:grid-cols-2">
                   <div>
                     <dt className="text-muted-foreground">
