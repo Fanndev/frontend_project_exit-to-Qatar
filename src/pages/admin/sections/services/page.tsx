@@ -312,7 +312,7 @@ export default function AdminServicePage() {
   const visiblePage = Math.min(currentPage, totalPages);
   const displayedData = renderedData.slice((visiblePage - 1) * pageSize, visiblePage * pageSize);
   const getAllData = useCallback(() => { setCurrentPage(1); return refresh(); }, [refresh]);
-  const changeFilters = (patch: Partial<PackageFilters>) => { setFilters(old => ({ ...old, ...patch })); setCurrentPage(1); };
+  const changeFilters = (patch: Partial<PackageFilters>) => { setFilters(old => ({ ...old, ...(patch.archive ? { packageId: "all" } : {}), ...patch })); setCurrentPage(1); };
   const resetFilters = () => { setFilters(defaultPackageFilters(filters.service)); setCurrentPage(1); };
 
   // ─── Broadcast WA Tahapan Modal State ───
@@ -651,7 +651,7 @@ export default function AdminServicePage() {
     },
   ];
 
-  const categoryCount = catalog?.items.filter(item => item.has_visa_only === (filters.service === "visa_only")).length ?? 0;
+  const categoryCount = catalog?.items.filter(item => item.has_visa_only === (filters.service === "visa_only") && (item.is_archived === true) === (filters.archive === "archived")).length ?? 0;
   return (
     <>
       <AdminLayout>
@@ -663,7 +663,7 @@ export default function AdminServicePage() {
           <section role="tabpanel" id="package-catalog-results" aria-labelledby={`package-tab-${filters.service}`} aria-busy={loading}>
             {loading ? <div role="status" className="admin-panel p-8 text-center text-sm text-muted-foreground">Memuat paket…</div>
               : error ? <div role="alert" className="admin-panel p-6"><p className="text-sm">{error}</p><button type="button" onClick={() => void getAllData()} className="mt-3 min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring">Coba Lagi</button></div>
-              : !renderedData.length ? <div className="admin-panel p-8 text-center"><h2 className="!font-sans text-base font-semibold">{categoryCount ? "Tidak ada paket yang cocok" : filters.service === "full_package" ? "Belum ada paket Full Paket / Exit to Qatar" : "Belum ada paket Visa Only"}</h2><p className="mt-2 text-sm text-muted-foreground">{categoryCount ? "Coba kata kunci atau filter lain." : "Paket pada layanan ini akan tampil setelah tersedia."}</p>{categoryCount > 0 && <button type="button" onClick={resetFilters} className="mt-3 min-h-11 rounded-lg border border-input bg-card px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring">Reset Filter</button>}</div>
+              : !renderedData.length ? <div className="admin-panel p-8 text-center"><h2 className="!font-sans text-base font-semibold">{categoryCount ? "Tidak ada paket yang cocok" : filters.archive === "archived" ? "Belum ada paket arsip pada layanan ini" : filters.service === "full_package" ? "Belum ada paket Full Paket / Exit to Qatar" : "Belum ada paket Visa Only"}</h2><p className="mt-2 text-sm text-muted-foreground">{categoryCount ? "Coba kata kunci atau filter lain." : "Paket pada layanan ini akan tampil setelah tersedia."}</p>{categoryCount > 0 && <button type="button" onClick={resetFilters} className="mt-3 min-h-11 rounded-lg border border-input bg-card px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring">Reset Filter</button>}</div>
               : <div className="[&_tbody_td]:py-3 [&_tbody_td:last-child]:w-36 [&_thead_th:last-child]:w-36"><MyTable key={`${JSON.stringify(filters)}:${visiblePage}`} columns={serviceColumn} data={displayedData} bulkActions={myBulkActions} showAddButton={false} detailURL="/admin/services" /></div>}
           </section>
           {!loading && !error && renderedData.length > 0 && <MyPagination

@@ -141,7 +141,12 @@ export default function ServiceDetail() {
                     </div>
                     <h1 className="text-2xl md:text-3xl font-bold text-white">{service.name}</h1>
                   </div>
-                  <div className="shrink-0 flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {service.is_archived && (
+                      <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-white/10 text-white border border-white/20 text-sm font-semibold">
+                        Diarsipkan
+                      </span>
+                    )}
                     {!isVisaOnly && (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 text-white border border-white/20 text-sm font-semibold capitalize">
                         {service.package_stage?.replace('_', ' ')}

@@ -57,6 +57,11 @@ export function PackageStatusBadges({ item }: { item: CatalogPackage }) {
       className="flex max-w-56 flex-col items-start gap-1.5"
       data-package-badges
     >
+      {item.is_archived && (
+        <span className="rounded-md border border-border bg-muted px-2 py-1 text-xs leading-4 text-foreground">
+          Diarsipkan
+        </span>
+      )}
       <span className="rounded-md border border-border bg-muted px-2 py-1 text-xs leading-4 whitespace-normal text-foreground">
         {stage || item.package_stage || "Tahapan belum tersedia"}
       </span>

@@ -147,7 +147,8 @@ export function PackageCatalogToolbar({
   onRefresh: () => void;
 }) {
   const categoryPackages = packages.filter(
-    (item) => item.has_visa_only === (filters.service === "visa_only"),
+    (item) => item.has_visa_only === (filters.service === "visa_only") &&
+      (item.is_archived === true) === (filters.archive === "archived"),
   );
   const packageOptions = [
     { value: "all", label: "Semua Paket" },
@@ -167,6 +168,8 @@ export function PackageCatalogToolbar({
   ];
   const chips: { key: keyof PackageFilters; label: string; clear: string }[] =
     [];
+  if (filters.archive === "archived")
+    chips.push({ key: "archive", label: "Tampilan: Arsip", clear: "operational" });
   if (filters.query.trim())
     chips.push({
       key: "query",
@@ -307,6 +310,13 @@ export function PackageCatalogToolbar({
         </div>
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <FilterMenu
+          label="Tampilan paket"
+          value={filters.archive}
+          options={[{ value: "operational", label: "Operasional" }, { value: "archived", label: "Arsip" }]}
+          active
+          onChange={(archive) => onChange({ archive: archive as PackageFilters["archive"], packageId: "all" })}
+        />
         <FilterMenu
           label="Paket"
           value={filters.packageId}
