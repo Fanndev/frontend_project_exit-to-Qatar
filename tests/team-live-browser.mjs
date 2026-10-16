@@ -541,6 +541,7 @@ try {
         .getByRole("menuitem", { name: /Air untuk perjalanan/ })
         .click();
       await staff
+        .getByRole("dialog")
         .getByText("Menyimpan status dibaca…", { exact: true })
         .waitFor();
       await staff
