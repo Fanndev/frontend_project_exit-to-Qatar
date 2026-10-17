@@ -619,7 +619,11 @@ function AssignedReportEditor({
                     </p>
                   )}
                   {shownPackage && (
-                    <div className="rounded-lg bg-muted/40 p-3 text-sm [overflow-wrap:anywhere]">
+                    <details className="text-sm [overflow-wrap:anywhere]">
+                      <summary className="min-h-11 cursor-pointer py-3 text-xs font-medium text-muted-foreground">
+                        Lihat judul otomatis dan keberangkatan
+                      </summary>
+                      <div className="rounded-lg bg-muted/40 p-3">
                       <p className="text-xs text-muted-foreground">
                         Keberangkatan · sumber paket
                       </p>
@@ -647,7 +651,8 @@ function AssignedReportEditor({
                         Penulis mengikuti akun login; tidak dapat diubah melalui
                         form.
                       </p>
-                    </div>
+                      </div>
+                    </details>
                   )}
                 </FormSection>
                 {editable && (

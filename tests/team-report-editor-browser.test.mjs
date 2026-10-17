@@ -367,6 +367,10 @@ test("assigned Staff opens its form directly with read-only identity and no gene
   assert.equal(await page.getByLabel("Format laporan *", { exact: true }).count(), 0);
   assert.equal(await page.getByText("1. Konteks laporan", { exact: true }).count(), 0);
   assert.ok((await page.locator('[data-testid="report-editor"] > header').innerText()).includes("QA · Hotel"));
+  await page.setViewportSize({ width: 375, height: 812 });
+  await choose(page, "hotel");
+  const firstInput = await page.getByLabel("Hotel *", { exact: true }).boundingBox();
+  assert.ok(firstInput.y + firstInput.height <= 812, 'First business input should not be pushed below the first mobile screen by generic context');
   assert.equal(state.requests.filter(r => r.method === "POST").length, 0);
 });
 async function fillHotel(page) {
