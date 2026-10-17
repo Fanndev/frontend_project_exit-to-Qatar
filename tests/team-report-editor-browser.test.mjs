@@ -66,6 +66,7 @@ async function open(
     assigned = ["hotel", "visa", "full_package", "field_1", "field_2"],
     catalogError = false,
     listCount = 0,
+    format = "hotel",
   } = {},
 ) {
   const context = await browser.newContext({
@@ -93,6 +94,9 @@ async function open(
     { token, role },
   );
   const state = {
+    format: role === "admin" ? null : format,
+    identityError: false,
+    changeFormatOnPost: false,
     requests: [],
     errors: [],
     fail: false,
@@ -143,7 +147,7 @@ async function open(
       });
     }
     if (url.pathname.endsWith("/accounts/me/"))
-      return send({
+      return state.identityError ? send({ detail: "Akun gagal dimuat." }, 503) : send({
         id: JSON.parse(
           Buffer.from(
             request.headers().authorization.split(" ")[1].split(".")[1],
@@ -153,6 +157,7 @@ async function open(
         username: "QA",
         role,
         is_active: true,
+        report_format: state.format,
       });
     if (url.pathname.endsWith("/staff-notes/unread-count/"))
       return send(envelope({ unread_count: 0 }));
@@ -242,6 +247,10 @@ async function open(
       url.pathname.endsWith("/team-reports/") &&
       request.method() === "POST"
     ) {
+      if (state.changeFormatOnPost) {
+        state.format = "field_2";
+        return send({ report_type: ["Format harus sesuai penetapan akun Staff."] }, 400);
+      }
       if (state.slowSave)
         await new Promise((resolve) =>
           setTimeout(resolve, Number(state.slowSave) || 700),
@@ -347,9 +356,19 @@ async function open(
   return { page, state };
 }
 async function choose(page, kind) {
+  const labels = { hotel: "Hotel", field_1: "Lapangan 1", field_2: "Lapangan 2", full_package: "Exit Qatar / Full Paket" };
+  const card = page.getByRole("region", { name: "Pilih jenis laporan Admin" }).getByRole("button", { name: labels[kind], exact: true });
+  if (await card.count()) await card.click();
   await page.getByLabel("Paket laporan *", { exact: true }).selectOption("12");
-  await page.getByLabel("Format laporan *", { exact: true }).selectOption(kind);
 }
+test("assigned Staff opens its form directly with read-only identity and no generic context or free format selector", async t => {
+  const { page, state } = await open(t, { format: "hotel", assigned: ["field_2"] });
+  await page.getByLabel("Hotel *", { exact: true }).waitFor();
+  assert.equal(await page.getByLabel("Format laporan *", { exact: true }).count(), 0);
+  assert.equal(await page.getByText("1. Konteks laporan", { exact: true }).count(), 0);
+  assert.ok((await page.locator('[data-testid="report-editor"] > header').innerText()).includes("QA · Hotel"));
+  assert.equal(state.requests.filter(r => r.method === "POST").length, 0);
+});
 async function fillHotel(page) {
   await choose(page, "hotel");
   await page
@@ -363,8 +382,56 @@ async function fillHotel(page) {
       .getByLabel(`Nama ${i} kamar 1 *`, { exact: true })
       .fill(`Nama manual ${i}`);
 }
+test("unassigned Staff sees instructions, no random form, and no package/catalog requests", async t => {
+  const { page, state } = await open(t, { format: null });
+  await page.getByRole("heading", { name: "Format laporan belum ditetapkan", exact: true }).waitFor();
+  assert.equal(await page.getByLabel("Hotel *", { exact: true }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Simpan & Salin Pesan", exact: true }).count(), 0);
+  assert.equal(state.requests.some(r => r.path.includes('/report-assignments/') || r.path.includes('/paket/')), false);
+});
+test("format change before save blocks POST, preserves old input, and requires explicit confirmation", async t => {
+  const { page, state } = await open(t);
+  await fillHotel(page);
+  state.format = "field_2";
+  await page.getByRole("button", { name: "Simpan & Salin Pesan", exact: true }).click();
+  await page.getByText(/Penetapan format akun berubah menjadi/).waitFor();
+  assert.equal(state.requests.filter(r => r.method === "POST").length, 0);
+  assert.equal(await page.getByLabel("Nama 3 kamar 1 *", { exact: true }).inputValue(), "Nama manual 3");
+  await page.getByRole("button", { name: "Gunakan penetapan terbaru", exact: true }).click();
+  await page.getByRole("button", { name: "Pertahankan isian", exact: true }).click();
+  assert.equal(await page.getByLabel("Nama 3 kamar 1 *", { exact: true }).inputValue(), "Nama manual 3");
+  await page.getByRole("button", { name: "Gunakan penetapan terbaru", exact: true }).click();
+  await page.getByRole("button", { name: "Ganti konteks", exact: true }).click();
+  await page.getByRole("heading", { name: "Rekap Lapangan 2", exact: true }).waitFor();
+  assert.equal(await page.getByRole("dialog").count(), 0);
+  assert.equal(await page.getByLabel("Hotel *", { exact: true }).count(), 0);
+});
+test("account recheck failure blocks save but retains editable input and can be retried", async t => {
+  const { page, state } = await open(t);
+  await fillHotel(page);
+  state.identityError = true;
+  await page.getByRole("button", { name: "Simpan & Salin Pesan", exact: true }).click();
+  await page.getByRole("button", { name: "Coba muat akun lagi", exact: true }).waitFor();
+  assert.equal(await page.getByLabel("Nama 3 kamar 1 *", { exact: true }).inputValue(), "Nama manual 3");
+  assert.equal(state.requests.filter(r => r.method === "POST").length, 0);
+  state.identityError = false;
+  await page.getByRole("button", { name: "Coba muat akun lagi", exact: true }).click();
+  await page.getByRole("button", { name: "Simpan & Salin Pesan", exact: true }).waitFor({ state: 'visible' });
+  await page.waitForFunction(() => ![...document.querySelectorAll('button')].find(b => b.textContent.includes('Simpan & Salin Pesan'))?.disabled);
+});
+test("server format rejection after preflight reloads identity without clearing input or faking success", async t => {
+  const { page, state } = await open(t);
+  await fillHotel(page);
+  state.changeFormatOnPost = true;
+  await page.getByRole("button", { name: "Simpan & Salin Pesan", exact: true }).click();
+  await page.getByText(/Penetapan format akun berubah menjadi/).waitFor();
+  await page.getByRole("alert", { name: "Periksa isian laporan" }).getByText("Format harus sesuai penetapan akun Staff.", { exact: true }).waitFor();
+  assert.equal(await page.getByLabel("Nama 3 kamar 1 *", { exact: true }).inputValue(), "Nama manual 3");
+  assert.equal(state.requests.filter(r => r.method === "POST").length, 1);
+  assert.equal(state.saved, null);
+});
 
-test("wave editor header keeps the save status readable on its light chip", async (t) => {
+test("compact editor header keeps the save status readable on its light chip", async (t) => {
   const { page } = await open(t);
   const chip = page.locator('[data-testid="report-editor"] > header > span');
   assert.equal(await chip.innerText(), "Belum disimpan");
@@ -675,13 +742,8 @@ test("full-page editor uses real package/assignment formats and has no dialog; S
   const { page, state } = await open(t, { assigned: ["hotel"] });
   assert.equal(await page.getByRole("dialog").count(), 0);
   await page.getByLabel("Paket laporan *", { exact: true }).selectOption("12");
-  assert.deepEqual(
-    await page
-      .getByLabel("Format laporan *", { exact: true })
-      .locator('option:not([value=""])')
-      .evaluateAll((nodes) => nodes.map((n) => n.value)),
-    ["hotel"],
-  );
+  assert.equal(await page.getByLabel("Format laporan *", { exact: true }).count(), 0);
+  await page.getByLabel("Hotel *", { exact: true }).waitFor();
   assert.ok(!state.requests.some((r) => r.path.endsWith("/paket/")));
   const empty = await open(t, { assigned: [] });
   await empty.page
@@ -713,12 +775,12 @@ test("full-page editor uses real package/assignment formats and has no dialog; S
 });
 
 test("account switch clears retained manual input and source expiry requires manual refresh without POST", async (t) => {
-  const { page, state } = await open(t);
-  await choose(page, "visa");
+  const { page, state } = await open(t, { format: "field_2" });
+  await choose(page, "field_2");
   await page
-    .getByLabel("Ringkasan kegiatan *", { exact: true })
+    .getByLabel("Catatan tambahan", { exact: true })
     .fill("Isian akun lama");
-  await page.getByText("125 jamaah belum terbit", { exact: true }).waitFor();
+  await page.getByText("125 jamaah dalam sumber", { exact: true }).waitFor();
   await page.evaluate(() => {
     const now = Date.now;
     Date.now = () => now() + 1801001;
@@ -729,7 +791,7 @@ test("account switch clears retained manual input and source expiry requires man
   await page.getByRole("link", { name: /Pratinjau kedaluwarsa/ }).waitFor();
   assert.equal(state.requests.filter((r) => r.method === "POST").length, 0);
   assert.equal(
-    await page.getByLabel("Ringkasan kegiatan *", { exact: true }).inputValue(),
+    await page.getByLabel("Catatan tambahan", { exact: true }).inputValue(),
     "Isian akun lama",
   );
   const token =
@@ -754,12 +816,12 @@ test("account switch clears retained manual input and source expiry requires man
     () => document.querySelector("#package")?.value === "",
   );
   assert.equal(
-    await page.getByLabel("Ringkasan kegiatan *", { exact: true }).count(),
-    0,
+    await page.getByLabel("Catatan tambahan", { exact: true }).inputValue(),
+    "",
   );
-  await choose(page, "visa");
+  await choose(page, "field_2");
   assert.equal(
-    await page.getByLabel("Ringkasan kegiatan *", { exact: true }).inputValue(),
+    await page.getByLabel("Catatan tambahan", { exact: true }).inputValue(),
     "",
   );
   assert.equal(
@@ -782,15 +844,13 @@ test("Hotel dynamic names follow people, destructive context/room changes confir
     await page.getByLabel("Nama 3 kamar 1 *", { exact: true }).inputValue(),
     "Nama manual 3",
   );
-  await page
-    .getByLabel("Format laporan *", { exact: true })
-    .selectOption("visa");
+  await page.getByLabel("Paket laporan *", { exact: true }).selectOption("");
   await page
     .getByRole("button", { name: "Pertahankan isian", exact: true })
     .click();
   assert.equal(
-    await page.getByLabel("Format laporan *", { exact: true }).inputValue(),
-    "hotel",
+    await page.getByLabel("Paket laporan *", { exact: true }).inputValue(),
+    "12",
   );
   await page.getByRole("button", { name: "Tambah Kamar", exact: true }).click();
   await page.getByLabel("Nomor kamar 2 *", { exact: true }).fill("102");
@@ -857,13 +917,13 @@ test("validation focuses linked summary; server errors preserve input; success i
   assert.equal(new URL(page.url()).searchParams.get("page"), "2");
   assert.deepEqual(state.errors, []);
 });
-test("Visa source totals include all 125 rows; conflict keeps manual text and requires explicit new source confirmation", async (t) => {
-  const { page, state } = await open(t);
-  await choose(page, "visa");
-  await page.getByText("125 jamaah belum terbit", { exact: true }).waitFor();
+test("Lapangan source totals include all 125 rows; conflict keeps manual text and requires explicit new source confirmation", async (t) => {
+  const { page, state } = await open(t, { format: "field_2" });
+  await choose(page, "field_2");
+  await page.getByText("125 jamaah dalam sumber", { exact: true }).waitFor();
   await page
-    .getByLabel("Ringkasan kegiatan *", { exact: true })
-    .fill("Catatan Visa tetap ada");
+    .getByLabel("Catatan tambahan", { exact: true })
+    .fill("Catatan Lapangan tetap ada");
   assert.equal(await page.getByLabel("Hotel *", { exact: true }).count(), 0);
   state.conflict = true;
   await page
@@ -878,10 +938,10 @@ test("Visa source totals include all 125 rows; conflict keeps manual text and re
   await page
     .getByRole("button", { name: "Muat ulang sumber", exact: true })
     .click();
-  await page.getByText("126 jamaah belum terbit", { exact: true }).waitFor();
+  await page.getByText("126 jamaah dalam sumber", { exact: true }).waitFor();
   assert.equal(
-    await page.getByLabel("Ringkasan kegiatan *", { exact: true }).inputValue(),
-    "Catatan Visa tetap ada",
+    await page.getByLabel("Catatan tambahan", { exact: true }).inputValue(),
+    "Catatan Lapangan tetap ada",
   );
   assert.equal(state.requests.filter((r) => r.method === "POST").length, 1);
   assert.equal(
@@ -906,15 +966,14 @@ test("Visa source totals include all 125 rows; conflict keeps manual text and re
   );
 });
 test("Lapangan 2 uses backend variants, including unknown; Full Paket has distinct fields and real bus options", async (t) => {
-  const { page } = await open(t);
+  const { page } = await open(t, { format: "field_2" });
   await choose(page, "field_2");
   await page.getByText("Varian asli backend", { exact: true }).waitFor();
   await page.getByText("Varian belum ditentukan", { exact: true }).waitFor();
-  await page
-    .getByLabel("Format laporan *", { exact: true })
-    .selectOption("full_package");
-  await page.getByLabel("Tindak lanjut", { exact: true }).waitFor();
-  await page.getByLabel("Bus laporan", { exact: true }).selectOption("7");
+  const full = await open(t, { format: "full_package" });
+  await choose(full.page, "full_package");
+  await full.page.getByLabel("Tindak lanjut", { exact: true }).waitFor();
+  await full.page.getByLabel("Bus laporan", { exact: true }).selectOption("7");
   assert.equal(await page.getByLabel("Hotel *", { exact: true }).count(), 0);
 });
 
@@ -974,6 +1033,8 @@ test("Admin can create with official formats; Lapangan 1 explicit quantities and
   await page
     .getByRole("link", { name: "Saldo tersedia melampaui batas.", exact: true })
     .click();
+  // The editor switches tabs and focuses the field on the next animation frame.
+  await page.waitForFunction(() => document.activeElement?.id === "report_data.balances.0.additional_funds");
   assert.equal(
     await page.evaluate(() => document.activeElement.id),
     "report_data.balances.0.additional_funds",
@@ -1018,6 +1079,11 @@ test("responsive manual fields, error links and footer stay inside workspace at 
       path: `.qa_runtime/report-editor/delivery-preview-${width}.png`,
       fullPage: true,
     });
+    if (width < 1280) await page.getByRole("tab", { name: "Isi", exact: true }).click();
+    for (const input of await page.locator('[data-testid="report-editor"] input, [data-testid="report-editor"] select, [data-testid="report-editor"] textarea').all()) {
+      const bounds = await input.boundingBox();
+      assert.ok(!bounds || bounds.x >= 0 && bounds.x + bounds.width <= width + 1);
+    }
     assert.deepEqual(
       await page.locator('[data-testid="report-editor"]').evaluate((el) =>
         [...el.querySelectorAll("*")]
@@ -1035,19 +1101,15 @@ test("responsive manual fields, error links and footer stay inside workspace at 
       fullPage: true,
     });
   }
-  await page
-    .getByLabel("Format laporan *", { exact: true })
-    .selectOption("visa");
-  await page
-    .getByRole("button", { name: "Ganti konteks", exact: true })
-    .click();
-  state.contextError = true;
-  await page
+  const sourceFailure = await open(t, { format: "field_2", width: 375 });
+  sourceFailure.state.contextError = true;
+  await choose(sourceFailure.page, "field_2");
+  await sourceFailure.page
     .getByRole("button", { name: "Muat ulang sumber", exact: true })
     .click();
-  await page.getByText("Sumber belum dapat dimuat.", { exact: true }).waitFor();
+  await sourceFailure.page.getByText("Sumber belum dapat dimuat.", { exact: true }).waitFor();
   assert.equal(
-    await page.getByText("0 jamaah belum terbit", { exact: true }).count(),
+    await sourceFailure.page.getByText("0 jamaah dalam sumber", { exact: true }).count(),
     0,
   );
 });

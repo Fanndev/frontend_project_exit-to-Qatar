@@ -24,6 +24,18 @@ const bundle = await build({
 });
 const { staffStore, authStore } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 const input = { username: 'staff-ten', email: 'ten@example.test', password: '', is_active: true };
+test('format updates require the exact server confirmation; omission never pretends success', async () => {
+  const result = await staffStore.getState().updateData({ ...input, id: 10, report_format: 'hotel' });
+  assert.equal(runtime.calls.find(call => call.method === 'patch').data.report_format, 'hotel');
+  assert.equal(result.ok, false);
+  assert.ok(result.fieldErrors.report_format);
+  runtime.patch = async () => ({ data: { ...account, report_format: 'hotel' } });
+  const saved = await staffStore.getState().updateData({ ...input, id: 10, report_format: 'hotel' });
+  assert.equal(saved.ok, true);
+  assert.equal(saved.account.report_format, 'hotel');
+  runtime.patch = async () => ({ data: { ...account, report_format: null } });
+  assert.equal((await staffStore.getState().updateData({ ...input, id: 10, report_format: null })).ok, true);
+});
 function session(role = 'admin', id = 7) {
   const accessToken = token(id);
   localStorage.setItem('accessToken', accessToken);

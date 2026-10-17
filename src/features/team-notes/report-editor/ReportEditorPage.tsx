@@ -36,7 +36,8 @@ import {
   FormSection,
   type Confirm,
 } from "./EditorFields";
-import { VisaReportForm } from "./VisaReportForm";
+import { accountReportFormats, type ReportIdentity } from "../../../utils/reportFormats";
+import { useReportIdentity } from "./useReportIdentity";
 import { FullPackageReportForm } from "./FullPackageReportForm";
 import { HotelReportForm } from "./HotelReportForm";
 import { ExpensesReportForm } from "./ExpensesReportForm";
@@ -51,14 +52,33 @@ import {
   consumeEditorSave,
 } from "./editorDraft";
 
-export function ReportEditorPage({
+type EditorPageProps = { onClose: () => void; onSaved: (report: TeamReport) => void };
+
+export function ReportEditorPage(props: EditorPageProps) {
+  const account = useReportIdentity();
+  if (!account.identity) return (
+    <section className="space-y-4" aria-label="Identitas laporan">
+      <Button variant="outline" onClick={props.onClose}>Kembali ke daftar</Button>
+      {account.error ? (
+        <div role="alert" className="admin-panel space-y-3 p-4">
+          <p>{account.error}</p>
+          <Button onClick={() => void account.refresh().catch(() => {})}>
+            Coba muat akun lagi
+          </Button>
+        </div>
+      ) : <p role="status">Memuat akun dan format laporan…</p>}
+    </section>
+  );
+  return <AssignedReportEditor {...props} account={{ ...account, identity: account.identity }} />;
+}
+
+function AssignedReportEditor({
   onClose,
   onSaved,
-}: {
-  onClose: () => void;
-  onSaved: (report: TeamReport) => void;
-}) {
+  account,
+}: EditorPageProps & { account: ReturnType<typeof useReportIdentity> & { identity: ReportIdentity } }) {
   const { api, role } = useStaffNotes()!;
+  const refreshIdentity = account.refresh;
   const [editorTab, setEditorTab] = useState("input");
   const [saveFailed, setSaveFailed] = useState(false);
   const mounted = useRef(false);
@@ -78,7 +98,10 @@ export function ReportEditorPage({
   }>();
   const [catalogRetry, setCatalogRetry] = useState(0),
     [packageId, setPackage] = useState(restored?.packageId || ""),
-    [kind, setKind] = useState<Format | "">(restored?.kind || "");
+    [kind, setKind] = useState<Format | "">(restored?.kind || account.identity.report_format || "");
+  const assignedFormat = account.identity.report_format;
+  const formatChanged = role === "staff" && kind !== (assignedFormat || "");
+  const editable = !!kind && kind !== "visa";
   const [date, setDate] = useState(
     () => restored?.date || new Date().toLocaleDateString("en-CA"),
   );
@@ -124,6 +147,12 @@ export function ReportEditorPage({
         if (mounted.current && api.active() && consumeEditorSave(operation)) {
           const fields = fieldErrors(error);
           setSaveFailed(true);
+          if (fields.report_type || fields.report_format) {
+            fields.__all__ = fields.report_type || fields.report_format;
+            delete fields.report_type;
+            delete fields.report_format;
+            void refreshIdentity().catch(() => {});
+          }
           setErrors(fields);
           if (
             (error as { response?: { status?: number } }).response?.status ===
@@ -139,7 +168,7 @@ export function ReportEditorPage({
         }
       }
     },
-    [api, onSaved],
+    [api, onSaved, refreshIdentity],
   );
   useEffect(() => {
     const operation = pendingEditorSave();
@@ -149,8 +178,9 @@ export function ReportEditorPage({
     (item) => String(item.id) === packageId,
   );
   const allowed = pkg
-    ? availableFormats(pkg, catalog?.data?.assignments || [], role)
+    ? availableFormats(pkg, catalog?.data?.assignments || [], role, assignedFormat)
     : [];
+  const formatAllowed = !!kind && allowed.includes(kind);
   const sourceKey = JSON.stringify([packageId, kind, draft.bus, cycle.version]),
     busKey = `${packageId}:${kind}`;
   const current = source?.key === sourceKey ? source : undefined;
@@ -188,6 +218,7 @@ export function ReportEditorPage({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
   useEffect(() => {
+    if (role === "staff" && !assignedFormat) return;
     let live = true;
     void api.editor
       .catalog()
@@ -200,9 +231,9 @@ export function ReportEditorPage({
     return () => {
       live = false;
     };
-  }, [api, catalogRetry]);
+  }, [api, catalogRetry, role, assignedFormat]);
   useEffect(() => {
-    if (!packageId || kind !== "full_package") return;
+    if (!packageId || kind !== "full_package" || !formatAllowed) return;
     let live = true;
     void api.editor
       .buses(+packageId)
@@ -216,9 +247,9 @@ export function ReportEditorPage({
     return () => {
       live = false;
     };
-  }, [api, packageId, kind, busKey, catalogRetry]);
+  }, [api, packageId, kind, busKey, catalogRetry, formatAllowed]);
   useEffect(() => {
-    if (!packageId || !kind || !automatic(kind)) return;
+    if (!packageId || !kind || !automatic(kind) || !formatAllowed) return;
     let live = true;
     void api.editor
       .context(+packageId, kind, draft.bus)
@@ -233,7 +264,7 @@ export function ReportEditorPage({
     return () => {
       live = false;
     };
-  }, [api, packageId, kind, draft.bus, sourceKey]);
+  }, [api, packageId, kind, draft.bus, sourceKey, formatAllowed]);
   const confirm: Confirm = (message, action, cancel) => {
     const trigger =
       document.activeElement instanceof HTMLElement
@@ -302,7 +333,7 @@ export function ReportEditorPage({
   };
   return (
     <div data-testid="report-editor" className="min-w-0 space-y-5">
-      <header className="team-workspace-hero flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
         <div>
           <p className="text-xs font-medium text-primary">
             Laporan Tim / Laporan Baru
@@ -315,8 +346,7 @@ export function ReportEditorPage({
             Buat Laporan
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Pilih konteks, lengkapi isian manual, lalu periksa ringkasan sebelum
-            simpan.
+            {account.identity.username} · {editable ? reportTypes[kind] : "Format laporan belum dipilih"}
           </p>
         </div>
         <span className="rounded-full border border-border bg-background px-3 py-1.5 text-xs text-foreground">
@@ -327,6 +357,46 @@ export function ReportEditorPage({
               : "Belum disimpan"}
         </span>
       </header>
+      {account.error && (
+        <div role="alert" className="admin-panel space-y-3 p-4">
+          <p>{account.error} Isian tetap dipertahankan; simpan diblokir sampai akun terverifikasi.</p>
+          <Button type="button" variant="outline" onClick={() => void account.refresh().catch(() => {})}>
+            Coba muat akun lagi
+          </Button>
+        </div>
+      )}
+      {formatChanged && (
+        <div role="alert" className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <p>Penetapan format akun berubah menjadi <strong>{assignedFormat ? accountReportFormats[assignedFormat] : "Belum ditetapkan"}</strong>.
+            Isian sebelumnya tetap tersedia, tetapi tidak dapat disimpan.</p>
+          <Button type="button" variant="outline" disabled={saving} onClick={() => changeContext("", assignedFormat || "")}>
+            Gunakan penetapan terbaru
+          </Button>
+        </div>
+      )}
+      {role === "staff" && !assignedFormat && !kind && (
+        <section className="admin-panel space-y-3 p-5">
+          <h3 className="font-semibold">Format laporan belum ditetapkan</h3>
+          <p className="text-sm text-muted-foreground">Hubungi Super Admin untuk menetapkan format laporan pada akun Anda. Tidak ada format yang dipilih otomatis.</p>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="outline" onClick={() => void account.refresh().catch(() => {})}>Periksa penetapan lagi</Button>
+            <Button variant="outline" onClick={close}>Kembali ke daftar</Button>
+          </div>
+        </section>
+      )}
+      {role === "admin" && !editable && (
+        <section className="space-y-3" aria-label="Pilih jenis laporan Admin">
+          <p className="text-sm text-muted-foreground">Buat laporan sebagai {account.identity.username}, bukan atas nama Staff. Visa masih menunggu revisi.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {Object.entries(accountReportFormats).map(([value, label]) => (
+              <Button key={value} variant="outline" className="min-h-16 justify-start whitespace-normal" onClick={() => changeContext(packageId, value as Format)}>
+                {label}
+              </Button>
+            ))}
+          </div>
+          <Button variant="outline" onClick={close}>Kembali ke daftar</Button>
+        </section>
+      )}
       {restored && (
         <p
           role="status"
@@ -337,16 +407,17 @@ export function ReportEditorPage({
           sumber terbaru sebelum simpan.
         </p>
       )}
-      <form
+      {editable && <form
         noValidate
         className="min-w-0 space-y-5"
         onSubmit={async (event) => {
           event.preventDefault();
           if (savingRef.current) return;
+          if (formatChanged || account.error) return;
           try {
             if (!kind || !allowed.includes(kind)) {
               setErrors({
-                report_type: "Pilih format yang diizinkan untuk paket ini.",
+                __all__: "Paket ini belum dapat digunakan dengan format laporan akun. Periksa akses paket dan penetapan Anda.",
               });
               return;
             }
@@ -380,6 +451,12 @@ export function ReportEditorPage({
             setSaveFailed(false);
             setSaving(true);
             setErrors({});
+            const verified = await account.refresh();
+            if (!mounted.current || !api.active()) return;
+            if (role === "staff" && verified.report_format !== kind) {
+              setErrors({ __all__: "Penetapan format berubah. Isian dipertahankan; gunakan penetapan terbaru sebelum menyimpan." });
+              return;
+            }
             await settleSave(
               beginEditorSave(() =>
                 api.editor.save(
@@ -467,7 +544,7 @@ export function ReportEditorPage({
               </h3>
               <p className="text-sm text-muted-foreground">
                 {role === "staff"
-                  ? "Minta Super Admin menugaskan paket dan format. Tidak ada format yang dibuka sebagai fallback."
+                  ? "Minta Super Admin memberikan akses paket. Format tetap mengikuti penetapan akun."
                   : "Paket nyata yang belum diarsipkan akan tersedia di sini."}
               </p>
             </div>
@@ -502,13 +579,13 @@ export function ReportEditorPage({
               className="min-w-0 data-[state=inactive]:hidden xl:!block"
             >
               <fieldset disabled={saving} className="min-w-0 space-y-5">
-                <FormSection title="1. Konteks laporan">
+                <FormSection title={`${reportTypes[kind]} · paket dan tanggal`}>
                   <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     <EditorSelect
                       path="package"
                       label="Paket laporan *"
                       value={packageId}
-                      change={(id) => changeContext(id, "")}
+                      change={(id) => changeContext(id, kind)}
                       errors={errors}
                       hint={
                         role === "staff"
@@ -521,22 +598,6 @@ export function ReportEditorPage({
                         <option key={item.id} value={item.id}>
                           {item.name}
                           {item.group ? ` · ${item.group}` : ""}
-                        </option>
-                      ))}
-                    </EditorSelect>
-                    <EditorSelect
-                      path="report_type"
-                      label="Format laporan *"
-                      value={kind}
-                      change={(value) =>
-                        changeContext(packageId, value as Format)
-                      }
-                      errors={errors}
-                    >
-                      <option value="">Pilih format</option>
-                      {allowed.map((format) => (
-                        <option key={format} value={format}>
-                          {reportTypes[format]}
                         </option>
                       ))}
                     </EditorSelect>
@@ -589,7 +650,7 @@ export function ReportEditorPage({
                     </div>
                   )}
                 </FormSection>
-                {kind && allowed.includes(kind) && (
+                {editable && (
                   <div className="min-w-0 space-y-5">
                     <div className="min-w-0 space-y-5">
                       {["full_package", "field_1", "field_2"].includes(
@@ -628,7 +689,7 @@ export function ReportEditorPage({
                             ))}
                           </EditorSelect>
                           {kind === "full_package" &&
-                            (!currentBuses ? (
+                            (!pkg ? <p className="text-sm text-muted-foreground">Pilih paket untuk memuat bus yang tersedia.</p> : !currentBuses ? (
                               <p role="status">Memuat bus paket…</p>
                             ) : currentBuses.error ? (
                               <div role="alert">
@@ -650,7 +711,6 @@ export function ReportEditorPage({
                             ))}
                         </FormSection>
                       )}
-                      {kind === "visa" && <VisaReportForm {...props} />}
                       {kind === "full_package" && (
                         <FullPackageReportForm {...props} />
                       )}
@@ -688,7 +748,7 @@ export function ReportEditorPage({
                             <span className="inline-block rounded-full bg-accent px-2 py-1 text-xs text-accent-foreground">
                               Data otomatis · backend
                             </span>
-                            {!current ? (
+                            {!pkg ? <p className="text-sm text-muted-foreground">Pilih paket untuk memuat sumber lengkap dari backend.</p> : !current ? (
                               <p role="status">Memuat sumber lengkap…</p>
                             ) : current.error ? (
                               <p
@@ -790,7 +850,7 @@ export function ReportEditorPage({
                 />
               ) : (
                 <div className="admin-panel p-5 text-sm text-muted-foreground">
-                  Pilih paket dan format untuk melihat pratinjau teks laporan.
+                  Pilih paket untuk melihat pratinjau teks laporan.
                   Belum ada laporan tersimpan.
                 </div>
               )}
@@ -811,7 +871,7 @@ export function ReportEditorPage({
           <Button
             type="submit"
             disabled={
-              saving ||
+              saving || account.loading || !!account.error || formatChanged ||
               !pkg ||
               !kind ||
               !allowed.includes(kind) ||
@@ -824,7 +884,7 @@ export function ReportEditorPage({
             {saving ? "Menyimpan…" : "Simpan & Salin Pesan"}
           </Button>
         </footer>
-      </form>
+      </form>}
       <Dialog
         open={!!pending}
         onOpenChange={(open) => {

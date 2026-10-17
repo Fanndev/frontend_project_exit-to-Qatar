@@ -1,5 +1,6 @@
 import type { Staff, StaffFailure, StaffInput } from "../types/staff";
 import { accountRole } from "./staffDirectory";
+import { isAccountReportFormat } from "./reportFormats";
 
 export function parseAccountId(value: string | null | undefined): number | null {
   if (!value || !/^\d+$/.test(value)) return null;
@@ -16,11 +17,13 @@ export function parseAccountResponse(data: unknown, expectedId?: number): Staff 
   const row = (body?.data ?? data) as Partial<Staff> | null;
   if (!row || !Number.isSafeInteger(row.id) || Number(row.id) <= 0 ||
       expectedId !== undefined && row.id !== expectedId || typeof row.username !== "string" ||
-      typeof row.email !== "string" || !accountRole(row.role) || typeof row.is_active !== "boolean") {
+      typeof row.email !== "string" || !accountRole(row.role) || typeof row.is_active !== "boolean" ||
+      row.report_format !== undefined && row.report_format !== null && !isAccountReportFormat(row.report_format)) {
     throw new Error("Server belum mengonfirmasi data akun yang valid. Muat ulang akun sebelum mencoba lagi.");
   }
   // Only store account fields; never retain a password accidentally returned by an API.
-  return { id: row.id!, username: row.username, email: row.email, role: row.role!, is_active: row.is_active };
+  return { id: row.id!, username: row.username, email: row.email, role: row.role!, is_active: row.is_active,
+    ...(row.report_format !== undefined ? { report_format: row.report_format } : {}) };
 }
 
 export function parseAccountError(error: unknown): StaffFailure {
@@ -33,7 +36,7 @@ export function parseAccountError(error: unknown): StaffFailure {
     for (const [key, value] of Object.entries(response.data)) {
       const text = typeof value === "string" ? value : Array.isArray(value) ? value.filter(item => typeof item === "string").join(" ") : "";
       if (!text) continue;
-      if (["username", "email", "password", "role", "is_active"].includes(key)) fields[key as keyof StaffInput] = text;
+      if (["username", "email", "password", "role", "is_active", "report_format"].includes(key)) fields[key as keyof StaffInput] = text;
       else if (["detail", "message", "non_field_errors", "error"].includes(key)) general.push(text);
     }
   }

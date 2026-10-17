@@ -32,7 +32,6 @@ const pkg = {
 };
 test("official variants and active package assignments, never names/prices, determine available formats", () => {
   assert.deepEqual(model.availableFormats(pkg, [], "admin"), [
-    "visa",
     "hotel",
     "field_1",
     "field_2",
@@ -45,6 +44,7 @@ test("official variants and active package assignments, never names/prices, dete
         { package: 99, report_type: "visa", is_active: true },
       ],
       "staff",
+      "hotel",
     ),
     ["hotel"],
   );
@@ -197,16 +197,7 @@ test("format-specific payloads do not leak fields across forms or invent automat
   visa.activity_summary = " Kegiatan ";
   visa.bus = "7";
   visa.rooms = [{ names: ["fake"] }];
-  assert.deepEqual(
-    model.structuredInput(12, "visa", "2026-10-16", visa, "token"),
-    {
-      package: 12,
-      report_type: "visa",
-      report_date: "2026-10-16",
-      preview_token: "token",
-      report_data: { activity_summary: "Kegiatan", issues: "", notes: "" },
-    },
-  );
+  assert.throws(() => model.structuredInput(12, "visa", "2026-10-16", visa, "token"), error => !!error.fields.report_type);
   const full = model.newDraft("full_package");
   full.activity_summary = "Berangkat";
   full.bus = "7";

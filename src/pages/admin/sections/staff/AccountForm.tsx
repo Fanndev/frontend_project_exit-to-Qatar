@@ -8,6 +8,7 @@ import useStaffStore from "../../../../stores/staffStore";
 import type { Staff, StaffFailure, StaffInput } from "../../../../types/staff";
 import { accountRoleLabel } from "../../../../utils/staffDirectory";
 import { accountFailure } from "../../../../utils/staffAccountFlow";
+import { accountReportFormats, type AccountReportFormat } from "../../../../utils/reportFormats";
 
 const fieldLabels = { username: "Username", email: "Email", password: "Password" };
 
@@ -15,7 +16,7 @@ export default function AccountForm({ account }: { account?: Staff }) {
   const navigate = useNavigate();
   const role = useAuthStore(state => state.role);
   const saving = useStaffStore(state => state.isSaving);
-  const [input, setInput] = useState<StaffInput>({ username: account?.username ?? "", email: account?.email ?? "", password: "", is_active: account?.is_active ?? true, role: account?.role === "admin" ? "admin" : "staff" });
+  const [input, setInput] = useState<StaffInput>({ username: account?.username ?? "", email: account?.email ?? "", password: "", is_active: account?.is_active ?? true, role: account?.role === "admin" ? "admin" : "staff", report_format: account?.report_format ?? null });
   const [failure, setFailure] = useState<StaffFailure | null>(null);
   const [confirmation, setConfirmation] = useState<StaffInput | null>(null);
   const submitLock = useRef(false);
@@ -41,7 +42,7 @@ export default function AccountForm({ account }: { account?: Staff }) {
     submitLock.current = true;
     setFailure(null);
     const payload = { username: values.username, email: values.email, password: values.password, is_active: values.is_active,
-      ...(role === "admin" ? { role: values.role } : {}) };
+      ...(role === "admin" ? { role: values.role, report_format: values.role === "admin" ? null : values.report_format } : {}) };
     try {
       const store = useStaffStore.getState();
       const result = account ? await store.updateData({ ...payload, id: account.id }) : await store.createData(payload);
@@ -74,7 +75,7 @@ export default function AccountForm({ account }: { account?: Staff }) {
       setFailure(accountFailure("Password wajib saat membuat akun.", 400, { password: "Password wajib saat membuat akun." }));
       return;
     }
-    const accessChanged = account ? input.is_active !== account.is_active || role === "admin" && input.role !== account.role : input.role === "admin" || !input.is_active;
+    const accessChanged = account ? input.is_active !== account.is_active || role === "admin" && (input.role !== account.role || input.report_format !== (account.report_format ?? null)) : input.role === "admin" || !input.is_active;
     if (accessChanged) setConfirmation({ ...input });
     else void save({ ...input });
   };
@@ -109,6 +110,18 @@ export default function AccountForm({ account }: { account?: Staff }) {
         <div><label className="flex items-center gap-3 text-sm font-semibold text-slate-700"><input id="account-active" type="checkbox" checked={input.is_active} onChange={event => updateInput({ is_active: event.target.checked })} aria-invalid={!!failure?.fieldErrors.is_active} aria-describedby={failure?.fieldErrors.is_active ? "error-is_active" : undefined} className="size-4 accent-[#7a1f1f]" />Akun aktif</label>
           {failure?.fieldErrors.is_active && <p id="error-is_active" className="mt-1.5 text-sm text-red-700">{failure.fieldErrors.is_active}</p>}
         </div>
+        {role === "admin" && input.role === "staff" && <div>
+          <label htmlFor="account-report-format" className="mb-1.5 block text-sm font-semibold text-slate-700">Format laporan akun</label>
+          <select id="account-report-format" value={input.report_format ?? ""}
+            onChange={event => updateInput({ report_format: event.target.value as AccountReportFormat || null })}
+            aria-invalid={!!failure?.fieldErrors.report_format} aria-describedby="report-format-help error-report-format"
+            className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm">
+            <option value="">Belum ditetapkan</option>
+            {Object.entries(accountReportFormats).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+          <p id="report-format-help" className="mt-1.5 text-xs text-slate-500">Berlaku untuk laporan baru, tanpa mengubah role atau laporan lama. Visa masih menunggu revisi.</p>
+          <p id="error-report-format" className="mt-1.5 text-sm text-red-700">{failure?.fieldErrors.report_format}</p>
+        </div>}
       </fieldset>
       <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-4"><Button type="button" variant="outline" disabled={saving} onClick={() => navigate("/admin/staffs")}>Batal</Button><Button ref={saveButton} type="submit" disabled={saving}>{saving ? "Menyimpan…" : "Simpan Akun"}</Button></div>
     </form>
@@ -122,6 +135,7 @@ export default function AccountForm({ account }: { account?: Staff }) {
           <p>Akun target: <strong>{account?.username || confirmation.username}</strong>{account ? " (#" + account.id + ")" : " (akun baru)"}</p>
           <p>Role baru: <strong>{accountRoleLabel(confirmation.role)}</strong></p>
           <p>Status baru: <strong>{confirmation.is_active ? "Aktif" : "Tidak Aktif"}</strong></p>
+          {confirmation.role === "staff" && <p>Format laporan: <strong>{confirmation.report_format ? accountReportFormats[confirmation.report_format] : "Belum ditetapkan"}</strong>. Laporan lama tidak berubah.</p>}
           <p className="rounded-lg border border-amber-200 bg-amber-50 p-3">{!confirmation.is_active ? "Akun tidak dapat login setelah dinonaktifkan. Jika ini akun Anda, sesi Anda akan diakhiri." : confirmation.role === "admin" ? "Super Admin dapat mengelola akun dan mengakses laporan, profit, serta agregat keuangan." : "Staff tidak dapat mengubah role atau mengakses laporan, profit, dan agregat keuangan khusus Super Admin. Akses halaman mengikuti izin server."}</p>
           {account?.role === "admin" && (confirmation.role !== "admin" || !confirmation.is_active) && <p className="text-xs text-slate-500">Server dapat menolak perubahan jika akun ini adalah Super Admin aktif terakhir.</p>}
         </div>}

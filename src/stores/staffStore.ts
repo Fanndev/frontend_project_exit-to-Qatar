@@ -158,7 +158,8 @@ async function saveAccount(data: StaffInput, id?: number): Promise<StaffResult> 
   try {
     const payload = { username: data.username.trim(), email: data.email.trim(), is_active: data.is_active,
       ...(data.password ? { password: data.password } : {}),
-      ...(data.role !== undefined ? { role: data.role } : {}) };
+      ...(data.role !== undefined ? { role: data.role } : {}),
+      ...(data.report_format !== undefined ? { report_format: data.role === "admin" ? null : data.report_format } : {}) };
     if (!sameSession(auth)) return changedSession();
     const config = { headers: { Authorization: "Bearer " + auth.accessToken } };
     const response = id === undefined ? await api.post(accountEndpoint, { ...payload, role: data.role ?? "staff" }, config) : await api.patch(accountEndpoint + id + "/", payload, config);
@@ -170,6 +171,8 @@ async function saveAccount(data: StaffInput, id?: number): Promise<StaffResult> 
     const expectedRole = data.role ?? (id === undefined ? "staff" : undefined);
     if (expectedRole && account.role !== expectedRole) return accountFailure("Server belum menerapkan role yang diminta untuk akun #" + account.id + ". Periksa akun sebelum mencoba lagi.", null, { role: "Role yang dikembalikan server berbeda dari pilihan Anda." });
     if (account.is_active !== data.is_active) return accountFailure("Server belum menerapkan status aktif yang diminta. Periksa akun sebelum mencoba lagi.");
+    if (payload.report_format !== undefined && account.report_format !== payload.report_format)
+      return accountFailure("Server belum mengonfirmasi format laporan. Muat ulang akun sebelum mencoba lagi.", null, { report_format: "Format yang dikembalikan server berbeda atau belum tersedia." });
     return { ok: true, account, sessionUpdated };
   } catch (error) {
     if (request !== accountMutation || !sameSession(auth)) return changedSession();
