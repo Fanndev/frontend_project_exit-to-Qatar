@@ -1,4 +1,10 @@
-import { reportDate, reportTypes, validDate, type TeamReport } from "./teamData";
+import {
+  reportDate,
+  reportTypes,
+  validDate,
+  type TeamReport,
+} from "./teamData";
+import { reportAmount } from "./reportAmount";
 import {
   expensePreview,
   type Draft,
@@ -67,17 +73,28 @@ export function formatReportMessage(
   let body = "";
   if (kind === "legacy") body = report.body;
   else if (kind === "hotel" && report.schema_version === 2) {
-    const dated = (input: unknown) => typeof input === "string" && validDate(input) ? reportDate(input) : "Tidak tersimpan";
+    const dated = (input: unknown) =>
+      typeof input === "string" && validDate(input)
+        ? reportDate(input)
+        : "Tidak tersimpan";
     const reference = `Acuan sisa hari: ${dated(context.reference_date)} · ${value(context.timezone)}`;
     body = `🏨 Jumlah kamar: ${value(result.room_count)}\nPenghuni tercatat: ${value(result.people_count)}\nPenghuni baru: ${value(result.added_people_count)}\n${reference}`;
     rows(data.rooms).forEach((input, i) => {
-      const room = object(input), label = `${value(room.hotel)} · Kamar ${value(room.number)}`;
-      const section = `🏨 ${label}\nKasur: ${value(room.beds)}\nOrang: ${value(room.people)}\nPenghuni baru: ${value(room.added_people)}\nPeriode sewa: ${dated(room.rental_start_date)} – ${dated(room.rental_end_date)}\n` +
-        rows(room.occupants).map((input, n) => {
-          const person = object(input);
-          return `${n + 1}. ${value(person.name)}\n   Stay: ${dated(person.start_date)} – ${dated(person.end_date)}\n   Sisa saat simpan: ${value(person.days_remaining)} hari`;
-        }).join("\n");
-      parts.push({ key: `room-${i}`, label, text: `${header}\n${reference}\n\n${section}` });
+      const room = object(input),
+        label = `${value(room.hotel)} · Kamar ${value(room.number)}`;
+      const section =
+        `🏨 ${label}\nKasur: ${value(room.beds)}\nOrang: ${value(room.people)}\nPenghuni baru: ${value(room.added_people)}\nPeriode sewa: ${dated(room.rental_start_date)} – ${dated(room.rental_end_date)}\n` +
+        rows(room.occupants)
+          .map((input, n) => {
+            const person = object(input);
+            return `${n + 1}. ${value(person.name)}\n   Stay: ${dated(person.start_date)} – ${dated(person.end_date)}\n   Sisa saat simpan: ${value(person.days_remaining)} hari`;
+          })
+          .join("\n");
+      parts.push({
+        key: `room-${i}`,
+        label,
+        text: `${header}\n${reference}\n\n${section}`,
+      });
       body += `\n\n${section}`;
     });
   } else if (report.schema_version !== 1)
@@ -115,44 +132,86 @@ export function formatReportMessage(
       body += `\n\n${section}`;
     });
   } else if (kind === "field_1") {
-    body = `👥 Jamaah pada sumber: ${value(result.jamaah_count)}\n\n💰 Pengeluaran`;
+    // Template WhatsApp Klien untuk Format Lapangan 1 (Laporan Keberangkatan)
+    const reportDateUpper =
+      report.report_date && validDate(report.report_date)
+        ? new Date(report.report_date + "T12:00:00Z")
+            .toLocaleDateString("id-ID", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+              timeZone: "UTC",
+            })
+            .toUpperCase()
+        : "BELUM DIISI";
+    const busLabel =
+      bus.bus_number !== undefined
+        ? `BUS ${bus.bus_number}`
+        : data.bus
+          ? "BUS: IDENTITAS TIDAK TERSIMPAN"
+          : "SELURUH PAKET / SEMUA BUS";
+
     const expenses = rows(result.expenses);
-    body += expenses.length
-      ? "\n" +
-        expenses
-          .map((input, i) => {
-            const item = object(input),
-              currency = value(item.currency);
-            return `${i + 1}. ${value(item.item)}\n   Dasar: ${value(item.basis)}\n   ${value(item.quantity)} × ${currency} ${value(item.unit_price)}\n   Total item: ${currency} ${value(item.line_total)}`;
-          })
-          .join("\n")
-      : Array.isArray(result.expenses)
-        ? "\nTidak ada pengeluaran tercatat."
-        : "\nRincian pengeluaran tidak tersimpan.";
-    for (const [currency, input] of Object.entries(object(result.currencies))) {
-      const balance = object(input);
-      body +=
-        `\n\n💰 Saldo ${currency}\n` +
-        [
-          ["Dana awal", balance.opening_balance],
-          ["Dana masuk tambahan", balance.additional_funds],
-          ["Total pengeluaran", balance.expenses_total],
-          ["Sisa dana hitungan", balance.remaining],
-          ["Uang fisik akhir", balance.cash_on_hand],
-          ["Selisih", balance.discrepancy],
-        ]
-          .map(
-            ([label, amount]) =>
-              `${label}: ${amount === null ? "Tidak dicatat" : `${currency} ${value(amount)}`}`,
-          )
-          .join("\n");
+    let expensesList = "";
+    if (expenses.length) {
+      expensesList = expenses
+        .map((input, i) => {
+          const item = object(input);
+          const currency =
+            item.currency === "SAR" || item.currency === "IDR"
+              ? item.currency
+              : "Mata uang tidak tersimpan";
+          return `${i + 1}. ${value(item.item)} — ${reportAmount(item.line_total)} ${currency}\n   ${value(item.quantity)} ${value(item.basis)} × ${reportAmount(item.unit_price)} ${currency}`;
+        })
+        .join("\n");
+    } else if (Array.isArray(result.expenses)) {
+      expensesList = "Tidak ada pengeluaran tercatat.";
+    } else {
+      expensesList = "Rincian pengeluaran tidak tersimpan.";
+    }
+
+    const currencies = object(result.currencies);
+    const sarBalance = object(currencies.SAR);
+    const idrBalance = object(currencies.IDR);
+
+    body = [
+      `📊 LAPORAN KEBERANGKATAN EXIT QATAR`,
+      `📅 ${reportDateUpper}`,
+      `🚌 ${busLabel}`,
+      ``,
+      `💵 PENGELUARAN`,
+      expensesList,
+      ``,
+      `-------------------------`,
+      `SALDO SEBELUMNYA: ${reportAmount(sarBalance.opening_balance)} SAR`,
+      `SALDO HARI INI: ${reportAmount(sarBalance.additional_funds)} SAR`,
+      `TOTAL UANG REAL: ${reportAmount(sarBalance.cash_on_hand, "Tidak dicatat")} SAR`,
+      ...(sarBalance.remaining !== undefined
+        ? [`Sisa dana hitungan: ${reportAmount(sarBalance.remaining)} SAR`]
+        : []),
+    ].join("\n");
+
+    if (currencies.IDR) {
+      body += `\n\n💰 Saldo IDR\nSaldo sebelumnya: ${reportAmount(idrBalance.opening_balance)} IDR\nDana masuk tambahan: ${reportAmount(idrBalance.additional_funds)} IDR\nTotal pengeluaran: ${reportAmount(idrBalance.expenses_total)} IDR\nSisa dana hitungan: ${reportAmount(idrBalance.remaining)} IDR\nUang fisik akhir: ${reportAmount(idrBalance.cash_on_hand, "Tidak dicatat")} IDR`;
+    }
+
+    for (const currency of Object.keys(currencies)) {
       const note = rows(data.balances)
         .map(object)
         .find((row) => row.currency === currency);
-      body += paragraph("Keterangan saldo:", note?.discrepancy_note);
+      body += paragraph(
+        `Keterangan saldo ${currency}:`,
+        note?.discrepancy_note,
+      );
     }
   }
   if (kind !== "legacy") body += paragraph("Catatan:", data.notes);
+  if (kind === "field_1" && report.schema_version === 1)
+    return {
+      text: `${unsaved ? "⚠️ Belum disimpan · pratinjau sementara" : "✅ Laporan tersimpan"}\n${body.trim()}\n\nPaket: ${report.package_label || "Tidak terkait paket"}\nStaff: ${report.author_name}${!unsaved && report.id ? `\nID laporan: ${report.id}` : ""}`,
+      parts,
+    };
   return { text: `${header}\n\n${body.trim()}`, parts };
 }
 

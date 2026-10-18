@@ -25,6 +25,7 @@ import {
 import { ReportEditorPage } from "./report-editor/ReportEditorPage";
 import { TeamReportFilters } from "./TeamReportFilters";
 import { ReportSnapshot } from "./ReportSnapshot";
+import { FieldOneReportList } from "./FieldOneReportList";
 import { ReportMessageView } from "./ReportMessageView";
 import { copyReportText } from "./reportClipboard";
 import { formatReportMessage } from "./reportMessage";
@@ -136,7 +137,7 @@ export function TeamReportsPanel() {
     return (
       <ReportEditorPage
         onClose={close}
-        onHotelSaved={() => setVersion(n => n + 1)}
+        onHotelSaved={() => setVersion((n) => n + 1)}
         onSaved={(report) => {
           if (!api.active()) return;
           setAutoCopy({
@@ -312,6 +313,8 @@ export function TeamReportsPanel() {
                       : "Laporan yang Anda berhak lihat akan muncul di sini. Mulai dengan Buat Laporan."}
                   </p>
                 </div>
+              ) : data.items.every((row) => row.report_type === "field_1") ? (
+                <FieldOneReportList items={data.items} actions={actions} />
               ) : (
                 <>
                   <div className="admin-panel hidden overflow-hidden lg:block">
@@ -483,7 +486,12 @@ export function TeamReportsPanel() {
                   key={detail.id}
                   message={formatReportMessage(detail)}
                   saved
-                  wholeLabel={detail.report_type === "hotel" && detail.schema_version === 2 ? "Salin Seluruh Laporan" : undefined}
+                  wholeLabel={
+                    detail.report_type === "hotel" &&
+                    detail.schema_version === 2
+                      ? "Salin Seluruh Laporan"
+                      : undefined
+                  }
                   initialCopy={
                     autoCopy?.owner === api && autoCopy.id === detail.id
                       ? autoCopy.promise
