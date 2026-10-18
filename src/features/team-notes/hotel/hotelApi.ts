@@ -1,7 +1,8 @@
 import { readData, readPage, readReport } from "../teamData";
 import { readRental, readStay, type hotelInput } from "./hotelData";
+import { createHotelWorkspaceApi } from "./hotelWorkspaceApi";
 
-type Request = (
+export type HotelRequest = (
   method: "get" | "post" | "patch",
   url: string,
   data?: unknown,
@@ -9,8 +10,9 @@ type Request = (
 ) => Promise<unknown>;
 const root = "/v1/admin/reports/hotel/";
 // Uses the existing session/abort guarded request; never a second Axios client.
-export function createHotelApi(request: Request) {
+export function createHotelApi(request: HotelRequest) {
   return {
+    monitor: createHotelWorkspaceApi(request),
     rentals: async (search: string, page: number) =>
       readPage(
         await request("get", `${root}rentals/`, undefined, {

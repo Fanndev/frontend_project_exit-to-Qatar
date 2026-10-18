@@ -4,6 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "test:hotel-workspace:unit": "node --test tests/hotel-workspace.test.mjs tests/hotel-workspace-api.test.mjs",
+    "test:hotel-workspace:browser": "node --test tests/hotel-workspace-browser.test.mjs",
+    "test:hotel-workspace:real": "node tests/hotel-workspace-real.mjs",
     "test:hotel:unit": "node --test tests/hotel-input.test.mjs tests/hotel-save-ownership.test.mjs tests/team-report-message.test.mjs",
     "test:hotel:browser": "node --test tests/hotel-editor-browser.test.mjs",
     "test:hotel:real": "node tests/hotel-editor-real.mjs",
