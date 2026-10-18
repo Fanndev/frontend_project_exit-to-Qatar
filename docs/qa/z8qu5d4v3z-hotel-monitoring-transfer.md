@@ -37,6 +37,8 @@ Regresi browser berurutan: **49/49 pass** (9 workspace Hotel, 7 editor Hotel, 20
 
 ## Cara menjalankan
 
+Verifikasi pra-push: `git pull --no-rebase origin dev` mengonfirmasi `Already up to date` pada 78cd238. Assertion menu keyboard sempat gagal karena memeriksa DOM sebelum animasi keluar selesai, meskipun `data-state=closed` dan fokus sudah kembali ke pemicu. Reproduksi dengan animasi keluar diperlambat membuktikan race tersebut. Tes kini menunggu menu terlepas dari DOM dan memeriksa `aria-expanded=false`; tidak menambahkan sleep atau mengubah UI produk.
+
 ```text
 npm run test:hotel-workspace:unit
 npm run test:hotel-workspace:browser

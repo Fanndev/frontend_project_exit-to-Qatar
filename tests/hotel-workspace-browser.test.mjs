@@ -663,6 +663,11 @@ test("Hotel assignment refreshes on window focus and a new session cannot paint 
 
 test("Hotel additional actions support keyboard and dialog cancellation restores row action focus", async (t) => {
   const { page, state } = await open(t);
+  // Slow the existing exit animation to expose checks made before the menu detaches.
+  await page.addStyleTag({
+    content:
+      '[role="menu"][data-state="closed"] { animation-duration: 2s !important; }',
+  });
   await page
     .getByRole("heading", { name: "Data Hotel", exact: true })
     .waitFor({ timeout: 60000 });
@@ -685,7 +690,8 @@ test("Hotel additional actions support keyboard and dialog cancellation restores
   await page.getByRole("dialog").waitFor();
   await page.keyboard.press("Escape");
   await page.getByRole("dialog").waitFor({ state: "hidden" });
-  assert.equal(await page.getByRole("menu").count(), 0);
+  await page.getByRole("menu").waitFor({ state: "detached" });
+  assert.equal(await trigger.getAttribute("aria-expanded"), "false");
   assert.equal(
     await trigger.evaluate((e) => e === document.activeElement),
     true,
