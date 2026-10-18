@@ -74,6 +74,10 @@ async function open(t, width = 1440) {
     viewport: { width, height: 1000 },
   });
   t.after(() => context.close());
+  // Contract fixtures use bundled fonts; external font latency must not block screenshots.
+  await context.route(/https:\/\/fonts\.(?:googleapis|gstatic)\.com\//, (route) =>
+    route.abort(),
+  );
   const token =
     "e30." +
     Buffer.from(

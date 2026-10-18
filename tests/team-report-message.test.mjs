@@ -177,8 +177,8 @@ test("expenses copy uses result line totals and currency balances without recalc
       },
     },
   });
-  assert.ok(message.text.includes("SAR 0.30"));
-  assert.ok(message.text.includes("IDR 500000.00"));
+  assert.ok(message.text.includes("0,30 SAR"));
+  assert.ok(message.text.includes("500.000 IDR"));
   assert.ok(message.text.includes("Tidak dicatat"));
   assert.ok(!message.text.includes("999"));
   assert.ok(!message.text.includes("500000.30"));

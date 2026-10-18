@@ -127,7 +127,84 @@ export const newBalance = (): Balance => ({
   cash_on_hand: "",
   discrepancy_note: "",
 });
-export const newDraft = (): Draft => ({
+export const field1DefaultExpenses: Expense[] = [
+  {
+    item: "Bus Abu Ziad",
+    basis: "bus",
+    quantity: "",
+    unit_price: "",
+    currency: "SAR",
+  },
+  {
+    item: "Bakhsis Supir",
+    basis: "bus",
+    quantity: "",
+    unit_price: "",
+    currency: "SAR",
+  },
+  {
+    item: "Air Mineral",
+    basis: "kardus",
+    quantity: "",
+    unit_price: "",
+    currency: "SAR",
+  },
+  {
+    item: "Nasi Qatar",
+    basis: "pax",
+    quantity: "",
+    unit_price: "",
+    currency: "SAR",
+  },
+  {
+    item: "Snack",
+    basis: "pax",
+    quantity: "",
+    unit_price: "",
+    currency: "SAR",
+  },
+  {
+    item: "Nasi Saudi",
+    basis: "pax",
+    quantity: "",
+    unit_price: "",
+    currency: "SAR",
+  },
+  {
+    item: "Gaji Ketua Bus",
+    basis: "orang",
+    quantity: "",
+    unit_price: "",
+    currency: "IDR",
+  },
+  {
+    item: "Kuota eSIM",
+    basis: "orang",
+    quantity: "",
+    unit_price: "",
+    currency: "IDR",
+  },
+  {
+    item: "Kopi dan Rokok",
+    basis: "manual",
+    quantity: "",
+    unit_price: "",
+    currency: "SAR",
+  },
+];
+// Display-only examples. Never inserted into payloads or treated as package tariffs.
+export const field1ExampleRates: Record<string, string> = {
+  "Bus Abu Ziad": "13000",
+  "Bakhsis Supir": "500",
+  "Air Mineral": "15",
+  "Nasi Qatar": "25",
+  Snack: "8",
+  "Nasi Saudi": "15",
+  "Gaji Ketua Bus": "1000000",
+  "Kuota eSIM": "100000",
+};
+
+export const newDraft = (kind?: Format | ""): Draft => ({
   activity_summary: "",
   issues: "",
   follow_up: "",
@@ -135,11 +212,12 @@ export const newDraft = (): Draft => ({
   bus: "",
   hotel: "",
   rooms: [newRoom()],
-  expenses: [],
+  expenses:
+    kind === "field_1" ? field1DefaultExpenses.map((e) => ({ ...e })) : [],
   balances: { SAR: newBalance(), IDR: newBalance() },
 });
-export const dirtyDraft = (draft: Draft) =>
-  JSON.stringify(draft) !== JSON.stringify(newDraft());
+export const dirtyDraft = (draft: Draft, kind?: Format | "") =>
+  JSON.stringify(draft) !== JSON.stringify(newDraft(kind));
 
 export function availableFormats(
   pkg: EditorPackage,
@@ -152,16 +230,15 @@ export function availableFormats(
     if (kind === "visa") return false; // Historical metadata remains readable; new Visa is pending.
     if (
       role === "staff" &&
-      (kind !== accountFormat || !assignments.some(
-        (a) => a.package === pkg.id && a.is_active,
-      ))
+      (kind !== accountFormat ||
+        !assignments.some((a) => a.package === pkg.id && a.is_active))
     )
       return false;
     return kind === "full_package"
-        ? pkg.variants.some((v) =>
-            ["full_package", "plane_bus"].includes(v.variant_type),
-          )
-        : true;
+      ? pkg.variants.some((v) =>
+          ["full_package", "plane_bus"].includes(v.variant_type),
+        )
+      : true;
   });
 }
 const moneyMax = 999999999999999n;
