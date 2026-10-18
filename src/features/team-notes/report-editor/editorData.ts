@@ -1,4 +1,5 @@
 import { reportTypes, validDate, type TeamRole } from "../teamData";
+import type { AccountReportFormat } from "../../../utils/reportFormats";
 export type Format = Exclude<keyof typeof reportTypes, "legacy">;
 export const formats: Format[] = [
   "visa",
@@ -144,19 +145,19 @@ export function availableFormats(
   pkg: EditorPackage,
   assignments: Assignment[],
   role: TeamRole,
+  accountFormat?: AccountReportFormat | null,
 ): Format[] {
   if (pkg.is_archived) return [];
   return formats.filter((kind) => {
+    if (kind === "visa") return false; // Historical metadata remains readable; new Visa is pending.
     if (
       role === "staff" &&
-      !assignments.some(
-        (a) => a.package === pkg.id && a.report_type === kind && a.is_active,
-      )
+      (kind !== accountFormat || !assignments.some(
+        (a) => a.package === pkg.id && a.is_active,
+      ))
     )
       return false;
-    return kind === "visa"
-      ? pkg.variants.some((v) => v.variant_type === "visa_only")
-      : kind === "full_package"
+    return kind === "full_package"
         ? pkg.variants.some((v) =>
             ["full_package", "plane_bus"].includes(v.variant_type),
           )
@@ -247,7 +248,7 @@ export function structuredInput(
   };
   if (!Number.isSafeInteger(packageId) || packageId < 1)
     errors.package = "Pilih paket nyata.";
-  if (!formats.includes(kind))
+  if (!formats.includes(kind) || kind === "visa")
     errors.report_type = "Pilih format yang tersedia.";
   if (!validDate(date)) errors.report_date = "Isi tanggal laporan yang valid.";
   if (automatic(kind) && !token)

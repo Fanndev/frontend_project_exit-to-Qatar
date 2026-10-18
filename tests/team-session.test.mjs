@@ -30,6 +30,18 @@ const { createTeamApi } = await import(
   `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`
 );
 
+test("editor identity reads current server account and rejects another account or missing assignment field", async () => {
+  let body = { id: 2, username: 'Hotel Staff', role: 'staff', is_active: true, report_format: 'hotel' };
+  globalThis.teamTest = { auth: { accessToken: 'identity-owner', role: 'staff', userId: 2 }, http: async config => {
+    assert.equal(config.url, '/v1/accounts/me/');
+    return { data: body };
+  } };
+  const api = createTeamApi('identity-owner', 'staff', new AbortController().signal);
+  assert.equal((await api.editor.identity()).report_format, 'hotel');
+  body = { ...body, id: 9 };
+  await assert.rejects(api.editor.identity(), /Identitas/);
+});
+
 test("report downloads are GET-only, use file_type and all filtered pages, and reject late account responses", async () => {
   const calls = [];
   let release;

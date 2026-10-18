@@ -15,6 +15,7 @@ import {
   type Draft,
   type Format,
 } from "./editorData";
+import { readReportIdentity } from "../../../utils/reportFormats";
 
 type Request = (
   method: "get" | "post" | "patch",
@@ -23,7 +24,7 @@ type Request = (
   params?: Record<string, string | number | boolean>,
 ) => Promise<unknown>;
 // All operations pass through the existing identity/abort guarded team request.
-export function createEditorApi(request: Request, role: TeamRole) {
+export function createEditorApi(request: Request, role: TeamRole, userId: number) {
   async function allPages<T>(
     url: string,
     read: (value: unknown) => T,
@@ -49,6 +50,7 @@ export function createEditorApi(request: Request, role: TeamRole) {
     return items;
   }
   return {
+    identity: async () => readReportIdentity(await request("get", "/v1/accounts/me/"), userId, role),
     catalog: async () => {
       const assignments =
         role === "staff"

@@ -33,12 +33,14 @@ export function createTeamApi(
   role: TeamRole,
   signal: AbortSignal | (() => AbortSignal),
 ) {
+  const userId = useAuthStore.getState().userId;
   const currentSignal = () =>
     typeof signal === "function" ? signal() : signal;
   const active = () =>
     !currentSignal().aborted &&
     useAuthStore.getState().accessToken === token &&
-    useAuthStore.getState().role === role;
+    useAuthStore.getState().role === role &&
+    useAuthStore.getState().userId === userId;
   async function request(
     method: "get" | "post" | "patch",
     url: string,
@@ -85,7 +87,7 @@ export function createTeamApi(
   }
   return {
     active,
-    editor: createEditorApi(request, role),
+    editor: createEditorApi(request, role, userId),
     exportReport: (id: string, fileType: ReportFileType) =>
       download(`${reports}${encodeURIComponent(id)}/export/`, fileType, {
         file_type: fileType,

@@ -1,3 +1,5 @@
+import type { AccountReportFormat } from "../utils/reportFormats";
+
 export interface StaffStore {
   isLoading: boolean;
   isSaving: boolean;
@@ -29,6 +31,7 @@ export interface Staff {
   email: string;
   role: string;
   is_active: boolean;
+  report_format?: AccountReportFormat | null;
 }
 
 export type AccountRole = "admin" | "staff";
@@ -39,6 +42,7 @@ export interface StaffInput {
   password?: string;
   is_active: boolean;
   role?: AccountRole;
+  report_format?: AccountReportFormat | null;
 }
 
 export interface StaffFailure {
