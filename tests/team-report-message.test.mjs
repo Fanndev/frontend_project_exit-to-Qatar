@@ -21,6 +21,7 @@ async function load(path) {
 }
 const model = await load("src/features/team-notes/reportMessage.ts");
 const downloads = await load("src/features/team-notes/reportDownloads.ts");
+const team = await load("src/features/team-notes/teamData.ts");
 const report = {
   id: "saved-1",
   title: "Judul server",
@@ -67,6 +68,26 @@ test("Hotel whole and per-room copy retain saved context, numbering, people/beds
   assert.ok(message.parts[1].text.includes("Qatar · Batch tersimpan"));
   assert.ok(!message.parts[1].text.includes("Nama A"));
   assert.ok(message.parts[1].text.includes("1. Nama D"));
+});
+test("dated Hotel snapshot copies server rental/stay values per room without mixing other rooms", () => {
+  const saved = team.readReport({ ...report, schema_version: 2, package: null,
+    context_snapshot: { reference_date: "2026-01-11", timezone: "Asia/Riyadh" },
+    report_data: { rooms: [
+      { hotel: "Hotel Baru", number: "504", beds: 1, people: 2, added_people: 1,
+        rental_start_date: "2026-01-01", rental_end_date: "2026-01-14",
+        occupants: [{ name: "Lama", start_date: "2026-01-01", end_date: "2026-04-01", days_remaining: 80 },
+          { name: "Baru", start_date: "2026-01-11", end_date: "2026-04-11", days_remaining: 90 }] },
+      { hotel: "Hotel Lain", number: "505", beds: 2, people: 1, added_people: 1,
+        rental_start_date: "2026-01-01", rental_end_date: "2026-02-01",
+        occupants: [{ name: "Terpisah", start_date: "2026-01-11", end_date: "2026-02-01", days_remaining: 21 }] },
+    ] }, result: { room_count: 2, people_count: 3, bed_count: 3, added_people_count: 2 } });
+  const message = model.formatReportMessage(saved);
+  for (const text of ["Hotel Baru", "Kasur: 1", "Orang: 2", "14 Jan 2026", "1 Apr 2026", "11 Apr 2026", "80 hari", "90 hari"])
+    assert.ok(message.parts[0].text.includes(text), text);
+  assert.ok(!message.parts[0].text.includes("Terpisah"));
+  assert.ok(!message.parts[0].text.includes("505"));
+  assert.ok(message.text.includes("Terpisah"));
+  assert.equal(saved.package, null);
 });
 test("Visa, Full Paket and variants use saved sources/counts, preserve unknown groups and all names", () => {
   const names = Array.from({ length: 125 }, (_, i) => ({

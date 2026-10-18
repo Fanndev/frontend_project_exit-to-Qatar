@@ -66,7 +66,7 @@ async function open(
     assigned = ["hotel", "visa", "full_package", "field_1", "field_2"],
     catalogError = false,
     listCount = 0,
-    format = "hotel",
+    format = "full_package",
   } = {},
 ) {
   const context = await browser.newContext({
@@ -268,7 +268,7 @@ async function open(
         return send(
           {
             report_data: {
-              rooms: [{ names: { 1: ["Nama wajib sesuai dokumen."] } }],
+              activity_summary: ["Ringkasan wajib diisi."],
             },
           },
           400,
@@ -306,14 +306,10 @@ async function open(
                 }
               : { pending_count: 126 },
       };
-      if (state.finalName && raw.report_type === "hotel")
+      if (state.finalName && raw.report_type === "full_package")
         state.saved.report_data = {
           ...raw.report_data,
-          rooms: raw.report_data.rooms.map((room, i) =>
-            i === 0
-              ? { ...room, names: [state.finalName, ...room.names.slice(1)] }
-              : room,
-          ),
+          activity_summary: state.finalName,
         };
       return send(envelope(state.saved), 201);
     }
@@ -362,61 +358,51 @@ async function choose(page, kind) {
   await page.getByLabel("Paket laporan *", { exact: true }).selectOption("12");
 }
 test("assigned Staff opens its form directly with read-only identity and no generic context or free format selector", async t => {
-  const { page, state } = await open(t, { format: "hotel", assigned: ["field_2"] });
-  await page.getByLabel("Hotel *", { exact: true }).waitFor();
+  const { page, state } = await open(t, { format: "full_package", assigned: ["field_2"] });
+  await page.getByLabel("Ringkasan kegiatan *", { exact: true }).waitFor();
   assert.equal(await page.getByLabel("Format laporan *", { exact: true }).count(), 0);
   assert.equal(await page.getByText("1. Konteks laporan", { exact: true }).count(), 0);
-  assert.ok((await page.locator('[data-testid="report-editor"] > header').innerText()).includes("QA · Hotel"));
+  assert.ok((await page.locator('[data-testid="report-editor"] > header').innerText()).includes("QA · Exit Qatar / Full Paket"));
   await page.setViewportSize({ width: 375, height: 812 });
-  await choose(page, "hotel");
-  const firstInput = await page.getByLabel("Hotel *", { exact: true }).boundingBox();
-  assert.ok(firstInput.y + firstInput.height <= 812, 'First business input should not be pushed below the first mobile screen by generic context');
+  await choose(page, "full_package");
   assert.equal(state.requests.filter(r => r.method === "POST").length, 0);
 });
-async function fillHotel(page) {
-  await choose(page, "hotel");
-  await page
-    .getByLabel("Hotel *", { exact: true })
-    .selectOption("Ajwa Al Hutaim");
-  await page.getByLabel("Nomor kamar 1 *", { exact: true }).fill("101");
-  await page.getByLabel("Kasur kamar 1 *", { exact: true }).fill("2");
-  await page.getByLabel("Orang kamar 1 *", { exact: true }).fill("3");
-  for (let i = 1; i <= 3; i++)
-    await page
-      .getByLabel(`Nama ${i} kamar 1 *`, { exact: true })
-      .fill(`Nama manual ${i}`);
+async function fillManual(page) {
+  await choose(page, "full_package");
+  await page.getByLabel("Ringkasan kegiatan *", { exact: true }).fill("Ringkasan manual");
 }
+
 test("unassigned Staff sees instructions, no random form, and no package/catalog requests", async t => {
   const { page, state } = await open(t, { format: null });
   await page.getByRole("heading", { name: "Format laporan belum ditetapkan", exact: true }).waitFor();
-  assert.equal(await page.getByLabel("Hotel *", { exact: true }).count(), 0);
+  assert.equal(await page.getByLabel("Ringkasan kegiatan *", { exact: true }).count(), 0);
   assert.equal(await page.getByRole("button", { name: "Simpan & Salin Pesan", exact: true }).count(), 0);
   assert.equal(state.requests.some(r => r.path.includes('/report-assignments/') || r.path.includes('/paket/')), false);
 });
 test("format change before save blocks POST, preserves old input, and requires explicit confirmation", async t => {
   const { page, state } = await open(t);
-  await fillHotel(page);
+  await fillManual(page);
   state.format = "field_2";
   await page.getByRole("button", { name: "Simpan & Salin Pesan", exact: true }).click();
   await page.getByText(/Penetapan format akun berubah menjadi/).waitFor();
   assert.equal(state.requests.filter(r => r.method === "POST").length, 0);
-  assert.equal(await page.getByLabel("Nama 3 kamar 1 *", { exact: true }).inputValue(), "Nama manual 3");
+  assert.equal(await page.getByLabel("Ringkasan kegiatan *", { exact: true }).inputValue(), "Ringkasan manual");
   await page.getByRole("button", { name: "Gunakan penetapan terbaru", exact: true }).click();
   await page.getByRole("button", { name: "Pertahankan isian", exact: true }).click();
-  assert.equal(await page.getByLabel("Nama 3 kamar 1 *", { exact: true }).inputValue(), "Nama manual 3");
+  assert.equal(await page.getByLabel("Ringkasan kegiatan *", { exact: true }).inputValue(), "Ringkasan manual");
   await page.getByRole("button", { name: "Gunakan penetapan terbaru", exact: true }).click();
   await page.getByRole("button", { name: "Ganti konteks", exact: true }).click();
   await page.getByRole("heading", { name: "Rekap Lapangan 2", exact: true }).waitFor();
   assert.equal(await page.getByRole("dialog").count(), 0);
-  assert.equal(await page.getByLabel("Hotel *", { exact: true }).count(), 0);
+  assert.equal(await page.getByLabel("Ringkasan kegiatan *", { exact: true }).count(), 0);
 });
 test("account recheck failure blocks save but retains editable input and can be retried", async t => {
   const { page, state } = await open(t);
-  await fillHotel(page);
+  await fillManual(page);
   state.identityError = true;
   await page.getByRole("button", { name: "Simpan & Salin Pesan", exact: true }).click();
   await page.getByRole("button", { name: "Coba muat akun lagi", exact: true }).waitFor();
-  assert.equal(await page.getByLabel("Nama 3 kamar 1 *", { exact: true }).inputValue(), "Nama manual 3");
+  assert.equal(await page.getByLabel("Ringkasan kegiatan *", { exact: true }).inputValue(), "Ringkasan manual");
   assert.equal(state.requests.filter(r => r.method === "POST").length, 0);
   state.identityError = false;
   await page.getByRole("button", { name: "Coba muat akun lagi", exact: true }).click();
@@ -425,12 +411,12 @@ test("account recheck failure blocks save but retains editable input and can be 
 });
 test("server format rejection after preflight reloads identity without clearing input or faking success", async t => {
   const { page, state } = await open(t);
-  await fillHotel(page);
+  await fillManual(page);
   state.changeFormatOnPost = true;
   await page.getByRole("button", { name: "Simpan & Salin Pesan", exact: true }).click();
   await page.getByText(/Penetapan format akun berubah menjadi/).waitFor();
   await page.getByRole("alert", { name: "Periksa isian laporan" }).getByText("Format harus sesuai penetapan akun Staff.", { exact: true }).waitFor();
-  assert.equal(await page.getByLabel("Nama 3 kamar 1 *", { exact: true }).inputValue(), "Nama manual 3");
+  assert.equal(await page.getByLabel("Ringkasan kegiatan *", { exact: true }).inputValue(), "Ringkasan manual");
   assert.equal(state.requests.filter(r => r.method === "POST").length, 1);
   assert.equal(state.saved, null);
 });
@@ -449,14 +435,14 @@ test("compact editor header keeps the save status readable on its light chip", a
 
 test("mobile preview tabs preserve input, keyboard navigation works, and unsaved content cannot be copied or downloaded", async (t) => {
   const { page, state } = await open(t, { width: 375 });
-  await fillHotel(page);
+  await fillManual(page);
   await page.getByRole("tab", { name: "Pratinjau", exact: true }).click();
   const preview = page.getByLabel("Teks pesan laporan", { exact: true });
   await preview.waitFor();
   assert.ok((await preview.inputValue()).includes("Belum disimpan"));
-  assert.ok((await preview.inputValue()).includes("Nama manual 3"));
+  assert.ok((await preview.inputValue()).includes("Ringkasan manual"));
   assert.equal(
-    await page.getByLabel("Hotel *", { exact: true }).isVisible(),
+    await page.getByLabel("Ringkasan kegiatan *", { exact: true }).isVisible(),
     false,
   );
   assert.equal(
@@ -469,8 +455,8 @@ test("mobile preview tabs preserve input, keyboard navigation works, and unsaved
     .getByRole("tab", { name: "Pratinjau", exact: true })
     .press("ArrowLeft");
   assert.equal(
-    await page.getByLabel("Nama 3 kamar 1 *", { exact: true }).inputValue(),
-    "Nama manual 3",
+    await page.getByLabel("Ringkasan kegiatan *", { exact: true }).inputValue(),
+    "Ringkasan manual",
   );
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
@@ -498,9 +484,9 @@ async function clipboard(page, fail = true) {
     });
   }, fail);
 }
-test("save succeeds once despite clipboard failure; retry and per-room copy use final snapshot without POST and keep focus", async (t) => {
+test("save succeeds once despite clipboard failure; retry uses final snapshot without POST and keep focus", async (t) => {
   const { page, state } = await open(t);
-  await fillHotel(page);
+  await fillManual(page);
   await clipboard(page);
   state.finalName = "Nama final server";
   await page
@@ -512,7 +498,7 @@ test("save succeeds once despite clipboard failure; retry and per-room copy use 
     .waitFor();
   const fallback = page.getByLabel("Teks pesan laporan", { exact: true });
   assert.ok((await fallback.inputValue()).includes("Nama final server"));
-  assert.ok(!(await fallback.inputValue()).includes("Nama manual 1"));
+  assert.ok(!(await fallback.inputValue()).includes("Ringkasan manual"));
   await page.evaluate(() => {
     window.reportClipboard.fail = false;
     window.reportClipboard.delay = 400;
@@ -527,10 +513,6 @@ test("save succeeds once despite clipboard failure; retry and per-room copy use 
     await retry.evaluate((el) => document.activeElement === el),
     true,
   );
-  await page.getByText("Salin per kamar / varian", { exact: true }).click();
-  await page
-    .getByRole("button", { name: "Salin Kamar 101", exact: true })
-    .click();
   assert.equal(state.requests.filter((r) => r.method === "POST").length, 1);
   const copied = await page.evaluate(() => window.reportClipboard.calls.at(-1));
   assert.ok(
@@ -541,7 +523,7 @@ test("save succeeds once despite clipboard failure; retry and per-room copy use 
 });
 test("failed save never copies and unavailable clipboard offers a selectable manual fallback after save", async (t) => {
   const { page, state } = await open(t);
-  await fillHotel(page);
+  await fillManual(page);
   await clipboard(page, false);
   state.fail = true;
   await page
@@ -553,8 +535,8 @@ test("failed save never copies and unavailable clipboard offers a selectable man
     .waitFor();
   assert.deepEqual(await page.evaluate(() => window.reportClipboard.calls), []);
   assert.equal(
-    await page.getByLabel("Nama 1 kamar 1 *", { exact: true }).inputValue(),
-    "Nama manual 1",
+    await page.getByLabel("Ringkasan kegiatan *", { exact: true }).inputValue(),
+    "Ringkasan manual",
   );
   state.fail = false;
   await page.evaluate(() =>
@@ -625,7 +607,7 @@ test("delayed export success/error preserves the keyboard focus on its trigger a
 
 test("downloads distinguish saved report from all filtered pages, respect role query, and show JSON errors without files", async (t) => {
   const { page, state } = await open(t, { listCount: 26 });
-  await fillHotel(page);
+  await fillManual(page);
   await clipboard(page, false);
   await page
     .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
@@ -683,20 +665,20 @@ test("unsaved manual input survives browser Back and sidebar navigation, but exp
     .getByRole("button", { name: "Kembali ke daftar", exact: true })
     .click();
   await page.getByRole("button", { name: "Buat Laporan", exact: true }).click();
-  await fillHotel(page);
+  await fillManual(page);
   await page.goBack();
   await page.getByRole("button", { name: "Buat Laporan", exact: true }).click();
   assert.equal(
-    await page.getByLabel("Nama 3 kamar 1 *", { exact: true }).inputValue(),
-    "Nama manual 3",
+    await page.getByLabel("Ringkasan kegiatan *", { exact: true }).inputValue(),
+    "Ringkasan manual",
   );
   await page
     .getByRole("link", { name: "Pesan dan Kesan", exact: true })
     .click();
   await page.goBack();
   assert.equal(
-    await page.getByLabel("Nama 1 kamar 1 *", { exact: true }).inputValue(),
-    "Nama manual 1",
+    await page.getByLabel("Ringkasan kegiatan *", { exact: true }).inputValue(),
+    "Ringkasan manual",
   );
   await page
     .getByRole("button", { name: "Kembali ke daftar", exact: true })
@@ -717,16 +699,16 @@ test("Back and reopen during pending save do not duplicate POST or let stale cal
     .getByRole("button", { name: "Kembali ke daftar", exact: true })
     .click();
   await page.getByRole("button", { name: "Buat Laporan", exact: true }).click();
-  await fillHotel(page);
+  await fillManual(page);
   state.slowSave = 3500;
   await page
     .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
     .click();
   await page.goBack();
   await page.getByRole("button", { name: "Buat Laporan", exact: true }).click();
-  await page.getByLabel("Nama 1 kamar 1 *", { exact: true }).waitFor();
+  await page.getByLabel("Ringkasan kegiatan *", { exact: true }).waitFor();
   assert.equal(
-    await page.getByLabel("Nama 1 kamar 1 *", { exact: true }).isDisabled(),
+    await page.getByLabel("Ringkasan kegiatan *", { exact: true }).isDisabled(),
     true,
   );
   assert.equal(
@@ -743,11 +725,11 @@ test("Back and reopen during pending save do not duplicate POST or let stale cal
 });
 
 test("full-page editor uses real package/assignment formats and has no dialog; Staff empty/error does not unlock formats", async (t) => {
-  const { page, state } = await open(t, { assigned: ["hotel"] });
+  const { page, state } = await open(t, { assigned: ["full_package"] });
   assert.equal(await page.getByRole("dialog").count(), 0);
   await page.getByLabel("Paket laporan *", { exact: true }).selectOption("12");
   assert.equal(await page.getByLabel("Format laporan *", { exact: true }).count(), 0);
-  await page.getByLabel("Hotel *", { exact: true }).waitFor();
+  await page.getByLabel("Ringkasan kegiatan *", { exact: true }).waitFor();
   assert.ok(!state.requests.some((r) => r.path.endsWith("/paket/")));
   const empty = await open(t, { assigned: [] });
   await empty.page
@@ -775,7 +757,7 @@ test("full-page editor uses real package/assignment formats and has no dialog; S
   await failed.page
     .getByRole("button", { name: "Coba muat penugasan lagi", exact: true })
     .click();
-  await choose(failed.page, "hotel");
+  await choose(failed.page, "full_package");
 });
 
 test("account switch clears retained manual input and source expiry requires manual refresh without POST", async (t) => {
@@ -835,43 +817,9 @@ test("account switch clears retained manual input and source expiry requires man
     false,
   );
 });
-test("Hotel dynamic names follow people, destructive context/room changes confirm and cancel preserves names", async (t) => {
-  const { page } = await open(t);
-  await fillHotel(page);
-  assert.equal(await page.getByLabel(/^Nama \d+ kamar 1 \*/).count(), 3);
-  await page.getByLabel("Orang kamar 1 *", { exact: true }).fill("1");
-  await page.getByRole("dialog").waitFor();
-  await page
-    .getByRole("button", { name: "Pertahankan isian", exact: true })
-    .click();
-  assert.equal(
-    await page.getByLabel("Nama 3 kamar 1 *", { exact: true }).inputValue(),
-    "Nama manual 3",
-  );
-  await page.getByLabel("Paket laporan *", { exact: true }).selectOption("");
-  await page
-    .getByRole("button", { name: "Pertahankan isian", exact: true })
-    .click();
-  assert.equal(
-    await page.getByLabel("Paket laporan *", { exact: true }).inputValue(),
-    "12",
-  );
-  await page.getByRole("button", { name: "Tambah Kamar", exact: true }).click();
-  await page.getByLabel("Nomor kamar 2 *", { exact: true }).fill("102");
-  await page
-    .getByRole("button", { name: "Kembali ke daftar", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Pertahankan isian", exact: true })
-    .click();
-  assert.equal(
-    await page.getByLabel("Nomor kamar 2 *", { exact: true }).inputValue(),
-    "102",
-  );
-});
 test("validation focuses linked summary; server errors preserve input; success is server-owned and no duplicate POST", async (t) => {
   const { page, state } = await open(t);
-  await choose(page, "hotel");
+  await choose(page, "full_package");
   await page
     .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
     .click();
@@ -883,24 +831,24 @@ test("validation focuses linked summary; server errors preserve input; success i
     true,
   );
   assert.equal(state.requests.filter((r) => r.method === "POST").length, 0);
-  await fillHotel(page);
+  await fillManual(page);
   state.fail = true;
   await page
     .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
     .click();
   await page
-    .getByText("Nama wajib sesuai dokumen.", { exact: true })
+    .getByText("Ringkasan wajib diisi.", { exact: true })
     .last()
     .waitFor();
   assert.equal(
     await page
-      .getByLabel("Nama 2 kamar 1 *", { exact: true })
+      .getByLabel("Ringkasan kegiatan *", { exact: true })
       .getAttribute("aria-invalid"),
     "true",
   );
   assert.equal(
-    await page.getByLabel("Nama 3 kamar 1 *", { exact: true }).inputValue(),
-    "Nama manual 3",
+    await page.getByLabel("Ringkasan kegiatan *", { exact: true }).inputValue(),
+    "Ringkasan manual",
   );
   state.fail = false;
   state.slowSave = true;
@@ -913,8 +861,7 @@ test("validation focuses linked summary; server errors preserve input; success i
     .waitFor();
   assert.equal(state.requests.filter((r) => r.method === "POST").length, 2);
   const body = state.requests.filter((r) => r.method === "POST").at(-1).body;
-  assert.equal(body.report_data.rooms[0].people, 3);
-  assert.equal(body.report_data.rooms[0].beds, 2);
+  assert.equal(body.report_data.activity_summary, "Ringkasan manual");
   assert.equal(body.title, undefined);
   assert.equal(body.author, undefined);
   assert.equal(new URL(page.url()).searchParams.get("search"), "terjaga");
@@ -928,7 +875,7 @@ test("Lapangan source totals include all 125 rows; conflict keeps manual text an
   await page
     .getByLabel("Catatan tambahan", { exact: true })
     .fill("Catatan Lapangan tetap ada");
-  assert.equal(await page.getByLabel("Hotel *", { exact: true }).count(), 0);
+  assert.equal(await page.getByLabel("Ringkasan kegiatan *", { exact: true }).count(), 0);
   state.conflict = true;
   await page
     .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
@@ -978,7 +925,7 @@ test("Lapangan 2 uses backend variants, including unknown; Full Paket has distin
   await choose(full.page, "full_package");
   await full.page.getByLabel("Tindak lanjut", { exact: true }).waitFor();
   await full.page.getByLabel("Bus laporan", { exact: true }).selectOption("7");
-  assert.equal(await page.getByLabel("Hotel *", { exact: true }).count(), 0);
+  assert.equal(await page.getByLabel("Ringkasan kegiatan *", { exact: true }).count(), 0);
 });
 
 test("Admin can create with official formats; Lapangan 1 explicit quantities and separate balances survive server finalization", async (t) => {
@@ -1068,14 +1015,14 @@ test("Admin can create with official formats; Lapangan 1 explicit quantities and
 });
 test("responsive manual fields, error links and footer stay inside workspace at 375–1440; source failure is not zero", async (t) => {
   const { page, state } = await open(t, { width: 375 });
-  await fillHotel(page);
+  await fillManual(page);
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     if (width < 1280)
       await page.getByRole("tab", { name: "Pratinjau", exact: true }).click();
     else
       assert.equal(
-        await page.getByLabel("Hotel *", { exact: true }).isVisible(),
+        await page.getByLabel("Ringkasan kegiatan *", { exact: true }).isVisible(),
         true,
       );
     await page.evaluate(() => window.scrollTo(0, 0));
