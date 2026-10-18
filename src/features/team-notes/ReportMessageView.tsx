@@ -9,10 +9,12 @@ export function ReportMessageView({
   message,
   saved = false,
   initialCopy,
+  wholeLabel = "Salin Pesan",
 }: {
   message: ReportMessage;
   saved?: boolean;
   initialCopy?: Promise<boolean>;
+  wholeLabel?: string;
 }) {
   const live = useStaffNotes();
   const textarea = useRef<HTMLTextAreaElement>(null);
@@ -97,7 +99,7 @@ export function ReportMessageView({
             onClick={() => void copy(selected)}
           >
             <ClipboardCopy aria-hidden="true" className="size-4" />
-            {busy ? "Menyalin…" : attempted ? "Salin Lagi" : "Salin Pesan"}
+            {busy ? "Menyalin…" : attempted ? "Salin Lagi" : wholeLabel}
           </Button>
           {selected.label !== "Seluruh laporan" && (
             <Button

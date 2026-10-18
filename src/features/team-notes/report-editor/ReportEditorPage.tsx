@@ -40,6 +40,7 @@ import { accountReportFormats, type ReportIdentity } from "../../../utils/report
 import { useReportIdentity } from "./useReportIdentity";
 import { FullPackageReportForm } from "./FullPackageReportForm";
 import { HotelReportForm } from "./HotelReportForm";
+import { HotelEditor } from "../hotel/HotelEditor";
 import { ExpensesReportForm } from "./ExpensesReportForm";
 import { VariantReportForm } from "./VariantReportForm";
 import { SourcePanel } from "./SourcePanel";
@@ -52,7 +53,7 @@ import {
   consumeEditorSave,
 } from "./editorDraft";
 
-type EditorPageProps = { onClose: () => void; onSaved: (report: TeamReport) => void };
+type EditorPageProps = { onClose: () => void; onSaved: (report: TeamReport) => void; onHotelSaved?: (report: TeamReport) => void };
 
 export function ReportEditorPage(props: EditorPageProps) {
   const account = useReportIdentity();
@@ -69,14 +70,22 @@ export function ReportEditorPage(props: EditorPageProps) {
       ) : <p role="status">Memuat akun dan format laporan…</p>}
     </section>
   );
-  return <AssignedReportEditor {...props} account={{ ...account, identity: account.identity }} />;
+  return <AccountEditor {...props} account={{ ...account, identity: account.identity }} />;
+}
+
+function AccountEditor(props: EditorPageProps & { account: ReturnType<typeof useReportIdentity> & { identity: ReportIdentity } }) {
+  // Latch the initial form: a format change must block saving, not destroy filled input.
+  const [hotel, setHotel] = useState(props.account.identity.report_format === "hotel");
+  return hotel ? <HotelEditor account={props.account} onClose={props.onClose} onSaved={props.onHotelSaved} /> :
+    <AssignedReportEditor {...props} onHotel={() => setHotel(true)} />;
 }
 
 function AssignedReportEditor({
   onClose,
   onSaved,
   account,
-}: EditorPageProps & { account: ReturnType<typeof useReportIdentity> & { identity: ReportIdentity } }) {
+  onHotel,
+}: EditorPageProps & { account: ReturnType<typeof useReportIdentity> & { identity: ReportIdentity }; onHotel: () => void }) {
   const { api, role } = useStaffNotes()!;
   const refreshIdentity = account.refresh;
   const [editorTab, setEditorTab] = useState("input");
@@ -286,6 +295,7 @@ function AssignedReportEditor({
   const changeContext = (nextPackage: string, nextKind: Format | "") => {
     if (nextPackage === packageId && nextKind === kind) return;
     const apply = () => {
+      if (nextKind === "hotel") { discardEditorDraft(); onHotel(); return; }
       setPackage(nextPackage);
       setKind(nextKind);
       setDraft(newDraft());

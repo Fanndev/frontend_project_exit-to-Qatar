@@ -1,4 +1,4 @@
-import { reportDate, reportTypes, type TeamReport } from "./teamData";
+import { reportDate, reportTypes, validDate, type TeamReport } from "./teamData";
 import {
   expensePreview,
   type Draft,
@@ -66,7 +66,21 @@ export function formatReportMessage(
   const parts: ReportMessage["parts"] = [];
   let body = "";
   if (kind === "legacy") body = report.body;
-  else if (report.schema_version !== 1)
+  else if (kind === "hotel" && report.schema_version === 2) {
+    const dated = (input: unknown) => typeof input === "string" && validDate(input) ? reportDate(input) : "Tidak tersimpan";
+    const reference = `Acuan sisa hari: ${dated(context.reference_date)} · ${value(context.timezone)}`;
+    body = `🏨 Jumlah kamar: ${value(result.room_count)}\nPenghuni tercatat: ${value(result.people_count)}\nPenghuni baru: ${value(result.added_people_count)}\n${reference}`;
+    rows(data.rooms).forEach((input, i) => {
+      const room = object(input), label = `${value(room.hotel)} · Kamar ${value(room.number)}`;
+      const section = `🏨 ${label}\nKasur: ${value(room.beds)}\nOrang: ${value(room.people)}\nPenghuni baru: ${value(room.added_people)}\nPeriode sewa: ${dated(room.rental_start_date)} – ${dated(room.rental_end_date)}\n` +
+        rows(room.occupants).map((input, n) => {
+          const person = object(input);
+          return `${n + 1}. ${value(person.name)}\n   Stay: ${dated(person.start_date)} – ${dated(person.end_date)}\n   Sisa saat simpan: ${value(person.days_remaining)} hari`;
+        }).join("\n");
+      parts.push({ key: `room-${i}`, label, text: `${header}\n${reference}\n\n${section}` });
+      body += `\n\n${section}`;
+    });
+  } else if (report.schema_version !== 1)
     body =
       "Versi laporan belum didukung. Buka rincian laporan; jangan menganggap angka yang tidak tersedia sebagai nol.";
   else if (kind === "hotel") {

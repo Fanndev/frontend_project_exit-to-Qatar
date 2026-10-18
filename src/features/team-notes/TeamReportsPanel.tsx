@@ -136,6 +136,7 @@ export function TeamReportsPanel() {
     return (
       <ReportEditorPage
         onClose={close}
+        onHotelSaved={() => setVersion(n => n + 1)}
         onSaved={(report) => {
           if (!api.active()) return;
           setAutoCopy({
@@ -482,6 +483,7 @@ export function TeamReportsPanel() {
                   key={detail.id}
                   message={formatReportMessage(detail)}
                   saved
+                  wholeLabel={detail.report_type === "hotel" && detail.schema_version === 2 ? "Salin Seluruh Laporan" : undefined}
                   initialCopy={
                     autoCopy?.owner === api && autoCopy.id === detail.id
                       ? autoCopy.promise

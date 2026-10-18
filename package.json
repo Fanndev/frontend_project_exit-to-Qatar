@@ -4,6 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "test:hotel:unit": "node --test tests/hotel-input.test.mjs tests/hotel-save-ownership.test.mjs tests/team-report-message.test.mjs",
+    "test:hotel:browser": "node --test tests/hotel-editor-browser.test.mjs",
+    "test:hotel:real": "node tests/hotel-editor-real.mjs",
     "test:team-reports:real": "node tests/team-reports-structured-real.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",

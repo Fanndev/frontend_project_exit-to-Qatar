@@ -1,6 +1,7 @@
 import api from "../../services/axios";
 import { useAuthStore } from "../../stores/authStore";
 import { createEditorApi } from "./report-editor/editorApi";
+import { createHotelApi } from "./hotel/hotelApi";
 import {
   exportParams,
   readReportDownload,
@@ -88,6 +89,7 @@ export function createTeamApi(
   return {
     active,
     editor: createEditorApi(request, role, userId),
+    hotel: createHotelApi(request),
     exportReport: (id: string, fileType: ReportFileType) =>
       download(`${reports}${encodeURIComponent(id)}/export/`, fileType, {
         file_type: fileType,

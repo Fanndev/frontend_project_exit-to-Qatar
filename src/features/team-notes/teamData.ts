@@ -18,7 +18,7 @@ export type TeamReport = {
   author_name: string;
   created_at: string;
   report_type?: ReportType;
-  package?: number;
+  package?: number | null;
   schema_version?: number;
   report_data?: Record<string, unknown>;
   context_snapshot?: Record<string, unknown>;
@@ -263,10 +263,13 @@ export function readReport(value: unknown): TeamReport {
       throw new Error("Jenis laporan dari layanan belum didukung.");
     report.report_type = kind as ReportType;
     if (kind !== "legacy") {
-      if (d.schema_version !== 1)
+      const datedHotel = kind === "hotel" && d.schema_version === 2;
+      if (d.schema_version !== 1 && !datedHotel)
         throw new Error("Versi laporan belum didukung.");
-      report.package = integer(d.package, 1);
-      report.schema_version = 1;
+      if (datedHotel && d.package !== null)
+        throw new Error("Laporan operasional Hotel tidak memakai paket.");
+      report.package = datedHotel ? null : integer(d.package, 1);
+      report.schema_version = d.schema_version as number;
       for (const key of [
         "report_data",
         "context_snapshot",

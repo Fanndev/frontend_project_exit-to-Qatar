@@ -2,6 +2,22 @@ import type { TeamReport } from "./teamData";
 
 // Read-only saved values, not a live-source preview or a client-side calculation.
 const labels: Record<string, string> = {
+  hotel: "Hotel",
+  number: "Nomor / nama kamar",
+  beds: "Jumlah kasur",
+  people: "Jumlah penghuni",
+  added_people: "Penghuni baru",
+  added_people_count: "Jumlah penghuni baru",
+  occupants: "Penghuni tersimpan",
+  occupant_capacity: "Kapasitas orang",
+  rental_start_date: "Mulai sewa kamar",
+  rental_end_date: "Akhir sewa kamar",
+  name: "Nama",
+  start_date: "Mulai stay",
+  end_date: "Akhir stay",
+  days_remaining: "Sisa hari saat simpan",
+  reference_date: "Tanggal acuan",
+  timezone: "Zona waktu",
   hotel_name: "Nama hotel",
   rooms: "Kamar",
   names: "Daftar nama",
@@ -70,14 +86,13 @@ export function ReportSnapshot({ report }: { report: TeamReport }) {
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">
-        Rincian berikut berasal dari snapshot laporan tersimpan. Nominal SAR dan
-        IDR tetap terpisah.
+        {report.report_type === "hotel" ? "Rincian Hotel berasal dari snapshot saat laporan disimpan, bukan kondisi kamar terbaru." : "Rincian berikut berasal dari snapshot laporan tersimpan. Nominal SAR dan IDR tetap terpisah."}
       </p>
       {(
         [
           ["Isian laporan", report.report_data],
           ["Hasil tersimpan", report.result],
-          ["Konteks paket tersimpan", report.context_snapshot],
+          [report.report_type === "hotel" && report.schema_version === 2 ? "Konteks Hotel saat simpan" : "Konteks paket tersimpan", report.context_snapshot],
           ["Data sumber tersimpan", report.source_snapshot],
         ] as const
       ).map(
