@@ -8,7 +8,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../components/ui/dialog";
-import { AccountPicker } from "./AccountPicker";
 import { useStaffNotes } from "./staffNotesContext";
 import {
   reportDate,
@@ -126,18 +125,19 @@ export function TeamReportFilters({
   filters,
   apply,
   reset,
+  accountLabel,
 }: {
   filters: ReportFilters;
   apply: (patch: Partial<ReportFilters>) => void;
   reset: () => void;
+  accountLabel?: string;
 }) {
   const { role } = useStaffNotes()!;
   const [draft, setDraft] = useState(filters),
     [expanded, setExpanded] = useState(false);
-  const [picker, setPicker] = useState<"package" | "author" | null>(null),
+  const [picker, setPicker] = useState<"package" | null>(null),
     [error, setError] = useState("");
-  const [packageName, setPackageName] = useState(""),
-    [authorName, setAuthorName] = useState("");
+  const [packageName, setPackageName] = useState("");
   const pickerTrigger = useRef<HTMLButtonElement | null>(null);
   const [appliedKey, setAppliedKey] = useState(JSON.stringify(filters));
   const nextKey = JSON.stringify(filters);
@@ -147,7 +147,6 @@ export function TeamReportFilters({
     setDraft(filters);
     setError("");
     if (filters.package_id !== draft.package_id) setPackageName("");
-    if (filters.author_id !== draft.author_id) setAuthorName("");
   }
   const focusApply = () =>
     document.getElementById("team-apply-filters")?.focus();
@@ -205,7 +204,7 @@ export function TeamReportFilters({
         </div>
         <div
           id="team-report-extra-filters"
-          className={`${expanded ? "grid" : "hidden"} grid-cols-1 gap-3 sm:grid sm:grid-cols-2 ${role === "admin" ? "xl:grid-cols-5" : "xl:grid-cols-4"}`}
+          className={`${expanded ? "grid" : "hidden"} grid-cols-1 gap-3 sm:grid sm:grid-cols-2 xl:grid-cols-4`}
         >
           <div className={fieldClass}>
             <label htmlFor="report-kind">Jenis laporan</label>
@@ -242,26 +241,6 @@ export function TeamReportFilters({
                 : "Semua paket"}
             </Button>
           </div>
-          {role === "admin" && (
-            <div className={fieldClass}>
-              <label htmlFor="team-filter-author">Staff / penulis</label>
-              <Button
-                id="team-filter-author"
-                type="button"
-                variant="outline"
-                className={choiceClass}
-                aria-label="Pilih staff"
-                onClick={(event) => {
-                  pickerTrigger.current = event.currentTarget;
-                  setPicker("author");
-                }}
-              >
-                {draft.author_id
-                  ? authorName || `Penulis #${draft.author_id}`
-                  : "Semua penulis"}
-              </Button>
-            </div>
-          )}
           <div className={fieldClass}>
             <label htmlFor="team-from">Tanggal laporan mulai</label>
             <input
@@ -300,6 +279,8 @@ export function TeamReportFilters({
             if (key === "report_type")
               display =
                 reportTypes[value as keyof typeof reportTypes] || String(value);
+            if (key === "author_id" && accountLabel)
+              display = `${accountLabel} (#${value})`;
             if (key.startsWith("date_")) display = reportDate(String(value));
             return (
               <Button
@@ -345,11 +326,7 @@ export function TeamReportFilters({
           className="admin-theme max-h-[90dvh] overflow-y-auto sm:max-w-lg"
         >
           <DialogHeader>
-            <DialogTitle>
-              {picker === "package"
-                ? "Pilih paket laporan"
-                : "Pilih staff / penulis"}
-            </DialogTitle>
+            <DialogTitle>Pilih paket laporan</DialogTitle>
             <DialogDescription>
               Pilihan diterapkan setelah menekan Terapkan Filter.
             </DialogDescription>
@@ -359,19 +336,14 @@ export function TeamReportFilters({
             variant="outline"
             className="min-h-11"
             onClick={() => {
-              if (picker === "package") {
-                setDraft({ ...draft, package_id: "" });
-                setPackageName("");
-              } else {
-                setDraft({ ...draft, author_id: "" });
-                setAuthorName("");
-              }
+              setDraft({ ...draft, package_id: "" });
+              setPackageName("");
               setPicker(null);
             }}
           >
-            Semua {picker === "package" ? "paket" : "penulis"}
+            Semua paket
           </Button>
-          {picker === "package" ? (
+          {picker === "package" && (
             <PackagePicker
               onChoose={(pkg) => {
                 setDraft({ ...draft, package_id: String(pkg.id) });
@@ -379,20 +351,6 @@ export function TeamReportFilters({
                 setPicker(null);
               }}
             />
-          ) : (
-            role === "admin" && (
-              <AccountPicker
-                value={null}
-                onChange={(account) => {
-                  setDraft({
-                    ...draft,
-                    author_id: account ? String(account.id) : "",
-                  });
-                  setAuthorName(account?.username || "");
-                  setPicker(null);
-                }}
-              />
-            )
           )}
         </DialogContent>
       </Dialog>

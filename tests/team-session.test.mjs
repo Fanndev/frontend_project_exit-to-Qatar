@@ -30,6 +30,27 @@ const { createTeamApi } = await import(
   `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`
 );
 
+test('report account directory paginates Staff including inactive history and resolves a selected ID without recipient restrictions', async () => {
+  const calls=[];
+  const account={id:30,username:'Hotel B',role:'staff',is_active:false,report_format:'hotel'};
+  globalThis.teamTest={auth:{accessToken:'directory',role:'admin',userId:1},http:async config=>{
+    calls.push(config);
+    return {data:config.url.endsWith('/30/')?account:{status:true,data:[account],pagination:{count:26,num_pages:2,next:null,previous:null}}};
+  }};
+  const api=createTeamApi('directory','admin',new AbortController().signal);
+  assert.equal(typeof api.reportAccounts,'function');
+  const page=await api.reportAccounts('Hotel',2);
+  assert.equal(page.count,26);assert.equal(page.items[0].id,30);
+  assert.deepEqual(calls[0].params,{search:'Hotel',page:2,page_size:25,role:'staff'});
+  assert.equal((await api.reportAccount('30')).report_format,'hotel');
+  assert.equal(calls[1].url,'/v1/accounts/users/30/');
+  globalThis.teamTest.auth={accessToken:'staff-directory',role:'staff',userId:2};
+  const staff=createTeamApi('staff-directory','staff',new AbortController().signal);
+  await assert.rejects(staff.reportAccounts('',1), /Super Admin/);
+  await assert.rejects(staff.reportAccount('30'), /Super Admin/);
+  assert.equal(calls.length,2);
+});
+
 test("editor identity reads current server account and rejects another account or missing assignment field", async () => {
   let body = { id: 2, username: 'Hotel Staff', role: 'staff', is_active: true, report_format: 'hotel' };
   globalThis.teamTest = { auth: { accessToken: 'identity-owner', role: 'staff', userId: 2 }, http: async config => {

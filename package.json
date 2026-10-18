@@ -14,7 +14,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "test:team-reports:unit": "node --test tests/team-report-workspace.test.mjs tests/team-live.test.mjs tests/team-session.test.mjs tests/team-report-message.test.mjs",
+    "test:team-reports:unit": "node --test tests/team-report-workspace.test.mjs tests/team-live.test.mjs tests/team-session.test.mjs tests/team-report-message.test.mjs tests/admin-account-cards.test.mjs",
     "test:team-reports:delivery:browser": "node --test tests/team-report-editor-browser.test.mjs",
     "test:staff-notes:browser": "node --test tests/staff-notes-timeline-browser.test.mjs",
     "test:team-reports:browser": "node tests/team-report-workspace-browser.mjs",

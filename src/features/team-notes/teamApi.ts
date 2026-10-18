@@ -138,6 +138,31 @@ export function createTeamApi(
         ),
       ),
     count: async () => readCount(await request("get", notes + "unread-count/")),
+    reportAccounts: async (search: string, page: number) => {
+      if (role !== "admin")
+        throw new Error("Direktori laporan hanya untuk Super Admin.");
+      return readPage(
+        await request("get", "/v1/accounts/users/", undefined, {
+          search,
+          page,
+          page_size: 25,
+          role: "staff",
+        }),
+        readAccount,
+      );
+    },
+    reportAccount: async (id: string) => {
+      if (role !== "admin")
+        throw new Error("Direktori laporan hanya untuk Super Admin.");
+      if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id)))
+        throw new Error("ID akun tidak valid.");
+      const account = readAccount(
+        await request("get", `/v1/accounts/users/${id}/`),
+      );
+      if (String(account.id) !== id)
+        throw new Error("Identitas akun tidak sesuai permintaan.");
+      return account;
+    },
     accounts: async (search: string, page: number, recipients: boolean) =>
       readPage(
         await request("get", "/v1/accounts/users/", undefined, {
