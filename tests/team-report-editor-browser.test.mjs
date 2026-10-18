@@ -832,7 +832,7 @@ test("delayed export success/error preserves the keyboard focus on its trigger a
       .getByRole("button", { name: "Unduh hasil filter", exact: true })
       .press("Enter");
     await page
-      .getByRole("menuitem", { name: "PDF · hasil filter", exact: true })
+      .getByRole("menuitem", { name: "PDF · Seluruh Hasil Filter (Semua Halaman)", exact: true })
       .press("Enter");
     await page.getByRole("menu").waitFor({ state: "hidden" });
     assert.equal(
@@ -876,7 +876,7 @@ test("downloads distinguish saved report from all filtered pages, respect role q
     .click();
   const one = page.waitForEvent("download");
   await page
-    .getByRole("menuitem", { name: "PDF · laporan ini", exact: true })
+    .getByRole("menuitem", { name: "PDF · Satu Laporan Ini", exact: true })
     .click();
   assert.equal((await one).suggestedFilename(), "laporan-tim-saved-editor.pdf");
   await page
@@ -887,7 +887,7 @@ test("downloads distinguish saved report from all filtered pages, respect role q
     .click();
   const all = page.waitForEvent("download");
   await page
-    .getByRole("menuitem", { name: "Excel · hasil filter", exact: true })
+    .getByRole("menuitem", { name: "Excel · Seluruh Hasil Filter (Semua Halaman)", exact: true })
     .click();
   assert.equal(
     (await all).suggestedFilename(),
@@ -905,10 +905,10 @@ test("downloads distinguish saved report from all filtered pages, respect role q
     .getByRole("button", { name: "Unduh hasil filter", exact: true })
     .click();
   await page
-    .getByRole("menuitem", { name: "PDF · hasil filter", exact: true })
+    .getByRole("menuitem", { name: "PDF · Seluruh Hasil Filter (Semua Halaman)", exact: true })
     .click();
   await page
-    .getByRole("status")
+    .getByRole("alert")
     .filter({ hasText: "Hasil filter kosong atau unduhan gagal." })
     .waitFor();
   assert.equal(state.requests.filter((r) => r.method === "POST").length, 1);

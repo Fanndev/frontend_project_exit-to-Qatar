@@ -26,11 +26,17 @@ import { ReportEditorPage } from "./report-editor/ReportEditorPage";
 import { TeamReportFilters } from "./TeamReportFilters";
 import { ReportSnapshot } from "./ReportSnapshot";
 import { FieldOneReportList } from "./FieldOneReportList";
+import { SavedFormatReportList } from "./SavedFormatReportList";
 import { ReportMessageView } from "./ReportMessageView";
 import { copyReportText } from "./reportClipboard";
 import { formatReportMessage } from "./reportMessage";
 import { ReportExportMenu } from "./ReportExportMenu";
 import { useStaffNotes } from "./staffNotesContext";
+import { AdminAccountCards, type AdminAccountCard } from "./AdminAccountCards";
+import {
+  accountReportFormats,
+  type AccountReportFormat,
+} from "../../utils/reportFormats";
 import {
   readReportFilters,
   reportDate,
@@ -40,6 +46,7 @@ import {
   teamError,
   teamTime,
   updateReportFilters,
+  type AccountChoice,
   type Page,
   type ReportFilters,
   type TeamReport,
@@ -64,6 +71,79 @@ export function TeamReportsPanel() {
     id: string;
     promise: Promise<boolean>;
   }>();
+
+  const [accountSearch, setAccountSearch] = useState("");
+  const [accountPage, setAccountPage] = useState(1);
+  const [accountsRetry, setAccountsRetry] = useState(0);
+  const accountsKey = JSON.stringify([
+    accountSearch,
+    accountPage,
+    accountsRetry,
+  ]);
+  const [accountsResponse, setAccountsResponse] =
+    useState<Response<Page<AccountChoice>>>();
+  const [accountResponse, setAccountResponse] =
+    useState<Response<AccountChoice>>();
+  const currentAccounts =
+    accountsResponse?.owner === api && accountsResponse.key === accountsKey
+      ? accountsResponse
+      : undefined;
+  const selectedAccountResponse =
+    role === "admin" &&
+    accountResponse?.owner === api &&
+    accountResponse.key === filters.author_id
+      ? accountResponse
+      : undefined;
+  useEffect(() => {
+    if (role !== "admin") return;
+    let live = true;
+    const timer = setTimeout(() => {
+      void api
+        .reportAccounts(accountSearch, accountPage)
+        .then((data) => {
+          if (live && api.active())
+            setAccountsResponse({ owner: api, key: accountsKey, data });
+        })
+        .catch((error) => {
+          if (live && api.active())
+            setAccountsResponse({
+              owner: api,
+              key: accountsKey,
+              error: teamError(error),
+            });
+        });
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [api, role, accountsKey, accountSearch, accountPage]);
+  useEffect(() => {
+    if (role !== "admin" || !filters.author_id) return;
+    const id = filters.author_id;
+    let live = true;
+    void api
+      .reportAccount(id)
+      .then((data) => {
+        if (live && api.active())
+          setAccountResponse({ owner: api, key: id, data });
+      })
+      .catch((error) => {
+        if (live && api.active())
+          setAccountResponse({ owner: api, key: id, error: teamError(error) });
+      });
+    return () => {
+      live = false;
+    };
+  }, [api, role, filters.author_id, accountsRetry]);
+  useEffect(() => {
+    if (role === "staff" && params.has("author_id")) {
+      const next = new URLSearchParams(params);
+      next.delete("author_id");
+      setParams(next, { replace: true });
+    }
+  }, [role, params, setParams]);
+
   const returnFocus = useRef<HTMLElement | null>(null),
     heading = useRef<HTMLHeadingElement>(null);
   const selected = params.get("report") || "",
@@ -131,6 +211,52 @@ export function TeamReportsPanel() {
   };
   const apply = (patch: Partial<ReportFilters>) =>
     setParams(updateReportFilters(params, { ...patch, page: 1 }, role));
+
+  const handleSelectAccount = (account: AdminAccountCard | null) => {
+    if (!account) {
+      setParams(
+        updateReportFilters(
+          params,
+          { author_id: "", report_type: "", page: 1 },
+          role,
+        ),
+      );
+    } else {
+      const patch: Partial<ReportFilters> = {
+        author_id: String(account.id),
+        // A package selected for a different format must not silently hide this account's reports.
+        ...(filters.report_type !== (account.report_format || "")
+          ? { package_id: "" }
+          : {}),
+        page: 1,
+      };
+      if (account.report_format) {
+        patch.report_type = account.report_format;
+      } else {
+        patch.report_type = "";
+      }
+      setParams(updateReportFilters(params, patch, role));
+    }
+  };
+
+  const selectedAccount = selectedAccountResponse?.data;
+
+  const accountFormatLabel = selectedAccount?.report_format
+    ? accountReportFormats[selectedAccount.report_format as AccountReportFormat]
+    : selectedAccount
+      ? selectedAccount.report_format === null
+        ? "Belum ditetapkan"
+        : "Format belum tersedia"
+      : undefined;
+
+  const exportSummary = selectedAccount
+    ? {
+        id: selectedAccount.id,
+        username: selectedAccount.username,
+        formatLabel: accountFormatLabel,
+      }
+    : undefined;
+
   const hasFilters = Object.keys(filters).some((key) => key !== "page");
   const kind = (row: TeamReport) => reportTypes[row.report_type || "legacy"];
   if (compose)
@@ -245,17 +371,99 @@ export function TeamReportsPanel() {
           </Button>
         </div>
       </header>
+      {role === "admin" && (
+        <AdminAccountCards
+          accounts={currentAccounts?.data?.items || []}
+          selectedAuthorId={filters.author_id}
+          loading={!currentAccounts}
+          error={currentAccounts?.error}
+          onRetry={() => setAccountsRetry((n) => n + 1)}
+          onSelect={handleSelectAccount}
+          search={accountSearch}
+          onSearch={(value) => {
+            setAccountSearch(value);
+            setAccountPage(1);
+          }}
+          page={accountPage}
+          directory={currentAccounts?.data}
+          onPage={setAccountPage}
+        />
+      )}
       <TeamReportFilters
         filters={filters}
         apply={apply}
         reset={() => setParams(resetReportFilters(params))}
+        accountLabel={selectedAccount?.username}
       />
       <ReportExportMenu
         key={`${filterKey}:${role}`}
         filters={filters}
         count={data?.count}
-        disabled={!current || !!current.error}
+        accountSummary={exportSummary}
+        disabled={
+          !current ||
+          !!current.error ||
+          (role === "admin" && !!filters.author_id && !selectedAccount)
+        }
       />
+      {role === "admin" && filters.author_id && (
+        <div
+          data-testid="account-report-context"
+          aria-live="polite"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-2.5 text-xs text-primary"
+        >
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-semibold text-foreground">
+              Konteks Laporan:
+            </span>
+            <span>
+              {selectedAccount?.username || `Akun #${filters.author_id}`}
+            </span>
+            <span className="text-muted-foreground">
+              (ID: #{filters.author_id})
+            </span>
+            <span className="text-muted-foreground">·</span>
+            <span className="font-medium">
+              {selectedAccount
+                ? `Format akun saat ini: ${accountFormatLabel}`
+                : selectedAccountResponse?.error
+                  ? "Identitas akun belum dapat dimuat"
+                  : "Memuat identitas akun…"}
+            </span>
+            <span className="text-muted-foreground">·</span>
+            <span className="text-[11px] text-muted-foreground">
+              {filters.report_type
+                ? `Filter tersimpan: ${reportTypes[filters.report_type as keyof typeof reportTypes] || filters.report_type}. `
+                : "Semua format tersimpan. "}
+              Laporan historis tetap menyajikan format aslinya; penetapan akun
+              bukan format riwayat.
+            </span>
+          </div>
+          {selectedAccountResponse?.error && (
+            <TeamError
+              message={selectedAccountResponse.error}
+              retry={() => setAccountsRetry((n) => n + 1)}
+            />
+          )}
+          {filters.report_type && (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 whitespace-normal"
+              onClick={() => apply({ report_type: "", package_id: "" })}
+            >
+              Semua format tersimpan akun ini
+            </Button>
+          )}
+          <button
+            type="button"
+            onClick={() => handleSelectAccount(null)}
+            className="min-h-11 text-xs font-semibold underline underline-offset-4 hover:opacity-80"
+          >
+            Tampilkan Semua Akun
+          </button>
+        </div>
+      )}
       {notice && (
         <p
           role={notice.error ? "alert" : "status"}
@@ -315,6 +523,13 @@ export function TeamReportsPanel() {
                 </div>
               ) : data.items.every((row) => row.report_type === "field_1") ? (
                 <FieldOneReportList items={data.items} actions={actions} />
+              ) : ["hotel", "field_2", "full_package"].includes(
+                  data.items[0].report_type || "",
+                ) &&
+                data.items.every(
+                  (row) => row.report_type === data.items[0].report_type,
+                ) ? (
+                <SavedFormatReportList items={data.items} actions={actions} />
               ) : (
                 <>
                   <div className="admin-panel hidden overflow-hidden lg:block">
@@ -501,6 +716,7 @@ export function TeamReportsPanel() {
                 <ReportExportMenu
                   key={`export:${detail.id}`}
                   reportId={detail.id}
+                  reportSummary={detail}
                 />
                 <dl className="grid gap-3 rounded-lg bg-muted/40 p-3 sm:grid-cols-2">
                   <div>

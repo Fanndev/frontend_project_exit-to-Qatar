@@ -402,7 +402,7 @@ export function HotelEditor({
                 saved
                 message={formatReportMessage(last)}
               />
-              <ReportExportMenu key={`export:${last.id}`} reportId={last.id} />
+              <ReportExportMenu key={`export:${last.id}`} reportId={last.id} reportSummary={last} />
             </section>
           )}
         </aside>

@@ -1,3 +1,8 @@
+import {
+  isAccountReportFormat,
+  type AccountReportFormat,
+} from "../../utils/reportFormats";
+
 export type TeamRole = "admin" | "staff";
 export const reportTypes = {
   legacy: "Laporan lama",
@@ -48,6 +53,7 @@ export type AccountChoice = {
   username: string;
   role: TeamRole;
   is_active: boolean;
+  report_format?: AccountReportFormat | null;
 };
 export type ReportFilters = {
   search?: string;
@@ -299,7 +305,10 @@ export function readAccount(value: unknown): AccountChoice {
   const d = record(value);
   if (
     !["admin", "staff"].includes(String(d.role)) ||
-    typeof d.is_active !== "boolean"
+    typeof d.is_active !== "boolean" ||
+    (d.report_format !== undefined &&
+      d.report_format !== null &&
+      !isAccountReportFormat(d.report_format))
   )
     throw new Error("Data akun tidak valid.");
   return {
@@ -307,6 +316,9 @@ export function readAccount(value: unknown): AccountChoice {
     username: string(d.username),
     role: d.role as TeamRole,
     is_active: d.is_active,
+    ...(d.report_format !== undefined
+      ? { report_format: d.report_format as AccountChoice["report_format"] }
+      : {}),
   };
 }
 export function readData(value: unknown): unknown {
