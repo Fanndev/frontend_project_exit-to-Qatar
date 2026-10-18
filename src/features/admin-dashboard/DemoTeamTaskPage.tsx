@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import AdminLayout from "../../layouts/AdminLayout";
 import { useDemoTasks } from "./demoTaskContext";
@@ -13,6 +13,8 @@ import { TeamNotesDashboard } from "../team-notes/TeamNotesDashboard";
 import { useStaffNotes } from "../team-notes/staffNotesContext";
 import { TeamReportsPanel } from "../team-notes/TeamReportsPanel";
 import { StaffNotesPanel } from "../team-notes/StaffNotesPanel";
+import { HotelWorkspace } from "../team-notes/hotel/HotelWorkspace";
+import type { TeamApi } from "../team-notes/teamApi";
 import "../team-notes/team-workspace.css";
 
 export function DemoTeamTaskPage() {
@@ -26,8 +28,54 @@ export function DemoTeamTaskPage() {
 function TeamWorkspace() {
   const live = useStaffNotes();
   const [params, setParams] = useSearchParams();
+  const [hotelAccess, setHotelAccess] = useState<{
+    owner: TeamApi;
+    allowed: boolean;
+  }>();
+  const hotelApi = live?.api;
+  useEffect(() => {
+    if (!hotelApi) return;
+    let active = true;
+    let sequence = 0;
+    const check = () => {
+      const request = ++sequence;
+      void hotelApi.editor
+        .identity()
+        .then((identity) => {
+          if (active && request === sequence && hotelApi.active())
+            setHotelAccess({
+              owner: hotelApi,
+              allowed:
+                identity.role === "admin" || identity.report_format === "hotel",
+            });
+        })
+        .catch(() => {
+          if (active && request === sequence && hotelApi.active())
+            setHotelAccess({ owner: hotelApi, allowed: false });
+        });
+    };
+    check();
+    window.addEventListener("focus", check);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", check);
+    };
+  }, [hotelApi]);
   const tab =
-    params.get("tab") === "tasks" || params.has("task") ? "tasks" : "notes";
+    params.get("tab") === "tasks" || params.has("task")
+      ? "tasks"
+      : live && params.get("tab") === "hotel"
+        ? "hotel"
+        : "notes";
+  const tabs = [
+    ["notes", live ? "Laporan Tim" : "Catatan Lapangan"],
+    ...(live &&
+    (tab === "hotel" ||
+      (hotelAccess?.owner === hotelApi && hotelAccess?.allowed))
+      ? [["hotel", "Data Hotel"]]
+      : []),
+    ["tasks", live ? "Catatan untuk Staff" : "Tugas"],
+  ];
   const editing =
     !!live &&
     tab === "notes" &&
@@ -54,12 +102,11 @@ function TeamWorkspace() {
       <div
         role="tablist"
         aria-label="Bagian tim"
-        className={editing ? "hidden" : "team-workspace-tabs flex gap-2"}
+        className={
+          editing ? "hidden" : "team-workspace-tabs flex flex-wrap gap-2"
+        }
       >
-        {[
-          ["notes", live ? "Laporan Tim" : "Catatan Lapangan"],
-          ["tasks", live ? "Catatan untuk Staff" : "Tugas"],
-        ].map(([value, label]) => (
+        {tabs.map(([value, label], index) => (
           <button
             key={value}
             role="tab"
@@ -71,13 +118,16 @@ function TeamWorkspace() {
               ) {
                 event.preventDefault();
                 const next =
-                  event.key === "Home"
-                    ? "notes"
-                    : event.key === "End"
-                      ? "tasks"
-                      : value === "notes"
-                        ? "tasks"
-                        : "notes";
+                  tabs[
+                    event.key === "Home"
+                      ? 0
+                      : event.key === "End"
+                        ? tabs.length - 1
+                        : (index +
+                            (event.key === "ArrowRight" ? 1 : -1) +
+                            tabs.length) %
+                          tabs.length
+                  ][0];
                 selectTab(next);
                 document.getElementById(`team-tab-${next}`)?.focus();
               }
@@ -100,6 +150,8 @@ function TeamWorkspace() {
         {live ? (
           tab === "notes" ? (
             <TeamReportsPanel />
+          ) : tab === "hotel" ? (
+            <HotelWorkspace />
           ) : (
             <StaffNotesPanel />
           )
