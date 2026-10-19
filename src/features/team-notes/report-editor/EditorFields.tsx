@@ -7,6 +7,7 @@ type FieldProps = {
   change: (value: string) => void;
   errors: Errors;
   hint?: string;
+  compact?: boolean;
 };
 const described = (path: string, hint?: string, error?: string) =>
   [hint && `${path}-hint`, error && `${path}-error`]
@@ -46,6 +47,7 @@ export function EditorInput({
   change,
   errors,
   hint,
+  compact = false,
   multiline,
   type = "text",
   maxLength = 2000,
@@ -68,7 +70,10 @@ export function EditorInput({
   };
   return (
     <div className="min-w-0 space-y-1.5">
-      <label htmlFor={path} className="block text-sm font-medium">
+      <label
+        htmlFor={path}
+        className={`block text-sm font-medium ${compact ? "xl:sr-only" : ""}`}
+      >
         {label}
       </label>
       {multiline ? (
@@ -96,11 +101,15 @@ export function EditorSelect({
   change,
   errors,
   hint,
+  compact = false,
   children,
 }: FieldProps & { children: ReactNode }) {
   return (
     <div className="min-w-0 space-y-1.5">
-      <label htmlFor={path} className="block text-sm font-medium">
+      <label
+        htmlFor={path}
+        className={`block text-sm font-medium ${compact ? "xl:sr-only" : ""}`}
+      >
         {label}
       </label>
       <select

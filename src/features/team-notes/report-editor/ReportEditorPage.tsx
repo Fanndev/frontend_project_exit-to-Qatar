@@ -674,7 +674,7 @@ function AssignedReportEditor({
           >
             <Tabs.List
               aria-label="Tampilan editor laporan"
-              className="flex gap-2 border-b pb-3 xl:hidden"
+              className={`flex gap-2 border-b pb-3 ${kind === "field_1" ? "" : "xl:hidden"}`}
             >
               <Tabs.Trigger
                 value="input"
@@ -689,11 +689,11 @@ function AssignedReportEditor({
                 Pratinjau
               </Tabs.Trigger>
             </Tabs.List>
-            <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <div className={`grid min-w-0 items-start gap-5 ${kind === "field_1" ? "" : "xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"}`}>
               <Tabs.Content
                 value="input"
                 forceMount
-                className="min-w-0 data-[state=inactive]:hidden xl:!block"
+                className={`min-w-0 data-[state=inactive]:hidden ${kind === "field_1" ? "" : "xl:!block"}`}
               >
                 <fieldset disabled={saving} className="min-w-0 space-y-5">
                   {kind === "field_1" ? (
@@ -756,9 +756,7 @@ function AssignedReportEditor({
                         {shownPackage?.departure_date
                           ? reportDate(shownPackage.departure_date)
                           : "Belum tersedia"}
-                        . Tanggal laporan dicatat terpisah. Jumlah bus dan
-                        jamaah mengikuti sumber backend, bukan kuantitas biaya
-                        otomatis.
+                        . Jumlah biaya diisi sesuai pemakaian.
                       </p>
                     </FormSection>
                   ) : (
@@ -1035,7 +1033,7 @@ function AssignedReportEditor({
               <Tabs.Content
                 value="preview"
                 forceMount
-                className="min-w-0 data-[state=inactive]:hidden xl:!block"
+                className={`min-w-0 data-[state=inactive]:hidden ${kind === "field_1" ? "" : "xl:!block"}`}
               >
                 {pkg && kind && allowed.includes(kind) ? (
                   <ReportMessageView
