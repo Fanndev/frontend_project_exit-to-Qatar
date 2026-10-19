@@ -7,7 +7,7 @@ const { chromium } = require(
   process.env.PLAYWRIGHT_MODULE_PATH || "playwright",
 );
 const base = "http://127.0.0.1:5272",
-  output = "docs/qa/package-actions";
+  output = process.env.PACKAGE_ACTIONS_QA_OUTPUT || "docs/qa/package-actions";
 const today = new Date().toLocaleDateString("en-CA");
 const packageItem = (id, extra = {}) => ({
   id,
@@ -269,6 +269,7 @@ try {
           "Kirim Pesan WhatsApp",
           "Ubah Tahapan",
           "Nonaktifkan",
+          "Arsipkan Paket",
           "Hapus Paket",
         ],
       );

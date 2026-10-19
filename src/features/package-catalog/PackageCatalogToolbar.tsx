@@ -21,7 +21,7 @@ import type {
   PackageFilters,
   PackageServiceType,
 } from "./packageCatalog";
-import { stageOptions } from "./packageCatalog";
+import { packageServiceType, stageOptions } from "./packageCatalog";
 
 const services = [
   {
@@ -41,16 +41,17 @@ const services = [
   {
     value: "reactivation_visa",
     label: "Reactivation Visa",
-    description: "Belum tersedia",
+    description: "Layanan reaktivasi visa",
     icon: RotateCcw,
-    available: false,
+    available: true,
   },
   {
     value: "paket_la",
     label: "Paket LA",
-    description: "Belum tersedia",
+    description: "Ditunda s/d akhir tahun",
     icon: Layers3,
     available: false,
+    allowHistoryView: true,
   },
 ] as const;
 const packageSortOptions = (service: PackageServiceType) => [
@@ -147,7 +148,7 @@ export function PackageCatalogToolbar({
   onRefresh: () => void;
 }) {
   const categoryPackages = packages.filter(
-    (item) => item.has_visa_only === (filters.service === "visa_only") &&
+    (item) => packageServiceType(item) === filters.service &&
       (item.is_archived === true) === (filters.archive === "archived"),
   );
   const packageOptions = [
@@ -211,6 +212,7 @@ export function PackageCatalogToolbar({
       >
         {services.map((service) => {
           const active = filters.service === service.value;
+          const selectable = service.available || ("allowHistoryView" in service && service.allowHistoryView);
           const Icon = service.icon;
           return (
             <button
@@ -220,10 +222,10 @@ export function PackageCatalogToolbar({
               id={`package-tab-${service.value}`}
               aria-controls="package-catalog-results"
               aria-selected={active}
-              disabled={!service.available}
+              disabled={!selectable}
               tabIndex={active ? 0 : -1}
               onClick={() =>
-                service.available &&
+                selectable &&
                 switchService(service.value as PackageServiceType)
               }
               onKeyDown={(event) => {
@@ -234,18 +236,21 @@ export function PackageCatalogToolbar({
                 )
                   return;
                 event.preventDefault();
-                const next =
-                  event.key === "Home"
-                    ? "full_package"
-                    : event.key === "End"
-                      ? "visa_only"
-                      : filters.service === "full_package"
-                        ? "visa_only"
-                        : "full_package";
-                switchService(next);
+                const tabList = services
+                  .filter((s) => s.available || ("allowHistoryView" in s && s.allowHistoryView))
+                  .map((s) => s.value);
+                const curIdx = tabList.indexOf(filters.service as any);
+                let next = filters.service;
+                if (event.key === "Home") next = tabList[0];
+                else if (event.key === "End") next = tabList[tabList.length - 1];
+                else if (event.key === "ArrowRight")
+                  next = tabList[(curIdx + 1) % tabList.length];
+                else if (event.key === "ArrowLeft")
+                  next = tabList[(curIdx - 1 + tabList.length) % tabList.length];
+                switchService(next as PackageServiceType);
                 document.getElementById(`package-tab-${next}`)?.focus();
               }}
-              className={`relative flex min-h-24 min-w-0 items-center gap-3 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${active ? "border-primary bg-accent ring-2 ring-primary/15" : service.available ? "border-border bg-card hover:bg-muted" : "border-border bg-muted"}`}
+              className={`relative flex min-h-24 min-w-0 items-center gap-3 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${active ? "border-primary bg-accent ring-2 ring-primary/15" : selectable ? "border-border bg-card hover:bg-muted" : "border-border bg-muted cursor-not-allowed opacity-60"}`}
             >
               <span
                 className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${active ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}
@@ -260,7 +265,12 @@ export function PackageCatalogToolbar({
                   {service.description}
                 </span>
               </span>
-              {active && (
+              {!service.available && (
+                <span className="ml-auto self-start rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-400 shrink-0">
+                  Ditunda
+                </span>
+              )}
+              {active && service.available && (
                 <span
                   aria-hidden="true"
                   className="ml-auto size-2 shrink-0 rounded-full bg-primary"
@@ -299,14 +309,23 @@ export function PackageCatalogToolbar({
               className={`size-4 ${loading ? "motion-safe:animate-spin" : ""}`}
             />
           </button>
-          <button
-            type="button"
-            onClick={onAdd}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <Plus aria-hidden="true" className="size-4" />
-            Tambah Data
-          </button>
+          {filters.service !== "paket_la" ? (
+            <button
+              type="button"
+              onClick={onAdd}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              Tambah Data
+            </button>
+          ) : (
+            <div
+              title="Pendaftaran dan pembuatan Paket LA ditunda hingga akhir tahun"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-700 cursor-not-allowed select-none"
+            >
+              <span>Ditunda s/d Akhir Tahun</span>
+            </div>
+          )}
         </div>
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -373,7 +392,9 @@ export function PackageCatalogToolbar({
         {filters.sort === "nearest"
           ? filters.service === "full_package"
             ? "Keberangkatan hari ini dan berikutnya ditampilkan lebih dahulu; tanggal lewat di bagian akhir."
-            : "Diurutkan menurut batas pendaftaran; paket tanpa batas tanggal berada di bagian akhir."
+            : filters.service === "paket_la"
+              ? "Riwayat keberangkatan paket LA; paket tanpa tanggal berada di bagian akhir."
+              : "Diurutkan menurut batas pendaftaran; paket tanpa batas tanggal berada di bagian akhir."
           : `Urutan: ${sorts.find((option) => option.value === filters.sort)?.label}`}
       </p>
       {!!chips.length && (

@@ -186,7 +186,7 @@ const browser = await chromium.launch({
   headless: true,
   ...(process.env.BROWSER_EXECUTABLE_PATH
     ? { executablePath: process.env.BROWSER_EXECUTABLE_PATH }
-    : {}),
+    : { channel: process.env.PLAYWRIGHT_CHANNEL || "msedge" }),
 });
 async function open(role, width = 1440) {
   const context = await browser.newContext({
@@ -241,7 +241,7 @@ async function select(page, label, value) {
 try {
   const admin = await open("admin");
   await check(
-    "Complete API collection, upcoming-first order, supported and disabled service tabs",
+    "Complete API collection, upcoming-first order, service tabs and LA history access",
     async () => {
       await admin
         .getByRole("status")
@@ -265,11 +265,11 @@ try {
       );
       assert.equal(
         await admin.getByRole("tab", { name: /Reactivation Visa/ }).isEnabled(),
-        false,
+        true,
       );
       assert.equal(
         await admin.getByRole("tab", { name: /Paket LA/ }).isEnabled(),
-        false,
+        true,
       );
       const rows = await admin.locator("table tbody tr").allTextContents();
       assert.ok(rows[0].includes("Exit Hari Ini"));
