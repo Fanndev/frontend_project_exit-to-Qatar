@@ -78,7 +78,9 @@ export default function ServiceDetail() {
 
 
   const isPastDeparture = service?.departure_date && new Date(service.departure_date) < new Date();
-  const isVisaOnly = !service?.price || Number(service?.price) === 0;
+  const isVisaOnly = service?.package_type ? service.package_type === "visa_only" : service?.has_visa_only === true;
+  const isLA = service?.package_type === "land_arrangement";
+  const isFullPackage = service?.package_type ? service.package_type === "full_package" : !isVisaOnly;
 
   return (
     <AdminLayout>
@@ -95,7 +97,7 @@ export default function ServiceDetail() {
           </button>
 
           <div className="flex gap-2">
-            {!isVisaOnly && (
+            {isFullPackage && (
               <>
                 <Button
                   className="flex items-center gap-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors"
@@ -113,14 +115,14 @@ export default function ServiceDetail() {
                 </Button>
               </>
             )}
-            <Button
+            {!isLA && <Button
               size="sm"
               className="gap-1.5 bg-[#7a1f1f] hover:bg-[#651818] text-white"
               onClick={() => navigate(`/admin/services/form?id=${id}`)}
             >
               <Pencil className="w-4 h-4" />
               Edit Paket
-            </Button>
+            </Button>}
           </div>
         </div>
 
@@ -130,6 +132,8 @@ export default function ServiceDetail() {
           <div className="flex items-center justify-center h-64 text-gray-400 text-sm">Data tidak ditemukan.</div>
         ) : (
           <div className="space-y-6">
+
+            {isLA && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Paket LA ditunda. Riwayat paket dan varian tersedia untuk dibaca.</p>}
 
             {/* ── Hero Card ── */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -305,7 +309,7 @@ export default function ServiceDetail() {
             </div>
 
             {/* ── Variants Management ── */}
-            <ManageVariants packageId={id!} variants={service.variants || []} onUpdate={fetchService} />
+            <ManageVariants packageId={id!} variants={service.variants || []} onUpdate={fetchService} readOnly={isLA} packageType={service.package_type || (isVisaOnly ? "visa_only" : "full_package")} />
 
             {/* ── Whatsapp Group (Full Paket only) ── */}
             {!isVisaOnly && service.whatsapp_group && (
@@ -378,7 +382,7 @@ export default function ServiceDetail() {
                 <ArrowLeft className="w-4 h-4" />
                 Kembali ke Daftar
               </Button>
-              {!isVisaOnly && (
+              {isFullPackage && (
                 <Button
                   className="flex-1 gap-2 bg-indigo-600 hover:bg-indigo-700 text-white"
                   onClick={() => navigate(`/admin/buses?package=${id}&packageName=${encodeURIComponent(service?.name ?? "")}`)}
@@ -387,13 +391,13 @@ export default function ServiceDetail() {
                   Kelola Bus Paket Ini
                 </Button>
               )}
-              <Button
+              {!isLA && <Button
                 className="flex-1 gap-2 bg-[#7a1f1f] hover:bg-[#651818] text-white"
                 onClick={() => navigate(`/admin/services/form?id=${id}`)}
               >
                 <Pencil className="w-4 h-4" />
                 Edit Paket
-              </Button>
+              </Button>}
             </div>
 
           </div>

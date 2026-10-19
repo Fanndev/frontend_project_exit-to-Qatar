@@ -37,6 +37,7 @@ interface TravelPackageBackend {
   departure_date: string;
   quota: number;
   is_active: boolean;
+  package_type?: "full_package" | "visa_only" | "reactivation_visa" | "land_arrangement" | null;
   has_full_package?: boolean;
   has_visa_only?: boolean;
   full_package_stage?: string;
@@ -455,6 +456,8 @@ const JadwalBus: React.FC = () => {
         if (Array.isArray(payload)) {
           setPackages(payload.filter((p: TravelPackageBackend) => {
             if (!p.is_active) return false;
+            // These catalog services have no supported customer registration flow yet.
+            if (p.package_type && !["full_package", "visa_only"].includes(p.package_type)) return false;
             // Filter full package: only show if stage is 'departure_preparation' or 'in_journey'
             const stage = p.full_package_stage;
             if (p.has_full_package && stage !== 'departure_preparation' && stage !== 'in_journey') {

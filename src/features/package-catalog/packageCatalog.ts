@@ -1,5 +1,5 @@
 import type { Service } from "../../types/service";
-export type PackageServiceType = "full_package" | "visa_only";
+export type PackageServiceType = "full_package" | "visa_only" | "reactivation_visa" | "paket_la";
 export type PackageFilters = {
   service: PackageServiceType;
   archive: "operational" | "archived";
@@ -25,21 +25,38 @@ export const defaultPackageFilters = (
   status: "all",
   sort: "nearest",
 });
-// Source: PackageStageTransitionService, not Jamaah visa_status or display names.
+
+export function packageServiceType(item: CatalogPackage): PackageServiceType {
+  if (item.package_type === "reactivation_visa") return "reactivation_visa";
+  if (item.package_type === "land_arrangement") return "paket_la";
+  if (item.package_type === "visa_only" || item.has_visa_only) return "visa_only";
+  return "full_package";
+}
+
+// Source: PackageStageTransitionService & backend TravelPackageSerializer validation.
 export function stageOptions(service: PackageServiceType) {
   const common = [
     { value: "preparation", label: "Persiapan" },
     { value: "data_verification", label: "Verifikasi Data" },
   ];
+  if (service === "full_package") {
+    return [
+      ...common,
+      { value: "departure_preparation", label: "Persiapan Keberangkatan" },
+      { value: "in_journey", label: "Sedang Dalam Perjalanan" },
+      { value: "journey_completed", label: "Perjalanan Telah Selesai" },
+    ];
+  }
+  if (service === "visa_only") {
+    return [
+      ...common,
+      { value: "visa_counting", label: "Hitung Masa Aktif Visa" },
+      { value: "journey_completed", label: "Perjalanan Telah Selesai" },
+    ];
+  }
+  // reactivation_visa & paket_la (backend mewajibkan preparation untuk jenis paket non-operasional)
   return [
-    ...common,
-    ...(service === "full_package"
-      ? [
-          { value: "departure_preparation", label: "Persiapan Keberangkatan" },
-          { value: "in_journey", label: "Sedang Dalam Perjalanan" },
-        ]
-      : [{ value: "visa_counting", label: "Hitung Masa Aktif Visa" }]),
-    { value: "journey_completed", label: "Perjalanan Telah Selesai" },
+    { value: "preparation", label: "Persiapan" },
   ];
 }
 export function localDateKey(date = new Date()): string {
@@ -55,8 +72,11 @@ function dateKey(value: unknown): string | null {
     : null;
 }
 export function packageDate(item: CatalogPackage): string | null {
+  const sType = packageServiceType(item);
   return dateKey(
-    item.has_visa_only ? item.registration_end_date : item.departure_date,
+    sType === "visa_only"
+      ? item.registration_end_date
+      : item.departure_date || item.registration_end_date,
   );
 }
 export function filterPackages(
@@ -67,7 +87,7 @@ export function filterPackages(
   const query = filters.query.trim().toLocaleLowerCase("id-ID");
   const filtered = items.filter(
     (item) =>
-      item.has_visa_only === (filters.service === "visa_only") &&
+      packageServiceType(item) === filters.service &&
       (item.is_archived === true) === (filters.archive === "archived") &&
       (filters.packageId === "all" || String(item.id) === filters.packageId) &&
       (!query ||
@@ -83,8 +103,8 @@ export function filterPackages(
     String(a.id).localeCompare(String(b.id), "id-ID", { numeric: true });
   return filtered.sort((a, b) => {
     if (["price_asc", "price_desc"].includes(filters.sort)) {
-      const pa = Number(a.has_visa_only ? a.visa_price : a.price),
-        pb = Number(b.has_visa_only ? b.visa_price : b.price);
+      const pa = Number(packageServiceType(a) === "visa_only" ? a.visa_price : a.price),
+        pb = Number(packageServiceType(b) === "visa_only" ? b.visa_price : b.price);
       if (!Number.isFinite(pa) || !Number.isFinite(pb))
         return (
           Number(!Number.isFinite(pa)) - Number(!Number.isFinite(pb)) ||

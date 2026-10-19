@@ -27,7 +27,7 @@ export interface Service {
   archived_by?: number | null;
   visa_price?: number;
   visa_dp?: number;
-  package_type?: 'full_package' | 'visa_only';
+  package_type?: 'full_package' | 'visa_only' | 'reactivation_visa' | 'land_arrangement';
   has_visa_only?: boolean;
   has_full_package?: boolean;
   package_stage?: string;

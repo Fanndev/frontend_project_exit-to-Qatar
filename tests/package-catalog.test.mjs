@@ -17,6 +17,7 @@ const {
   filterPackages,
   defaultPackageFilters,
   stageOptions,
+  packageServiceType,
 } = await import(
   "data:text/javascript;base64," +
     Buffer.from(bundle.outputFiles[0].text).toString("base64")
@@ -231,4 +232,67 @@ test("archive selection combines with service, query, package, stage and status"
   const data = [row(1), row(2, { is_archived: true, is_active: false }), row(3, { has_visa_only: true, is_archived: true, is_active: false })];
   assert.deepEqual(filterPackages(data, { ...defaultPackageFilters(), archive: "archived" }, "2026-10-16").map(x => x.id), [2]);
   assert.deepEqual(filterPackages(data, { ...defaultPackageFilters("visa_only"), archive: "archived", packageId: "3", query: "Batch 3", stage: "preparation", status: "inactive" }, "2026-10-16").map(x => x.id), [3]);
+});
+
+test("service classification accurately identifies full_package, visa_only, reactivation_visa and paket_la", () => {
+  const p1 = row(1, { package_type: "full_package" });
+  const p2 = row(2, { package_type: "visa_only" });
+  const p3 = row(3, { package_type: "reactivation_visa" });
+  const p4 = row(4, { package_type: "land_arrangement" });
+  const pFallbackFull = row(5, { has_visa_only: false });
+  const pFallbackVisa = row(6, { has_visa_only: true });
+
+  assert.equal(packageServiceType(p1), "full_package");
+  assert.equal(packageServiceType(p2), "visa_only");
+  assert.equal(packageServiceType(p3), "reactivation_visa");
+  assert.equal(packageServiceType(p4), "paket_la");
+  assert.equal(packageServiceType(pFallbackFull), "full_package");
+  assert.equal(packageServiceType(pFallbackVisa), "visa_only");
+});
+
+test("stageOptions returns appropriate stages matching backend rules", () => {
+  // full_package has 5 stages
+  assert.equal(stageOptions("full_package").length, 5);
+  assert.ok(stageOptions("full_package").some(s => s.value === "departure_preparation"));
+  assert.ok(stageOptions("full_package").some(s => s.value === "in_journey"));
+
+  // visa_only has 4 stages including visa_counting
+  assert.equal(stageOptions("visa_only").length, 4);
+  assert.ok(stageOptions("visa_only").some(s => s.value === "visa_counting"));
+  assert.ok(!stageOptions("visa_only").some(s => s.value === "in_journey"));
+
+  // reactivation_visa & paket_la only have preparation stage
+  assert.deepEqual(stageOptions("reactivation_visa"), [{ value: "preparation", label: "Persiapan" }]);
+  assert.deepEqual(stageOptions("paket_la"), [{ value: "preparation", label: "Persiapan" }]);
+});
+
+test("filtering separates reactivation_visa and paket_la and sorts prices properly", () => {
+  const data = [
+    row(1, { package_type: "full_package", price: 10000000 }),
+    row(2, { package_type: "visa_only", price: 0, visa_price: 3500000 }),
+    row(3, { package_type: "reactivation_visa", price: 5000000, visa_price: null }),
+    row(4, { package_type: "reactivation_visa", price: 8000000, visa_price: null }),
+    row(5, { package_type: "land_arrangement", price: 12000000 }),
+  ];
+
+  const reactItems = filterPackages(data, defaultPackageFilters("reactivation_visa"), "2026-10-16");
+  assert.deepEqual(reactItems.map(x => x.id), [3, 4]);
+
+  const laItems = filterPackages(data, defaultPackageFilters("paket_la"), "2026-10-16");
+  assert.deepEqual(laItems.map(x => x.id), [5]);
+
+  // Price sorting for reactivation_visa
+  const sortedAsc = filterPackages(
+    data,
+    { ...defaultPackageFilters("reactivation_visa"), sort: "price_asc" },
+    "2026-10-16",
+  );
+  assert.deepEqual(sortedAsc.map(x => x.id), [3, 4]);
+
+  const sortedDesc = filterPackages(
+    data,
+    { ...defaultPackageFilters("reactivation_visa"), sort: "price_desc" },
+    "2026-10-16",
+  );
+  assert.deepEqual(sortedDesc.map(x => x.id), [4, 3]);
 });

@@ -31,7 +31,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../components/ui/dialog";
-import { stageOptions, type CatalogPackage } from "./packageCatalog";
+import { packageServiceType, stageOptions, type CatalogPackage } from "./packageCatalog";
 
 function errorMessage(error: unknown): string {
   if (isAxiosError(error)) {
@@ -51,9 +51,10 @@ function errorMessage(error: unknown): string {
 }
 
 export function PackageStatusBadges({ item }: { item: CatalogPackage }) {
-  const stage = stageOptions(
-    item.has_visa_only ? "visa_only" : "full_package",
-  ).find((option) => option.value === item.package_stage)?.label;
+  const sType = packageServiceType(item);
+  const stage = stageOptions(sType).find(
+    (option) => option.value === item.package_stage,
+  )?.label;
   return (
     <div
       className="flex max-w-56 flex-col items-start gap-1.5"
@@ -93,17 +94,17 @@ export function PackageRowActions({
   const role = useAuthStore((state) => state.role);
   const token = useAuthStore((state) => state.accessToken);
   // Match TravelPackageViewSet's IsAdminOrStaff permissions.
-  const canManage = !!token && (role === "admin" || role === "staff");
+  const canManage = !!token && (role === "admin" || role === "staff") && packageServiceType(item) !== "paket_la";
   const [dialog, setDialog] = useState<ActionDialog | null>(null);
   const [stage, setStage] = useState(item.package_stage || "");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const archiveCompleted = useRef(false);
-  const stages = stageOptions(
-    item.has_visa_only ? "visa_only" : "full_package",
-  );
+  const sType = packageServiceType(item);
+  const stages = stageOptions(sType);
+  const isBusRequired = sType === "full_package";
   const activationBlocked =
-    !!item.is_archived || (!item.is_active && !item.has_visa_only && !item.bus_count);
+    !!item.is_archived || (!item.is_active && isBusRequired && !item.bus_count);
   const isCurrentSession = () =>
     canManage &&
     useAuthStore.getState().accessToken === token &&
@@ -222,7 +223,7 @@ export function PackageRowActions({
                   <Pencil aria-hidden="true" />
                   Edit Paket
                 </DropdownMenuItem>
-                {!item.has_visa_only && (
+                {isBusRequired && (
                   <DropdownMenuItem
                     className="min-h-11 cursor-pointer"
                     onSelect={() => {
