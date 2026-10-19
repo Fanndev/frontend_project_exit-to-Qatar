@@ -3,6 +3,7 @@ export const accountReportFormats = {
   field_1: "Lapangan 1",
   field_2: "Lapangan 2",
   full_package: "Exit Qatar / Full Paket",
+  visa: "Visa Only",
 } as const;
 export type AccountReportFormat = keyof typeof accountReportFormats;
 export const isAccountReportFormat = (value: unknown): value is AccountReportFormat =>

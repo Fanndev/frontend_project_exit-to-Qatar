@@ -6,7 +6,7 @@ import {
 export type TeamRole = "admin" | "staff";
 export const reportTypes = {
   legacy: "Laporan lama",
-  visa: "Visa",
+  visa: "Visa Only",
   full_package: "Exit Qatar / Full Paket",
   hotel: "Hotel",
   field_1: "Lapangan 1",
@@ -270,7 +270,8 @@ export function readReport(value: unknown): TeamReport {
     report.report_type = kind as ReportType;
     if (kind !== "legacy") {
       const datedHotel = kind === "hotel" && d.schema_version === 2;
-      if (d.schema_version !== 1 && !datedHotel)
+      const passportVisa = kind === "visa" && d.schema_version === 2;
+      if (d.schema_version !== 1 && !datedHotel && !passportVisa)
         throw new Error("Versi laporan belum didukung.");
       if (datedHotel && d.package !== null)
         throw new Error("Laporan operasional Hotel tidak memakai paket.");

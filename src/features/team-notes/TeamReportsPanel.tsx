@@ -523,7 +523,7 @@ export function TeamReportsPanel() {
                 </div>
               ) : data.items.every((row) => row.report_type === "field_1") ? (
                 <FieldOneReportList items={data.items} actions={actions} />
-              ) : ["hotel", "field_2", "full_package"].includes(
+              ) : ["hotel", "field_2", "full_package", "visa"].includes(
                   data.items[0].report_type || "",
                 ) &&
                 data.items.every(

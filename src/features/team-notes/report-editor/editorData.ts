@@ -31,6 +31,8 @@ export type Balance = {
   discrepancy_note: string;
 };
 export type Draft = {
+  passport_al_hatim: string;
+  passport_al_mudhef: string;
   activity_summary: string;
   issues: string;
   follow_up: string;
@@ -59,6 +61,7 @@ export type EditorPackage = {
   group: string;
   departure_date: string | null;
   is_archived: boolean;
+  package_type?: string | null;
   variants: { id: number; name: string; variant_type: string }[];
 };
 export type SourceRow = {
@@ -205,6 +208,8 @@ export const field1ExampleRates: Record<string, string> = {
 };
 
 export const newDraft = (kind?: Format | ""): Draft => ({
+  passport_al_hatim: "",
+  passport_al_mudhef: "",
   activity_summary: "",
   issues: "",
   follow_up: "",
@@ -227,13 +232,13 @@ export function availableFormats(
 ): Format[] {
   if (pkg.is_archived) return [];
   return formats.filter((kind) => {
-    if (kind === "visa") return false; // Historical metadata remains readable; new Visa is pending.
     if (
       role === "staff" &&
       (kind !== accountFormat ||
         !assignments.some((a) => a.package === pkg.id && a.is_active))
     )
       return false;
+    if (kind === "visa") return pkg.package_type === "visa_only";
     return kind === "full_package"
       ? pkg.variants.some((v) =>
           ["full_package", "plane_bus"].includes(v.variant_type),
@@ -325,7 +330,7 @@ export function structuredInput(
   };
   if (!Number.isSafeInteger(packageId) || packageId < 1)
     errors.package = "Pilih paket nyata.";
-  if (!formats.includes(kind) || kind === "visa")
+  if (!formats.includes(kind))
     errors.report_type = "Pilih format yang tersedia.";
   if (!validDate(date)) errors.report_date = "Isi tanggal laporan yang valid.";
   if (automatic(kind) && !token)
@@ -333,7 +338,15 @@ export function structuredInput(
   const data: Record<string, unknown> = {
     notes: text(draft.notes, "report_data.notes"),
   };
-  if (kind === "visa" || kind === "full_package") {
+  if (kind === "visa") {
+    for (const field of ["passport_al_hatim", "passport_al_mudhef"] as const) {
+      const raw = draft[field];
+      if (!/^\d+$/.test(raw) || +raw > 1000000)
+        errors[`report_data.${field}`] = "Isi bilangan bulat 0–1000000.";
+      data[field] = +raw;
+    }
+  }
+  if (kind === "full_package") {
     data.activity_summary = text(
       draft.activity_summary,
       "report_data.activity_summary",
@@ -506,6 +519,7 @@ export function readEditorPackage(value: unknown): EditorPackage {
     group: string(d.group),
     departure_date: d.departure_date as string | null,
     is_archived: d.is_archived === true,
+    package_type: typeof d.package_type === "string" ? d.package_type : null,
     variants: array(d.variants).map((v) => {
       const row = object(v);
       return {

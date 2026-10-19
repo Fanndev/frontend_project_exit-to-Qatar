@@ -25,6 +25,8 @@ export function SavedFormatReportList({
   const labels =
     kind === "hotel"
       ? ["Hotel / kamar", "Penghuni / kasur"]
+      : kind === "visa"
+        ? ["Paket", "Setor paspor"]
       : kind === "field_2"
         ? ["Paket", "Jamaah / varian"]
         : ["Paket", "Jamaah / check-in"];
@@ -54,6 +56,11 @@ export function SavedFormatReportList({
             .join("\n") || "Varian tidak tersimpan"
         }`,
       ];
+    if (row.report_type === "visa")
+      return [row.package_label || "Paket tidak tersimpan",
+        row.schema_version === 2
+          ? `Al Hatim: ${count(data.passport_al_hatim)} jamaah\nAl Mudhef: ${count(data.passport_al_mudhef)} jamaah`
+          : `Visa belum terbit: ${count(result.pending_count)} jamaah\nRiwayat format lama`];
     return [
       row.package_label || "Paket tidak tersimpan",
       `${count(result.jamaah_count)} jamaah · ${count(result.checked_in_count)} sudah check-in`,

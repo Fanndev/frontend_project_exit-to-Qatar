@@ -42,6 +42,7 @@ import {
 } from "../../../utils/reportFormats";
 import { useReportIdentity } from "./useReportIdentity";
 import { FullPackageReportForm } from "./FullPackageReportForm";
+import { VisaReportForm } from "./VisaReportForm";
 import { HotelReportForm } from "./HotelReportForm";
 import { HotelEditor } from "../hotel/HotelEditor";
 import { ExpensesReportForm } from "./ExpensesReportForm";
@@ -147,7 +148,7 @@ function AssignedReportEditor({
     );
   const assignedFormat = account.identity.report_format;
   const formatChanged = role === "staff" && kind !== (assignedFormat || "");
-  const editable = !!kind && kind !== "visa";
+  const editable = !!kind;
   const [date, setDate] = useState(
     () => restored?.date || new Date().toLocaleDateString("en-CA"),
   );
@@ -399,16 +400,16 @@ function AssignedReportEditor({
             tabIndex={-1}
             className="mt-2 text-2xl font-bold outline-offset-4"
           >
-            {kind === "field_1" ? "Laporan Keberangkatan" : "Buat Laporan"}
+            {kind === "field_1" ? "Laporan Keberangkatan" : kind === "visa" ? "Laporan Visa Only" : "Buat Laporan"}
           </h2>
-          {kind === "field_1" ? (
+          {kind === "field_1" || kind === "visa" ? (
             <div className="mt-2 flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
                 <LockKeyhole
                   aria-hidden="true"
                   className="size-3.5 text-muted-foreground"
                 />
-                {account.identity.username} · Format Lapangan 1
+                {account.identity.username} · Format {reportTypes[kind]}
               </span>
             </div>
           ) : (
@@ -489,7 +490,7 @@ function AssignedReportEditor({
         <section className="space-y-3" aria-label="Pilih jenis laporan Admin">
           <p className="text-sm text-muted-foreground">
             Buat laporan sebagai {account.identity.username}, bukan atas nama
-            Staff. Visa masih menunggu revisi.
+            Staff.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             {Object.entries(accountReportFormats).map(([value, label]) => (
@@ -778,7 +779,7 @@ function AssignedReportEditor({
                           }
                         >
                           <option value="">Pilih paket</option>
-                          {catalog?.data?.packages.map((item) => (
+                          {catalog?.data?.packages.filter((item) => kind !== "visa" || availableFormats(item, catalog.data!.assignments, role, assignedFormat).includes("visa")).map((item) => (
                             <option key={item.id} value={item.id}>
                               {item.name}
                               {item.group ? ` · ${item.group}` : ""}
@@ -805,11 +806,11 @@ function AssignedReportEditor({
                       {shownPackage && (
                         <details className="text-sm [overflow-wrap:anywhere]">
                           <summary className="min-h-11 cursor-pointer py-3 text-xs font-medium text-muted-foreground">
-                            Lihat judul otomatis dan keberangkatan
+                            {kind === "visa" ? "Lihat judul dan tanggal paket" : "Lihat judul otomatis dan keberangkatan"}
                           </summary>
                           <div className="rounded-lg bg-muted/40 p-3">
                             <p className="text-xs text-muted-foreground">
-                              Keberangkatan · sumber paket
+                              {kind === "visa" ? "Tanggal paket · sumber paket" : "Keberangkatan · sumber paket"}
                             </p>
                             <p className="mt-1">
                               {shownPackage.departure_date
@@ -909,6 +910,7 @@ function AssignedReportEditor({
                         {kind === "full_package" && (
                           <FullPackageReportForm {...props} />
                         )}
+                        {kind === "visa" && <VisaReportForm {...props} />}
                         {kind === "hotel" && (
                           <HotelReportForm {...props} confirm={confirm} />
                         )}
@@ -921,7 +923,7 @@ function AssignedReportEditor({
                         className="min-w-0 space-y-4"
                         aria-label="Pemeriksaan sebelum simpan"
                       >
-                        <FormSection title="2. Periksa sebelum simpan">
+                        <FormSection title={kind === "visa" ? "Data pendukung" : "2. Periksa sebelum simpan"}>
                           {kind === "hotel" ? (
                             <p className="text-sm text-muted-foreground">
                               Periksa hotel, nomor kamar, kasur, orang, dan
@@ -1022,9 +1024,7 @@ function AssignedReportEditor({
                             </div>
                           )}
                           <p className="text-xs leading-5 text-muted-foreground">
-                            Belum ada laporan tersimpan sampai server menyatakan
-                            berhasil. Angka SAR dan IDR tetap terpisah; tidak
-                            ada konversi atau perubahan data jamaah.
+                            {kind === "visa" ? "Jumlah visa belum terbit adalah data pendukung, bukan jumlah setoran paspor." : "Belum ada laporan tersimpan sampai server menyatakan berhasil. Angka SAR dan IDR tetap terpisah; tidak ada konversi atau perubahan data jamaah."}
                           </p>
                         </FormSection>
                       </aside>

@@ -51,6 +51,17 @@ const report = {
   source_snapshot: {},
   result: { room_count: 2, people_count: 4, bed_count: 3 },
 };
+test("Visa v2 snapshot parses and copies both saved passport deposits without a bus or false legacy narrative", () => {
+  const saved = team.readReport({ ...report, package: 12, report_type: "visa", schema_version: 2,
+    report_data: { passport_al_hatim: 12, passport_al_mudhef: 0, notes: "Setoran manual" },
+    result: { pending_count: 30, unknown_count: 0 }, source_snapshot: { pending: [], unknown: [] } });
+  const message = model.formatReportMessage(saved).text;
+  for (const text of ["Al Hatim: 12 jamaah", "Al Mudhef: 0 jamaah", "Setoran manual", "Staff tersimpan"])
+    assert.ok(message.includes(text), text);
+  assert.ok(!message.includes("Bus:"));
+  assert.ok(!message.includes("Versi laporan belum didukung"));
+  assert.ok(!message.includes("Al Hatim: 30"));
+});
 test("Hotel whole and per-room copy retain saved context, numbering, people/beds and multiline notes", () => {
   const message = model.formatReportMessage(report);
   for (const text of [

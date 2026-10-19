@@ -119,7 +119,7 @@ export default function AccountForm({ account }: { account?: Staff }) {
             <option value="">Belum ditetapkan</option>
             {Object.entries(accountReportFormats).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
-          <p id="report-format-help" className="mt-1.5 text-xs text-slate-500">Berlaku untuk laporan baru, tanpa mengubah role atau laporan lama. Visa masih menunggu revisi.</p>
+          <p id="report-format-help" className="mt-1.5 text-xs text-slate-500">Berlaku untuk laporan baru, tanpa mengubah role atau laporan lama.</p>
           <p id="error-report-format" className="mt-1.5 text-sm text-red-700">{failure?.fieldErrors.report_format}</p>
         </div>}
       </fieldset>
