@@ -15,6 +15,7 @@ const pkg = {
   group: "Batch A",
   departure_date: "2026-11-01",
   is_archived: false,
+  package_type: "visa_only",
   variants: [
     { id: 1, name: "Visa", variant_type: "visa_only" },
     { id: 2, name: "Paket penuh", variant_type: "full_package" },
@@ -294,7 +295,7 @@ async function open(
         created_at: "2026-10-16T02:00:00Z",
         package: 12,
         report_type: raw.report_type,
-        schema_version: 1,
+        schema_version: raw.report_type === "visa" ? 2 : 1,
         report_data: raw.report_data,
         context_snapshot: { package: pkg },
         source_snapshot: {},
@@ -363,7 +364,7 @@ async function open(
       name:
         format === "field_1" && role === "staff"
           ? "Laporan Keberangkatan"
-          : "Buat Laporan",
+          : format === "visa" && role === "staff" ? "Laporan Visa Only" : "Buat Laporan",
       exact: true,
     })
     .waitFor();
@@ -375,6 +376,7 @@ async function choose(page, kind) {
     field_1: "Lapangan 1",
     field_2: "Lapangan 2",
     full_package: "Exit Qatar / Full Paket",
+    visa: "Visa Only",
   };
   const card = page
     .getByRole("region", { name: "Pilih jenis laporan Admin" })
@@ -416,6 +418,34 @@ async function fillManual(page) {
     .getByLabel("Ringkasan kegiatan *", { exact: true })
     .fill("Ringkasan manual");
 }
+
+test("Visa Staff opens its assigned form, validates manual deposits and saves no bus at 375px", async (t) => {
+  const { page, state } = await open(t, { format: "visa", width: 375 });
+  await choose(page, "visa");
+  await page.getByText("125 jamaah belum terbit", { exact: true }).waitFor();
+  assert.equal(await page.getByLabel("Bus laporan", { exact: true }).count(), 0);
+  assert.equal(await page.getByLabel("Format laporan *", { exact: true }).count(), 0);
+  const save = page.getByRole("button", { name: "Simpan & Salin Pesan", exact: true });
+  await save.click();
+  assert.equal(state.requests.filter(r => r.method === "POST").length, 0);
+  await page.getByLabel("Setor paspor ke Al Hatim (jamaah) *", { exact: true }).fill("12");
+  await page.getByLabel("Setor paspor ke Al Mudhef (jamaah) *", { exact: true }).fill("0");
+  state.errorData = { report_data: { passport_al_hatim: ["Jumlah setoran tidak valid."] } };
+  await save.click();
+  await page.getByText("Jumlah setoran tidak valid.", { exact: true }).last().waitFor();
+  assert.equal(await page.getByLabel("Setor paspor ke Al Hatim (jamaah) *", { exact: true }).inputValue(), "12");
+  state.errorData = null;
+  await save.click();
+  await page.getByRole("button", { name: "Salin Lagi", exact: true }).waitFor();
+  const writes = state.requests.filter(r => r.method === "POST");
+  assert.equal(writes.length, 2);
+  assert.deepEqual(writes[1].body.report_data, { passport_al_hatim: 12, passport_al_mudhef: 0, notes: "" });
+  assert.ok(!state.requests.some(r => r.path.endsWith("/bus/")));
+  assert.ok((await page.getByLabel("Teks pesan laporan", { exact: true }).inputValue()).includes("Al Hatim: 12 jamaah"));
+  await page.getByRole("button", { name: "Salin Lagi", exact: true }).click();
+  assert.equal(state.requests.filter(r => r.method === "POST").length, 2);
+  assert.deepEqual(state.errors, []);
+});
 
 test("Field 1 review: account opens nine ordered items without universal rates; inputs fit mobile and errors remain linked", async (t) => {
   const { page, state } = await open(t, { format: "field_1" });

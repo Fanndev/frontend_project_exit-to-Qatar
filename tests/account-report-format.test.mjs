@@ -10,7 +10,8 @@ test('account assignment is nullable, strictly validated and preserved without p
   assert.equal(model.parseAccountResponse({ ...account, password: 'never' }).report_format, 'hotel');
   assert.equal(model.parseAccountResponse({ ...account, report_format: null }).report_format, null);
   assert.equal('password' in model.parseAccountResponse({ ...account, password: 'never' }), false);
-  assert.throws(() => model.parseAccountResponse({ ...account, report_format: 'visa' }));
+  assert.equal(model.parseAccountResponse({ ...account, report_format: 'visa' }).report_format, 'visa');
+  assert.throws(() => model.parseAccountResponse({ ...account, report_format: 'unknown' }));
   assert.equal(model.parseAccountError({ response: { status: 400, data: { report_format: ['Format tidak valid.'] } } }).fieldErrors.report_format, 'Format tidak valid.');
 });
 test('editor identity is authoritative, active and bound to the authenticated account', () => {
@@ -18,11 +19,12 @@ test('editor identity is authoritative, active and bound to the authenticated ac
   for (const data of [{ ...account, id: 3 }, { ...account, role: 'admin' }, { ...account, is_active: false }, { ...account, report_format: undefined }]) assert.throws(() => model.readReportIdentity(data, 2, 'staff'));
   assert.equal(model.readReportIdentity({ ...account, report_format: null }, 2, 'staff').report_format, null);
 });
-test('package grants do not select formats, account assignment does; Visa creation stays pending', () => {
+test('package grants do not select formats, account assignment and official Visa category do', () => {
   const pkg = { id: 12, is_archived: false, variants: [{ variant_type: 'full_package' }] };
   const grants = [{ package: 12, report_type: 'visa', is_active: true }];
   assert.deepEqual(model.availableFormats(pkg, grants, 'staff', 'hotel'), ['hotel']);
   assert.deepEqual(model.availableFormats(pkg, grants, 'staff', null), []);
   assert.deepEqual(model.availableFormats(pkg, [], 'staff', 'hotel'), []);
   assert.deepEqual(model.availableFormats(pkg, [], 'admin'), ['full_package', 'hotel', 'field_1', 'field_2']);
+  assert.deepEqual(model.availableFormats({ ...pkg, package_type: 'visa_only' }, grants, 'staff', 'visa'), ['visa']);
 });

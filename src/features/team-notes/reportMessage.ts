@@ -64,7 +64,7 @@ export function formatReportMessage(
     `Tanggal laporan: ${report.report_date ? reportDate(report.report_date) : "Belum diisi"}`,
     `Staff: ${report.author_name}`,
     ...(pkg.departure_date
-      ? [`Keberangkatan: ${reportDate(value(pkg.departure_date))}`]
+      ? [`${kind === "visa" && report.schema_version === 2 ? "Tanggal paket" : "Keberangkatan"}: ${reportDate(value(pkg.departure_date))}`]
       : []),
     ...(bus.bus_number !== undefined ? [`Bus: ${value(bus.bus_number)}`] : []),
     ...(!unsaved && report.id ? [`ID laporan: ${report.id}`] : []),
@@ -97,6 +97,8 @@ export function formatReportMessage(
       });
       body += `\n\n${section}`;
     });
+  } else if (kind === "visa" && report.schema_version === 2) {
+    body = `🛂 JUMLAH SETOR PASPOR\nAl Hatim: ${value(data.passport_al_hatim, "Belum diisi")} jamaah\nAl Mudhef: ${value(data.passport_al_mudhef, "Belum diisi")} jamaah`;
   } else if (report.schema_version !== 1)
     body =
       "Versi laporan belum didukung. Buka rincian laporan; jangan menganggap angka yang tidak tersedia sebagai nol.";
@@ -290,7 +292,7 @@ export function previewReportMessage(
     author_name: "Akun aktif · ditetapkan server saat simpan",
     created_at: "",
     report_type: kind,
-    schema_version: 1,
+    schema_version: kind === "visa" ? 2 : 1,
     report_data: data,
     result,
     source_snapshot: context?.source_snapshot || {},

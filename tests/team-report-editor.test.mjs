@@ -30,6 +30,26 @@ const pkg = {
   ],
   buses: [],
 };
+test("Visa account uses only official Visa Only packages and submits manual deposits without bus or narrative fields", () => {
+  const visa = { ...pkg, package_type: "visa_only", variants: [] };
+  const assignments = [{ package: pkg.id, is_active: true, report_type: "visa" }];
+  assert.deepEqual(model.availableFormats(visa, assignments, "staff", "visa"), ["visa"]);
+  for (const package_type of [null, "full_package", "reactivation_visa", "land_arrangement"])
+    assert.deepEqual(model.availableFormats({ ...pkg, package_type }, assignments, "staff", "visa"), []);
+  const draft = { ...model.newDraft("visa"), passport_al_hatim: "12", passport_al_mudhef: "0",
+    activity_summary: "Must not be sent", bus: "99" };
+  assert.deepEqual(model.structuredInput(12, "visa", "2026-10-19", draft, "real-preview"), {
+    package: 12, report_type: "visa", report_date: "2026-10-19", preview_token: "real-preview",
+    report_data: { passport_al_hatim: 12, passport_al_mudhef: 0, notes: "" },
+  });
+});
+test("Visa count validation retains blank as missing, accepts zero, rejects negative/fractional/overflow values with field errors", () => {
+  for (const field of ["passport_al_hatim", "passport_al_mudhef"])
+    for (const value of ["", "-1", "1.5", "1000001"])
+      assert.throws(() => model.structuredInput(12, "visa", "2026-10-19", {
+        ...model.newDraft("visa"), passport_al_hatim: "0", passport_al_mudhef: "0", [field]: value,
+      }, "preview"), error => !!error.fields[`report_data.${field}`]);
+});
 test("official variants and active package assignments, never names/prices, determine available formats", () => {
   assert.deepEqual(model.availableFormats(pkg, [], "admin"), [
     "hotel",
@@ -197,7 +217,7 @@ test("format-specific payloads do not leak fields across forms or invent automat
   visa.activity_summary = " Kegiatan ";
   visa.bus = "7";
   visa.rooms = [{ names: ["fake"] }];
-  assert.throws(() => model.structuredInput(12, "visa", "2026-10-16", visa, "token"), error => !!error.fields.report_type);
+  assert.throws(() => model.structuredInput(12, "visa", "2026-10-16", visa, "token"), error => !!error.fields["report_data.passport_al_hatim"]);
   const full = model.newDraft("full_package");
   full.activity_summary = "Berangkat";
   full.bus = "7";

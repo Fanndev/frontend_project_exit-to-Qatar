@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "test:visa-reports:real": "node tests/visa-report-real.mjs",
     "test:hotel-workspace:unit": "node --test tests/hotel-workspace.test.mjs tests/hotel-workspace-api.test.mjs",
     "test:hotel-workspace:browser": "node --test tests/hotel-workspace-browser.test.mjs",
     "test:hotel-workspace:real": "node tests/hotel-workspace-real.mjs",

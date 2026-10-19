@@ -2,6 +2,8 @@ import type { TeamReport } from "./teamData";
 
 // Read-only saved values, not a live-source preview or a client-side calculation.
 const labels: Record<string, string> = {
+  passport_al_hatim: "Setor paspor ke Al Hatim (jamaah)",
+  passport_al_mudhef: "Setor paspor ke Al Mudhef (jamaah)",
   hotel: "Hotel",
   number: "Nomor / nama kamar",
   beds: "Jumlah kasur",
@@ -83,16 +85,20 @@ function SavedValue({ value }: { value: unknown }) {
   );
 }
 export function ReportSnapshot({ report }: { report: TeamReport }) {
+  const visa = report.report_type === "visa" && report.schema_version === 2;
+  const context = visa && report.context_snapshot
+    ? { package: report.context_snapshot.package, captured_at: report.context_snapshot.captured_at }
+    : report.context_snapshot;
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">
-        {report.report_type === "hotel" ? "Rincian Hotel berasal dari snapshot saat laporan disimpan, bukan kondisi kamar terbaru." : "Rincian berikut berasal dari snapshot laporan tersimpan. Nominal SAR dan IDR tetap terpisah."}
+        {report.report_type === "hotel" ? "Rincian Hotel berasal dari snapshot saat laporan disimpan, bukan kondisi kamar terbaru." : visa ? "Setoran dan sumber berikut adalah data saat laporan disimpan." : "Rincian berikut berasal dari snapshot laporan tersimpan. Nominal SAR dan IDR tetap terpisah."}
       </p>
       {(
         [
           ["Isian laporan", report.report_data],
           ["Hasil tersimpan", report.result],
-          [report.report_type === "hotel" && report.schema_version === 2 ? "Konteks Hotel saat simpan" : "Konteks paket tersimpan", report.context_snapshot],
+          [report.report_type === "hotel" && report.schema_version === 2 ? "Konteks Hotel saat simpan" : "Konteks paket tersimpan", context],
           ["Data sumber tersimpan", report.source_snapshot],
         ] as const
       ).map(
