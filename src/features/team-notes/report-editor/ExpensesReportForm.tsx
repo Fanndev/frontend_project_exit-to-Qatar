@@ -40,11 +40,34 @@ export function ExpensesReportForm({
         path="report_data.expenses"
         errors={errors}
       >
-        <p className="text-xs leading-5 text-muted-foreground">
-          Tarif contoh hanya petunjuk, bukan harga semua paket. Isi kuantitas
-          dan tarif yang benar; ketua bus dan penerima eSIM tidak otomatis
-          mengikuti jumlah jamaah. Hapus item yang tidak digunakan.
+        <p className="text-sm text-muted-foreground">
+          Isi jumlah dan tarif sesuai pemakaian. Hapus item yang tidak digunakan.
         </p>
+        <details
+          className="rounded-lg border border-border px-3"
+          aria-label="Contoh tarif"
+        >
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">
+            Lihat contoh tarif
+          </summary>
+          <p className="pb-3 text-sm text-muted-foreground">
+            Contoh bukan tarif tetap. Jumlah bus, kardus, pax, ketua bus, dan
+            penerima eSIM diisi terpisah sesuai pemakaian. Tarif ditulis tanpa
+            pemisah ribuan.
+          </p>
+          <dl className="grid gap-x-6 gap-y-2 pb-4 text-sm sm:grid-cols-2">
+            {field1DefaultExpenses
+              .filter((item) => field1ExampleRates[item.item])
+              .map((item) => (
+                <div key={item.item} className="flex justify-between gap-3">
+                  <dt>{item.item}</dt>
+                  <dd className="shrink-0 tabular-nums">
+                    {reportAmount(field1ExampleRates[item.item])} {item.currency}
+                  </dd>
+                </div>
+              ))}
+          </dl>
+        </details>
         <div
           role="table"
           aria-label="Tabel pengeluaran operasional"
@@ -52,9 +75,9 @@ export function ExpensesReportForm({
         >
           <div
             role="row"
-            className="hidden grid-cols-[1.4fr_.7fr_.8fr_1.1fr_.9fr] gap-3 pb-2 text-xs text-muted-foreground xl:grid"
+            className="hidden grid-cols-[minmax(0,2fr)_minmax(0,.7fr)_minmax(0,.9fr)_minmax(0,1.2fr)_minmax(0,.9fr)_minmax(0,1.2fr)_2.75rem] gap-3 px-1 pb-2 text-sm font-medium text-muted-foreground xl:grid"
           >
-            {["Item", "Jumlah", "Satuan", "Tarif", "Total"].map((label) => (
+            {["Item", "Jumlah", "Satuan", "Tarif", "Mata uang", "Total sementara", "Aksi"].map((label) => (
               <span role="columnheader" key={label}>
                 {label}
               </span>
@@ -82,21 +105,17 @@ export function ExpensesReportForm({
             } catch {
               /* Incomplete stays explicit. */
             }
-            const example =
-              field1DefaultExpenses.find((item) => item.item === row.item)
-                ?.currency === row.currency
-                ? field1ExampleRates[row.item]
-                : undefined;
             return (
               <div
                 role="row"
                 id={path}
                 tabIndex={-1}
                 key={index}
-                className="grid min-w-0 grid-cols-2 gap-3 py-4 xl:grid-cols-[1.4fr_.7fr_.8fr_1.1fr_.9fr]"
+                className="my-3 grid min-w-0 grid-cols-2 items-start gap-3 rounded-xl border border-border p-3 xl:my-0 xl:grid-cols-[minmax(0,2fr)_minmax(0,.7fr)_minmax(0,.9fr)_minmax(0,1.2fr)_minmax(0,.9fr)_minmax(0,1.2fr)_2.75rem] xl:rounded-none xl:border-0 xl:px-1 xl:py-3"
               >
                 <div role="cell" className="col-span-2 min-w-0 xl:col-span-1">
                   <EditorInput
+                    compact
                     path={`${path}.item`}
                     label={`Item ${index + 1} *`}
                     value={row.item}
@@ -107,6 +126,7 @@ export function ExpensesReportForm({
                 </div>
                 <div role="cell" className="min-w-0">
                   <EditorInput
+                    compact
                     path={`${path}.quantity`}
                     label={`Kuantitas ${index + 1} *`}
                     type="number"
@@ -118,7 +138,7 @@ export function ExpensesReportForm({
                 <div role="cell" className="min-w-0 space-y-1.5">
                   <label
                     htmlFor={`${path}.basis`}
-                    className="block text-sm font-medium"
+                    className="block text-sm font-medium xl:sr-only"
                   >
                     Dasar / satuan {index + 1} *
                   </label>
@@ -148,18 +168,17 @@ export function ExpensesReportForm({
                 </div>
                 <div role="cell" className="min-w-0 space-y-2">
                   <EditorInput
+                    compact
                     path={`${path}.unit_price`}
                     label={`Tarif satuan ${index + 1} *`}
                     value={row.unit_price}
                     change={(unit_price) => update({ unit_price })}
                     errors={errors}
-                    hint={
-                      example
-                        ? `Contoh: ${reportAmount(example)} ${row.currency}. Konfirmasi tarif paket.`
-                        : "Tarif manual; nominal tanpa pemisah ribuan."
-                    }
                   />
+                </div>
+                <div role="cell" className="min-w-0">
                   <EditorSelect
+                    compact
                     path={`${path}.currency`}
                     label={`Mata uang ${index + 1} *`}
                     value={row.currency}
@@ -172,17 +191,19 @@ export function ExpensesReportForm({
                     <option value="IDR">IDR</option>
                   </EditorSelect>
                 </div>
-                <div role="cell" className="min-w-0 space-y-3">
-                  <p className="text-xs font-medium">Total item sementara</p>
-                  <output className="block text-sm font-semibold tabular-nums [overflow-wrap:anywhere]">
+                <div role="cell" className="min-w-0 space-y-1.5">
+                  <p className="text-sm font-medium xl:sr-only">Total sementara</p>
+                  <output className="flex min-h-11 items-center text-sm font-semibold tabular-nums [overflow-wrap:anywhere]">
                     {total === undefined
                       ? "Belum lengkap"
                       : `${reportAmount(total)} ${row.currency}`}
                   </output>
+                </div>
+                <div role="cell" className="flex min-w-0 justify-end self-end xl:self-start">
                   <Button
                     type="button"
                     variant="ghost"
-                    className="min-h-11 max-w-full px-2 text-destructive"
+                    className="min-h-11 max-w-full px-3 text-muted-foreground hover:text-destructive xl:w-11 xl:px-0"
                     aria-label={`Hapus ${row.item || `baris ${index + 1}`}`}
                     onClick={() =>
                       confirm(
@@ -197,7 +218,8 @@ export function ExpensesReportForm({
                       )
                     }
                   >
-                    <Trash2 aria-hidden="true" className="size-4" /> Hapus
+                    <Trash2 aria-hidden="true" className="size-4" />
+                    <span className="xl:sr-only">Hapus</span>
                   </Button>
                 </div>
               </div>

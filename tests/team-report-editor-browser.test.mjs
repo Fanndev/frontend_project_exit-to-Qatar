@@ -525,6 +525,41 @@ test("Field 1 review: account opens nine ordered items without universal rates; 
   assert.equal(state.requests.filter((r) => r.method === "POST").length, 0);
 });
 
+test("Field 1 compact editor keeps inputs when switching full-width tabs and aligns desktop rows", async (t) => {
+  const { page, state } = await open(t, { format: "field_1" });
+  await choose(page, "field_1");
+  const inputTab = page.getByRole("tab", { name: "Isi", exact: true });
+  const previewTab = page.getByRole("tab", { name: "Pratinjau", exact: true });
+  assert.equal(await inputTab.isVisible(), true);
+  assert.equal(await previewTab.isVisible(), true);
+  await page.getByLabel("Kuantitas 1 *", { exact: true }).fill("3");
+  await page.getByLabel("Tarif satuan 1 *", { exact: true }).fill("15");
+  const table = page.getByRole("table", { name: "Tabel pengeluaran operasional" });
+  const fields = ["Item 1 *", "Kuantitas 1 *", "Dasar / satuan 1 *", "Tarif satuan 1 *", "Mata uang 1 *"];
+  const boxes = await Promise.all(fields.map(name => page.getByLabel(name, { exact: true }).boundingBox()));
+  assert.ok(Math.max(...boxes.map(b => b.y)) - Math.min(...boxes.map(b => b.y)) < 2, "desktop controls share one row");
+  assert.equal(await page.getByLabel("Teks pesan laporan", { exact: true }).isVisible(), false);
+  await page.getByText("Lihat contoh tarif", { exact: true }).click();
+  assert.ok((await page.getByRole("group", { name: "Contoh tarif" }).innerText()).includes("13.000 SAR"));
+  for (const width of [375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await previewTab.click();
+    assert.ok((await page.getByLabel("Teks pesan laporan", { exact: true }).inputValue()).includes("3 bus × 15 SAR"));
+    assert.equal(await table.isVisible(), false);
+    await inputTab.focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await page.getByLabel("Kuantitas 1 *", { exact: true }).inputValue(), "3");
+    assert.equal(await page.getByLabel("Tarif satuan 1 *", { exact: true }).inputValue(), "15");
+    assert.equal(await page.locator('[data-testid="report-editor"]').evaluate(el =>
+      [...el.querySelectorAll("input, select")].some(e => {
+        const r = e.getBoundingClientRect();
+        return r.width && (r.left < 0 || r.right > innerWidth + 1);
+      })), false, `no clipped controls at ${width}`);
+  }
+  assert.equal(state.requests.filter(r => r.method === "POST").length, 0);
+  assert.deepEqual(state.errors, []);
+});
+
 test("Field 1 review: list is compact and renders stored SAR/IDR totals, not nine expense columns", async (t) => {
   const { page, state } = await open(t, { format: "field_1" });
   state.listReport = {
