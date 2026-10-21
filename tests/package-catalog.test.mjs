@@ -270,8 +270,8 @@ test("filtering separates reactivation_visa and paket_la and sorts prices proper
   const data = [
     row(1, { package_type: "full_package", price: 10000000 }),
     row(2, { package_type: "visa_only", price: 0, visa_price: 3500000 }),
-    row(3, { package_type: "reactivation_visa", price: 5000000, visa_price: null }),
-    row(4, { package_type: "reactivation_visa", price: 8000000, visa_price: null }),
+    row(3, { package_type: "reactivation_visa", price: 5000000, price_idr: "5000000.00", visa_price: null }),
+    row(4, { package_type: "reactivation_visa", price: 8000000, price_idr: "8000000.00", visa_price: null }),
     row(5, { package_type: "land_arrangement", price: 12000000 }),
   ];
 

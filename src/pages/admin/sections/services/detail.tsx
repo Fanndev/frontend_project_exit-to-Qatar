@@ -1,7 +1,7 @@
 import AdminLayout from "../../../../layouts/AdminLayout";
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { formatRupiah } from "../../../../utils/formatRupiah";
+import { catalogPriceText, catalogRemainingText } from "../../../../features/package-catalog/packageCatalog";
 import { formatDate } from "../../../../utils/formatDate";
 import api from "../../../../services/axios";
 import { Button } from "../../../../components/ui/button";
@@ -173,7 +173,7 @@ export default function ServiceDetail() {
               <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-slate-100">
                 {isVisaOnly ? (
                   [
-                    { label: "Harga Visa Only", value: formatRupiah(service.visa_price) },
+                    { label: "Harga Visa Only", value: catalogPriceText(service, "visa_price") },
                     { label: "Uang Muka / DP", value: "Strictly No-DP" },
                     { label: "Kuota Slot", value: service.quota ? `${service.quota} Slot` : "Tanpa Batas" },
                     { label: "Tipe Layanan", value: "Visa Only Supported" },
@@ -185,8 +185,8 @@ export default function ServiceDetail() {
                   ))
                 ) : (
                   [
-                    { label: "Harga Penuh", value: formatRupiah(service.price) },
-                    { label: "Down Payment", value: service.dp ? formatRupiah(service.dp) : "—" },
+                    { label: "Harga Penuh", value: catalogPriceText(service, "price") },
+                    { label: "Down Payment", value: isFullPackage ? catalogPriceText(service, "dp") : "Wajib lunas" },
                     { label: "Kuota Kursi Paket", value: `${service.quota} orang` },
                     { label: "Jumlah Bus", value: `${service.bus_count} bus` },
                   ].map((s) => (
@@ -215,7 +215,7 @@ export default function ServiceDetail() {
                     <InfoCard
                       icon={<Wallet className="w-4 h-4" />}
                       label="Harga Visa Only"
-                      value={formatRupiah(service.visa_price)}
+                      value={catalogPriceText(service, "visa_price")}
                       sub="Strictly No-DP (Wajib Lunas)"
                     />
                     <InfoCard
@@ -230,8 +230,8 @@ export default function ServiceDetail() {
                     <InfoCard
                       icon={<Wallet className="w-4 h-4" />}
                       label="Harga Paket"
-                      value={formatRupiah(service.price)}
-                      sub={service.dp ? `DP: ${formatRupiah(service.dp)}` : undefined}
+                      value={catalogPriceText(service, "price")}
+                      sub={isFullPackage && (service.dp_sar || service.dp_idr) ? `DP: ${catalogPriceText(service, "dp")}` : "Wajib lunas"}
                     />
                     <InfoCard
                       icon={<Users className="w-4 h-4" />}
@@ -267,7 +267,7 @@ export default function ServiceDetail() {
                 <div className="divide-y divide-slate-100">
                   {isVisaOnly ? (
                     [
-                      { icon: <CreditCard className="w-4 h-4" />, label: "Harga Dokumen Visa Only", value: formatRupiah(service.visa_price) },
+                      { icon: <CreditCard className="w-4 h-4" />, label: "Harga Dokumen Visa Only", value: catalogPriceText(service, "visa_price") },
                       { icon: <Wallet className="w-4 h-4" />, label: "Uang Muka / DP Visa", value: "Strictly No-DP (Wajib Lunas)" },
                     ].map((row) => (
                       <div key={row.label} className="flex items-center justify-between px-5 py-4">
@@ -281,9 +281,9 @@ export default function ServiceDetail() {
                   ) : (
                     <>
                       {[
-                        { icon: <CreditCard className="w-4 h-4" />, label: "Harga Full", value: formatRupiah(service.price) },
-                        { icon: <Wallet className="w-4 h-4" />, label: "Down Payment (DP)", value: service.dp ? formatRupiah(service.dp) : "—" },
-                        { icon: <CreditCard className="w-4 h-4" />, label: "Sisa Setelah DP", value: (service.dp && service.price) ? formatRupiah(service.price - service.dp) : "—" },
+                        { icon: <CreditCard className="w-4 h-4" />, label: "Harga Full", value: catalogPriceText(service, "price") },
+                        { icon: <Wallet className="w-4 h-4" />, label: "Down Payment (DP)", value: isFullPackage ? catalogPriceText(service, "dp") : "Wajib lunas" },
+                        { icon: <CreditCard className="w-4 h-4" />, label: "Sisa Setelah DP", value: isFullPackage ? catalogRemainingText(service) : "—" },
                       ].map((row) => (
                         <div key={row.label} className="flex items-center justify-between px-5 py-4">
                           <div className="flex items-center gap-2 text-gray-500 text-sm">
@@ -293,13 +293,13 @@ export default function ServiceDetail() {
                           <div className="font-semibold text-gray-900 text-sm">{row.value}</div>
                         </div>
                       ))}
-                      {service.visa_price && (
+                      {(service.visa_price_sar || service.visa_price_idr) && (
                         <div className="flex items-center justify-between px-5 py-4 bg-amber-50/30">
                           <div className="flex items-center gap-2 text-gray-500 text-sm">
                             <span className="text-[#7a1f1f]"><CreditCard className="w-4 h-4 text-amber-600" /></span>
                             Harga Opsi Visa Only Tambahan
                           </div>
-                          <div className="font-semibold text-gray-900 text-sm">{formatRupiah(service.visa_price)}</div>
+                          <div className="font-semibold text-gray-900 text-sm">{catalogPriceText(service, "visa_price")}</div>
                         </div>
                       )}
                     </>

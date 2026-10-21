@@ -32,7 +32,7 @@ export interface BankTransferUploadPayload {
   payment_type: "dp" | "full" | "installment";
   transfer_proof: File;
   note?: string;
-  amount?: number;
+  amount?: string;
 }
 
 export interface GenericPaymentProofPayload {
@@ -40,7 +40,7 @@ export interface GenericPaymentProofPayload {
   payment_type: "dp" | "full" | "installment";
   payment_method: "manual_qris" | "manual_transfer" | "bank_transfer";
   photo: File;
-  amount?: number;
+  amount?: string;
   nama?: string;
   bank_name?: string;
 }

@@ -29,7 +29,11 @@ import useServiceStore from "../../stores/serviceStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import api, { publicApi } from "../../services/axios";
 import { downloadTicketImage } from "../../utils/ticketGenerator";
-import { usePayment } from "../../hooks/usePayment";
+import { useBookingStore } from '../../stores/bookingStore';
+import { useNavigate } from 'react-router-dom';
+import { formatMoney, readCurrency } from '../../utils/currency';
+import type { StoredCurrency } from '../../types/currency';
+import { moneyDifference } from '../../utils/guestPayment';
 import { toast } from "react-toastify";
 import { QRCodeSVG } from "qrcode.react";
 
@@ -43,6 +47,7 @@ interface PackageCountdownData {
 }
 
 interface GuestJamaahDetail {
+  currency: StoredCurrency;
   id: number;
   full_name: string;
   package_name: string | null;
@@ -85,6 +90,8 @@ const INVOICE_STATUS_MAP: Record<string, { label: string; color: string; bg: str
   refunded: { label: "Refunded", color: "text-orange-700", bg: "bg-orange-100" },
 };
 const CalculatorPage: React.FC = () => {
+  const navigate = useNavigate();
+  const booking = useBookingStore();
   const [activeTab, setActiveTab] = useState<"tracker" | "manual" | "package">("tracker");
 
   // --- Detail Jamaah State ---
@@ -109,17 +116,8 @@ const CalculatorPage: React.FC = () => {
   const [downloadedDoc, setDownloadedDoc] = useState<"visa" | "ticket" | null>(null);
   const [downloadedQR, setDownloadedQR] = useState<boolean>(false);
 
-  // --- Payment Form State ---
-  const { uploadProof, loading: isUploadingPayment } = usePayment();
-  const [showPaymentForm, setShowPaymentForm] = useState<boolean>(false);
-  const [paymentType, setPaymentType] = useState<"dp" | "full" | "installment">("full");
-  const [customInstallmentAmount, setCustomInstallmentAmount] = useState<string>("");
   const [paymentHistories, setPaymentHistories] = useState<any[]>([]);
   const [isLoadingHistories, setIsLoadingHistories] = useState<boolean>(false);
-  const [transferProof, setTransferProof] = useState<File | null>(null);
-  const [bankAccounts, setBankAccounts] = useState<Record<string, any>[]>([]);
-  const [isLoadingBanks, setIsLoadingBanks] = useState<boolean>(false);
-
   const fetchPaymentHistories = async (invoiceId: number) => {
     setIsLoadingHistories(true);
     try {
@@ -136,67 +134,6 @@ const CalculatorPage: React.FC = () => {
   };
 
 
-
-  const fetchBankAccounts = async () => {
-    setIsLoadingBanks(true);
-    try {
-      const response = await publicApi.get("/v1/payment/bank-accounts/");
-      const data = response.data?.data ?? response.data?.results ?? (Array.isArray(response.data) ? response.data : []);
-      setBankAccounts(Array.isArray(data) ? data : []);
-    } catch {
-      console.error("Failed to fetch bank accounts");
-    } finally {
-      setIsLoadingBanks(false);
-    }
-  };
-
-  const handleUploadPayment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!transferProof) {
-      toast.error("Silakan pilih file bukti transfer.");
-      return;
-    }
-    if (!trackerData?.invoice_id) {
-      toast.error("Data invoice tidak ditemukan.");
-      return;
-    }
-
-    // Validasi amount untuk cicilan
-    let parsedAmount: number | undefined;
-    if (paymentType === "installment") {
-      const rawAmount = parseFloat(customInstallmentAmount.replace(/[^0-9.]/g, ""));
-      if (!customInstallmentAmount || isNaN(rawAmount) || rawAmount <= 0) {
-        toast.error("Masukkan nominal cicilan yang valid.");
-        return;
-      }
-      if (trackerData.remaining_amount && rawAmount > parseFloat(String(trackerData.remaining_amount))) {
-        toast.error("Nominal cicilan melebihi sisa tagihan.");
-        return;
-      }
-      parsedAmount = rawAmount;
-    }
-
-    try {
-      await uploadProof({
-        invoice_id: trackerData.invoice_id,
-        invoice_number: trackerData.invoice_number ?? undefined,
-        payment_type: paymentType,
-        transfer_proof: transferProof,
-        ...(parsedAmount !== undefined && { amount: parsedAmount }),
-      });
-      // Sembunyikan form dan kosongkan input setelah berhasil
-      setShowPaymentForm(false);
-      setTransferProof(null);
-      setCustomInstallmentAmount("");
-      toast.info("Pembayaran sedang diproses dan menunggu verifikasi admin.");
-      // Refresh riwayat pembayaran
-      if (trackerData.invoice_id) {
-        fetchPaymentHistories(trackerData.invoice_id);
-      }
-    } catch {
-      // Error handled by usePayment / paymentStore
-    }
-  };
 
   // --- Manual Calculator State ---
   const { settings, fetchSettings } = useSettingsStore();
@@ -357,8 +294,6 @@ const CalculatorPage: React.FC = () => {
     setTrackerPassportNumber("");
     setTrackerData(null);
     setTrackerError(null);
-    setShowPaymentForm(false);
-    setTransferProof(null);
     setChecklistData(null);
   };
 
@@ -1298,7 +1233,7 @@ const CalculatorPage: React.FC = () => {
                           </div>
 
                           {/* Tombol Bayar Sisa jika belum lunas & invoice ada */}
-                          {trackerData.invoice_status !== 'fully_paid' && trackerData.invoice_number && !showPaymentForm && (
+                          {trackerData.invoice_status !== 'fully_paid' && trackerData.invoice_number && (
                             <div className="mt-3">
                               {trackerData.pending_payment_method === 'bayar_di_tempat' || trackerData.pending_payment_method === 'cash' ? (
                                 <div className="text-xs text-amber-700 bg-amber-50 p-3 rounded-lg border border-amber-200">
@@ -1307,8 +1242,11 @@ const CalculatorPage: React.FC = () => {
                               ) : (
                                 <button
                                   onClick={() => {
-                                    setShowPaymentForm(true);
-                                    fetchBankAccounts();
+                                    if (booking.currentInvoice?.invoice_number === trackerData.invoice_number && booking.currentJamaah?.id === trackerData.id && booking.registrationToken) {
+                                      navigate('/package-payment/' + encodeURIComponent(trackerData.invoice_number!));
+                                    } else {
+                                      toast.info('Sesi pemilik invoice tidak tersedia. Hubungi operator untuk melanjutkan pembayaran.');
+                                    }
                                   }}
                                   className="inline-flex items-center justify-center w-full py-2 px-4 border border-transparent rounded-lg shadow-sm text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors"
                                 >
@@ -1326,17 +1264,17 @@ const CalculatorPage: React.FC = () => {
                           <span className="font-bold text-gray-400 uppercase tracking-widest block mb-2 text-[10px]">Rincian Tagihan</span>
                           <div className="flex justify-between">
                             <span className="text-gray-500">Total Tagihan</span>
-                            <span className="font-semibold text-gray-900">Rp {Number(trackerData.total_amount).toLocaleString("id-ID")}</span>
+                            <span className="font-semibold text-gray-900">{formatMoney(trackerData.total_amount, readCurrency(trackerData.currency))}</span>
                           </div>
                           <div className="flex justify-between">
                             <span className="text-gray-500">Sudah Dibayar</span>
                             <span className="font-semibold text-emerald-600">
-                              Rp {(Number(trackerData.total_amount) - Number(trackerData.remaining_amount)).toLocaleString("id-ID")}
+                              {formatMoney(moneyDifference(trackerData.total_amount, trackerData.remaining_amount), readCurrency(trackerData.currency))}
                             </span>
                           </div>
                           <div className="flex justify-between pt-2 border-t border-gray-200 mt-2">
                             <span className="font-bold text-gray-900">Sisa Tagihan</span>
-                            <span className="font-black text-[#8A1538]">Rp {Number(trackerData.remaining_amount).toLocaleString("id-ID")}</span>
+                            <span className="font-black text-[#8A1538]">{formatMoney(trackerData.remaining_amount, readCurrency(trackerData.currency))}</span>
                           </div>
                         </div>
                       )}
@@ -1435,7 +1373,7 @@ const CalculatorPage: React.FC = () => {
                 )}
 
                 {/* --- Progress Pelunasan & Riwayat Cicilan --- */}
-                {trackerData.type === 'full_package' && trackerData.total_amount && (
+                {trackerData.type === 'full_package' && readCurrency(trackerData.currency) && moneyDifference(trackerData.total_amount, trackerData.remaining_amount) !== null && (
                   <div className="border-t border-gray-100 pt-6 mt-6 space-y-4">
                     {/* Progress Bar Pelunasan */}
                     <div>
@@ -1454,8 +1392,8 @@ const CalculatorPage: React.FC = () => {
                         />
                       </div>
                       <div className="flex justify-between mt-1.5 text-[10px] text-gray-400">
-                        <span>Terbayar: Rp {(parseFloat(String(trackerData.total_amount)) - parseFloat(String(trackerData.remaining_amount || 0))).toLocaleString('id-ID')}</span>
-                        <span>Sisa: Rp {parseFloat(String(trackerData.remaining_amount || 0)).toLocaleString('id-ID')}</span>
+                        <span>Terbayar: {formatMoney(moneyDifference(trackerData.total_amount, trackerData.remaining_amount), readCurrency(trackerData.currency))}</span>
+                        <span>Sisa: {formatMoney(trackerData.remaining_amount, readCurrency(trackerData.currency))}</span>
                       </div>
                     </div>
 
@@ -1480,7 +1418,7 @@ const CalculatorPage: React.FC = () => {
                                   <span className="text-[10px] text-gray-400">{new Date(h.created_at).toLocaleDateString('id-ID')}</span>
                                 </div>
                                 <span className={`text-xs font-bold ${h.status === 'success' ? 'text-emerald-600' : 'text-amber-600'}`}>
-                                  Rp {parseFloat(h.amount).toLocaleString('id-ID')}
+                                  {formatMoney(h.amount, readCurrency(h.currency))}
                                 </span>
                               </div>
                             ))}
@@ -1490,136 +1428,6 @@ const CalculatorPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* --- Formulir Pembayaran In-Place --- */}
-                {showPaymentForm && trackerData.invoice_number && (
-                  <div className="border-t border-gray-100 pt-6 mt-6 animate-in slide-in-from-top-4 duration-300">
-                    <div className="flex items-center justify-between mb-4">
-                      <h4 className="text-lg font-extrabold text-gray-900">Konfirmasi Pembayaran Transfer</h4>
-                      <button
-                        onClick={() => setShowPaymentForm(false)}
-                        className="p-1 text-gray-400 hover:bg-gray-100 rounded-lg transition-colors"
-                      >
-                        <X size={20} />
-                      </button>
-                    </div>
-
-                    <form onSubmit={handleUploadPayment} className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-gray-50 p-5 rounded-2xl border border-gray-100">
-
-                      <div className="space-y-4">
-                        <div className="space-y-2">
-                          <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block">Jenis Pembayaran</label>
-                          <select
-                            value={paymentType}
-                            onChange={(e) => setPaymentType(e.target.value as "dp" | "full" | "installment")}
-                            className="w-full bg-white border border-gray-200 rounded-xl py-3 px-4 text-sm font-semibold outline-none focus:border-[#8A1538] focus:ring-1 focus:ring-[#8A1538]"
-                          >
-                            <option value="full">Bayar Sisa / Lunas</option>
-                            {trackerData.invoice_status !== 'pending' && (
-                              <>
-                                <option value="dp">Bayar DP</option>
-                                {trackerData.invoice_status === 'dp_paid' && (
-                                  <option value="installment">Cicilan (Bebas Nominal)</option>
-                                )}
-                              </>
-                            )}
-                          </select>
-                        </div>
-
-                        {/* Input nominal cicilan - hanya muncul jika tipe installment */}
-                        {paymentType === "installment" && (
-                          <div className="space-y-2">
-                            <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block">
-                              Nominal Cicilan
-                            </label>
-                            <div className="relative">
-                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-500">Rp</span>
-                              <input
-                                type="text"
-                                id="installment-amount-input"
-                                placeholder={`Maks: ${parseFloat(String(trackerData.remaining_amount || 0)).toLocaleString('id-ID')}`}
-                                value={customInstallmentAmount}
-                                onChange={(e) => {
-                                  // Hanya angka
-                                  const onlyNums = e.target.value.replace(/\D/g, '');
-                                  setCustomInstallmentAmount(onlyNums);
-                                }}
-                                className="w-full bg-white border border-gray-200 rounded-xl py-3 pl-9 pr-4 text-sm font-semibold outline-none focus:border-[#8A1538] focus:ring-1 focus:ring-[#8A1538]"
-                              />
-                            </div>
-                            {trackerData.remaining_amount && (
-                              <p className="text-[10px] text-amber-600 font-medium">
-                                ⚠️ Sisa tagihan: Rp {parseFloat(String(trackerData.remaining_amount)).toLocaleString('id-ID')}
-                              </p>
-                            )}
-                          </div>
-                        )}
-
-                        <div className="space-y-2">
-                          <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block">Upload Bukti Transfer</label>
-                          <div className="relative">
-                            <input
-                              type="file"
-                              accept="image/*"
-                              onChange={(e) => setTransferProof(e.target.files?.[0] || null)}
-                              className="hidden"
-                              id="transfer-proof-upload"
-                            />
-                            <label
-                              htmlFor="transfer-proof-upload"
-                              className="flex items-center justify-center w-full p-4 border-2 border-dashed border-gray-300 rounded-xl bg-white text-gray-500 hover:bg-gray-50 hover:border-[#8A1538] hover:text-[#8A1538] cursor-pointer transition-colors"
-                            >
-                              <div className="flex flex-col items-center gap-2">
-                                <Upload size={24} />
-                                <span className="text-sm font-semibold">
-                                  {transferProof ? transferProof.name : "Pilih file gambar bukti transfer"}
-                                </span>
-                              </div>
-                            </label>
-                          </div>
-                        </div>
-
-                        <button
-                          type="submit"
-                          disabled={isUploadingPayment}
-                          className="w-full bg-[#8A1538] hover:bg-[#720e2a] text-white font-bold py-3 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
-                        >
-                          {isUploadingPayment ? <Loader2 size={18} className="animate-spin" /> : <CreditCard size={18} />}
-                          Kirim Bukti Pembayaran
-                        </button>
-                      </div>
-
-                      {/* Rekening Tujuan */}
-                      <div className="bg-white p-4 rounded-xl border border-gray-200">
-                        <span className="text-xs font-bold text-gray-400 uppercase tracking-widest block mb-3">Transfer Ke Rekening</span>
-                        {isLoadingBanks ? (
-                          <div className="flex items-center gap-2 text-sm text-gray-500">
-                            <Loader2 size={16} className="animate-spin" /> Memuat data rekening...
-                          </div>
-                        ) : bankAccounts.length > 0 ? (
-                          <div className="space-y-3 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
-                            {bankAccounts.map((acc, idx) => (
-                              <div key={idx} className="bg-gray-50 p-3 rounded-lg border border-gray-100 flex items-start gap-3">
-                                <Building2 size={18} className="text-[#8A1538] shrink-0 mt-0.5" />
-                                <div>
-                                  <p className="font-bold text-sm text-gray-900">{acc.bank_name === 'other' ? acc.custom_bank_name : (acc.display_bank_name || acc.bank_name)}</p>
-                                  <p className="font-mono text-xs font-bold text-gray-600 my-0.5">{acc.account_number}</p>
-                                  <p className="text-[11px] text-gray-500">a/n {acc.account_holder_name}</p>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="text-sm text-gray-500">Belum ada data rekening terdaftar.</p>
-                        )}
-                        <p className="text-[10px] text-gray-400 mt-4 leading-relaxed italic">
-                          {paymentType === "installment"
-                            ? "Transfer sesuai nominal cicilan yang Anda isi. Sisa tagihan dapat dilanjutkan kapan saja."
-                            : "Pastikan Anda mentransfer sesuai dengan nominal yang tertera pada Rincian Tagihan. Pembayaran Anda akan diverifikasi oleh Admin."}
-                        </p>
-                      </div>
-                    </form>
-                  </div>
-                )}
 
               </div>
             )}

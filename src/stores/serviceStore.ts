@@ -3,6 +3,9 @@ import api from "../services/axios";
 import type { ServiceStore } from "../types/service";
 import { toast } from "react-toastify";
 import { handleApiError } from "../utils/handleError";
+import { useAuthStore } from "./authStore";
+
+let saveVersion = 0;
 
 const useServiceStore = create<ServiceStore>((set, get) => ({
   isLoading: false,
@@ -24,6 +27,9 @@ const useServiceStore = create<ServiceStore>((set, get) => ({
     }
   },
   createData: async (data) => {
+    const session = useAuthStore.getState();
+    const version = ++saveVersion;
+    const active = () => useAuthStore.getState().accessToken === session.accessToken && useAuthStore.getState().role === session.role;
     try {
       set({ isLoading: true });
       const cleanedData = Object.fromEntries(
@@ -31,32 +37,42 @@ const useServiceStore = create<ServiceStore>((set, get) => ({
           ([_, value]) => value !== "" && value !== undefined,
         ),
       );
-      const response = await api.post("/v1/paket/", cleanedData);
+      const response = await api.post("/v1/paket/", cleanedData, { headers: { Authorization: `Bearer ${session.accessToken}` } });
+      if (!active()) return;
       toast.success("Paket berhasil ditambahkan.");
       get().getAllData();
       return response.data;
     } catch (e) {
+      if (!active()) return;
       handleApiError(e, "Gagal menambahkan paket");
+      throw e;
     } finally {
-      set({ isLoading: false });
+      if (version === saveVersion) set({ isLoading: false });
     }
   },
   updateData: async (data) => {
+    const session = useAuthStore.getState();
+    const version = ++saveVersion;
+    const active = () => useAuthStore.getState().accessToken === session.accessToken && useAuthStore.getState().role === session.role;
     try {
       set({ isLoading: true });
+      const { id, ...fields } = data;
       const cleanedData = Object.fromEntries(
-        Object.entries(data).filter(
+        Object.entries(fields).filter(
           ([_, value]) => value !== "" && value !== undefined,
         ),
       );
-      const response = await api.patch(`/v1/paket/${cleanedData.id}/`, cleanedData);
+      const response = await api.patch(`/v1/paket/${id}/`, cleanedData, { headers: { Authorization: `Bearer ${session.accessToken}` } });
+      if (!active()) return;
       toast.success("Data paket berhasil diperbarui.");
       get().getAllData();
       return response.data;
     } catch (e) {
+      if (!active()) return;
       handleApiError(e, "Gagal memperbarui paket");
+      throw e;
     } finally {
-      set({ isLoading: false });
+      if (version === saveVersion) set({ isLoading: false });
     }
   },
   deleteData: async (id) => {
