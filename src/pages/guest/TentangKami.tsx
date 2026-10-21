@@ -1,5 +1,6 @@
 import React from "react";
 import Navbar from "../../components/guest/Navbar";
+import Footer from "../../components/guest/Footer";
 
 const TentangKami: React.FC = () => {
   return (
@@ -42,7 +43,7 @@ const TentangKami: React.FC = () => {
         </div>
 
         {/* Content Container - Padded to show the sky background of the image */}
-        <div className="relative z-10 max-w-[1280px] mx-auto px-8 py-20 lg:py-40">
+        <div className="relative z-10 max-w-[1280px] mx-auto px-8 py-20 lg:py-28">
           <div className="lg:flex lg:gap-32 items-start">
             <div className="lg:w-[40%] mb-12 lg:mb-0">
               <div className="mb-2">
@@ -69,10 +70,10 @@ const TentangKami: React.FC = () => {
             </div>
           </div>
         </div>
-
-        {/* Bottom spacing to ensure the bottom of about_2.png is visible */}
-        <div className="h-[20vh] lg:h-[40vh] pointer-events-none" />
       </section>
+
+      {/* --- FOOTER --- */}
+      <Footer />
     </div>
   );
 };

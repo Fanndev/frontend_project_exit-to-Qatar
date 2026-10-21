@@ -11,6 +11,7 @@ import {
   Star
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
+import Footer from "../../components/guest/Footer";
 import useDestinationStore from "../../stores/destinationStore";
 
 const InfoTerkiniDetail: React.FC = () => {
@@ -168,6 +169,9 @@ const InfoTerkiniDetail: React.FC = () => {
           </article>
         )}
       </main>
+
+      {/* --- FOOTER --- */}
+      <Footer className="mt-16" />
     </div>
   );
 };

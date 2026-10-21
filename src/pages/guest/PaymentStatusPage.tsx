@@ -18,6 +18,7 @@ import usePaymentStore from "../../stores/paymentStore";
 import { useBookingStore } from "../../stores/bookingStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { publicApi } from "../../services/axios";
+import Footer from "../../components/guest/Footer";
 
 // ─── Polling Config ───────────────────────────────────────────────────────────
 const POLL_INTERVAL_MS = 5_000;  // 5 detik
@@ -448,6 +449,9 @@ const PaymentStatusPage: React.FC = () => {
       <div className="fixed bottom-0 left-0 w-full overflow-hidden opacity-[0.03] pointer-events-none">
         <h1 className="text-[20vw] font-black text-[#8B1E3F] whitespace-nowrap -mb-10">EXIT BY MISYKAT</h1>
       </div>
+
+      {/* --- FOOTER --- */}
+      <Footer className="mt-16 relative z-10" />
     </div>
   );
 };

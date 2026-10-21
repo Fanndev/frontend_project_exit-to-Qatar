@@ -24,6 +24,7 @@ import { usePayment } from "../../hooks/usePayment";
 import { getSarRate, convertIdrToSar, convertSarToIdr } from "../../utils/currency";
 import api, { publicApi } from "../../services/axios";
 import { toast } from "react-toastify";
+import Footer from "../../components/guest/Footer";
 
 const InvoiceDetailPage: React.FC = () => {
   const { currentInvoice, currentJamaah, selectedPaket } = useBookingStore();
@@ -621,6 +622,9 @@ const InvoiceDetailPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* --- FOOTER --- */}
+      <Footer className="mt-16" />
     </div>
   );
 };

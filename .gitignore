@@ -1,3 +1,7 @@
+venv
+.env
+.venv
+
 # Logs
 logs
 *.log
@@ -31,3 +35,7 @@ graphify-out/cache/
 graphify-out/.graphify_python
 graphify-out/.graphify_root
 graphify-out/.*preview.png
+
+#Redesign
+Brief_Redesign_Website
+

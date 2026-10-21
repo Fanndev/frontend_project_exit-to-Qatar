@@ -38,6 +38,7 @@ import usePaymentStore from "../../stores/paymentStore";
 import api, { publicApi } from "../../services/axios";
 import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
 import { OsmAddressAutocomplete } from "../../components/guest/OsmAddressAutocomplete";
+import Footer from "../../components/guest/Footer";
 import { useBookingStore } from "../../stores/bookingStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { getSarRate, convertIdrToSar } from "../../utils/currency";
@@ -1286,6 +1287,9 @@ const VisaRegistrationPage: React.FC = () => {
         </button>
       </div>
     </div>
+
+    {/* --- FOOTER --- */}
+    <Footer className="mt-16" />
 
     <Dialog open={blacklistModalOpen} onOpenChange={setBlacklistModalOpen}>
       <DialogContent className="sm:max-w-md rounded-[32px] p-6">

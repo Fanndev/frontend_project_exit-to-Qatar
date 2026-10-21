@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { MessageCircle, FileText, Coins, AlertCircle, HelpCircle } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
+import Footer from "../../components/guest/Footer";
 import { useSettingsStore } from "../../stores/settingsStore";
 
 const RefundPage: React.FC = () => {
@@ -17,7 +18,7 @@ const RefundPage: React.FC = () => {
   const whatsappUrl = `https://wa.me/${adminWhatsAppNumber}?text=${messageTemplate}`;
 
   return (
-    <div className="min-h-screen bg-[#FDFDFD] font-sans selection:bg-[#8B1E3F] selection:text-white pb-32">
+    <div className="min-h-screen bg-[#FDFDFD] font-sans selection:bg-[#8B1E3F] selection:text-white pb-0 flex flex-col justify-between">
       {/* Navbar global */}
       <Navbar activeKey="beranda" />
 
@@ -123,6 +124,9 @@ const RefundPage: React.FC = () => {
           </p>
         </div>
       </div>
+
+      {/* --- FOOTER --- */}
+      <Footer className="mt-16" />
     </div>
   );
 };

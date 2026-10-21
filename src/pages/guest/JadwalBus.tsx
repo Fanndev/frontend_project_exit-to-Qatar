@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Sheet, SheetContent } from "../../components/ui/sheet";
 import Navbar from "../../components/guest/Navbar";
+import Footer from "../../components/guest/Footer";
 import { publicApi } from "../../services/axios";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -978,6 +979,9 @@ const JadwalBus: React.FC = () => {
           ))
         )}
       </div>
+
+      {/* ── FOOTER ── */}
+      <Footer className="mt-16" />
 
       {/* ── DETAIL BOTTOM SHEET ────────────────────────────────────────────── */}
       <Sheet open={isPopupOpen} onOpenChange={(open) => { if (!open) handleCloseSheet(); }}>

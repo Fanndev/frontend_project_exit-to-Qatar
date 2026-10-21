@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/guest/Navbar";
+import Footer from "../../components/guest/Footer";
 import useDestinationStore from "../../stores/destinationStore";
 import type { Destination } from "../../types/destination";
 
@@ -216,6 +217,9 @@ const InfoTerkini: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* --- FOOTER --- */}
+      <Footer className="mt-16" />
     </div>
   );
 };

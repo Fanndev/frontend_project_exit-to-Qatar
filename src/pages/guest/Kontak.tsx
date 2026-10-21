@@ -6,6 +6,7 @@ import {
   Mail
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
+import Footer from "../../components/guest/Footer";
 import useStaffContactStore from "../../stores/staffContactStore";
 import type { StaffContact } from "../../types/staffContact";
 
@@ -17,9 +18,9 @@ const getPhoto = (contact: StaffContact) => {
     return `${BACKEND_BASE}${contact.photo.startsWith("/") ? "" : "/"}${contact.photo}`;
   }
   const name = contact.name.toLowerCase();
-  if (name.includes("alya")) return "/assets/alya.jpeg";
-  if (name.includes("desi")) return "/assets/desi.jpeg";
-  if (name.includes("masyithah") || name.includes("nurmasyithah")) return "/assets/Masyithah.jpeg";
+  if (name.includes("alya")) return "/assets/alya.webp";
+  if (name.includes("desi")) return "/assets/desi.webp";
+  if (name.includes("masyithah") || name.includes("nurmasyithah")) return "/assets/Masyithah.webp";
   return "";
 };
 
@@ -326,6 +327,9 @@ const Kontak: React.FC = () => {
 
         </div>
       </div>
+
+      {/* --- FOOTER --- */}
+      <Footer />
     </div>
   );
 };

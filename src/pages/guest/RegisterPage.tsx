@@ -43,6 +43,7 @@ import {
 } from "../../components/ui/dialog";
 import { parseRegistrationError } from "../../utils/registrationError";
 import DuplicateDataModal from "../../components/guest/DuplicateDataModal";
+import Footer from "../../components/guest/Footer";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type PaymentMethod = "cash" | "bank_transfer" | "payment_gateway";
@@ -1249,6 +1250,9 @@ const RegisterPage: React.FC = () => {
 
         </div>
       </div>
+
+      {/* --- FOOTER --- */}
+      <Footer className="mt-16" />
 
       <Dialog open={blacklistModalOpen} onOpenChange={setBlacklistModalOpen}>
         <DialogContent className="sm:max-w-md rounded-[32px] p-6">

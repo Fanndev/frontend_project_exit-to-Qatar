@@ -33,85 +33,100 @@ const Navbar: React.FC<NavbarProps> = ({ activeKey }) => {
             : "bg-transparent py-4 lg:py-6"
         }`}
       >
-        <div className="max-w-[1280px] w-full mx-auto px-5 lg:px-8 flex justify-between items-center">
+        <div className="max-w-[1280px] w-full mx-auto px-6 lg:px-8 flex items-center justify-between gap-6">
           {/* Logo */}
-          <div className="lg:w-[30%] flex items-center shrink-0 overflow-visible">
+          <div className="shrink-0 flex items-center overflow-visible">
             <Link to="/" className="shrink-0 flex items-center overflow-visible">
               <img
-                src="/images/logo_exit_by_misykat.png"
+                src={
+                  isScrolled
+                    ? "/images/Logo_Website-ExitByMisykat-Dark.png"
+                    : "/images/Logo_Website-ExitByMisykat-Light.png"
+                }
                 alt="ExitByMisykat Logo"
-                className={`h-8 lg:h-10 w-auto max-w-none object-contain transition-all duration-300 shrink-0 ${isScrolled ? "" : "brightness-0 invert"}`}
+                className="h-8 lg:h-10 w-auto max-w-none object-contain transition-all duration-300 shrink-0"
               />
             </Link>
           </div>
 
           {/* Desktop Menu (Hidden on Mobile) */}
-          <div className="hidden lg:flex flex-1 justify-center items-center space-x-10">
+          <div className="hidden lg:flex items-center justify-center gap-6 xl:gap-9 flex-1">
             <Link
               to="/"
-              className={`text-[15px] transition-all hover:!no-underline ${isScrolled
-                ? (activeKey === "beranda" ? "text-[#8A1538] font-bold" : "text-gray-700 hover:text-[#8A1538] font-medium")
-                : (activeKey === "beranda" ? "text-white font-bold" : "text-white/80 hover:text-white font-medium")
+              className={`group relative text-[15px] whitespace-nowrap py-1 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] hover:!no-underline ${isScrolled
+                ? (activeKey === "beranda" ? "text-brand-primary font-bold" : "text-gray-700 hover:text-brand-primary font-medium")
+                : (activeKey === "beranda" ? "text-brand-gold font-bold" : "text-white/80 hover:text-brand-gold font-medium")
                 }`}
             >
-              Beranda
+              <span>Beranda</span>
+              <span className={`absolute bottom-0 left-0 h-[2px] transition-all duration-300 rounded-full ${
+                activeKey === "beranda" ? "w-full bg-brand-gold" : "w-0 group-hover:w-full bg-brand-gold"
+              }`} />
             </Link>
             <Link
               to="/jadwal-bus"
-              className={`text-[15px] transition-all hover:!no-underline ${isScrolled
-                ? (activeKey === "jadwal-bus" ? "text-[#8A1538] font-bold" : "text-gray-700 hover:text-[#8A1538] font-medium")
-                : (activeKey === "jadwal-bus" ? "text-white font-bold" : "text-white/80 hover:text-white font-medium")
+              className={`group relative text-[15px] whitespace-nowrap py-1 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] hover:!no-underline ${isScrolled
+                ? (activeKey === "jadwal-bus" ? "text-brand-primary font-bold" : "text-gray-700 hover:text-brand-primary font-medium")
+                : (activeKey === "jadwal-bus" ? "text-brand-gold font-bold" : "text-white/80 hover:text-brand-gold font-medium")
                 }`}
             >
-              Layanan
-            </Link>
-            <Link
-              to="/infoterkini"
-              className={`text-[15px] transition-all hover:!no-underline ${isScrolled
-                ? (activeKey === "info terkini" ? "text-[#8A1538] font-bold" : "text-gray-700 hover:text-[#8A1538] font-medium")
-                : (activeKey === "info terkini" ? "text-white font-bold" : "text-white/80 hover:text-white font-medium")
-                }`}
-            >
-              Info terkini
+              <span>Layanan</span>
+              <span className={`absolute bottom-0 left-0 h-[2px] transition-all duration-300 rounded-full ${
+                activeKey === "jadwal-bus" ? "w-full bg-brand-gold" : "w-0 group-hover:w-full bg-brand-gold"
+              }`} />
             </Link>
             <Link
               to="/calculator"
-              className={`text-[15px] transition-all hover:!no-underline ${isScrolled
-                ? (activeKey === "calculator" ? "text-[#8A1538] font-bold" : "text-gray-700 hover:text-[#8A1538] font-medium")
-                : (activeKey === "calculator" ? "text-white font-bold" : "text-white/80 hover:text-white font-medium")
+              className={`group relative text-[15px] whitespace-nowrap py-1 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] hover:!no-underline ${isScrolled
+                ? (activeKey === "calculator" ? "text-brand-primary font-bold" : "text-gray-700 hover:text-brand-primary font-medium")
+                : (activeKey === "calculator" ? "text-brand-gold font-bold" : "text-white/80 hover:text-brand-gold font-medium")
                 }`}
             >
-              Lacak Pendaftaran
+              <span>Hitung Masa Stay</span>
+              <span className={`absolute bottom-0 left-0 h-[2px] transition-all duration-300 rounded-full ${
+                activeKey === "calculator" ? "w-full bg-brand-gold" : "w-0 group-hover:w-full bg-brand-gold"
+              }`} />
+            </Link>
+            <Link
+              to="/infoterkini"
+              className={`group relative text-[15px] whitespace-nowrap py-1 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] hover:!no-underline ${isScrolled
+                ? (activeKey === "info terkini" ? "text-brand-primary font-bold" : "text-gray-700 hover:text-brand-primary font-medium")
+                : (activeKey === "info terkini" ? "text-brand-gold font-bold" : "text-white/80 hover:text-brand-gold font-medium")
+                }`}
+            >
+              <span>Info Terkini</span>
+              <span className={`absolute bottom-0 left-0 h-[2px] transition-all duration-300 rounded-full ${
+                activeKey === "info terkini" ? "w-full bg-brand-gold" : "w-0 group-hover:w-full bg-brand-gold"
+              }`} />
             </Link>
             <Link
               to="/kontak"
-              className={`text-[15px] transition-all hover:!no-underline ${isScrolled
-                ? (activeKey === "kontak" ? "text-[#8A1538] font-bold" : "text-gray-700 hover:text-[#8A1538] font-medium")
-                : (activeKey === "kontak" ? "text-white font-bold" : "text-white/80 hover:text-white font-medium")
+              className={`group relative text-[15px] whitespace-nowrap py-1 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] hover:!no-underline ${isScrolled
+                ? (activeKey === "kontak" ? "text-brand-primary font-bold" : "text-gray-700 hover:text-brand-primary font-medium")
+                : (activeKey === "kontak" ? "text-brand-gold font-bold" : "text-white/80 hover:text-brand-gold font-medium")
                 }`}
             >
-              Kontak
+              <span>Kontak</span>
+              <span className={`absolute bottom-0 left-0 h-[2px] transition-all duration-300 rounded-full ${
+                activeKey === "kontak" ? "w-full bg-brand-gold" : "w-0 group-hover:w-full bg-brand-gold"
+              }`} />
             </Link>
           </div>
 
-          {/* Booking Button (Responsive text and size) */}
-          <div className="lg:w-[30%] flex justify-end">
+          {/* Konsultasi Button */}
+          <div className="shrink-0 flex items-center justify-end">
             <Link
-              to="/jadwal-bus"
-              className={`px-4 py-1.5 lg:px-7 lg:py-3 rounded-full font-bold transition-all duration-300 hover:scale-[1.03] shadow-md lg:shadow-lg text-xs lg:text-[15px] ${isScrolled
-                ? "bg-[#8A1538] text-white hover:bg-[#72102c]"
-                : "bg-white text-[#8A1538] hover:bg-white/90"
-                }`}
+              to="/kontak"
+              className="px-5 py-2 lg:px-7 lg:py-2.5 rounded-full font-bold transition-all duration-300 hover:scale-[1.03] active:scale-[0.98] shadow-md lg:shadow-lg text-xs lg:text-[15px] text-white btn-gradient-primary border border-white/10 whitespace-nowrap"
             >
-              <span className="lg:hidden">Booking</span>
-              <span className="hidden lg:inline">Booking Sekarang</span>
+              Konsultasi
             </Link>
           </div>
         </div>
       </nav>
 
       {/* --- MOBILE BOTTOM NAVIGATION --- */}
-      <nav className="fixed lg:hidden bottom-0 w-full bg-[#8A1538] text-white z-50 border-t border-white/10 flex justify-around items-center pt-2.5 pb-7 px-1 max-w-md mx-auto left-0 right-0 rounded-t-[24px] shadow-[0_-8px_25px_rgba(0,0,0,0.25)]">
+      <nav className="fixed lg:hidden bottom-0 w-full bg-brand-primary text-white z-50 border-t border-white/10 flex justify-around items-center pt-2.5 pb-7 px-1 max-w-md mx-auto left-0 right-0 rounded-t-[24px] shadow-[0_-8px_25px_rgba(0,0,0,0.25)]">
         {/* Beranda */}
         <Link to="/" className="flex flex-col items-center justify-center w-[64px] gap-1">
           <HomeIcon size={22} className={activeKey === "beranda" ? "text-amber-300 drop-shadow-sm" : "text-white/80"} strokeWidth={activeKey === "beranda" ? 2.2 : 1.8} />

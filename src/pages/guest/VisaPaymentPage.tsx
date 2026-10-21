@@ -11,6 +11,7 @@ import {
   Landmark,
 } from "lucide-react";
 import useVisaStore from "../../stores/useVisaStore";
+import Footer from "../../components/guest/Footer";
 
 type PaymentMethodType = "manual_transfer";
 type PaymentType = "dp" | "full" | "lunas";
@@ -366,6 +367,9 @@ const VisaPaymentPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* --- FOOTER --- */}
+      <Footer className="mt-16" />
     </div>
   );
 };

@@ -23,6 +23,7 @@ import {
   Stamp,
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
+import Footer from "../../components/guest/Footer";
 import DepartureChecklistPanel from "../../components/guest/DepartureChecklistPanel";
 import type { ChecklistData } from "../../components/guest/DepartureChecklistPanel";
 import useServiceStore from "../../stores/serviceStore";
@@ -1729,6 +1730,9 @@ const CalculatorPage: React.FC = () => {
         )}
 
       </div>
+
+      {/* --- FOOTER --- */}
+      <Footer className="mt-20" />
 
       {/* PHOTO-ONLY QUICK UPDATE MODAL */}
       {showPhotoModal && (

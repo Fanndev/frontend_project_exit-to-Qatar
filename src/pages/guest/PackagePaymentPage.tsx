@@ -22,6 +22,7 @@ import usePaymentStore from "../../stores/paymentStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { getSarRate, convertIdrToSar, convertSarToIdr } from "../../utils/currency";
 import api, { publicApi } from "../../services/axios";
+import Footer from "../../components/guest/Footer";
 
 // "cash" dan "bayar_di_tempat" diperlakukan identik di backend maupun frontend (keduanya = tunai)
 type PaymentMethodType = "bank_transfer" | "bayar_di_tempat" | "cash";
@@ -782,9 +783,10 @@ const PackagePaymentPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* --- FOOTER --- */}
+      <Footer className="mt-16" />
     </div>
-
-
   );
 };
 

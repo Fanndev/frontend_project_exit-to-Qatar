@@ -14,6 +14,7 @@ import {
   Clock,
 } from "lucide-react";
 import { useBookingStore } from "../../stores/bookingStore";
+import Footer from "../../components/guest/Footer";
 
 const formatDate = (dateString: string) => {
   try {
@@ -196,6 +197,9 @@ const CheckInPage: React.FC = () => {
           </p>
         </div>
       </div>
+
+      {/* --- FOOTER --- */}
+      <Footer className="mt-16" />
     </div>
   );
 };
