@@ -7,6 +7,8 @@ import {
 import { reportAmount } from "./reportAmount";
 import {
   expensePreview,
+  decimal,
+  moneyMinor,
   type Draft,
   type EditorPackage,
   type Format,
@@ -272,7 +274,30 @@ export function previewReportMessage(
     })),
   };
   let result: Record<string, unknown> = { ...context?.result };
-  if (kind === "hotel") {
+  if (draft.finance && (kind === "field_1" || kind === "field_2")) {
+    const totals = { SAR: { operational_expenses: "0.00", internal_transfer_in: "0.00", internal_transfer_out: "0.00" },
+      IDR: { operational_expenses: "0.00", internal_transfer_in: "0.00", internal_transfer_out: "0.00" } };
+    const transactions = draft.finance.transactions.map(row => {
+      let amount = "Belum lengkap";
+      try {
+        amount = row.kind === "operational_expense" && /^\d+$/.test(row.quantity || "") && +row.quantity! > 0
+          ? decimal(BigInt(row.quantity!) * moneyMinor(row.unit_price || "")) : decimal(moneyMinor(row.amount || ""));
+      } catch { /* Incomplete input stays explicit. */ }
+      const key = row.kind === "operational_expense" ? "operational_expenses" : row.kind === "operational_funding"
+        ? "internal_transfer_in" : row.kind === "operational_return" ? "internal_transfer_out" : undefined;
+      if (key && (row.currency === "SAR" || row.currency === "IDR")) {
+        try { totals[row.currency][key] = decimal(moneyMinor(totals[row.currency][key]) + moneyMinor(amount)); }
+        catch { totals[row.currency][key] = "Belum lengkap"; }
+      }
+      return { ...row, amount, status: row.kind === "cash_payment" || row.kind === "payment_link" ? "Belum diverifikasi" : "Pratinjau sementara" };
+    });
+    data.opening_balances = draft.finance.opening_balances;
+    data.cash_checks = draft.finance.cash_checks;
+    result = { ...result, finance: { transactions, by_currency: totals,
+      cash_balances: Object.fromEntries(["SAR", "IDR"].map(currency => [currency, { amount: null, status: "Belum lengkap",
+        cash_on_hand: draft.finance?.cash_checks.find(row => row.currency === currency)?.cash_on_hand || null,
+        reasons: ["Saldo akhir dan pembayaran divalidasi server saat simpan"] }])), calculated_at: "Belum disimpan" } };
+  } else if (kind === "hotel") {
     const count = (key: "people" | "beds") =>
       draft.rooms.every((room) => /^\d+$/.test(room[key]) && +room[key] > 0)
         ? draft.rooms.reduce((sum, room) => sum + +room[key], 0)
@@ -327,7 +352,7 @@ export function previewReportMessage(
     author_name: "Akun aktif · ditetapkan server saat simpan",
     created_at: "",
     report_type: kind,
-    schema_version: kind === "visa" ? 2 : 1,
+    schema_version: kind === "visa" || ((kind === "field_1" || kind === "field_2") && draft.finance) ? 2 : 1,
     report_data: data,
     result,
     source_snapshot: context?.source_snapshot || {},

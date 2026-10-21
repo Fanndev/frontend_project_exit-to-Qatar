@@ -23,7 +23,7 @@ import {
   availableFormats,
   dirtyDraft,
   fieldErrors,
-  newDraft,
+  newFieldDraft,
   structuredInput,
   type Errors,
   type Format,
@@ -47,6 +47,7 @@ import { HotelReportForm } from "./HotelReportForm";
 import { HotelEditor } from "../hotel/HotelEditor";
 import { ExpensesReportForm } from "./ExpensesReportForm";
 import { VariantReportForm } from "./VariantReportForm";
+import { FieldFinanceForm } from "./FieldFinanceForm";
 import { SourcePanel } from "./SourcePanel";
 import {
   readEditorDraft,
@@ -55,6 +56,9 @@ import {
   pendingEditorSave,
   beginEditorSave,
   consumeEditorSave,
+  pendingFieldAttempt,
+  rememberFieldAttempt,
+  clearFieldAttempt,
 } from "./editorDraft";
 
 type EditorPageProps = {
@@ -100,7 +104,7 @@ function AccountEditor(
 ) {
   // Latch the initial form: a format change must block saving, not destroy filled input.
   const [hotel, setHotel] = useState(
-    props.account.identity.report_format === "hotel",
+    () => !pendingFieldAttempt() && props.account.identity.report_format === "hotel",
   );
   return hotel ? (
     <HotelEditor
@@ -126,6 +130,7 @@ function AssignedReportEditor({
   const refreshIdentity = account.refresh;
   const [editorTab, setEditorTab] = useState("input");
   const [saveFailed, setSaveFailed] = useState(false);
+  const [recovery, setRecovery] = useState(pendingFieldAttempt);
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -152,7 +157,7 @@ function AssignedReportEditor({
   const [date, setDate] = useState(
     () => restored?.date || new Date().toLocaleDateString("en-CA"),
   );
-  const [draft, setDraft] = useState(() => restored?.draft || newDraft(kind)),
+  const [draft, setDraft] = useState(() => restored?.draft || newFieldDraft(kind, date)),
     [errors, setErrors] = useState<Errors>({}),
     [saving, setSaving] = useState(() => !!pendingEditorSave());
   const savingRef = useRef(saving),
@@ -187,12 +192,20 @@ function AssignedReportEditor({
       try {
         const report = await operation;
         if (mounted.current && api.active() && consumeEditorSave(operation)) {
+          clearFieldAttempt();
+          setRecovery(undefined);
           discardEditorDraft();
           onSaved(report);
         }
       } catch (error) {
         if (mounted.current && api.active() && consumeEditorSave(operation)) {
           const fields = fieldErrors(error);
+          const rejected = error as { response?: { status?: number; data?: { code?: string } } };
+          const status = rejected.response?.status;
+          if (status && status >= 400 && status < 500) {
+            clearFieldAttempt();
+            setRecovery(undefined);
+          }
           setSaveFailed(true);
           if (fields.report_type || fields.report_format) {
             fields.__all__ = fields.report_type || fields.report_format;
@@ -248,7 +261,7 @@ function AssignedReportEditor({
       (!cycle.previous || reviewedKey === sourceKey));
   const choices = kind === "full_package" ? currentBuses?.data : context?.buses;
   const readyBus = kind !== "full_package" || !!currentBuses?.data;
-  const dirty = dirtyDraft(draft, kind);
+  const dirty = dirtyDraft(draft, kind, date);
   useEffect(() => {
     if (!api.active()) return;
     if (dirty) rememberEditorDraft({ packageId, kind, date, draft });
@@ -336,6 +349,7 @@ function AssignedReportEditor({
     setSourceBlocked(false);
   };
   const changeContext = (nextPackage: string, nextKind: Format | "") => {
+    if (recovery) return;
     if (nextPackage === packageId && nextKind === kind) return;
     const apply = () => {
       if (nextKind === "hotel") {
@@ -345,7 +359,7 @@ function AssignedReportEditor({
       }
       setPackage(nextPackage);
       setKind(nextKind);
-      setDraft(newDraft(nextKind));
+      setDraft(newFieldDraft(nextKind, date));
       setErrors({});
       resetSource();
     };
@@ -364,7 +378,13 @@ function AssignedReportEditor({
     setSourceBlocked(false);
   };
   const props = { draft, change: setDraft, errors };
+  const changeDate = (next: string) => {
+    setDate(next);
+    if (draft.finance) setDraft({ ...draft, finance: { ...draft.finance, transactions: draft.finance.transactions.map(row =>
+      row.kind === "operational_expense" && !row.quantity && !row.unit_price && row.occurred_on === date ? { ...row, occurred_on: next } : row) } });
+  };
   const close = () => {
+    if (recovery) { onClose(); return; }
     const leave = () => {
       discardEditorDraft();
       onClose();
@@ -422,7 +442,7 @@ function AssignedReportEditor({
         <span className="rounded-full border border-border bg-background px-3 py-1.5 text-xs text-foreground">
           {saving
             ? "Menyimpan…"
-            : saveFailed
+            : recovery ? "Hasil simpan belum dipastikan" : saveFailed
               ? "Gagal simpan · isian dipertahankan"
               : "Belum disimpan"}
         </span>
@@ -519,6 +539,14 @@ function AssignedReportEditor({
           sumber terbaru sebelum simpan.
         </p>
       )}
+      {recovery && <section role="alert" className="admin-panel space-y-3 p-4">
+        <p>Hasil percobaan simpan belum dipastikan. Isian dikunci agar transaksi tidak terkirim ulang dengan data berbeda. Cek hasil memakai identitas request yang sama, termasuk setelah navigasi atau perubahan penetapan.</p>
+        <Button type="button" disabled={saving} onClick={async () => {
+          if (savingRef.current || !api.active()) return;
+          savingRef.current = true; setSaving(true);
+          await settleSave(beginEditorSave(() => api.editor.replayFinance(recovery)));
+        }}>Cek hasil simpan sebelumnya</Button>
+      </section>}
       {editable && (
         <form
           noValidate
@@ -526,6 +554,7 @@ function AssignedReportEditor({
           onSubmit={async (event) => {
             event.preventDefault();
             if (savingRef.current) return;
+            if (recovery) return;
             if (formatChanged || account.error) return;
             try {
               if (!kind || !allowed.includes(kind)) {
@@ -535,11 +564,13 @@ function AssignedReportEditor({
                 });
                 return;
               }
-              structuredInput(
+              const submission = draft.finance && ![draft.finance.transactions, draft.finance.opening_balances, draft.finance.cash_checks].some(rows => rows.length)
+                ? { ...draft, finance: undefined } : draft;
+              const prepared = structuredInput(
                 +packageId,
                 kind,
                 date,
-                draft,
+                submission,
                 context?.preview_token,
               );
               if (!readySource || !readyBus) {
@@ -574,13 +605,17 @@ function AssignedReportEditor({
                 });
                 return;
               }
+              if (prepared.input_version === 2) {
+                rememberFieldAttempt(prepared);
+                setRecovery(pendingFieldAttempt());
+              }
               await settleSave(
                 beginEditorSave(() =>
                   api.editor.save(
                     +packageId,
                     kind,
                     date,
-                    draft,
+                    submission,
                     context?.preview_token,
                   ),
                 ),
@@ -695,7 +730,7 @@ function AssignedReportEditor({
                 forceMount
                 className={`min-w-0 data-[state=inactive]:hidden ${kind === "field_1" ? "" : "xl:!block"}`}
               >
-                <fieldset disabled={saving} className="min-w-0 space-y-5">
+                <fieldset disabled={saving || !!recovery} className="min-w-0 space-y-5">
                   {kind === "field_1" ? (
                     <FormSection title="Keberangkatan">
                       <div className="grid gap-4 sm:grid-cols-3">
@@ -719,7 +754,7 @@ function AssignedReportEditor({
                           label="Tanggal laporan *"
                           type="date"
                           value={date}
-                          change={setDate}
+                          change={changeDate}
                           errors={errors}
                         />
                         <EditorSelect
@@ -789,7 +824,7 @@ function AssignedReportEditor({
                           label="Tanggal laporan *"
                           type="date"
                           value={date}
-                          change={setDate}
+                          change={changeDate}
                           errors={errors}
                           hint="Input manual. Berbeda dari waktu snapshot sumber saat simpan."
                         />
@@ -913,9 +948,11 @@ function AssignedReportEditor({
                           <HotelReportForm {...props} confirm={confirm} />
                         )}
                         {kind === "field_1" && (
-                          <ExpensesReportForm {...props} confirm={confirm} />
+                          <ExpensesReportForm {...props} confirm={confirm} date={date} />
                         )}
                         {kind === "field_2" && <VariantReportForm {...props} />}
+                        {(kind === "field_1" || kind === "field_2") && draft.finance &&
+                          <FieldFinanceForm {...props} kind={kind} date={date} packageId={Number(packageId) || 0} confirm={confirm} />}
                       </div>
                       <aside
                         className="min-w-0 space-y-4"
@@ -1070,6 +1107,7 @@ function AssignedReportEditor({
               type="submit"
               disabled={
                 saving ||
+                !!recovery ||
                 account.loading ||
                 !!account.error ||
                 formatChanged ||

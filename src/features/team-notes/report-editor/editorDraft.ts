@@ -1,5 +1,5 @@
 import { useAuthStore } from "../../../stores/authStore";
-import type { Draft, Format } from "./editorData";
+import type { Draft, Format, StructuredInput } from "./editorData";
 import type { TeamReport } from "../teamData";
 
 type UnsavedInput = {
@@ -15,12 +15,21 @@ const identity = () => {
 // Memory only: protects SPA navigation, not a server draft or browser storage.
 // Never retain source tokens/snapshots, and discard immediately on account change.
 let retained: { owner: string; input: UnsavedInput } | undefined;
+let fieldAttempt: { owner: string; input: StructuredInput } | undefined;
+export const pendingFieldAttempt = () => fieldAttempt?.owner === identity() ? fieldAttempt.input : undefined;
+export const rememberFieldAttempt = (input: StructuredInput) => {
+  const frozen = structuredClone(input);
+  delete frozen.preview_token;
+  fieldAttempt = { owner: identity(), input: frozen };
+};
+export const clearFieldAttempt = () => { fieldAttempt = undefined; };
 type Workflow = "standard" | "hotel";
 const saves: Partial<
   Record<Workflow, { owner: string; promise: Promise<TeamReport> }>
 > = {};
 useAuthStore.subscribe(() => {
   if (retained && retained.owner !== identity()) retained = undefined;
+  if (fieldAttempt && fieldAttempt.owner !== identity()) fieldAttempt = undefined;
   for (const kind of Object.keys(saves) as Workflow[])
     if (saves[kind]?.owner !== identity()) delete saves[kind];
 });

@@ -32,6 +32,25 @@ const report = { id: "saved-field", title: "Laporan server", body: "", package_l
 const response = () => ({ data: { status: true, data: structuredClone(report), replayed: true } });
 const save = (api, input, token = "preview") => api.editor.save(12, "field_2", "2026-10-21", input, token);
 
+test("uncertain finance attempts freeze the validated payload across navigation and clear with session or success", () => {
+  const input = { input_version: 2, request_id: requestId, package: 12, report_type: "field_2", report_date: "2026-10-21",
+    preview_token: "do-not-retain", report_data: { transactions: [{ transaction_id: entryId, amount: "100.10" }] } };
+  model.rememberFieldAttempt(input);
+  input.report_data.transactions[0].amount = "999.00";
+  assert.equal(model.pendingFieldAttempt().report_data.transactions[0].amount, "100.10");
+  assert.equal(model.pendingFieldAttempt().preview_token, undefined);
+  model.discardEditorDraft();
+  assert.equal(model.pendingFieldAttempt().request_id, requestId);
+  model.clearFieldAttempt();
+  assert.equal(model.pendingFieldAttempt(), undefined);
+  model.rememberFieldAttempt(input);
+  globalThis.fieldRetry.auth = { accessToken: "other", role: "staff", userId: 3 };
+  listeners.forEach(notify => notify());
+  assert.equal(model.pendingFieldAttempt(), undefined);
+  globalThis.fieldRetry.auth = { accessToken: "owner", role: "staff", userId: 2 };
+  listeners.forEach(notify => notify());
+});
+
 test("timeout and navigation retry reuse the original request and transaction identities with refreshed preview only", async () => {
   const calls = [];
   globalThis.fieldRetry.http = async config => {

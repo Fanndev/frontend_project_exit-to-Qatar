@@ -245,8 +245,28 @@ export const newDraft = (kind?: Format | ""): Draft => ({
     kind === "field_1" ? field1DefaultExpenses.map((e) => ({ ...e })) : [],
   balances: { SAR: newBalance(), IDR: newBalance() },
 });
-export const dirtyDraft = (draft: Draft, kind?: Format | "") =>
-  JSON.stringify(draft) !== JSON.stringify(newDraft(kind));
+function fieldDefaults(kind: Format | "", date: string): FieldFinanceDraft {
+  return { request_id: "", opening_balances: [], cash_checks: [], transactions: kind === "field_1"
+    ? field1DefaultExpenses.map(row => ({ ...row, transaction_id: "", kind: "operational_expense",
+        occurred_on: date, description: row.item })) : [] };
+}
+export function newFieldDraft(kind: Format | "", date: string): Draft {
+  const draft = newDraft(kind);
+  if (kind === "field_1" || kind === "field_2") {
+    draft.finance = fieldDefaults(kind, date);
+    draft.finance.request_id = crypto.randomUUID();
+    draft.finance.transactions = draft.finance.transactions.map(row => ({ ...row, transaction_id: crypto.randomUUID() }));
+  }
+  return draft;
+}
+export function dirtyDraft(draft: Draft, kind?: Format | "", date = "") {
+  const baseline = newDraft(kind);
+  if (!draft.finance) return JSON.stringify(draft) !== JSON.stringify(baseline);
+  baseline.finance = fieldDefaults(kind || "", date);
+  const normalised = { ...draft, finance: { ...draft.finance, request_id: "",
+    transactions: draft.finance.transactions.map(row => ({ ...row, transaction_id: "" })) } };
+  return JSON.stringify(normalised) !== JSON.stringify(baseline);
+}
 
 export function availableFormats(
   pkg: EditorPackage,

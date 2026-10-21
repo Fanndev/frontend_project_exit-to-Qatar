@@ -23,21 +23,26 @@ export function ExpensesReportForm({
   change,
   errors,
   confirm,
-}: FormProps & { confirm: Confirm }) {
+  date = "",
+}: FormProps & { confirm: Confirm; date?: string }) {
+  const finance = draft.finance;
+  const entries = finance?.transactions.map((row, index) => ({ row, index })).filter(entry => entry.row.kind === "operational_expense");
+  const expenses = entries ? entries.map(({ row }) => ({ item: row.item || "", basis: row.basis || "", quantity: row.quantity || "",
+    unit_price: row.unit_price || "", currency: row.currency })) : draft.expenses;
   let preview: ReturnType<typeof expensePreview> | undefined;
   try {
     preview = expensePreview(draft);
   } catch {
     /* Incomplete input is not a successful zero. */
   }
-  const currencies = (["SAR", "IDR"] as const).filter((currency) =>
+  const currencies = finance ? [] : (["SAR", "IDR"] as const).filter((currency) =>
     draft.expenses.some((row) => row.currency === currency),
   );
   return (
     <div className="min-w-0 space-y-5">
       <FormSection
         title="Pengeluaran operasional"
-        path="report_data.expenses"
+        path={finance ? "report_data.transactions" : "report_data.expenses"}
         errors={errors}
       >
         <p className="text-sm text-muted-foreground">
@@ -83,14 +88,16 @@ export function ExpensesReportForm({
               </span>
             ))}
           </div>
-          {draft.expenses.map((row, index) => {
-            const path = `report_data.expenses.${index}`;
+          {expenses.map((row, index) => {
+            const actualIndex = entries?.[index].index ?? index;
+            const path = finance ? `report_data.transactions.${actualIndex}` : `report_data.expenses.${index}`;
             const update = (patch: Partial<typeof row>) =>
               change({
                 ...draft,
-                expenses: draft.expenses.map((item, i) =>
+                ...(finance ? { finance: { ...finance, transactions: finance.transactions.map((item, i) =>
+                  i === actualIndex ? { ...item, ...patch } : item) } } : { expenses: draft.expenses.map((item, i) =>
                   i === index ? { ...item, ...patch } : item,
-                ),
+                ) }),
               });
             let total: string | undefined;
             try {
@@ -110,7 +117,7 @@ export function ExpensesReportForm({
                 role="row"
                 id={path}
                 tabIndex={-1}
-                key={index}
+                key={entries?.[index].row.transaction_id || index}
                 className="my-3 grid min-w-0 grid-cols-2 items-start gap-3 rounded-xl border border-border p-3 xl:my-0 xl:grid-cols-[minmax(0,2fr)_minmax(0,.7fr)_minmax(0,.9fr)_minmax(0,1.2fr)_minmax(0,.9fr)_minmax(0,1.2fr)_2.75rem] xl:rounded-none xl:border-0 xl:px-1 xl:py-3"
               >
                 <div role="cell" className="col-span-2 min-w-0 xl:col-span-1">
@@ -211,9 +218,9 @@ export function ExpensesReportForm({
                         () =>
                           change({
                             ...draft,
-                            expenses: draft.expenses.filter(
+                            ...(finance ? { finance: { ...finance, transactions: finance.transactions.filter((_, i) => i !== actualIndex) } } : { expenses: draft.expenses.filter(
                               (_, i) => i !== index,
-                            ),
+                            ) }),
                           }),
                       )
                     }
@@ -222,6 +229,14 @@ export function ExpensesReportForm({
                     <span className="xl:sr-only">Hapus</span>
                   </Button>
                 </div>
+                {finance && <div className="col-span-2 grid min-w-0 gap-3 sm:grid-cols-2 xl:col-span-7">
+                  <EditorInput path={`${path}.occurred_on`} label={`Tanggal pengeluaran ${index + 1} *`} type="date"
+                    value={finance.transactions[actualIndex].occurred_on} errors={errors}
+                    change={occurred_on => change({ ...draft, finance: { ...finance, transactions: finance.transactions.map((item, i) => i === actualIndex ? { ...item, occurred_on } : item) } })} />
+                  <EditorInput path={`${path}.description`} label={`Uraian pengeluaran ${index + 1} *`} maxLength={500}
+                    value={finance.transactions[actualIndex].description} errors={errors}
+                    change={description => change({ ...draft, finance: { ...finance, transactions: finance.transactions.map((item, i) => i === actualIndex ? { ...item, description } : item) } })} />
+                </div>}
               </div>
             );
           })}
@@ -235,11 +250,12 @@ export function ExpensesReportForm({
           type="button"
           variant="outline"
           className="min-h-11"
-          disabled={draft.expenses.length >= 200}
+          disabled={(finance?.transactions.length ?? draft.expenses.length) >= 200}
           onClick={() =>
             change({
               ...draft,
-              expenses: [
+              ...(finance ? { finance: { ...finance, transactions: [...finance.transactions, { transaction_id: crypto.randomUUID(),
+                kind: "operational_expense", occurred_on: date, description: "", item: "", quantity: "", basis: "", unit_price: "", currency: "SAR" }] } } : { expenses: [
                 ...draft.expenses,
                 {
                   item: "",
@@ -248,7 +264,7 @@ export function ExpensesReportForm({
                   unit_price: "",
                   currency: "SAR",
                 },
-              ],
+              ] }),
             })
           }
         >

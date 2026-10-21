@@ -30,6 +30,51 @@ const { createTeamApi } = await import(
   `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`
 );
 
+test("field invoice lookup stays package-scoped, paginated and rejects mismatched detail or unresolved currency", async () => {
+  const calls = [];
+  let invoice = { id: 11, invoice_number: "INV-QA", jamaah_name: "Jamaah QA", package_id: 12, currency: "SAR",
+    remaining_amount: "100.10", status: "pending", payment_histories: [{ id: 21, amount: "100.10", currency: "SAR", status: "pending",
+      payment_type: "full", payment_method: "cash", created_at: "2026-10-20T23:00:00Z" }] };
+  globalThis.teamTest = { auth: { accessToken: "finance", role: "staff", userId: 2 }, http: async config => {
+    calls.push(config);
+    return { data: config.url.endsWith("/11/") ? invoice : { status: true, data: [invoice], pagination: { count: 26, num_pages: 2 } } };
+  } };
+  const api = createTeamApi("finance", "staff", new AbortController().signal);
+  const list = await api.editor.invoices(12, "Jamaah", 2);
+  assert.deepEqual(calls[0].params, { jamaah__package: 12, search: "Jamaah", page: 2, page_size: 12 });
+  assert.equal(calls[0].url, "/v1/invoice/");
+  assert.equal(list.pages, 2);
+  const detail = await api.editor.invoice(12, 11);
+  assert.equal(detail.payment_histories[0].created_at.slice(0, 10), "2026-10-20");
+  invoice = { ...invoice, package_id: 99 };
+  await assert.rejects(api.editor.invoice(12, 11), /paket/);
+  invoice = { ...invoice, package_id: 12, currency: null };
+  assert.equal((await api.editor.invoice(12, 11)).currency, null);
+  assert.ok(calls.every(config => !config.url.includes("/payment/") && !config.url.includes("summary")));
+});
+
+test("field cash scope omits staff_id and replay resends the frozen v2 request without fresh source validation", async () => {
+  const calls = [];
+  const saved = { id: "recovered", title: "Saved", body: "", report_date: "2026-10-22", package_label: "Paket", package: 12,
+    author: 2, author_name: "Staff", created_at: "2026-10-22T00:00:00Z", report_type: "field_2", schema_version: 2,
+    report_data: {}, source_snapshot: {}, context_snapshot: {}, result: { finance: { transactions: [], by_currency: {}, cash_balances: {} } } };
+  globalThis.teamTest = { auth: { accessToken: "field-replay", role: "staff", userId: 2 }, http: async config => {
+    calls.push(config);
+    return { data: { status: true, data: config.method === "post" ? saved : { package_id: 12, staff_id: 2,
+      as_of: "2026-10-22", by_currency: { SAR: { amount: null, known_amount: "0.00", opening: null, status: "unresolved", reasons: ["opening_missing"] },
+        IDR: { amount: "0.00", known_amount: "0.00", opening: { amount: "0.00" }, status: "complete", reasons: [] } } } } };
+  } };
+  const api = createTeamApi("field-replay", "staff", new AbortController().signal);
+  assert.equal((await api.editor.cashBalance(12, "2026-10-22")).by_currency.IDR.amount, "0.00");
+  assert.deepEqual(calls[0].params, { package_id: 12, as_of: "2026-10-22" });
+  const input = { input_version: 2, request_id: "680c184b-f872-4f56-92ea-e463cd86bdbc", package: 12,
+    report_type: "field_2", report_date: "2026-10-22", report_data: { transactions: [] } };
+  assert.equal((await api.editor.replayFinance(input)).id, "recovered");
+  assert.deepEqual(calls[1].data, input);
+  await assert.rejects(api.editor.replayFinance({ ...input, input_version: undefined }));
+  assert.equal(calls.length, 2);
+});
+
 test('report account directory paginates Staff including inactive history and resolves a selected ID without recipient restrictions', async () => {
   const calls=[];
   const account={id:30,username:'Hotel B',role:'staff',is_active:false,report_format:'hotel'};
