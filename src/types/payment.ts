@@ -1,9 +1,12 @@
+import type { Money, StoredCurrency } from "./currency";
+
 export interface PaymentHistory {
   id: number;
   invoice: number;
-  amount: number;
+  currency: StoredCurrency;
+  amount: Money;
   payment_type: "dp" | "full" | "installment" | "refund";
-  payment_method: "xendit_qris" | "manual_qris" | "manual_transfer" | "bank_transfer" | "refund";
+  payment_method: "xendit_qris" | "midtrans_qris" | "midtrans_va" | "manual_qris" | "manual_transfer" | "bank_transfer" | "cash" | "bayar_di_tempat" | "refund";
   status: "pending" | "success" | "failed" | "expired" | "refunded";
   reference?: string;
   note?: string;

@@ -1,3 +1,5 @@
+import type { Currency, StoredCurrency } from "../types/currency";
+
 /**
  * Centralized Currency & Exchange Rate Utility (SAR <-> IDR)
  */
@@ -80,25 +82,31 @@ export function convertSarToIdr(sarAmount: number, rate?: number): number {
   return Math.round(sarAmount * activeRate);
 }
 
-/**
- * Format IDR currency
- */
-export function formatRupiah(val: number | string | null | undefined): string {
-  const num = typeof val === "number" ? val : parseFloat(val || "0") || 0;
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(num);
+export function readCurrency(value: unknown): StoredCurrency {
+  return value === "SAR" || value === "IDR" ? value : null;
 }
 
-/**
- * Format SAR currency
- */
-export function formatSar(val: number | string | null | undefined): string {
-  const num = typeof val === "number" ? val : parseFloat(val || "0") || 0;
-  return `SAR ${num.toLocaleString("id-ID")}`;
+export function formatMoney(
+  value: number | string | null | undefined,
+  currency: StoredCurrency | undefined,
+): string {
+  const raw = typeof value === "number" ? String(value) : value;
+  // The API permits 13 integer digits and 2 decimals; never round malformed values.
+  if (typeof raw !== "string" || !/^-?\d{1,13}(?:\.\d{1,2})?$/.test(raw)) return "—";
+  const amount = new Intl.NumberFormat("id-ID", {
+    maximumFractionDigits: 2,
+  }).format(Number(raw));
+  const verifiedCurrency = readCurrency(currency);
+  if (!verifiedCurrency) return `${amount} (Mata uang belum terverifikasi)`;
+  return `${verifiedCurrency === "IDR" ? "Rp" : "SAR"} ${amount}`;
+}
+
+export function formatRupiah(value: number | string | null | undefined): string {
+  return formatMoney(value, "IDR");
+}
+
+export function formatSar(value: number | string | null | undefined): string {
+  return formatMoney(value, "SAR");
 }
 
 /**
@@ -199,95 +207,10 @@ export function getExactDpSar(itemOrInvoice: any, dpAmount: number, sarRate?: nu
   return convertIdrToSar(dpAmount, sarRate);
 }
 
-/**
- * Detect what currency was used/selected for payment
- * Returns "SAR" | "IDR" | "UNSPECIFIED"
- */
-export function detectPaymentCurrency(itemOrInvoice: any): "SAR" | "IDR" | "UNSPECIFIED" {
-  if (!itemOrInvoice) return "UNSPECIFIED";
-
-  // 1. Check local storage cache for user-explicit choice
-  const cached = getStoredDpInfo(itemOrInvoice);
-  if (cached?.currency) {
-    return cached.currency;
-  }
-
-  // 2. Direct currency field
-  const curr = (
-    itemOrInvoice.payment_currency ||
-    itemOrInvoice.currency ||
-    itemOrInvoice.invoice?.payment_currency ||
-    itemOrInvoice.invoice?.currency ||
-    itemOrInvoice.invoice?.paid_currency ||
-    itemOrInvoice.paid_currency ||
-    ""
-  ).toString().toUpperCase();
-
-  if (curr === "SAR" || curr === "REAL" || curr === "RIYAL") return "SAR";
-  if (curr === "IDR" || curr === "RUPIAH" || curr === "RP") return "IDR";
-
-  // 3. Check payment histories on invoice
-  const histories = itemOrInvoice.payment_histories || itemOrInvoice.invoice?.payment_histories || [];
-  if (Array.isArray(histories) && histories.length > 0) {
-    for (const h of histories) {
-      const hNote = (h.note || "").toUpperCase();
-      const hMethod = (h.payment_method || "").toLowerCase();
-      if (
-        hNote.includes("SAR") ||
-        hNote.includes("REAL") ||
-        hMethod.includes("sar") ||
-        hMethod === "cash" ||
-        hMethod === "bayar_di_tempat"
-      ) {
-        return "SAR";
-      }
-      if (
-        hNote.includes("IDR") ||
-        hNote.includes("RUPIAH") ||
-        hMethod.includes("transfer") ||
-        hMethod.includes("qris")
-      ) {
-        return "IDR";
-      }
-    }
-  }
-
-  // 4. Check payment method
-  const method = (
-    itemOrInvoice.payment_method ||
-    itemOrInvoice.invoice?.payment_method ||
-    itemOrInvoice.pending_payment_method ||
-    ""
-  ).toString().toLowerCase();
-
-  if (method === "cash_sar" || method === "bayar_di_tempat" || method === "cash" || method.includes("sar") || method.includes("real")) {
-    return "SAR";
-  }
-
-  if (
-    method === "bank_transfer" ||
-    method === "manual_transfer" ||
-    method === "manual_qris" ||
-    method === "midtrans_qris" ||
-    method === "midtrans_va" ||
-    method === "payment_gateway" ||
-    method.includes("transfer") ||
-    method.includes("qris") ||
-    method.includes("va")
-  ) {
-    return "IDR";
-  }
-
-  // 5. Check note or remarks
-  const note = (
-    itemOrInvoice.note ||
-    itemOrInvoice.invoice?.note ||
-    itemOrInvoice.invoice_note ||
-    ""
-  ).toString().toUpperCase();
-
-  if (note.includes("SAR") || note.includes("REAL")) return "SAR";
-  if (note.includes("IDR") || note.includes("RUPIAH") || note.includes("TRANSFER")) return "IDR";
-
-  return "UNSPECIFIED";
+export function detectPaymentCurrency(itemOrInvoice: unknown): Currency | "UNSPECIFIED" {
+  if (!itemOrInvoice || typeof itemOrInvoice !== "object") return "UNSPECIFIED";
+  const record = itemOrInvoice as { currency?: unknown; invoice?: { currency?: unknown } | null };
+  // An explicit unresolved history must not inherit its invoice's currency.
+  const currency = "currency" in record ? record.currency : record.invoice?.currency;
+  return readCurrency(currency) ?? "UNSPECIFIED";
 }

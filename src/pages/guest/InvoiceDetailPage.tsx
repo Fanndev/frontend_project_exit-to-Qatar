@@ -240,7 +240,7 @@ const InvoiceDetailPage: React.FC = () => {
               className={`p-6 rounded-[28px] border-2 transition-all flex flex-col gap-2 ${paymentType === "dp" ? "border-[#8B1E3F] bg-[#8B1E3F]/5" : "border-gray-100 bg-white"}`}
             >
               <span className={`text-[10px] font-black uppercase tracking-widest ${paymentType === "dp" ? "text-[#8B1E3F]" : "text-gray-400"}`}>
-                {(currentInvoice.total_amount - (currentInvoice.remaining_amount ?? currentInvoice.total_amount)) >= currentInvoice.dp_amount ? "Bayar Sebagian" : "Bayar DP"}
+                {(Number(currentInvoice.total_amount) - Number(currentInvoice.remaining_amount ?? currentInvoice.total_amount)) >= Number(currentInvoice.dp_amount) ? "Bayar Sebagian" : "Bayar DP"}
               </span>
               <span className="text-lg font-black text-[#111]">Rp {standardDp.toLocaleString("id-ID")}</span>
               <span className="text-xs font-bold text-amber-700">🇸🇦 SAR {convertIdrToSar(standardDp, sarRate).toLocaleString('id-ID')}</span>
