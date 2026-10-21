@@ -71,8 +71,10 @@ const packageSortOptions = (service: PackageServiceType) => [
   },
   { value: "newest", label: "Terbaru ditambahkan" },
   { value: "oldest", label: "Terlama ditambahkan" },
-  { value: "price_asc", label: "Harga terendah" },
-  { value: "price_desc", label: "Harga tertinggi" },
+  { value: "price_asc", label: "Harga IDR terendah" },
+  { value: "price_desc", label: "Harga IDR tertinggi" },
+  { value: "price_sar_asc", label: "Harga SAR terendah" },
+  { value: "price_sar_desc", label: "Harga SAR tertinggi" },
 ];
 function FilterMenu({
   label,

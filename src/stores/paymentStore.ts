@@ -2,6 +2,7 @@ import { create } from "zustand";
 import api, { publicApi } from "../services/axios";
 import { toast } from "react-toastify";
 import { handleApiError } from "../utils/handleError";
+import { guestPaymentRequest } from '../services/guestPayment';
 import type {
   PaymentHistory,
   QRISCreateResponse,
@@ -151,13 +152,12 @@ const usePaymentStore = create<PaymentStore>((set, get) => ({
       if (payload.note) formData.append("note", payload.note);
       if (payload.amount) formData.append("amount", payload.amount.toString());
 
-      const response = await publicApi.post("/v1/payment/bank-transfer/upload/", formData);
-      toast.success("Bukti transfer berhasil diunggah.");
-      return response.data;
+      const response = await guestPaymentRequest(payload, '/v1/payment/bank-transfer/upload/', formData);
+      if (response) toast.success('Bukti transfer menunggu verifikasi admin.');
+      return response;
     } catch (e) {
-      handleApiError(e, "Gagal mengunggah bukti transfer");
       set({ isError: true });
-      return null;
+      throw e;
     } finally {
       set({ isLoading: false });
     }
@@ -170,20 +170,19 @@ const usePaymentStore = create<PaymentStore>((set, get) => ({
       const formData = new FormData();
       formData.append("invoice_number", payload.invoice_number);
       formData.append("payment_type", payload.payment_type);
-      let method: string = payload.payment_method;
+      const method = payload.payment_method === 'manual_transfer' ? 'bank_transfer' : payload.payment_method;
       formData.append("payment_method", method);
       formData.append("photo", payload.photo);
       if (payload.amount) formData.append("amount", payload.amount.toString());
       if (payload.nama) formData.append("nama", payload.nama);
       if (payload.bank_name) formData.append("bank_name", payload.bank_name);
 
-      const response = await publicApi.post("/v1/payment/upload-proof/", formData);
-      toast.success("Bukti pembayaran berhasil diunggah.");
-      return response.data;
+      const response = await guestPaymentRequest({ ...payload, payment_method: method }, '/v1/payment/upload-proof/', formData);
+      if (response) toast.success('Bukti pembayaran menunggu verifikasi admin.');
+      return response;
     } catch (e) {
-      handleApiError(e, "Gagal mengunggah bukti pembayaran");
       set({ isError: true });
-      return null;
+      throw e;
     } finally {
       set({ isLoading: false });
     }

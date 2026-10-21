@@ -1,23 +1,17 @@
+import type { Money, StoredCurrency } from "./currency";
+import type { PaymentHistory } from "./payment";
+
 export interface Invoice {
   id: number;
   invoice_number: string;
-  total_amount: number;
-  dp_amount: number;
-  remaining_amount: number;
+  currency: StoredCurrency;
+  total_amount: Money;
+  dp_amount: Money | null;
+  remaining_amount: Money;
   status: "pending" | "dp_paid" | "fully_paid" | "cancelled" | "refunded";
   due_date: string;
   jamaah_id?: number;
+  payment_histories?: PaymentHistory[];
 }
 
-export interface PaymentHistory {
-  id: number;
-  invoice: number;
-  amount: number;
-  payment_type: "dp" | "full" | "refund";
-  payment_method: "xendit_qris" | "bank_transfer" | "refund";
-  status: "pending" | "success" | "failed" | "expired" | "refunded";
-  reference?: string;
-  note?: string;
-  xendit_qr_string?: string;
-  transfer_proof?: string;
-}
+export type { PaymentHistory } from "./payment";

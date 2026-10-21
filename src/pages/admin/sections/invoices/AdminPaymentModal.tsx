@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../../../../components/ui/dialog";
 import { Button } from "../../../../components/ui/button";
-import { Banknote, FileCheck2, CreditCard, Upload } from "lucide-react";
+import { Banknote, FileCheck2, Upload } from "lucide-react";
 import api from "../../../../services/axios";
 import { toast } from "react-toastify";
+import { allowedAdminPaymentMethods, invoiceCurrency, invoiceMoney } from "../../../../features/admin-finance/adminFinance";
 
 interface AdminPaymentModalProps {
   isOpen: boolean;
@@ -14,20 +15,31 @@ interface AdminPaymentModalProps {
 
 export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess }: AdminPaymentModalProps) {
   const hasDp = invoice?.dp_amount && parseFloat(invoice.dp_amount.toString()) > 0;
+  const currency = invoiceCurrency(invoice ?? {});
+  const methods = allowedAdminPaymentMethods(currency);
+  const allows = (method: "cash" | "manual_transfer") => methods.includes(method as never);
   const [paymentType, setPaymentType] = useState<"dp" | "full">(
     (invoice?.status === "dp_paid" || !hasDp) ? "full" : "dp"
   );
-  const [paymentMethod, setPaymentMethod] = useState<"cash" | "manual_transfer" | "payment_gateway">("cash");
+  const [paymentMethod, setPaymentMethod] = useState<"cash" | "manual_transfer">("cash");
   const [loading, setLoading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [note, setNote] = useState("");
   const [cashAddress, setCashAddress] = useState("Kantor Pusat Exit to Qatar");
+
+  useEffect(() => {
+    if (isOpen) setPaymentMethod(currency === "IDR" ? "manual_transfer" : "cash");
+  }, [isOpen, currency]);
 
   const dpAmount = invoice?.dp_amount ?? 0;
   const remaining = invoice?.remaining_amount ?? 0;
   const amountToPay = paymentType === "dp" ? dpAmount : remaining;
 
   const handleSubmit = async () => {
+    if (!currency || !allows(paymentMethod)) {
+      toast.error("Mata uang invoice belum terverifikasi atau metode pembayaran tidak sesuai.");
+      return;
+    }
     if (paymentMethod === "manual_transfer" && !file) {
       toast.error("Harap unggah bukti transfer.");
       return;
@@ -45,6 +57,7 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
           invoice_id: invoice.id,
           payment_type: paymentType,
           amount: amountToPay,
+          currency,
           note: note,
           cash_payment_address: cashAddress,
         });
@@ -56,24 +69,13 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
         formData.append("invoice_number", invoice.invoice_number);
         formData.append("payment_type", paymentType);
         formData.append("payment_method", "bank_transfer");
+        formData.append("currency", currency);
         formData.append("photo", file as File);
 
         await api.post("/v1/payment/upload-proof/", formData, {
           headers: { "Content-Type": "multipart/form-data" },
         });
         toast.success("Bukti transfer berhasil diunggah. Menunggu verifikasi.");
-        onSuccess();
-        onClose();
-      } else if (paymentMethod === "payment_gateway") {
-        const res = await api.post("/v1/jamaah/payment/select/", {
-          invoice_number: invoice.invoice_number,
-          payment_type: paymentType,
-          payment_method: "payment_gateway",
-        });
-        toast.success("Link pembayaran Payment Gateway berhasil dibuat.");
-        if (res.data?.data?.redirect_url) {
-          window.open(res.data.data.redirect_url, "_blank");
-        }
         onSuccess();
         onClose();
       }
@@ -119,7 +121,7 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
               </button>
             </div>
             <p className="text-sm text-gray-500 mt-2">
-              Total yang harus dibayar: <strong>Rp {amountToPay.toLocaleString("id-ID")}</strong>
+              Total yang harus dibayar: <strong>{invoiceMoney(invoice, amountToPay)}</strong>
             </p>
           </div>
 
@@ -127,8 +129,9 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
             <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 block">
               Metode Pembayaran
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <button
+                disabled={!allows("cash")}
                 onClick={() => setPaymentMethod("cash")}
                 className={`flex flex-col items-center justify-center gap-1.5 p-3 border rounded-lg text-sm font-medium transition-colors ${paymentMethod === "cash" ? "border-[#7a1f1f] bg-rose-50 text-[#7a1f1f]" : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
                   }`}
@@ -137,20 +140,13 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
                 <span className="text-xs">Cash</span>
               </button>
               <button
+                disabled={!allows("manual_transfer")}
                 onClick={() => setPaymentMethod("manual_transfer")}
                 className={`flex flex-col items-center justify-center gap-1.5 p-3 border rounded-lg text-sm font-medium transition-colors ${paymentMethod === "manual_transfer" ? "border-[#7a1f1f] bg-rose-50 text-[#7a1f1f]" : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
                   }`}
               >
                 <FileCheck2 className="w-5 h-5" />
                 <span className="text-xs text-center">Transfer<br />Manual</span>
-              </button>
-              <button
-                onClick={() => setPaymentMethod("payment_gateway")}
-                className={`flex flex-col items-center justify-center gap-1.5 p-3 border rounded-lg text-sm font-medium transition-colors ${paymentMethod === "payment_gateway" ? "border-[#7a1f1f] bg-rose-50 text-[#7a1f1f]" : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
-                  }`}
-              >
-                <CreditCard className="w-5 h-5" />
-                <span className="text-xs text-center">Payment<br />Gateway</span>
               </button>
             </div>
           </div>

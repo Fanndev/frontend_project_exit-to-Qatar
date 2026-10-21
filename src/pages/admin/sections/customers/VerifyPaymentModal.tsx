@@ -4,7 +4,7 @@ import { Button } from "../../../../components/ui/button";
 import { ImageIcon } from "lucide-react";
 import api from "../../../../services/axios";
 import { toast } from "react-toastify";
-import { formatRupiah } from "../../../../utils/formatRupiah";
+import { currencyPayload, invoiceMoney } from "../../../../features/admin-finance/adminFinance";
 
 export default function VerifyPaymentModal({
   payment,
@@ -21,12 +21,14 @@ export default function VerifyPaymentModal({
   const [note, setNote] = useState("");
 
   const handleAction = async (action: "approve" | "reject") => {
+    const payload = currencyPayload(payment ?? {}, { action, note: note || undefined });
+    if (!payload) {
+      toast.error("Mata uang pembayaran belum terverifikasi. Hubungi petugas.");
+      return;
+    }
     setLoading(true);
     try {
-      await api.post(`/v1/payment/bank-transfer/${payment.id}/verify/`, {
-        action,
-        note: note || undefined,
-      });
+      await api.post(`/v1/payment/bank-transfer/${payment.id}/verify/`, payload);
       toast.success(
         action === "approve"
           ? `Pembayaran ${payment.invoice_number} berhasil di-approve!`
@@ -68,7 +70,7 @@ export default function VerifyPaymentModal({
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
               <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Nominal</div>
-              <div className="text-sm font-bold text-gray-900 mt-0.5">{formatRupiah(Number(payment?.amount ?? 0))}</div>
+              <div className="text-sm font-bold text-gray-900 mt-0.5">{invoiceMoney(payment, payment?.amount)}</div>
             </div>
             <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
               <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Tipe</div>

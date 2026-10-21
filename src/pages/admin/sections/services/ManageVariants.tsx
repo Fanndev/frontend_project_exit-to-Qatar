@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import api from "../../../../services/axios";
 import { Button } from "../../../../components/ui/button";
 import { Input } from "../../../../components/ui/input";
@@ -7,16 +7,16 @@ import { Textarea } from "../../../../components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "../../../../components/ui/dialog";
 import { Plus, Pencil, Trash2, Check } from "lucide-react";
 import { toast } from "react-toastify";
-import { formatRupiah } from "../../../../utils/formatRupiah";
+import { catalogPriceFields, catalogPricePayload, catalogPriceText, catalogFormErrors } from "../../../../features/package-catalog/packageCatalog";
+import { CatalogPriceInputs } from "../../../../features/package-catalog/CatalogPriceInputs";
+import { useAuthStore } from "../../../../stores/authStore";
 
 export default function ManageVariants({ packageId, variants, onUpdate, readOnly = false, packageType }: { packageId: string; variants: any[]; onUpdate: () => void; readOnly?: boolean; packageType?: string }) {
   const [open, setOpen] = useState(false);
   const [editingVariant, setEditingVariant] = useState<any>(null);
   
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<Record<string, any>>({
     name: "",
-    price: "",
-    dp_amount: "",
     variant_type: packageType || "full_package",
     benefits: "",
     is_active: true
@@ -24,25 +24,37 @@ export default function ManageVariants({ packageId, variants, onUpdate, readOnly
   
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState<number | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const pending = useRef(false);
+  const requestVersion = useRef(0);
+  const token = useAuthStore(state => state.accessToken);
+  const role = useAuthStore(state => state.role);
+  const canManage = !readOnly && !!token && ["admin", "staff"].includes(role || "");
+  useEffect(() => {
+    requestVersion.current++;
+    pending.current = false;
+    setLoading(false);
+    setOpen(false);
+    resetForm();
+  }, [packageId, packageType, token, role]);
 
   const resetForm = () => {
     setFormData({
       name: "",
-      price: "",
-      dp_amount: "",
       variant_type: packageType || "full_package",
       benefits: "",
       is_active: true
     });
     setEditingVariant(null);
+    setErrors({});
   };
 
   const handleEdit = (variant: any) => {
+    setErrors({});
     setEditingVariant(variant);
     setFormData({
       name: variant.name,
-      price: variant.price,
-      dp_amount: variant.dp_amount || "",
+      ...Object.fromEntries(catalogPriceFields(variant.variant_type, true).map(field => [field.name, variant[field.name] ?? ""])),
       variant_type: variant.variant_type,
       benefits: Array.isArray(variant.benefits) ? variant.benefits.join("\n") : variant.benefits,
       is_active: variant.is_active
@@ -51,6 +63,7 @@ export default function ManageVariants({ packageId, variants, onUpdate, readOnly
   };
 
   const handleDelete = async (id: number) => {
+    if (!canManage) return;
     if (!confirm("Yakin ingin menghapus pilihan program ini?")) return;
     setDeleting(id);
     try {
@@ -66,31 +79,32 @@ export default function ManageVariants({ packageId, variants, onUpdate, readOnly
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || readOnly) return;
+    if (pending.current || !canManage) return;
+    const version = ++requestVersion.current;
+    const active = () => version === requestVersion.current && useAuthStore.getState().accessToken === token && useAuthStore.getState().role === role;
+    pending.current = true;
     setLoading(true);
+    setErrors({});
     try {
       const payload = {
-        package: packageId,
-        ...formData,
-        price: Number(formData.price),
-        dp_amount: formData.variant_type === "visa_only" ? null : (formData.dp_amount ? Number(formData.dp_amount) : null),
-        benefits: formData.benefits.split("\n").filter(b => b.trim() !== "")
+        package: packageId, name: formData.name, variant_type: formData.variant_type,
+        is_active: formData.is_active,
+        ...catalogPricePayload(formData, formData.variant_type, true, editingVariant ?? undefined),
+        benefits: formData.benefits.split("\n").map((value: string) => value.trim()).filter(Boolean),
       };
-
-      if (editingVariant) {
-        await api.put(`/v1/variants/${editingVariant.id}/`, payload);
-        toast.success("Pilihan program berhasil diperbarui");
-      } else {
-        await api.post("/v1/variants/", payload);
-        toast.success("Pilihan program berhasil ditambahkan");
-      }
+      const config = { headers: { Authorization: `Bearer ${token}` } };
+      if (editingVariant) await api.patch(`/v1/variants/${editingVariant.id}/`, payload, config);
+      else await api.post("/v1/variants/", payload, config);
+      if (!active()) return;
+      toast.success(editingVariant ? "Pilihan program berhasil diperbarui" : "Pilihan program berhasil ditambahkan");
       setOpen(false);
       resetForm();
       onUpdate();
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || "Gagal menyimpan varian");
+    } catch (failure) {
+      if (active()) setErrors(catalogFormErrors(failure));
     } finally {
-      setLoading(false);
+      if (version === requestVersion.current) pending.current = false;
+      if (active()) setLoading(false);
     }
   };
 
@@ -101,7 +115,7 @@ export default function ManageVariants({ packageId, variants, onUpdate, readOnly
           <div className="h-4 w-1 rounded-full bg-[#7a1f1f]" />
           <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Pilihan Program (Varian)</h2>
         </div>
-        {!readOnly && <Dialog open={open} onOpenChange={(v) => { if (loading) return; setOpen(v); if(!v) resetForm(); }}>
+        {canManage && <Dialog open={open} onOpenChange={(v) => { if (loading) return; setOpen(v); if(!v) resetForm(); }}>
           <DialogTrigger asChild>
             <Button size="sm" className="bg-[#7a1f1f] hover:bg-[#651818] text-white gap-2">
               <Plus className="w-4 h-4" /> Tambah Pilihan
@@ -112,14 +126,13 @@ export default function ManageVariants({ packageId, variants, onUpdate, readOnly
               <DialogTitle>{editingVariant ? "Edit Pilihan Program" : "Tambah Pilihan Program"}</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4 py-4">
+              <fieldset disabled={loading} className="space-y-4">
+              {Object.keys(errors).length > 0 && <div role="alert" className="text-sm text-destructive">{Object.values(errors).join(" ")}</div>}
               <div className="space-y-2">
                 <Label htmlFor="name">Nama Pilihan (Judul)</Label>
                 <Input id="name" required placeholder="Contoh: EXIT QATAR + VISA UMRAH BRN 85 HARI" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="price">Harga (Rp)</Label>
-                <Input id="price" type="number" required placeholder="Contoh: 7500000" value={formData.price} onChange={e => setFormData({...formData, price: e.target.value})} />
-              </div>
+              <CatalogPriceInputs packageType={formData.variant_type} variant values={formData} errors={errors} disabled={loading} onChange={(name, value) => setFormData(old => ({ ...old, [name]: value }))} />
               <div className="space-y-2">
                 <Label htmlFor="variant_type">Tipe Layanan (Sistem)</Label>
                 <select id="variant_type" disabled={!!packageType} className="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background" value={formData.variant_type} onChange={e => setFormData({...formData, variant_type: e.target.value, ...(e.target.value === 'visa_only' ? { dp_amount: '' } : {})})}>
@@ -129,14 +142,6 @@ export default function ManageVariants({ packageId, variants, onUpdate, readOnly
                   {formData.variant_type === "plane_bus" && <option value="plane_bus">Full Package (Pesawat & Bus)</option>}
                 </select>
                 <p className="text-xs text-gray-500">Menentukan apakah jamaah butuh alokasi kursi di bus atau tidak.</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="dp_amount">Minimal DP (Rp) - Opsional</Label>
-                {formData.variant_type === "visa_only" ? (
-                  <Input id="dp_amount" disabled placeholder="Strictly No-DP (Wajib Lunas)" value="" className="bg-muted cursor-not-allowed" />
-                ) : (
-                  <Input id="dp_amount" type="number" placeholder="Kosongkan jika wajib bayar lunas" value={formData.dp_amount} onChange={e => setFormData({...formData, dp_amount: e.target.value})} />
-                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="benefits">Fasilitas / Benefit</Label>
@@ -151,6 +156,7 @@ export default function ManageVariants({ packageId, variants, onUpdate, readOnly
                   {loading ? "Menyimpan..." : "Simpan Pilihan"}
                 </Button>
               </DialogFooter>
+              </fieldset>
             </form>
           </DialogContent>
         </Dialog>}
@@ -164,8 +170,9 @@ export default function ManageVariants({ packageId, variants, onUpdate, readOnly
                 <div>
                   <h3 className={`font-bold ${v.is_active ? 'text-slate-800' : 'text-slate-500'}`}>{v.name}</h3>
                   <div className="text-sm font-semibold text-[#7a1f1f] mt-1">
-                    {formatRupiah(v.price)}
-                    {v.dp_amount ? <span className="text-gray-500 font-normal ml-2">(DP: {formatRupiah(v.dp_amount)})</span> : <span className="text-gray-500 font-normal ml-2">(Wajib Lunas)</span>}
+                    {catalogPriceText(v, "price")}
+                    {!["visa_only", "reactivation_visa"].includes(v.variant_type) && (v.dp_amount_sar || v.dp_amount_idr) ? <span className="text-gray-500 font-normal ml-2">(DP: {catalogPriceText(v, "dp_amount")})</span> : <span className="text-gray-500 font-normal ml-2">(Wajib Lunas)</span>}
+                    {v.variant_type === "visa_only" && (v.hotel_aziziyyah_price_sar || v.hotel_aziziyyah_price_idr) && <div className="text-xs text-muted-foreground">Hotel Aziziyyah: {catalogPriceText(v, "hotel_aziziyyah_price")}</div>}
                   </div>
                   <div className="mt-2 space-y-1">
                     {v.benefits && Array.isArray(v.benefits) && v.benefits.map((b: string, i: number) => (
@@ -181,7 +188,7 @@ export default function ManageVariants({ packageId, variants, onUpdate, readOnly
                     </span>
                   </div>
                 </div>
-                {!readOnly && <div className="flex flex-col gap-2 shrink-0">
+                {canManage && <div className="flex flex-col gap-2 shrink-0">
                   <Button variant="outline" size="sm" className="h-8 gap-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 border-slate-200" onClick={() => handleEdit(v)}>
                     <Pencil className="w-3.5 h-3.5" /> Edit
                   </Button>

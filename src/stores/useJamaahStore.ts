@@ -2,6 +2,9 @@ import { create } from "zustand";
 import api, { publicApi } from "../services/axios";
 import { toast } from "react-toastify";
 import { handleApiError } from "../utils/handleError";
+import { useBookingStore } from './bookingStore';
+import { readCurrency } from '../utils/currency';
+import { guestPaymentRequest } from '../services/guestPayment';
 import type {
   Jamaah,
   JamaahFilterParams,
@@ -9,6 +12,7 @@ import type {
   JamaahRegistrationPayload,
 } from "../types/jamaah";
 
+let registrationPending = false;
 interface JamaahState {
   // ── Data ─────────────────────────────────────────────────────────────────────
   jamaahList: Jamaah[];
@@ -106,9 +110,14 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
 
   // ── CREATE (register) ─────────────────────────────────────────────────────────
   createData: async (payload) => {
+    if (!readCurrency(payload.currency)) throw Error('Pilih mata uang sebelum mendaftar.');
+    if (registrationPending) throw Error('Pendaftaran sedang diproses.');
+    const bookingVersion = useBookingStore.getState().bookingVersion;
+    registrationPending = true;
     try {
       set({ isLoading: true });
       const formData = new FormData();
+      formData.append('currency', payload.currency);
       formData.append("package", payload.package_id.toString());
       if (payload.variant_id) formData.append("variant", payload.variant_id.toString());
       if (payload.variant_id) formData.append("variant_id", payload.variant_id.toString()); // For backward compatibility with some endpoints
@@ -138,12 +147,16 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       if (payload.lng !== undefined && payload.lng !== null) formData.append("lng", payload.lng.toString());
 
       const response = await publicApi.post("/v1/jamaah/", formData);
+      if (bookingVersion !== useBookingStore.getState().bookingVersion) return null;
+      useBookingStore.getState().setRegistration(response.data);
       toast.success("Pendaftaran jamaah berhasil.");
       // get().getAllData(); // Usually not needed for guest registration but safe
       return response.data;
     } catch (e: any) {
+      if (bookingVersion !== useBookingStore.getState().bookingVersion) return null;
       throw e;
     } finally {
+      registrationPending = false;
       set({ isLoading: false });
     }
   },
@@ -357,11 +370,9 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       const apiPayload = {
         ...payload,
       };
-      const response = await publicApi.post("/v1/jamaah/payment/select/", apiPayload);
-      return response.data;
+      return await guestPaymentRequest(payload, '/v1/jamaah/payment/select/', apiPayload);
     } catch (e) {
-      handleApiError(e, "Gagal memilih metode pembayaran");
-      return null;
+      throw e;
     } finally {
       set({ isLoading: false });
     }

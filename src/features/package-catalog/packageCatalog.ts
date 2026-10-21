@@ -1,4 +1,95 @@
 import type { Service } from "../../types/service";
+import type { Money } from "../../types/currency";
+import { formatMoney } from "../../utils/currency";
+
+export function catalogPriceFields(packageType: string, variant = false) {
+  const base = !variant && packageType === "visa_only" ? "visa_price" : "price";
+  const fields: { name: string; label: string }[] = [];
+  for (const currency of ["SAR", "IDR"] as const) {
+    const suffix = currency.toLowerCase();
+    fields.push({ name: `${base}_${suffix}`, label: `Harga ${currency}` });
+    if (!["visa_only", "reactivation_visa"].includes(packageType))
+      fields.push({ name: `${variant ? "dp_amount" : "dp"}_${suffix}`, label: `DP ${currency}` });
+    if (variant && packageType === "visa_only")
+      fields.push({ name: `hotel_aziziyyah_price_${suffix}`, label: `Hotel Aziziyyah ${currency}` });
+  }
+  return fields;
+}
+
+export function catalogPricePayload(
+  values: Record<string, unknown>,
+  packageType: string,
+  variant = false,
+  original?: Record<string, unknown>,
+): Record<string, Money | null> {
+  const prices: Record<string, Money | null> = {};
+  const fieldErrors: Record<string, string> = {};
+  const fields = catalogPriceFields(packageType, variant);
+  for (const field of fields) {
+    const raw = values[field.name];
+    const value = typeof raw === "string" ? raw.trim() : raw;
+    prices[field.name] = value === "" || value == null ? null : String(value);
+    if (prices[field.name] !== null &&
+        (typeof value !== "string" || !/^\d{1,13}(?:\.\d{1,2})?$/.test(value) || Number(value) <= 0))
+      fieldErrors[field.name] = `${field.label} harus positif, maksimal 13 digit sebelum titik dan 2 desimal.`;
+  }
+  const base = !variant && packageType === "visa_only" ? "visa_price" : "price";
+  const dp = variant ? "dp_amount" : "dp";
+  if (["visa_only", "reactivation_visa"].includes(packageType)) {
+    prices[`${dp}_sar`] = null;
+    prices[`${dp}_idr`] = null;
+  }
+  const payload = Object.fromEntries(Object.entries(prices).filter(([key, value]) => !original || value !== (original[key] ?? null)));
+  if (!original || Object.keys(payload).length) {
+    if (!prices[`${base}_sar`] && !prices[`${base}_idr`]) {
+      for (const suffix of ["sar", "idr"]) fieldErrors[`${base}_${suffix}`] ||= "Isi sekurangnya satu tarif SAR atau IDR.";
+    }
+    for (const suffix of ["sar", "idr"]) {
+      const price = prices[`${base}_${suffix}`];
+      const downPayment = prices[`${dp}_${suffix}`];
+      if (downPayment && (!price || Number(downPayment) >= Number(price)))
+        fieldErrors[`${dp}_${suffix}`] = `DP ${suffix.toUpperCase()} harus lebih kecil dari harga dalam mata uang yang sama.`;
+      const hotel = prices[`hotel_aziziyyah_price_${suffix}`];
+      if (hotel && !price) fieldErrors[`hotel_aziziyyah_price_${suffix}`] = `Isi harga dasar ${suffix.toUpperCase()} sebelum tarif hotel.`;
+    }
+  }
+  if (Object.keys(fieldErrors).length) throw Object.assign(new Error("Periksa tarif yang ditandai."), { fieldErrors });
+  return payload;
+}
+
+export function catalogPriceText(values: Record<string, unknown>, prefix: string): string {
+  const amounts = (["SAR", "IDR"] as const).flatMap(currency => {
+    const value = values[`${prefix}_${currency.toLowerCase()}`];
+    if (typeof value !== "string") return [];
+    const formatted = formatMoney(value, currency);
+    return formatted === "—" ? [] : [formatted];
+  });
+  return amounts.join(" · ") || "Tarif SAR/IDR belum tersedia";
+}
+
+export function catalogRemainingText(values: Record<string, unknown>): string {
+  const remaining: Record<string, string> = {};
+  for (const currency of ["SAR", "IDR"] as const) {
+    const suffix = currency.toLowerCase();
+    const price = values[`price_${suffix}`], dp = values[`dp_${suffix}`];
+    if (typeof price === "string" && typeof dp === "string" && formatMoney(price, currency) !== "—" && formatMoney(dp, currency) !== "—" && Number(dp) > 0 && Number(price) >= Number(dp))
+      remaining[`remaining_${suffix}`] = ((Math.round(Number(price) * 100) - Math.round(Number(dp) * 100)) / 100).toFixed(2);
+  }
+  return Object.keys(remaining).length ? catalogPriceText(remaining, "remaining") : "—";
+}
+
+export function catalogFormErrors(failure: any): Record<string, string> {
+  const errors: Record<string, string> = {};
+  const visit = (value: unknown, path: string) => {
+    if (typeof value === "string") errors[path || "form"] = value;
+    else if (Array.isArray(value) && value.every(item => typeof item === "string")) errors[path || "form"] = value.join(" ");
+    else if (value && typeof value === "object") {
+      for (const [key, item] of Object.entries(value)) visit(item, path ? `${path}.${key}` : ["detail", "message", "non_field_errors"].includes(key) ? "form" : key);
+    }
+  };
+  visit(failure?.fieldErrors ?? failure?.response?.data ?? { form: failure?.message || "Paket belum berhasil disimpan. Coba lagi." }, "");
+  return Object.keys(errors).length ? errors : { form: "Paket belum berhasil disimpan. Coba lagi." };
+}
 export type PackageServiceType = "full_package" | "visa_only" | "reactivation_visa" | "paket_la";
 export type PackageFilters = {
   service: PackageServiceType;
@@ -102,16 +193,20 @@ export function filterPackages(
     a.name.localeCompare(b.name, "id-ID") ||
     String(a.id).localeCompare(String(b.id), "id-ID", { numeric: true });
   return filtered.sort((a, b) => {
-    if (["price_asc", "price_desc"].includes(filters.sort)) {
-      const pa = Number(packageServiceType(a) === "visa_only" ? a.visa_price : a.price),
-        pb = Number(packageServiceType(b) === "visa_only" ? b.visa_price : b.price);
+    if (["price_asc", "price_desc", "price_sar_asc", "price_sar_desc"].includes(filters.sort)) {
+      const suffix = filters.sort.includes("_sar_") ? "sar" : "idr";
+      const price = (item: CatalogPackage) => {
+        const value = item[`${packageServiceType(item) === "visa_only" ? "visa_price" : "price"}_${suffix}` as keyof CatalogPackage];
+        return typeof value === "string" && formatMoney(value, suffix === "sar" ? "SAR" : "IDR") !== "—" && Number(value) > 0 ? Number(value) : NaN;
+      };
+      const pa = price(a), pb = price(b);
       if (!Number.isFinite(pa) || !Number.isFinite(pb))
         return (
           Number(!Number.isFinite(pa)) - Number(!Number.isFinite(pb)) ||
           fallback(a, b)
         );
       return (
-        (filters.sort === "price_desc" ? pb - pa : pa - pb) || fallback(a, b)
+        (filters.sort.endsWith("_desc") ? pb - pa : pa - pb) || fallback(a, b)
       );
     }
     if (filters.sort === "newest" || filters.sort === "oldest") {
