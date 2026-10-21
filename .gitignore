@@ -26,3 +26,6 @@ dist-ssr
 
 Dockerfile
 nginx.conf
+
+.codegraph
+.codex
