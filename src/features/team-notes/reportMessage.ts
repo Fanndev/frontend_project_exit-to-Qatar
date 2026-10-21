@@ -51,6 +51,8 @@ export function formatReportMessage(
   const data = object(report.report_data),
     result = object(report.result),
     source = object(report.source_snapshot);
+  const fieldFinance = (kind === "field_1" || kind === "field_2") && report.schema_version === 2;
+  const finance = object(result.finance);
   const context = object(report.context_snapshot),
     pkg = object(context.package);
   const bus = object(context.selected_bus || pkg.bus);
@@ -99,7 +101,7 @@ export function formatReportMessage(
     });
   } else if (kind === "visa" && report.schema_version === 2) {
     body = `🛂 JUMLAH SETOR PASPOR\nAl Hatim: ${value(data.passport_al_hatim, "Belum diisi")} jamaah\nAl Mudhef: ${value(data.passport_al_mudhef, "Belum diisi")} jamaah`;
-  } else if (report.schema_version !== 1)
+  } else if (report.schema_version !== 1 && !fieldFinance)
     body =
       "Versi laporan belum didukung. Buka rincian laporan; jangan menganggap angka yang tidak tersedia sebagai nol.";
   else if (kind === "hotel") {
@@ -154,7 +156,9 @@ export function formatReportMessage(
           ? "BUS: IDENTITAS TIDAK TERSIMPAN"
           : "SELURUH PAKET / SEMUA BUS";
 
-    const expenses = rows(result.expenses);
+    const expenses = fieldFinance
+      ? rows(finance.transactions).filter((row) => object(row).kind === "operational_expense")
+      : rows(result.expenses);
     let expensesList = "";
     if (expenses.length) {
       expensesList = expenses
@@ -164,10 +168,10 @@ export function formatReportMessage(
             item.currency === "SAR" || item.currency === "IDR"
               ? item.currency
               : "Mata uang tidak tersimpan";
-          return `${i + 1}. ${value(item.item)} — ${reportAmount(item.line_total)} ${currency}\n   ${value(item.quantity)} ${value(item.basis)} × ${reportAmount(item.unit_price)} ${currency}`;
+          return `${i + 1}. ${value(item.item)} — ${reportAmount(fieldFinance ? item.amount : item.line_total)} ${currency}\n   ${value(item.quantity)} ${value(item.basis)} × ${reportAmount(item.unit_price)} ${currency}${fieldFinance ? `\n   ${value(item.occurred_on)} · ${value(item.description)} · ${value(item.status)}` : ""}`;
         })
         .join("\n");
-    } else if (Array.isArray(result.expenses)) {
+    } else if (fieldFinance || Array.isArray(result.expenses)) {
       expensesList = "Tidak ada pengeluaran tercatat.";
     } else {
       expensesList = "Rincian pengeluaran tidak tersimpan.";
@@ -184,17 +188,17 @@ export function formatReportMessage(
       ``,
       `💵 PENGELUARAN`,
       expensesList,
-      ``,
-      `-------------------------`,
-      `SALDO SEBELUMNYA: ${reportAmount(sarBalance.opening_balance)} SAR`,
-      `SALDO HARI INI: ${reportAmount(sarBalance.additional_funds)} SAR`,
-      `TOTAL UANG REAL: ${reportAmount(sarBalance.cash_on_hand, "Tidak dicatat")} SAR`,
-      ...(sarBalance.remaining !== undefined
-        ? [`Sisa dana hitungan: ${reportAmount(sarBalance.remaining)} SAR`]
-        : []),
+      ...(!fieldFinance ? [
+        ``,
+        `-------------------------`,
+        `SALDO SEBELUMNYA: ${reportAmount(sarBalance.opening_balance)} SAR`,
+        `SALDO HARI INI: ${reportAmount(sarBalance.additional_funds)} SAR`,
+        `TOTAL UANG REAL: ${reportAmount(sarBalance.cash_on_hand, "Tidak dicatat")} SAR`,
+        ...(sarBalance.remaining !== undefined ? [`Sisa dana hitungan: ${reportAmount(sarBalance.remaining)} SAR`] : []),
+      ] : []),
     ].join("\n");
 
-    if (currencies.IDR) {
+    if (!fieldFinance && currencies.IDR) {
       body += `\n\n💰 Saldo IDR\nSaldo sebelumnya: ${reportAmount(idrBalance.opening_balance)} IDR\nDana masuk tambahan: ${reportAmount(idrBalance.additional_funds)} IDR\nTotal pengeluaran: ${reportAmount(idrBalance.expenses_total)} IDR\nSisa dana hitungan: ${reportAmount(idrBalance.remaining)} IDR\nUang fisik akhir: ${reportAmount(idrBalance.cash_on_hand, "Tidak dicatat")} IDR`;
     }
 
@@ -208,8 +212,39 @@ export function formatReportMessage(
       );
     }
   }
+  if (fieldFinance) {
+    const labels: Record<string, string> = {
+      operational_expense: "Pengeluaran operasional", operational_funding: "Dana operasional diterima",
+      operational_return: "Dana operasional dikembalikan", payment_link: "Payment tertaut", cash_payment: "Pembayaran cash jamaah",
+    };
+    const transactions = rows(finance.transactions).map(object)
+      .filter((row) => kind !== "field_1" || row.kind !== "operational_expense");
+    if (transactions.length) body += `\n\nTRANSAKSI PENUGASAN\n` + transactions.map((row, i) => {
+      const currency = row.currency === "SAR" || row.currency === "IDR" ? row.currency : "Mata uang tidak tersimpan";
+      return `${i + 1}. ${labels[value(row.kind)] || value(row.kind)} · ${value(row.occurred_on)}\n   ${value(row.description)} — ${reportAmount(row.amount)} ${currency}`
+        + (row.kind === "operational_expense" ? `\n   ${value(row.item)} · ${value(row.quantity)} ${value(row.basis)} × ${reportAmount(row.unit_price)} ${currency}` : "")
+        + `\n   Status saat simpan: ${value(row.status)}`
+        + (row.invoice_id ? ` · Invoice: ${value(row.invoice_id)} · Payment: ${value(row.payment_history_id)}` : "");
+    }).join("\n");
+    for (const currency of ["SAR", "IDR"]) {
+      const totals = object(object(finance.by_currency)[currency]);
+      const balance = object(object(finance.cash_balances)[currency]);
+      body += `\n\nKeuangan ${currency} saat simpan\nPengeluaran operasional: ${reportAmount(totals.operational_expenses, "Tidak tersimpan")} ${currency}`
+        + `\nDana operasional diterima: ${reportAmount(totals.internal_transfer_in, "Tidak tersimpan")} ${currency}`
+        + `\nDana operasional dikembalikan: ${reportAmount(totals.internal_transfer_out, "Tidak tersimpan")} ${currency}`
+        + `\nSaldo kas petugas: ${balance.amount == null ? "Belum lengkap" : `${reportAmount(balance.amount)} ${currency}`} · ${value(balance.status)}`
+        + (balance.amount == null && balance.known_amount != null ? `\nNilai diketahui: ${reportAmount(balance.known_amount)} ${currency} (belum final)` : "")
+        + `\nUang fisik akhir: ${reportAmount(balance.cash_on_hand, "Tidak dicatat")} ${currency}`
+        + (rows(balance.reasons).length ? `\nAlasan saldo belum lengkap: ${rows(balance.reasons).map((reason) => value(reason)).join(", ")}` : "");
+      const opening = rows(data.opening_balances).map(object).find((row) => row.currency === currency);
+      if (opening) body += `\nSaldo awal dicatat sekali: ${reportAmount(opening.amount)} ${currency} · ${value(opening.as_of)}`;
+      const check = rows(data.cash_checks).map(object).find((row) => row.currency === currency);
+      body += paragraph(`Keterangan kas ${currency}:`, check?.discrepancy_note);
+    }
+    body += `\nAcuan snapshot keuangan: ${value(finance.calculated_at)}\nDana operasional dan saldo kas petugas bukan profit perusahaan. Status payment terkini tersedia pada detail sumber.`;
+  }
   if (kind !== "legacy") body += paragraph("Catatan:", data.notes);
-  if (kind === "field_1" && report.schema_version === 1)
+  if (kind === "field_1" && (report.schema_version === 1 || fieldFinance))
     return {
       text: `${unsaved ? "⚠️ Belum disimpan · pratinjau sementara" : "✅ Laporan tersimpan"}\n${body.trim()}\n\nPaket: ${report.package_label || "Tidak terkait paket"}\nStaff: ${report.author_name}${!unsaved && report.id ? `\nID laporan: ${report.id}` : ""}`,
       parts,

@@ -271,8 +271,15 @@ export function readReport(value: unknown): TeamReport {
     if (kind !== "legacy") {
       const datedHotel = kind === "hotel" && d.schema_version === 2;
       const passportVisa = kind === "visa" && d.schema_version === 2;
-      if (d.schema_version !== 1 && !datedHotel && !passportVisa)
+      const fieldFinance = (kind === "field_1" || kind === "field_2") && d.schema_version === 2;
+      if (d.schema_version !== 1 && !datedHotel && !passportVisa && !fieldFinance)
         throw new Error("Versi laporan belum didukung.");
+      if (fieldFinance) {
+        const finance = record(record(d.result).finance);
+        if (!Array.isArray(finance.transactions)) throw new Error("Rincian keuangan tidak lengkap.");
+        record(finance.by_currency);
+        record(finance.cash_balances);
+      }
       if (datedHotel && d.package !== null)
         throw new Error("Laporan operasional Hotel tidak memakai paket.");
       report.package = datedHotel ? null : integer(d.package, 1);
