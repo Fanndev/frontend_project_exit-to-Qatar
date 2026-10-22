@@ -45,7 +45,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import usePaymentStore from "../../../../stores/paymentStore";
+import { useAuthStore } from "../../../../stores/authStore";
+import { FinanceTransactionsWorkspace } from "../../../../features/admin-finance/FinanceTransactionsWorkspace";
 import { currencyPayload, invoiceMoney } from "../../../../features/admin-finance/adminFinance";
 import api from "../../../../services/axios";
 import debounce from "../../../../utils/debounce";
@@ -990,18 +991,10 @@ function DetailModal({
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default function AdminPaymentPage() {
+function InvoicePaymentsPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const invoiceParam = searchParams.get("invoice");
-
-  // Store hanya dipakai untuk stat cards (total transaksi, pending, success, total terkonfirmasi)
-  const { payments, getAllData } = usePaymentStore(
-    useShallow((state) => ({
-      payments: state.payments,
-      getAllData: state.getAllData,
-    }))
-  );
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<StatusKey>("all");
@@ -1034,6 +1027,25 @@ export default function AdminPaymentPage() {
   }>({ nextUrl: null, prevUrl: null, currentPage: 1, totalPages: 1, count: 0 });
 
   // ── Build query string dari filter aktif ──
+  const paymentParam = searchParams.get("payment");
+  const [paymentSourceError, setPaymentSourceError] = useState("");
+  const [paymentSourceRetry, setPaymentSourceRetry] = useState(0);
+  useEffect(() => {
+    if (!paymentParam || !/^[1-9]\d*$/.test(paymentParam)) return;
+    let live = true;
+    const token = useAuthStore.getState().accessToken;
+    setPaymentSourceError("");
+    void api.get(`/v1/payment/${paymentParam}/`, { headers: { Authorization: `Bearer ${token}` } }).then(response => {
+      if (!live || useAuthStore.getState().accessToken !== token) return;
+      const row = response.data?.data ?? response.data;
+      if (String(row?.id) !== paymentParam || String(row?.invoice) !== invoiceParam) throw new Error("Payment tidak sesuai invoice asal.");
+      setSelectedPayment(row); setDetailOpen(true);
+    }).catch(error => {
+      if (live && useAuthStore.getState().accessToken === token) setPaymentSourceError(error?.response?.data?.detail || error.message || "Sumber pembayaran gagal dimuat.");
+    });
+    return () => { live = false; };
+  }, [paymentParam, invoiceParam, paymentSourceRetry]);
+
   const buildQueryParams = useCallback(
     (status: StatusKey, method: MethodKey, search: string, page?: number, pkgId?: string, busId?: string) => {
       const params = new URLSearchParams();
@@ -1065,27 +1077,6 @@ export default function AdminPaymentPage() {
           data = data.filter((p: any) => String(p.invoice) === invoiceParam || String(p.invoice_number) === invoiceParam);
         }
 
-        // Deduplikasi data (satu transaksi = invoice + payment_type) agar tidak muncul double
-        const uniqueData = new Map();
-        const statusPriority: Record<string, number> = { success: 4, pending: 3, failed: 2, cancelled: 1, expired: 0, refunded: 0 };
-        
-        data.forEach((p: any) => {
-          const key = `${p.invoice}_${p.payment_type}`;
-          if (!uniqueData.has(key)) {
-            uniqueData.set(key, p);
-          } else {
-            const existing = uniqueData.get(key);
-            const existingPriority = statusPriority[existing.status] ?? -1;
-            const currentPriority = statusPriority[p.status] ?? -1;
-            
-            // Prioritaskan success > pending. Jika sama, simpan yang pertama kali muncul (karena sudah diurutkan dari terbaru)
-            if (currentPriority > existingPriority) {
-              uniqueData.set(key, p);
-            }
-          }
-        });
-        
-        data = Array.from(uniqueData.values());
 
         setRenderedData(data);
 
@@ -1181,11 +1172,6 @@ export default function AdminPaymentPage() {
     }
   }, [filterPackage]);
 
-  // Initial load stat cards
-  useEffect(() => {
-    getAllData();
-  }, [getAllData]);
-
   // React ke perubahan filter & initial load data tabel
   useEffect(() => {
     fetchPage(filterStatus, filterMethod, searchQuery, 1, filterPackage, filterBus);
@@ -1203,7 +1189,6 @@ export default function AdminPaymentPage() {
     setFilterBus("all");
     await Promise.all([
       fetchPage(newStatus, newMethod, newSearch, 1, "all", "all"),
-      getAllData(),
     ]);
     setRefreshing(false);
   };
@@ -1335,7 +1320,7 @@ export default function AdminPaymentPage() {
             filterPackage,
             filterBus
           );
-          getAllData();
+
         } catch (err: any) {
           toast.error(
             err.response?.data?.detail || "Gagal melakukan verifikasi massal"
@@ -1356,14 +1341,6 @@ export default function AdminPaymentPage() {
   };
 
   // ── Stats ──
-  const countByStatus = (s: string) => payments.filter((p: any) => p.status === s).length;
-  const pendingTransfers = payments.filter(
-    (p: any) => p.status === "pending" && p.payment_method === "bank_transfer"
-  ).length;
-  const totalSuccess = payments
-    .filter((p: any) => p.status === "success")
-    .reduce((sum: number, p: any) => sum + Number(p.amount ?? 0), 0);
-
   const activeFilterCount = [
     filterStatus !== "all" ? 1 : 0,
     filterMethod !== "all" ? 1 : 0,
@@ -1518,6 +1495,7 @@ export default function AdminPaymentPage() {
           </div>
 
           {/* ── Jamaah Pending Approval Panel ── */}
+          {paymentSourceError && <div role="alert" className="mb-4 space-y-2 rounded-lg border border-destructive/30 p-3 text-sm"><p>{paymentSourceError}</p><Button type="button" variant="outline" onClick={() => setPaymentSourceRetry(value => value + 1)}>Muat ulang sumber pembayaran</Button></div>}
           <PendingJamaahPanel
             jamaahList={pendingJamaah}
             loading={pendingJamaahLoading}
@@ -1527,7 +1505,7 @@ export default function AdminPaymentPage() {
           {/* ── Pending Verification & Approval Banner ── */}
           {(() => {
             // Hitung transaksi yang menunggu verifikasi admin (status pending transfer manual/qris/cash)
-            const pendingList = (payments && payments.length > 0 ? payments : renderedData).filter(
+            const pendingList = renderedData.filter(
               (p: any) =>
                 p.status === "pending" &&
                 ["bank_transfer", "manual_qris", "manual_transfer", "cash", "bayar_di_tempat"].includes(p.payment_method)
@@ -1741,7 +1719,7 @@ export default function AdminPaymentPage() {
                 setSelectedPayment((prev: any) => prev ? { ...prev, ...updated } : prev);
               }
               // Refresh stat cards saja (background, tidak mempengaruhi renderedData)
-              getAllData();
+    
             }}
           />
           <DetailModal
@@ -1753,4 +1731,16 @@ export default function AdminPaymentPage() {
       )}
     </>
   );
+}
+
+// The existing invoice-specific payment workflow stays on the same route.
+export default function AdminPaymentPage() {
+  const token = useAuthStore(state => state.accessToken);
+  const role = useAuthStore(state => state.role);
+  const userId = useAuthStore(state => state.userId);
+  const [params] = useSearchParams();
+  const invoice = params.get("invoice");
+  if (!token || role !== "admin") return <AdminLayout><p role="alert">Akses Keuangan ditolak.</p></AdminLayout>;
+  if (invoice && /^[1-9]\d*$/.test(invoice)) return <InvoicePaymentsPage key={`${token}:${userId}:${invoice}`} />;
+  return <AdminLayout><FinanceTransactionsWorkspace key={`${token}:${userId}`} token={token} /></AdminLayout>;
 }
