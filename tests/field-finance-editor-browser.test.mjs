@@ -17,7 +17,7 @@ const pageData = data => ({ ...envelope(data), pagination: { count: data.length,
 async function open(t, kind = "field_2", width = 1440) {
   const context = await browser.newContext({ viewport: { width, height: 1000 } });
   t.after(() => context.close());
-  const token = "e30." + Buffer.from(JSON.stringify({ user_id: 2, role: "staff", exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url") + ".fixture";
+  const token = "e30." + Buffer.from(JSON.stringify({ user_id: 2, role: "staff", jti: "field-finance-fixture-session", exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url") + ".fixture";
   await context.addInitScript(token => {
     localStorage.setItem("accessToken", token); localStorage.setItem("adminSession", JSON.stringify({ accessToken: token, role: "staff" }));
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => { throw new Error("Denied"); } } });
@@ -49,6 +49,7 @@ async function open(t, kind = "field_2", width = 1440) {
       package: { id: 12, name: "Paket QA" }, amount: "100.10", currency: "SAR", status: "pending", occurred_on: state.paymentDate }));
     if (url.pathname.endsWith("/staff-notes/unread-count/")) return send(envelope({ unread_count: 0 }));
     if (url.pathname.endsWith("/team-reports/") && request.method() === "POST") {
+      if (state.transient) return send({ detail: "Coba lagi sementara" }, state.transient);
       if (state.conflict) return send({ code: "finance_source_conflict", detail: "Saldo awal sudah tercatat" }, 409);
       if (state.reject) return send({ report_data: { transactions: { 0: { amount: ["Nominal ditolak server"] } } } }, 400);
       state.saved ||= { id: "saved-field", title: "Snapshot final server", body: "", report_date: raw.report_date, package_label: "Paket QA", package: 12,
@@ -257,4 +258,50 @@ test("cash loading and invoice 403 stay visible without leaking global requests 
   assert.equal(await page.getByRole("button", { name: "Gunakan sisa tagihan SAR", exact: true }).isDisabled(), true);
   assert.ok(!state.calls.some(row => /summary|export/.test(row.path)));
   assert.equal(state.calls.filter(row => row.method === "POST").length, 0);
+});
+
+test("uncertain save survives a full browser reload and only replays its original payload", async t => {
+ const {page,state}=await open(t);await page.getByRole('button',{name:'Tambah transaksi',exact:true}).click();
+ await page.getByLabel('Uraian transaksi 1 *',{exact:true}).fill('Dana tahan reload');await page.getByLabel('Nominal transaksi 1 *',{exact:true}).fill('100.10');state.timeout=true;
+ await page.getByRole('button',{name:'Simpan & Salin Pesan',exact:true}).click();await page.getByRole('button',{name:'Cek hasil simpan sebelumnya',exact:true}).waitFor();
+ const original=state.calls.find(call=>call.method==='POST').body;
+ page.once('dialog',dialog=>dialog.accept());await page.reload({waitUntil:'domcontentloaded'});
+ await page.getByRole('button',{name:'Cek hasil simpan sebelumnya',exact:true}).waitFor();assert.equal(state.calls.filter(call=>call.method==='POST').length,1);
+ await page.getByRole('button',{name:'Cek hasil simpan sebelumnya',exact:true}).click();await page.getByRole('status').filter({hasText:'Laporan tersimpan, pesan belum tersalin'}).waitFor();
+ const posts=state.calls.filter(call=>call.method==='POST');const {preview_token,...frozen}=original;assert.deepEqual(posts[1].body,frozen);
+ assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).filter(key=>key.startsWith('field-finance-pending')).length),0);
+ await page.getByRole('button',{name:'Salin Lagi',exact:true}).click();assert.equal(state.calls.filter(call=>call.method==='POST').length,2);
+});
+test("unavailable recovery storage blocks report POST and keeps the editable draft", async t => {
+ const {page,state}=await open(t);await page.getByRole('button',{name:'Tambah transaksi',exact:true}).click();
+ await page.getByLabel('Uraian transaksi 1 *',{exact:true}).fill('Dana storage dibatasi');await page.getByLabel('Nominal transaksi 1 *',{exact:true}).fill('100.10');
+ await page.evaluate(()=>Object.defineProperty(window,'sessionStorage',{configurable:true,get(){throw new DOMException('Blocked','SecurityError');}}));
+ await page.getByRole('button',{name:'Simpan & Salin Pesan',exact:true}).click();await page.getByRole('alert').filter({hasText:/Penyimpanan pemulihan/}).waitFor();
+ assert.equal(state.calls.filter(call=>call.method==='POST').length,0);assert.equal(await page.getByLabel('Nominal transaksi 1 *',{exact:true}).isEnabled(),true);
+});
+
+
+test("transient replay rejection keeps original recovery across another full reload", async t => {
+ for (const status of [429, 408]) {
+  const {page,state}=await open(t);
+  await page.getByRole('button',{name:'Tambah transaksi',exact:true}).click();
+  await page.getByLabel('Uraian transaksi 1 *',{exact:true}).fill('Dana replay sementara');
+  await page.getByLabel('Nominal transaksi 1 *',{exact:true}).fill('100.10');state.timeout=true;
+  await page.getByRole('button',{name:'Simpan & Salin Pesan',exact:true}).click();
+  await page.getByRole('button',{name:'Cek hasil simpan sebelumnya',exact:true}).waitFor();
+  const original=state.calls.find(call=>call.method==='POST').body;
+  page.once('dialog',dialog=>dialog.accept());await page.reload({waitUntil:'domcontentloaded'});
+  const recover=page.getByRole('button',{name:'Cek hasil simpan sebelumnya',exact:true});await recover.waitFor();
+  state.transient=status;await recover.click();
+  await page.getByRole('alert').filter({hasText:'Coba lagi sementara'}).waitFor();
+  assert.equal(await recover.count(),1,`recovery retained after ${status}`);
+  page.once('dialog',dialog=>dialog.accept());await page.reload({waitUntil:'domcontentloaded'});await recover.waitFor();
+  assert.equal(state.calls.filter(call=>call.method==='POST').length,2);
+  state.transient=0;await recover.click();
+  await page.getByRole('status').filter({hasText:'Laporan tersimpan, pesan belum tersalin'}).waitFor();
+  const {preview_token,...frozen}=original;
+  const posts=state.calls.filter(call=>call.method==='POST');assert.equal(posts.length,3);
+  assert.deepEqual(posts[1].body,frozen);assert.deepEqual(posts[2].body,frozen);
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('field-finance-pending:v1')),null);
+ }
 });

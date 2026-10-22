@@ -84,6 +84,7 @@ async function open(
       JSON.stringify({
         user_id: role === "admin" ? 1 : 2,
         role,
+        jti: "team-editor-fixture-session",
         exp: Math.floor(Date.now() / 1000) + 3600,
       }),
     ).toString("base64url") +
@@ -1118,6 +1119,7 @@ test("account switch clears retained manual input and source expiry requires man
       JSON.stringify({
         user_id: 3,
         role: "staff",
+        jti: "team-editor-fixture-session",
         exp: Math.floor(Date.now() / 1000) + 3600,
       }),
     ).toString("base64url") +

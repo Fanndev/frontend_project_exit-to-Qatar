@@ -202,7 +202,8 @@ function AssignedReportEditor({
           const fields = fieldErrors(error);
           const rejected = error as { response?: { status?: number; data?: { code?: string } } };
           const status = rejected.response?.status;
-          if (status && status >= 400 && status < 500) {
+          // A timeout or throttle can reject a replay before the server checks request_id.
+          if (status && status >= 400 && status < 500 && status !== 408 && status !== 429) {
             clearFieldAttempt();
             setRecovery(undefined);
           }
@@ -540,7 +541,8 @@ function AssignedReportEditor({
         </p>
       )}
       {recovery && <section role="alert" className="admin-panel space-y-3 p-4">
-        <p>Hasil percobaan simpan belum dipastikan. Isian dikunci agar transaksi tidak terkirim ulang dengan data berbeda. Cek hasil memakai identitas request yang sama, termasuk setelah navigasi atau perubahan penetapan.</p>
+        <p>Hasil percobaan simpan belum dipastikan. Isian dikunci agar transaksi tidak terkirim ulang dengan data berbeda. Cek hasil memakai identitas request yang sama, termasuk setelah muat ulang browser atau perubahan penetapan.</p>
+        <p className="text-sm">{reportTypes[recovery.report_type]} · Tanggal laporan {reportDate(recovery.report_date)}. Pemulihan hanya tersedia pada tab dan sesi login ini.</p>
         <Button type="button" disabled={saving} onClick={async () => {
           if (savingRef.current || !api.active()) return;
           savingRef.current = true; setSaving(true);

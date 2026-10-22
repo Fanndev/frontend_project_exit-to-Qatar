@@ -60,7 +60,9 @@ try{
   if(!lost){lost=true;const committed=await route.fetch();assert.equal(committed.status(),201,await committed.text());return route.abort('timedout');}
   return route.continue();
  });
- await button(a.page,'Simpan & Salin Pesan').click();await button(a.page,'Cek hasil simpan sebelumnya').click();
+ await button(a.page,'Simpan & Salin Pesan').click();await button(a.page,'Cek hasil simpan sebelumnya').waitFor();
+ a.page.once('dialog',dialog=>dialog.accept());await a.page.reload({waitUntil:'domcontentloaded'});await button(a.page,'Cek hasil simpan sebelumnya').waitFor();
+ check('Full reload does not create another financial POST',attempts.length,1);await button(a.page,'Cek hasil simpan sebelumnya').click();
  await a.page.getByRole('status').filter({hasText:'Laporan tersimpan, pesan belum tersalin'}).waitFor();
  check('Committed save response lost: replay sends same request identity',attempts[1].request_id,attempts[0].request_id);
  check('Replay preserves transaction identities',attempts[1].report_data.transactions.map(row=>row.transaction_id),attempts[0].report_data.transactions.map(row=>row.transaction_id));
