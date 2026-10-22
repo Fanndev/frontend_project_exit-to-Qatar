@@ -14,7 +14,9 @@ import {
   structuredInput,
   type Draft,
   type Format,
+  type StructuredInput,
 } from "./editorData";
+import { readFieldInvoice, readFieldCashScope, readFieldPaymentSource } from "./fieldPaymentData";
 import { readReportIdentity } from "../../../utils/reportFormats";
 
 type Request = (
@@ -50,6 +52,24 @@ export function createEditorApi(request: Request, role: TeamRole, userId: number
     return items;
   }
   return {
+    paymentSource: async (packageId: number, invoiceId: number, paymentId: number) =>
+      readFieldPaymentSource(readData(await request("get", `/v1/admin/reports/finance-transactions/payment:${paymentId}/`)), packageId, invoiceId, paymentId),
+    invoices: async (packageId: number, search: string, page: number) =>
+      readPage(await request("get", "/v1/invoice/", undefined, { jamaah__package: packageId, search, page, page_size: 12 }),
+        value => readFieldInvoice(value, packageId)),
+    invoice: async (packageId: number, invoiceId: number) => {
+      const invoice = readFieldInvoice(await request("get", `/v1/invoice/${invoiceId}/`), packageId);
+      if (invoice.id !== invoiceId) throw new Error("Identitas invoice tidak sesuai.");
+      return invoice;
+    },
+    cashBalance: async (packageId: number, asOf: string) =>
+      readFieldCashScope(readData(await request("get", "/v1/admin/reports/finance-transactions/cash-balance/", undefined,
+        { package_id: packageId, as_of: asOf })), packageId, asOf),
+    replayFinance: async (input: StructuredInput) => {
+      if (input.input_version !== 2 || !input.request_id || !["field_1", "field_2"].includes(input.report_type))
+        throw new Error("Identitas percobaan simpan tidak tersedia.");
+      return readReport(readData(await request("post", "/v1/admin/reports/team-reports/", structuredClone(input))));
+    },
     identity: async () => readReportIdentity(await request("get", "/v1/accounts/me/"), userId, role),
     catalog: async () => {
       const assignments =

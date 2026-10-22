@@ -20,7 +20,9 @@ export function fieldOneSummary(report: TeamReport) {
     result = object(report.result),
     data = object(report.report_data);
   const bus = object(context.selected_bus || object(context.package).bus),
-    currencies = object(result.currencies);
+    currencies = report.schema_version === 2
+      ? object(object(result.finance).by_currency)
+      : object(result.currencies);
   const departure = object(context.package).departure_date;
   return {
     departure:
@@ -35,7 +37,7 @@ export function fieldOneSummary(report: TeamReport) {
       typeof result.jamaah_count === "number"
         ? `${result.jamaah_count} jamaah`
         : "Jumlah jamaah tidak tersimpan",
-    SAR: reportAmount(object(currencies.SAR).expenses_total, "Tidak tersimpan"),
-    IDR: reportAmount(object(currencies.IDR).expenses_total, "Tidak tersimpan"),
+    SAR: reportAmount(object(currencies.SAR)[report.schema_version === 2 ? "operational_expenses" : "expenses_total"], "Tidak tersimpan"),
+    IDR: reportAmount(object(currencies.IDR)[report.schema_version === 2 ? "operational_expenses" : "expenses_total"], "Tidak tersimpan"),
   };
 }

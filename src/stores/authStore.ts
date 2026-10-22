@@ -8,7 +8,16 @@ import { accountRole, readAccountSession } from "../utils/staffDirectory";
 
 const emptyAuth = { accessToken: "", role: null, isError: true, userId: 0 };
 
+const clearFieldRecoveryStorage = () => {
+  try {
+    sessionStorage.removeItem("field-finance-pending:v1");
+  } catch {
+    // Unavailable storage must not prevent ending an account session.
+  }
+};
+
 const clearStoredAuth = () => {
+  clearFieldRecoveryStorage();
   try {
     localStorage.removeItem("accessToken");
     localStorage.removeItem("adminSession");
@@ -147,6 +156,12 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     }
   },
 }));
+
+useAuthStore.subscribe((state, previous) => {
+  if (state.accessToken !== previous.accessToken || state.role !== previous.role || state.userId !== previous.userId) {
+    clearFieldRecoveryStorage();
+  }
+});
 
 if (typeof window !== "undefined") {
   window.addEventListener("storage", event => {

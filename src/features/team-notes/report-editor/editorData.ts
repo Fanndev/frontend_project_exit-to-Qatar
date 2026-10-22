@@ -30,6 +30,27 @@ export type Balance = {
   cash_on_hand: string;
   discrepancy_note: string;
 };
+export type FieldTransaction = {
+  transaction_id: string;
+  kind: "operational_expense" | "operational_funding" | "operational_return" | "payment_link" | "cash_payment";
+  occurred_on: string;
+  currency: Currency;
+  description: string;
+  item?: string;
+  basis?: string;
+  quantity?: string;
+  unit_price?: string;
+  amount?: string;
+  invoice_id?: string;
+  payment_history_id?: string;
+  cash_payment_address?: string;
+};
+export type FieldFinanceDraft = {
+  request_id: string;
+  transactions: FieldTransaction[];
+  opening_balances: { currency: Currency; amount: string; as_of: string }[];
+  cash_checks: { currency: Currency; cash_on_hand: string; discrepancy_note: string }[];
+};
 export type Draft = {
   passport_al_hatim: string;
   passport_al_mudhef: string;
@@ -42,6 +63,7 @@ export type Draft = {
   rooms: Room[];
   expenses: Expense[];
   balances: Record<Currency, Balance>;
+  finance?: FieldFinanceDraft;
 };
 export type Assignment = {
   id: number;
@@ -106,6 +128,8 @@ export type StructuredInput = {
   report_date: string;
   report_data: Record<string, unknown>;
   preview_token?: string;
+  input_version?: 2;
+  request_id?: string;
 };
 export type Errors = Record<string, string>;
 export class FormFailure extends Error {
@@ -221,8 +245,28 @@ export const newDraft = (kind?: Format | ""): Draft => ({
     kind === "field_1" ? field1DefaultExpenses.map((e) => ({ ...e })) : [],
   balances: { SAR: newBalance(), IDR: newBalance() },
 });
-export const dirtyDraft = (draft: Draft, kind?: Format | "") =>
-  JSON.stringify(draft) !== JSON.stringify(newDraft(kind));
+function fieldDefaults(kind: Format | "", date: string): FieldFinanceDraft {
+  return { request_id: "", opening_balances: [], cash_checks: [], transactions: kind === "field_1"
+    ? field1DefaultExpenses.map(row => ({ ...row, transaction_id: "", kind: "operational_expense",
+        occurred_on: date, description: row.item })) : [] };
+}
+export function newFieldDraft(kind: Format | "", date: string): Draft {
+  const draft = newDraft(kind);
+  if (kind === "field_1" || kind === "field_2") {
+    draft.finance = fieldDefaults(kind, date);
+    draft.finance.request_id = crypto.randomUUID();
+    draft.finance.transactions = draft.finance.transactions.map(row => ({ ...row, transaction_id: crypto.randomUUID() }));
+  }
+  return draft;
+}
+export function dirtyDraft(draft: Draft, kind?: Format | "", date = "") {
+  const baseline = newDraft(kind);
+  if (!draft.finance) return JSON.stringify(draft) !== JSON.stringify(baseline);
+  baseline.finance = fieldDefaults(kind || "", date);
+  const normalised = { ...draft, finance: { ...draft.finance, request_id: "",
+    transactions: draft.finance.transactions.map(row => ({ ...row, transaction_id: "" })) } };
+  return JSON.stringify(normalised) !== JSON.stringify(baseline);
+}
 
 export function availableFormats(
   pkg: EditorPackage,
@@ -338,6 +382,83 @@ export function structuredInput(
   const data: Record<string, unknown> = {
     notes: text(draft.notes, "report_data.notes"),
   };
+  const finance = kind === "field_1" || kind === "field_2" ? draft.finance : undefined;
+  if (finance) {
+    const uuid = (value: string, path: string) => {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))
+        errors[path] = "Identitas transaksi tidak valid. Muat kembali draft yang sama.";
+      return value;
+    };
+    const dated = (value: string, path: string) => {
+      if (!validDate(value) || value > date)
+        errors[path] = "Tanggal wajib valid dan tidak melewati tanggal laporan.";
+      return value;
+    };
+    const currency = (value: Currency, path: string) => {
+      if (!["SAR", "IDR"].includes(value)) errors[path] = "Pilih SAR atau IDR.";
+      return value;
+    };
+    const positiveMoney = (value: string | undefined, path: string) => {
+      const amount = money(value || "", path);
+      if (amount === "0.00") errors[path] = "Nominal harus lebih besar dari nol.";
+      return amount;
+    };
+    uuid(finance.request_id, "request_id");
+    if (finance.transactions.length > 200) errors["report_data.transactions"] = "Maksimal 200 transaksi.";
+    const identities = new Set<string>(), histories = new Set<number>();
+    data.transactions = finance.transactions.map((row, index) => {
+      const p = `report_data.transactions.${index}`;
+      const id = uuid(row.transaction_id, `${p}.transaction_id`).toLowerCase();
+      if (identities.has(id)) errors[`${p}.transaction_id`] = "Identitas transaksi tidak boleh berulang.";
+      identities.add(id);
+      const item: Record<string, unknown> = {
+        transaction_id: row.transaction_id, kind: row.kind,
+        occurred_on: dated(row.occurred_on, `${p}.occurred_on`),
+        currency: currency(row.currency, `${p}.currency`),
+        description: text(row.description, `${p}.description`, 500, true),
+      };
+      if (row.kind === "operational_expense") {
+        item.item = text(row.item || "", `${p}.item`, 150, true);
+        item.basis = text(row.basis || "", `${p}.basis`, 150, true);
+        item.quantity = number(row.quantity || "", `${p}.quantity`);
+        item.unit_price = positiveMoney(row.unit_price, `${p}.unit_price`);
+        if (!errors[`${p}.quantity`] && !errors[`${p}.unit_price`])
+          try { decimal(BigInt(item.quantity as number) * moneyMinor(item.unit_price as string)); }
+          catch (error) { errors[`${p}.unit_price`] = (error as Error).message; }
+      } else if (["operational_funding", "operational_return", "payment_link", "cash_payment"].includes(row.kind)) {
+        item.amount = positiveMoney(row.amount, `${p}.amount`);
+        if (row.kind === "payment_link" || row.kind === "cash_payment")
+          item.invoice_id = number(row.invoice_id || "", `${p}.invoice_id`, Number.MAX_SAFE_INTEGER);
+        if (row.kind === "payment_link") {
+          item.payment_history_id = number(row.payment_history_id || "", `${p}.payment_history_id`, Number.MAX_SAFE_INTEGER);
+          if (histories.has(item.payment_history_id as number)) errors[`${p}.payment_history_id`] = "Payment hanya boleh ditautkan sekali.";
+          histories.add(item.payment_history_id as number);
+        }
+        if (row.kind === "cash_payment") {
+          if (row.currency !== "SAR") errors[`${p}.currency`] = "Pembayaran cash jamaah hanya SAR.";
+          item.payment_type = "full";
+          item.cash_payment_address = text(row.cash_payment_address || "", `${p}.cash_payment_address`, 1000, true);
+        }
+      } else errors[`${p}.kind`] = "Pilih jenis transaksi yang tersedia.";
+      return item;
+    });
+    for (const key of ["opening_balances", "cash_checks"] as const) {
+      const seen = new Set<Currency>();
+      if (finance[key].length > 2) errors[`report_data.${key}`] = "Maksimal satu isian per mata uang.";
+      data[key] = finance[key].map((row, index) => {
+        const p = `report_data.${key}.${index}`;
+        currency(row.currency, `${p}.currency`);
+        if (seen.has(row.currency)) errors[`${p}.currency`] = "Mata uang tidak boleh berulang.";
+        seen.add(row.currency);
+        return "amount" in row
+          ? { currency: row.currency, amount: money(row.amount, `${p}.amount`), as_of: dated(row.as_of, `${p}.as_of`) }
+          : { currency: row.currency, cash_on_hand: row.cash_on_hand.trim() ? money(row.cash_on_hand, `${p}.cash_on_hand`) : null,
+              discrepancy_note: text(row.discrepancy_note, `${p}.discrepancy_note`) };
+      });
+    }
+    if (![finance.transactions, finance.opening_balances, finance.cash_checks].some((rows) => rows.length))
+      errors.report_data = "Isi transaksi, saldo awal, atau pemeriksaan kas.";
+  }
   if (kind === "visa") {
     for (const field of ["passport_al_hatim", "passport_al_mudhef"] as const) {
       const raw = draft[field];
@@ -387,7 +508,7 @@ export function structuredInput(
       };
     });
   }
-  if (kind === "field_1") {
+  if (kind === "field_1" && !finance) {
     if (draft.expenses.length > 200)
       errors["report_data.expenses"] = "Maksimal 200 pengeluaran.";
     data.expenses = draft.expenses.map((expense, index) => {
@@ -442,6 +563,7 @@ export function structuredInput(
     report_type: kind,
     report_date: date,
     report_data: data,
+    ...(finance ? { input_version: 2 as const, request_id: finance.request_id } : {}),
     ...(automatic(kind) ? { preview_token: token } : {}),
   };
 }
@@ -481,7 +603,7 @@ export function fieldErrors(error: unknown): Errors {
   visit(response, "");
   // Calculation validation emits dotted paths without the serializer envelope.
   for (const path of Object.keys(result)) {
-    if (/^(expenses|balances)(\.|$)/.test(path)) {
+    if (/^(expenses|balances|transactions|opening_balances|cash_checks)(\.|$)/.test(path)) {
       result[`report_data.${path}`] = result[path];
       delete result[path];
     }

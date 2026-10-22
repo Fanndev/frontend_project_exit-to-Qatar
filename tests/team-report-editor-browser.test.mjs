@@ -84,6 +84,7 @@ async function open(
       JSON.stringify({
         user_id: role === "admin" ? 1 : 2,
         role,
+        jti: "team-editor-fixture-session",
         exp: Math.floor(Date.now() / 1000) + 3600,
       }),
     ).toString("base64url") +
@@ -187,6 +188,9 @@ async function open(
           );
     if (url.pathname.endsWith("/paket/12/")) return send(envelope(pkg));
     if (url.pathname.endsWith("/paket/")) return send(pageData([pkg]));
+    if (url.pathname.endsWith("/finance-transactions/cash-balance/")) return send(envelope({ package_id: 12,
+      staff_id: role === "admin" ? 1 : 2, as_of: url.searchParams.get("as_of"), by_currency: Object.fromEntries(["SAR", "IDR"].map(currency => [currency,
+        { amount: null, known_amount: "0.00", opening: null, status: "unresolved", reasons: ["opening_missing"] }])) }));
     if (url.pathname.endsWith("/bus/"))
       return send(
         pageData([
@@ -295,7 +299,7 @@ async function open(
         created_at: "2026-10-16T02:00:00Z",
         package: 12,
         report_type: raw.report_type,
-        schema_version: raw.report_type === "visa" ? 2 : 1,
+        schema_version: raw.report_type === "visa" || raw.input_version === 2 ? 2 : 1,
         report_data: raw.report_data,
         context_snapshot: { package: pkg },
         source_snapshot: {},
@@ -317,6 +321,12 @@ async function open(
                 }
               : { pending_count: 126 },
       };
+      if (raw.input_version === 2) state.saved.result = { jamaah_count: 125, finance: {
+        transactions: raw.report_data.transactions.map(row => ({ ...row, amount: row.item === "Air" ? "0.30" : "500000.00", status: "recorded" })),
+        by_currency: { SAR: { operational_expenses: "0.30", internal_transfer_in: "0.00", internal_transfer_out: "0.00" },
+          IDR: { operational_expenses: "500000.00", internal_transfer_in: "0.00", internal_transfer_out: "0.00" } },
+        cash_balances: { SAR: { amount: "0.70", known_amount: "0.70", status: "complete", cash_on_hand: null, reasons: [] },
+          IDR: { amount: "0.00", known_amount: "0.00", status: "complete", cash_on_hand: "0.00", reasons: [] } }, calculated_at: "2026-10-22T00:00:00Z" } };
       if (state.finalName && raw.report_type === "full_package")
         state.saved.report_data = {
           ...raw.report_data,
@@ -498,7 +508,7 @@ test("Field 1 review: account opens nine ordered items without universal rates; 
       );
     assert.equal(overflow, 0, `inputs overflow ${width}`);
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({
+    if (process.env.QA_SCREENSHOTS === "1") await page.screenshot({
       path: `.qa_runtime/report-editor/field1-form-${width}.png`,
       fullPage: true,
     });
@@ -514,7 +524,7 @@ test("Field 1 review: account opens nine ordered items without universal rates; 
     .first()
     .click();
   await page.waitForFunction(
-    () => document.activeElement?.id === "report_data.expenses.0.quantity",
+    () => document.activeElement?.id === "report_data.transactions.0.quantity",
   );
   assert.equal(
     await page
@@ -606,7 +616,7 @@ test("Field 1 review: list is compact and renders stored SAR/IDR totals, not nin
   await table.getByText("125 jamaah", { exact: true }).waitFor();
   assert.equal(new URL(page.url()).searchParams.get("search"), "terjaga");
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({
+  if (process.env.QA_SCREENSHOTS === "1") await page.screenshot({
     path: ".qa_runtime/report-editor/field1-list-desktop.png",
     fullPage: true,
   });
@@ -622,7 +632,7 @@ test("Field 1 review: list is compact and renders stored SAR/IDR totals, not nin
     1,
   );
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({
+  if (process.env.QA_SCREENSHOTS === "1") await page.screenshot({
     path: ".qa_runtime/report-editor/field1-list-mobile.png",
     fullPage: true,
   });
@@ -1109,6 +1119,7 @@ test("account switch clears retained manual input and source expiry requires man
       JSON.stringify({
         user_id: 3,
         role: "staff",
+        jti: "team-editor-fixture-session",
         exp: Math.floor(Date.now() / 1000) + 3600,
       }),
     ).toString("base64url") +
@@ -1257,103 +1268,46 @@ test("Lapangan 2 uses backend variants, including unknown; Full Paket has distin
   );
 });
 
-test("Admin can create with official formats; Lapangan 1 explicit quantities and separate balances survive server finalization", async (t) => {
+test("Admin can create field finance with explicit quantities, separate opening cash and server-owned snapshots", async (t) => {
   const { page, state } = await open(t, { role: "admin" });
   await choose(page, "field_1");
-  assert.equal(
-    state.requests.some((r) => r.path.endsWith("/report-assignments/")),
-    false,
-  );
+  assert.equal(state.requests.some(r => r.path.endsWith("/report-assignments/")), false);
   await page.getByText("125 jamaah dalam sumber", { exact: true }).waitFor();
-  // This scenario uses two custom lines rather than the nine template items.
   for (let i = 0; i < 9; i++) {
-    await page
-      .locator('[data-testid="report-editor"]')
-      .getByRole("button", { name: /^Hapus / })
-      .first()
-      .click();
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: "Ganti konteks", exact: true })
-      .click();
+    await page.locator('[data-testid="report-editor"]').getByRole("button", { name: /^Hapus / }).first().click();
+    await page.getByRole("dialog").getByRole("button", { name: "Ganti konteks", exact: true }).click();
     await page.getByRole("dialog").waitFor({ state: "hidden" });
   }
-  await page
-    .getByRole("button", { name: "Tambah Pengeluaran", exact: true })
-    .click();
-  assert.equal(
-    await page.getByLabel("Tarif satuan 1 *", { exact: true }).inputValue(),
-    "",
-  );
-  for (const [label, value] of [
-    ["Item 1 *", "Air"],
-    ["Dasar / satuan 1 *", "kardus"],
-    ["Kuantitas 1 *", "3"],
-    ["Tarif satuan 1 *", "0.10"],
-    ["Saldo sebelumnya *", "1"],
-    ["Saldo hari ini *", "0"],
-  ])
-    await page.getByLabel(label, { exact: true }).fill(value);
-  await page
-    .getByRole("button", { name: "Tambah Pengeluaran", exact: true })
-    .click();
+  for (const [index, values] of [[1, ["Air", "kardus", "3", "0.10"]], [2, ["Transport", "mobil", "1", "500000"]]]) {
+    await page.getByRole("button", { name: "Tambah Pengeluaran", exact: true }).click();
+    for (const [label, value] of [[`Item ${index} *`, values[0]], [`Dasar / satuan ${index} *`, values[1]],
+      [`Kuantitas ${index} *`, values[2]], [`Tarif satuan ${index} *`, values[3]], [`Uraian pengeluaran ${index} *`, values[0]]])
+      await page.getByLabel(label, { exact: true }).fill(value);
+  }
   await page.getByLabel("Mata uang 2 *", { exact: true }).selectOption("IDR");
-  for (const [label, value] of [
-    ["Item 2 *", "Transport"],
-    ["Dasar / satuan 2 *", "mobil"],
-    ["Kuantitas 2 *", "1"],
-    ["Tarif satuan 2 *", "500000"],
-    ["Dana awal IDR *", "500000"],
-    ["Dana masuk tambahan IDR *", "0"],
-    ["Uang fisik akhir IDR", "0"],
-  ])
-    await page.getByLabel(label, { exact: true }).fill(value);
+  for (const [currency, amount] of [["SAR", "1"], ["IDR", "500000"]]) {
+    await page.getByLabel(`Catat saldo awal ${currency}`, { exact: true }).check();
+    await page.getByLabel(`Saldo awal ${currency} *`, { exact: true }).fill(amount);
+  }
+  await page.getByLabel("Periksa uang fisik IDR", { exact: true }).check();
+  await page.getByLabel("Uang fisik akhir IDR", { exact: true }).fill("0");
   await page.getByText("0,30 SAR", { exact: true }).waitFor();
-  await page
-    .getByText("Sisa dana hitungan: 0,70 SAR", { exact: true })
-    .waitFor();
-  await page.getByText("Sisa dana hitungan: 0 IDR", { exact: true }).waitFor();
-  state.errorData = {
-    "balances.0.additional_funds": "Saldo tersedia melampaui batas.",
-  };
-  await page
-    .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
-    .click();
-  await page
-    .getByRole("link", { name: "Saldo tersedia melampaui batas.", exact: true })
-    .click();
-  // The editor switches tabs and focuses the field on the next animation frame.
-  await page.waitForFunction(
-    () =>
-      document.activeElement?.id === "report_data.balances.0.additional_funds",
-  );
-  assert.equal(
-    await page.evaluate(() => document.activeElement.id),
-    "report_data.balances.0.additional_funds",
-  );
-  assert.equal(
-    await page
-      .getByLabel("Saldo hari ini *", { exact: true })
-      .getAttribute("aria-invalid"),
-    "true",
-  );
+  state.errorData = { "opening_balances.0.amount": "Saldo tersedia melampaui batas." };
+  await page.getByRole("button", { name: "Simpan & Salin Pesan", exact: true }).click();
+  await page.getByRole("link", { name: "Saldo tersedia melampaui batas.", exact: true }).click();
+  await page.waitForFunction(() => document.activeElement?.id === "report_data.opening_balances.0.amount");
+  assert.equal(await page.getByLabel("Saldo awal SAR *", { exact: true }).getAttribute("aria-invalid"), "true");
   state.errorData = null;
-  await page
-    .getByRole("button", { name: "Simpan & Salin Pesan", exact: true })
-    .click();
-  await page
-    .getByRole("dialog")
-    .getByRole("heading", { name: "Judul final dari server", exact: true })
-    .waitFor();
-  const input = state.requests.filter((r) => r.method === "POST").at(-1).body;
-  assert.deepEqual(
-    input.report_data.expenses.map((e) => e.quantity),
-    [3, 1],
-  );
-  assert.equal(input.report_data.balances[0].cash_on_hand, null);
-  assert.equal(input.report_data.balances[1].currency, "IDR");
-  assert.equal(input.report_data.balances[1].opening_balance, "500000.00");
+  await page.getByRole("button", { name: "Simpan & Salin Pesan", exact: true }).click();
+  await page.getByRole("dialog").getByRole("heading", { name: "Judul final dari server", exact: true }).waitFor();
+  const input = state.requests.filter(r => r.method === "POST").at(-1).body;
+  assert.equal(input.input_version, 2);
+  assert.deepEqual(input.report_data.transactions.map(row => row.quantity), [3, 1]);
+  assert.equal(input.report_data.opening_balances[1].currency, "IDR");
+  assert.equal(input.report_data.opening_balances[1].amount, "500000.00");
+  assert.equal(input.report_data.cash_checks[0].cash_on_hand, "0.00");
 });
+
 test("responsive manual fields, error links and footer stay inside workspace at 375–1440; source failure is not zero", async (t) => {
   const { page, state } = await open(t, { width: 375 });
   await fillManual(page);
@@ -1369,7 +1323,7 @@ test("responsive manual fields, error links and footer stay inside workspace at 
         true,
       );
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({
+    if (process.env.QA_SCREENSHOTS === "1") await page.screenshot({
       path: `.qa_runtime/report-editor/delivery-preview-${width}.png`,
       fullPage: true,
     });
@@ -1397,7 +1351,7 @@ test("responsive manual fields, error links and footer stay inside workspace at 
       [],
     );
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({
+    if (process.env.QA_SCREENSHOTS === "1") await page.screenshot({
       path: `.qa_runtime/report-editor/hotel-${width}.png`,
       fullPage: true,
     });
