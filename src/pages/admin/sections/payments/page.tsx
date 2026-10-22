@@ -45,10 +45,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { formatRupiah } from "../../../../utils/formatRupiah";
 import usePaymentStore from "../../../../stores/paymentStore";
-import { useSettingsStore } from "../../../../stores/settingsStore";
-import { getSarRate, convertIdrToSar, formatSar, detectPaymentCurrency } from "../../../../utils/currency";
+import { currencyPayload, invoiceMoney } from "../../../../features/admin-finance/adminFinance";
 import api from "../../../../services/axios";
 import debounce from "../../../../utils/debounce";
 
@@ -681,13 +679,11 @@ function PendingJamaahPanel({
 
 function VerifyModal({
   payment,
-  sarRate,
   open,
   onOpenChange,
   onDone,
 }: {
   payment: any;
-  sarRate: number;
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onDone: (data?: any) => void;
@@ -696,12 +692,14 @@ function VerifyModal({
   const [note, setNote] = useState("");
 
   const handleAction = async (action: "approve" | "reject") => {
+    const payload = currencyPayload(payment ?? {}, { action, note: note || undefined });
+    if (!payload) {
+      toast.error("Mata uang pembayaran belum terverifikasi. Hubungi petugas.");
+      return;
+    }
     setLoading(true);
     try {
-      const res = await api.post(`/v1/payment/bank-transfer/${payment.id}/verify/`, {
-        action,
-        note: note || undefined,
-      });
+      const res = await api.post(`/v1/payment/bank-transfer/${payment.id}/verify/`, payload);
       toast.success(
         action === "approve"
           ? `Pembayaran ${payment.invoice_number} berhasil di-approve!`
@@ -723,9 +721,6 @@ function VerifyModal({
       ? payment.transfer_proof
       : `${(api.defaults.baseURL ?? "").replace(/\/api\/?$/, "")}${payment.transfer_proof.startsWith("/") ? "" : "/"}${payment.transfer_proof}`
     : null;
-
-  const paymentCurrency = detectPaymentCurrency(payment?.payment_method);
-  const amountSar = convertIdrToSar(Number(payment?.amount ?? 0), sarRate);
 
   // Tentukan apakah ini pembayaran tunai (tidak ada bukti transfer)
   const isCashMethod = ["cash", "bayar_di_tempat"].includes(payment?.payment_method ?? "");
@@ -755,16 +750,7 @@ function VerifyModal({
             </div>
             <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
               <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Nominal Bayar</div>
-              <div className="mt-1 space-y-1">
-                <div className={`flex items-center gap-1.5 ${paymentCurrency === 'SAR' ? 'opacity-40 grayscale' : 'font-bold text-emerald-950'}`}>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">RP</span>
-                  <span className="text-sm font-bold text-gray-900">{formatRupiah(Number(payment?.amount ?? 0))}</span>
-                </div>
-                <div className={`flex items-center gap-1.5 ${paymentCurrency === 'IDR' ? 'opacity-40 grayscale' : 'font-bold text-amber-950'}`}>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">SAR</span>
-                  <span className="text-xs font-semibold text-amber-900">🇸🇦 {formatSar(amountSar)} Real</span>
-                </div>
-              </div>
+              <div className="mt-1 text-sm font-bold text-gray-900">{invoiceMoney(payment ?? {}, payment?.amount)}</div>
             </div>
             <div className="bg-slate-50 rounded-xl p-3 border border-slate-100">
               <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Tipe</div>
@@ -880,12 +866,10 @@ function VerifyModal({
 
 function DetailModal({
   payment,
-  sarRate,
   open,
   onOpenChange,
 }: {
   payment: any;
-  sarRate: number;
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
@@ -894,9 +878,6 @@ function DetailModal({
       ? payment.transfer_proof
       : `${(api.defaults.baseURL ?? "").replace(/\/api\/?$/, "")}${payment.transfer_proof.startsWith("/") ? "" : "/"}${payment.transfer_proof}`
     : null;
-
-  const paymentCurrency = detectPaymentCurrency(payment?.payment_method);
-  const amountSar = convertIdrToSar(Number(payment?.amount ?? 0), sarRate);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -915,16 +896,7 @@ function DetailModal({
           <div className="flex items-center justify-between bg-slate-50 rounded-xl p-4 border border-slate-100">
             <div>
               <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1">Nominal Pembayaran</div>
-              <div className="space-y-1">
-                <div className={`flex items-center gap-1.5 ${paymentCurrency === 'SAR' ? 'opacity-40 grayscale' : 'font-bold text-emerald-950'}`}>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">RP</span>
-                  <span className="text-lg font-bold text-gray-900">{formatRupiah(Number(payment?.amount ?? 0))}</span>
-                </div>
-                <div className={`flex items-center gap-1.5 ${paymentCurrency === 'IDR' ? 'opacity-40 grayscale' : 'font-bold text-amber-950'}`}>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">SAR</span>
-                  <span className="text-sm font-semibold text-amber-900">🇸🇦 {formatSar(amountSar)} Real</span>
-                </div>
-              </div>
+              <div className="text-lg font-bold text-gray-900">{invoiceMoney(payment ?? {}, payment?.amount)}</div>
             </div>
             <StatusBadge status={payment?.status ?? ""} />
           </div>
@@ -1023,9 +995,6 @@ export default function AdminPaymentPage() {
   const [searchParams] = useSearchParams();
   const invoiceParam = searchParams.get("invoice");
 
-  const { settings, fetchSettings } = useSettingsStore();
-  const sarRate = getSarRate(settings);
-
   // Store hanya dipakai untuk stat cards (total transaksi, pending, success, total terkonfirmasi)
   const { payments, getAllData } = usePaymentStore(
     useShallow((state) => ({
@@ -1033,10 +1002,6 @@ export default function AdminPaymentPage() {
       getAllData: state.getAllData,
     }))
   );
-
-  useEffect(() => {
-    fetchSettings();
-  }, [fetchSettings]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<StatusKey>("all");
@@ -1426,29 +1391,14 @@ export default function AdminPaymentPage() {
     {
       key: "amount",
       label: "Nominal",
-      render: (item) => {
-        const currency = detectPaymentCurrency(item.payment_method);
-        const sarVal = convertIdrToSar(Number(item.amount ?? 0), sarRate);
-        return (
+      render: (item) => (
           <div className="space-y-1">
-            <div className={`flex items-center gap-1.5 ${currency === 'SAR' ? 'opacity-40 grayscale' : 'font-bold text-emerald-950'}`}>
-              <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-emerald-100 text-emerald-800 leading-none">RP</span>
-              <span className="font-semibold text-gray-900 text-xs sm:text-sm">
-                {formatRupiah(Number(item.amount ?? 0))}
-              </span>
-            </div>
-            <div className={`flex items-center gap-1.5 ${currency === 'IDR' ? 'opacity-40 grayscale' : 'font-bold text-amber-950'}`}>
-              <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-amber-100 text-amber-800 leading-none">SAR</span>
-              <span className="text-xs font-semibold text-amber-900">
-                🇸🇦 {formatSar(sarVal)} Real
-              </span>
-            </div>
+            <span className="font-semibold text-gray-900 text-xs sm:text-sm">{invoiceMoney(item, item.amount)}</span>
             <div className="pt-0.5">
               <TypeBadge type={item.payment_type ?? ""} />
             </div>
           </div>
-        );
-      },
+        ),
     },
     {
       key: "payment_method",
@@ -1585,9 +1535,6 @@ export default function AdminPaymentPage() {
             const pendingCount = pendingList.length;
             if (pendingCount <= 0) return null;
 
-            // Hitung total nominal pending jika ada
-            const totalPendingAmount = pendingList.reduce((acc: number, cur: any) => acc + (Number(cur.amount) || 0), 0);
-
             return (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-50 to-orange-50/60 border border-amber-300/80 shadow-xs mb-6">
                 <div className="flex items-start sm:items-center gap-3.5">
@@ -1602,11 +1549,6 @@ export default function AdminPaymentPage() {
                       <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-200 text-amber-900 border border-amber-300">
                         Perlu Tindakan
                       </span>
-                      {totalPendingAmount > 0 && (
-                        <span className="text-xs font-semibold text-amber-800/80">
-                          (Total: {formatRupiah(totalPendingAmount)})
-                        </span>
-                      )}
                     </div>
                     <p className="text-xs text-amber-800/90 mt-0.5">
                       Segera periksa bukti transfer dan setujui verifikasi pembayaran jamaah agar tiket dan alokasi kursi dapat segera diproses.
@@ -1786,7 +1728,6 @@ export default function AdminPaymentPage() {
         <>
           <VerifyModal
             payment={selectedPayment}
-            sarRate={sarRate}
             open={verifyOpen}
             onOpenChange={setVerifyOpen}
             onDone={(updated) => {
@@ -1805,7 +1746,6 @@ export default function AdminPaymentPage() {
           />
           <DetailModal
             payment={selectedPayment}
-            sarRate={sarRate}
             open={detailOpen}
             onOpenChange={setDetailOpen}
           />

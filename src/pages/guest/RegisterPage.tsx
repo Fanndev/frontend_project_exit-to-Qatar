@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
@@ -28,11 +28,12 @@ import {
 } from "lucide-react";
 import { useBookingStore } from "../../stores/bookingStore";
 import { useJamaahStore } from "../../stores/useJamaahStore";
-import usePaymentStore from "../../stores/paymentStore";
 import api, { publicApi } from "../../services/axios";
 import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
-import { useSettingsStore } from "../../stores/settingsStore";
-import { getSarRate, convertIdrToSar } from "../../utils/currency";
+import type { Currency } from '../../types/currency';
+import RegistrationCurrency from '../../components/guest/RegistrationCurrency';
+import { registrationRate } from '../../utils/guestPayment';
+import { catalogPriceText } from '../../features/package-catalog/packageCatalog';
 
 import {
   Dialog,
@@ -45,59 +46,17 @@ import { parseRegistrationError } from "../../utils/registrationError";
 import DuplicateDataModal from "../../components/guest/DuplicateDataModal";
 import Footer from "../../components/guest/Footer";
 
-// ─── Types ───────────────────────────────────────────────────────────────────
-type PaymentMethod = "cash" | "bank_transfer" | "payment_gateway";
-
-// State setelah registrasi berhasil
-interface PostRegisterState {
-  invoiceNumber: string;
-  invoiceId?: number;
-  totalAmount?: number;
-  dpAmount?: number;
-  remainingAmount?: number;
-  dueDate?: string;
-  jamaahName?: string;
-  paymentInfo?: any;
-}
-
-// State setelah selectPaymentMethod berhasil
-interface PaymentSelectResult {
-  method?: string;
-  paymentMethod?: string;
-  paymentType?: string;
-  amount?: number;
-  invoiceNumber?: string;
-  // QRIS
-  qrString?: string;
-  paymentHistoryId?: number;
-  // VA
-  vaNumber?: string;
-  vaBank?: string;
-  // Manual / Cash
-  bankAccounts?: any[];
-  instruction?: string;
-}
-
 const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
+  const active = useRef(true);
+  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const { selectedPaket } = useBookingStore();
-  const { preCheck, createData, selectPaymentMethod, isLoading } = useJamaahStore();
-  const { uploadGenericProof, isLoading: isPaymentLoading } = usePaymentStore();
-  const { settings, fetchSettings } = useSettingsStore();
+  const { preCheck, createData, isLoading } = useJamaahStore();
 
-  const sarRate = getSarRate(settings);
-
-  useEffect(() => {
-    fetchSettings();
-  }, [fetchSettings]);
+  const [currency, setCurrency] = useState<Currency | ''>('');
 
   // ── STEPS ──
   const [currentStep, setCurrentStep] = useState(1);
-
-  // ── POST-REGISTER STATE ──
-  const [postRegister, setPostRegister] = useState<PostRegisterState | null>(null);
-  const [paymentResult, setPaymentResult] = useState<PaymentSelectResult | null>(null);
-  const [isCopied, setIsCopied] = useState(false);
 
   // ── STEP 1 DATA ──
   const [agreedToTerms, setAgreedToTerms] = useState(false);
@@ -123,14 +82,7 @@ const RegisterPage: React.FC = () => {
   });
   const [passportPhoto, setPassportPhoto] = useState<File | null>(null);
 
-  // ── STEP 3: PAYMENT SELECTION ──
-  const [paymentType, setPaymentType] = useState<"dp" | "full">("dp");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("bank_transfer");
-  const [transferProof, setTransferProof] = useState<File | null>(null);
-  const [bankAccounts, setBankAccounts] = useState<any[]>([]);
-  const [isLoadingBankAccounts, setIsLoadingBankAccounts] = useState(false);
-  const [isSelectingPayment, setIsSelectingPayment] = useState(false);
-
+  // Validasi pendaftaran
   const [error, setError] = useState<string | null>(null);
   const [blacklistModalOpen, setBlacklistModalOpen] = useState(false);
   const [blacklistMsg, setBlacklistMsg] = useState("");
@@ -138,28 +90,20 @@ const RegisterPage: React.FC = () => {
   const [duplicateMsg, setDuplicateMsg] = useState("");
   const [duplicateField, setDuplicateField] = useState("");
   const [selectedVariant, setSelectedVariant] = useState<any | null>(null);
+  useEffect(() => { setCurrency(''); }, [selectedVariant?.id]);
+  useEffect(() => {
+    setSelectedVariant(selectedPaket?.variants?.[0] ?? null);
+    setCurrency(''); setCurrentStep(1); setError(null); setNik('');
+    setAgreedToTerms(false); setBlacklistModalOpen(false); setDuplicateModalOpen(false);
+    setKtpPhoto(null); setPassportPhoto(null);
+    setFormData({ full_name: '', phone: '', email: '', domicile: '', profession_saudi: '', gender: '', passport_number: '', place_of_birth: '', date_of_birth: '', social_media_link: '', emergency_contact_indonesia: '', emergency_relation: '' });
+  }, [selectedPaket?.id]);
 
   React.useEffect(() => {
     if (selectedPaket && selectedPaket.variants && selectedPaket.variants.length > 0 && !selectedVariant) {
       setSelectedVariant(selectedPaket.variants[0]);
     }
   }, [selectedPaket, selectedVariant]);
-
-  // ── SCREENS ──
-  // "form"         → steps 1, 2, 3
-  // "payment_view" → tampilkan QR / VA / Cash instruksi
-  // "upload_proof" → untuk manual_transfer: upload bukti setelah tahu invoice_number
-  // "success"      → pembayaran/pendaftaran selesai
-  const [screen, setScreen] = useState<"form" | "payment_view" | "upload_proof" | "success">("form");
-
-  React.useEffect(() => {
-    if (selectedPaket) {
-      const isDpAvailable = selectedPaket.dp ? parseFloat(selectedPaket.dp.toString()) > 0 : false;
-      if (!isDpAvailable) {
-        setPaymentType("full");
-      }
-    }
-  }, [selectedPaket]);
 
   if (!selectedPaket) {
     return (
@@ -208,13 +152,8 @@ const RegisterPage: React.FC = () => {
     return true;
   };
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setIsCopied(true);
-    setTimeout(() => setIsCopied(false), 2000);
-  };
-
   const validateStep1 = () => {
+    if (!currency || !registrationRate(selectedVariant, currency)) return 'Pilih mata uang dengan tarif yang tersedia.';
     if (!ktpPhoto) return "Foto KTP wajib diunggah.";
     if (!nik || nik.length !== 16) return "Nomor KTP (NIK) harus 16 digit.";
     return null;
@@ -243,63 +182,6 @@ const RegisterPage: React.FC = () => {
       return "Pendaftaran gagal: Batas usia maksimal adalah 50 tahun.";
     }
     return null;
-  };
-
-  const fetchBankAccounts = useCallback(async () => {
-    setIsLoadingBankAccounts(true);
-    try {
-      const response = await publicApi.get("/v1/payment/bank-accounts/");
-      const data = response.data?.data ?? response.data?.results ?? (Array.isArray(response.data) ? response.data : []);
-      setBankAccounts(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error("Failed to fetch bank accounts", err);
-    } finally {
-      setIsLoadingBankAccounts(false);
-    }
-  }, []);
-
-  // ── Extract invoice data dari berbagai format response backend ─────────────
-  const extractInvoiceData = (res: any): { invoiceNumber: string; invoiceId: number } | null => {
-    // Coba berbagai letak invoice_number yang mungkin dikembalikan backend
-    const invoiceNumber =
-      res?.data?.invoice_number ||
-      res?.data?.invoice?.invoice_number ||
-      res?.invoice?.invoice_number ||
-      res?.invoice_number ||
-      res?.payment_info?.invoice_number;
-
-    const invoiceId =
-      res?.data?.invoice_id ||
-      res?.data?.invoice?.id ||
-      res?.invoice?.id ||
-      res?.invoice_id ||
-      res?.payment_info?.invoice_id;
-
-    if (invoiceNumber && invoiceId) {
-      return { invoiceNumber, invoiceId };
-    }
-    // Jika hanya dapat invoice_number saja
-    if (invoiceNumber) {
-      return { invoiceNumber, invoiceId: invoiceId || 0 };
-    }
-    return null;
-  };
-
-  // ── Parse response dari selectPaymentMethod ────────────────────────────────
-  const parseSelectPaymentResponse = (res: any, method: PaymentMethod): PaymentSelectResult => {
-    const data = res?.data ?? res;
-    return {
-      method,
-      // QRIS
-      qrString: data?.qr_string || data?.gateway_qr_string || data?.qr_code,
-      paymentHistoryId: data?.payment_history_id || data?.payment_history?.id || data?.id,
-      // VA
-      vaNumber: data?.va_number || data?.account_number || data?.virtual_account_number,
-      vaBank: data?.bank_code || data?.bank || data?.bank_name,
-      // Instruction / Bank info
-      instruction: data?.instruction || data?.message,
-      bankAccounts: data?.bank_accounts || data?.bank_account ? [data.bank_account] : undefined,
-    };
   };
 
   // ── STEP NAVIGATION ──────────────────────────────────────────────────────────
@@ -342,16 +224,22 @@ const RegisterPage: React.FC = () => {
   // ── MAIN REGISTRATION FLOW ────────────────────────────
   const handleFinalizeRegistration = async () => {
     setError(null);
+    if (!currency || !registrationRate(selectedVariant, currency)) {
+      setError('Pilih mata uang dengan tarif yang tersedia sebelum mendaftar.'); return;
+    }
+    const existing = useBookingStore.getState().currentInvoice;
+    if (existing) { navigate(`/package-payment/${encodeURIComponent(existing.invoice_number)}`); return; }
 
-    // STEP A: Register Jamaah → dapat invoice_number
+    // Invoice final dan token disimpan oleh createData.
     let res;
     try {
       res = await createData({
         package_id: selectedPaket.id,
+        currency,
         ktp_number: nik,
         ktp_photo: ktpPhoto!,
         passport_photo: passportPhoto!,
-        payment_type: "full", // Will be overridden in payment page, setting default here
+        payment_type: "full",
         service_type: "full_package",
         variant_id: selectedVariant?.id || undefined,
         ...formData,
@@ -372,383 +260,19 @@ const RegisterPage: React.FC = () => {
       return;
     }
 
-    if (!res) {
-      setError("Pendaftaran gagal. Silakan periksa kembali data Anda.");
-      return;
-    }
+    if (!res || !active.current) return;
 
-    const invoiceData = extractInvoiceData(res);
+    const invoiceData = res?.data?.invoice;
     if (!invoiceData) {
-      // Registrasi berhasil tapi tidak dapat invoice_number — fallback redirect home
-      navigate("/");
+      setError('Pendaftaran tersimpan, tetapi invoice belum tersedia. Hubungi operator sebelum mendaftar ulang.');
       return;
     }
-
-    setPostRegister({
-      invoiceNumber: invoiceData.invoiceNumber,
-      invoiceId: invoiceData.invoiceId,
-      paymentInfo: res?.data?.payment_info || res?.payment_info,
-    });
 
     // Redirect to Payment Page
-    navigate(`/package-payment/${invoiceData.invoiceNumber}`, {
-      state: {
-        paymentInfo: res?.data?.payment_info || res?.payment_info,
-        selectedVariant: selectedVariant
-      }
-    });
+    navigate('/package-payment/' + encodeURIComponent(invoiceData.invoice_number));
   };
 
-  // ── UPLOAD BUKTI TRANSFER ─────────────────────────────────────────────────
-  const handleUploadProof = async (invoiceNumber?: string) => {
-    const invNum = invoiceNumber || postRegister?.invoiceNumber;
-    if (!invNum || !transferProof) return;
-
-    const uploadRes = await uploadGenericProof({
-      invoice_number: invNum,
-      payment_type: paymentType,
-      payment_method: "bank_transfer",
-      photo: transferProof,
-    });
-
-    if (uploadRes) {
-      setScreen("success");
-    } else {
-      setError("Gagal mengunggah bukti transfer. Silakan coba lagi.");
-    }
-  };
-
-  // ─── Error mapping backend → pesan UI ────────────────────────────────────────
-  const mapRegistrationError = (err: any): string => {
-    const raw =
-      err?.response?.data?.detail ||
-      err?.response?.data?.message ||
-      err?.response?.data?.ktp_number?.[0] ||
-      err?.response?.data?.non_field_errors?.[0] ||
-      err?.message ||
-      "Terjadi kesalahan. Silakan coba lagi.";
-
-    const lower = typeof raw === "string" ? raw.toLowerCase() : "";
-    if (lower.includes("ktp") && (lower.includes("already") || lower.includes("terdaftar") || lower.includes("duplicate") || lower.includes("exist")))
-      return "NIK ini sudah terdaftar pada paket yang dipilih. Hubungi admin jika Anda merasa ini keliru.";
-    if (lower.includes("kuota") || lower.includes("quota") || lower.includes("penuh") || lower.includes("full"))
-      return "Kuota paket ini sudah penuh. Silakan pilih paket lain.";
-    if (lower.includes("aktif") || lower.includes("active") || lower.includes("not active") || lower.includes("inactive"))
-      return "Paket ini sedang tidak aktif. Silakan pilih paket lain.";
-    if (lower.includes("bus") && lower.includes("full"))
-      return "Bus yang tersedia sudah penuh untuk paket ini.";
-    return typeof raw === "string" ? raw : "Terjadi kesalahan. Silakan coba lagi.";
-  };
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // RENDER: PAYMENT VIEW (QRIS / VA / CASH)
-  // ─────────────────────────────────────────────────────────────────────────────
-  if (screen === "payment_view" && paymentResult) {
-    return (
-      <div className="min-h-screen bg-[#FDFDFD] pb-32">
-        <div className="bg-white px-6 pt-12 pb-6 flex items-center justify-between sticky top-0 z-30 border-b border-gray-50">
-          <button onClick={() => setScreen("form")} className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-900 transition-all active:scale-90">
-            <ChevronLeft size={20} />
-          </button>
-          <div className="text-center">
-            <h1 className="text-lg font-black text-gray-900 uppercase tracking-tight">Pembayaran</h1>
-            <p className="text-[10px] text-rose-500 font-bold uppercase tracking-widest">{selectedPaket.name}</p>
-          </div>
-          <div className="w-10" />
-        </div>
-
-        <div className="max-w-xl mx-auto px-6 mt-8 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-
-          {/* Invoice info */}
-          <div className="bg-white rounded-[32px] p-6 border border-gray-100 shadow-sm">
-            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">No. Invoice</p>
-            <p className="text-base font-black text-gray-900 font-mono">{postRegister?.invoiceNumber || "—"}</p>
-          </div>
-
-          {/* PAYMENT GATEWAY: QRIS */}
-          {paymentResult.method === "payment_gateway" && paymentResult.qrString && (
-            <div className="bg-white rounded-[32px] p-8 border border-gray-100 shadow-sm text-center space-y-6">
-              <div>
-                <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Scan QR Code Berikut</p>
-                <p className="text-sm text-gray-500">QRIS via Midtrans — berlaku 60 menit</p>
-              </div>
-              <div className="flex justify-center">
-                <div className="p-4 bg-white rounded-2xl border-2 border-[#8B1E3F]/10 shadow-sm">
-                  {/* Render QR string sebagai image menggunakan API QR */}
-                  <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(paymentResult.qrString)}`}
-                    alt="QR Code Pembayaran"
-                    className="w-48 h-48 rounded-xl"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).style.display = "none";
-                    }}
-                  />
-                </div>
-              </div>
-              <div className="bg-amber-50 border border-amber-100 rounded-2xl p-4">
-                <p className="text-xs font-bold text-amber-700 text-center">
-                  Setelah pembayaran berhasil, status akan diperbarui otomatis via webhook Midtrans.
-                </p>
-              </div>
-              <button
-                onClick={() => setScreen("success")}
-                className="w-full bg-gray-900 text-white py-4 rounded-2xl font-black text-sm uppercase tracking-widest"
-              >
-                Saya Sudah Bayar
-              </button>
-            </div>
-          )}
-
-          {/* PAYMENT GATEWAY: Virtual Account */}
-          {paymentResult.method === "payment_gateway" && !paymentResult.qrString && paymentResult.vaNumber && (
-            <div className="bg-white rounded-[32px] p-8 border border-gray-100 shadow-sm space-y-6">
-              <div className="text-center">
-                <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Virtual Account</p>
-                {paymentResult.vaBank && (
-                  <p className="text-sm font-bold text-gray-600 uppercase">{paymentResult.vaBank}</p>
-                )}
-              </div>
-              <div className="bg-gray-50 rounded-2xl p-6 text-center">
-                <p className="text-xs text-gray-400 font-bold mb-2">Nomor Virtual Account</p>
-                <div className="flex items-center justify-center gap-3">
-                  <span className="text-2xl font-black text-gray-900 font-mono tracking-widest">{paymentResult.vaNumber}</span>
-                  <button onClick={() => copyToClipboard(paymentResult.vaNumber!)} className="text-[#8B1E3F]">
-                    {isCopied ? <CheckCircle2 size={20} className="text-emerald-500" /> : <Copy size={20} />}
-                  </button>
-                </div>
-              </div>
-              <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4">
-                <p className="text-xs font-bold text-blue-700 text-center">
-                  Transfer sesuai nominal DP Anda ke nomor VA di atas. Status akan diperbarui otomatis setelah pembayaran berhasil.
-                </p>
-              </div>
-              <button
-                onClick={() => setScreen("success")}
-                className="w-full bg-gray-900 text-white py-4 rounded-2xl font-black text-sm uppercase tracking-widest"
-              >
-                Saya Sudah Transfer
-              </button>
-            </div>
-          )}
-
-          {/* PAYMENT GATEWAY: Tidak ada QR / VA — tampilkan success */}
-          {paymentResult.method === "payment_gateway" && !paymentResult.qrString && !paymentResult.vaNumber && (
-            <div className="bg-white rounded-[32px] p-8 border border-gray-100 shadow-sm text-center space-y-4">
-              <div className="w-16 h-16 bg-orange-50 rounded-full flex items-center justify-center mx-auto">
-                <QrCode size={32} className="text-orange-500" />
-              </div>
-              <h3 className="font-black text-lg text-gray-900">Permintaan Pembayaran Diterima</h3>
-              <p className="text-sm text-gray-500">Pembayaran Anda sedang diproses. Admin akan menghubungi Anda melalui WhatsApp.</p>
-              <button onClick={() => setScreen("success")} className="w-full bg-gray-900 text-white py-4 rounded-2xl font-black text-sm uppercase tracking-widest">
-                Lanjutkan
-              </button>
-            </div>
-          )}
-
-          {/* CASH: Instruksi bayar di kantor */}
-          {paymentResult.method === "cash" && (
-            <div className="bg-white rounded-[32px] p-8 border border-gray-100 shadow-sm text-center space-y-6">
-              <div className="w-16 h-16 bg-[#8B1E3F]/10 rounded-full flex items-center justify-center mx-auto">
-                <Banknote size={32} className="text-[#8B1E3F]" />
-              </div>
-              <div>
-                <h3 className="font-black text-xl text-gray-900 mb-2">Bayar di Kantor</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">
-                  Silakan kunjungi kantor kami untuk menyelesaikan pembayaran secara tunai. Bawa bukti nomor invoice Anda.
-                </p>
-              </div>
-              <div className="bg-gray-50 rounded-2xl p-4 text-left space-y-2">
-                <div className="flex justify-between">
-                  <span className="text-xs font-black text-gray-400 uppercase tracking-widest">No. Invoice</span>
-                  <span className="text-xs font-bold text-gray-900 font-mono">{postRegister?.invoiceNumber}</span>
-                </div>
-              </div>
-              {paymentResult.instruction && (
-                <div className="bg-amber-50 border border-amber-100 rounded-2xl p-4">
-                  <p className="text-xs font-bold text-amber-700">{paymentResult.instruction}</p>
-                </div>
-              )}
-              <button onClick={() => setScreen("success")} className="w-full bg-gray-900 text-white py-4 rounded-2xl font-black text-sm uppercase tracking-widest">
-                Mengerti
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // RENDER: UPLOAD PROOF (setelah register berhasil, manual_transfer, belum ada bukti)
-  // ─────────────────────────────────────────────────────────────────────────────
-  if (screen === "upload_proof") {
-    return (
-      <div className="min-h-screen bg-[#FDFDFD] pb-32">
-        <div className="bg-white px-6 pt-12 pb-6 flex items-center justify-between sticky top-0 z-30 border-b border-gray-50">
-          <button onClick={() => setScreen("form")} className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-900 transition-all active:scale-90">
-            <ChevronLeft size={20} />
-          </button>
-          <div className="text-center">
-            <h1 className="text-lg font-black text-gray-900 uppercase tracking-tight">Upload Bukti Transfer</h1>
-          </div>
-          <div className="w-10" />
-        </div>
-
-        <div className="max-w-xl mx-auto px-6 mt-8 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          {/* Bank Accounts */}
-          <div className="bg-[#FAFAFA] border border-gray-100 rounded-2xl p-4">
-            <h4 className="text-xs font-black text-gray-900 uppercase tracking-widest mb-3">Transfer ke Rekening</h4>
-            {isLoadingBankAccounts ? (
-              <div className="flex items-center gap-2 text-gray-600 text-sm">
-                <Loader2 size={16} className="animate-spin" /> Memuat data rekening...
-              </div>
-            ) : bankAccounts.length > 0 ? (
-              <div className="space-y-3">
-                {bankAccounts.map((account: any) => (
-                  <div key={account.id} className="bg-white rounded-xl p-3 shadow-sm border border-gray-100">
-                    <p className="text-xs text-gray-500 font-bold">
-                      {account.bank_name === "other" ? account.custom_bank_name : (account.display_bank_name || account.bank_name)}
-                    </p>
-                    <div className="flex items-center gap-2 mt-1">
-                      <p className="text-sm font-black text-gray-900 tracking-wider">{account.account_number}</p>
-                      <button onClick={() => copyToClipboard(account.account_number)} className="text-[#8B1E3F]">
-                        {isCopied ? <CheckCircle2 size={14} className="text-emerald-500" /> : <Copy size={14} />}
-                      </button>
-                    </div>
-                    <p className="text-[10px] text-gray-400 uppercase mt-0.5">{account.account_holder_name}</p>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs text-rose-600">Silakan hubungi admin untuk informasi rekening.</p>
-            )}
-          </div>
-
-          {/* Upload bukti */}
-          <div className="space-y-3">
-            <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Unggah Bukti Transfer</label>
-            <div
-              className={`relative h-64 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${transferProof ? "border-[#8B1E3F]/30 bg-amber-50/20 text-[#8B1E3F]" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"}`}
-              onClick={() => document.getElementById("transfer_proof_upload")?.click()}
-            >
-              {transferProof ? (
-                <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
-                  <div className="w-16 h-16 rounded-full bg-[#8B1E3F] text-white flex items-center justify-center mb-4 shadow-lg shadow-rose-900/20">
-                    <CheckCircle2 size={32} />
-                  </div>
-                  <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{transferProof.name}</span>
-                  <button type="button" className="mt-2 px-3.5 py-1.5 bg-[#FAFAFA] text-white rounded-xl text-[10px] font-bold uppercase min-h-0 border-none hover:bg-[#72112e] transition-all active:scale-95" onClick={(e) => { e.stopPropagation(); setTransferProof(null); }}>Ganti Foto</button>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center text-center px-6">
-                  <div className="w-16 h-16 rounded-3xl bg-white shadow-sm flex items-center justify-center text-[#8B1E3F] mb-4">
-                    <Upload size={28} />
-                  </div>
-                  <span className="text-[14px] font-black text-gray-900">Ketuk untuk Upload Bukti Transfer</span>
-                </div>
-              )}
-              <input id="transfer_proof_upload" type="file" accept="image/jpeg,image/png,image/webp,image/jpg" className="hidden" onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file && validateImage(file)) setTransferProof(file);
-              }} />
-            </div>
-          </div>
-
-          {error && <div className="bg-rose-50 text-rose-600 text-[11px] font-bold p-4 rounded-2xl flex items-center gap-2 border border-rose-100">
-            <AlertCircle size={14} /> {error}
-          </div>}
-
-          <button
-            disabled={!transferProof || isPaymentLoading}
-            onClick={() => handleUploadProof()}
-            className="w-full bg-[#8B1E3F] text-white py-5 rounded-[24px] font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 active:scale-[0.98] transition-all shadow-xl shadow-rose-900/20 disabled:bg-gray-200 disabled:shadow-none"
-          >
-            {isPaymentLoading ? <Loader2 className="animate-spin" /> : <>Kirim Bukti Transfer <ChevronRight size={18} /></>}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // RENDER: SUCCESS
-  // ─────────────────────────────────────────────────────────────────────────────
-  if (screen === "success") {
-    const methodLabel = {
-      cash: "Cash (Bayar di Kantor)",
-      bank_transfer: "Transfer Manual Bank",
-      payment_gateway: "Payment Gateway (Midtrans)",
-    }[paymentMethod];
-
-    return (
-      <div className="min-h-screen bg-[#FDFDFD] flex items-center justify-center p-6">
-        <div className="bg-white w-full max-w-sm rounded-[40px] p-8 shadow-2xl animate-in zoom-in-95 duration-300 relative overflow-hidden">
-          <div className="flex flex-col items-center text-center space-y-6">
-            <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center text-emerald-500 shadow-inner">
-              <CheckCircle2 size={44} />
-            </div>
-            <div className="space-y-2">
-              <h3 className="text-2xl font-black text-gray-900">Pendaftaran Berhasil!</h3>
-              <p className="text-sm text-gray-400 font-medium leading-relaxed">
-                Pendaftaran Anda sedang menunggu verifikasi admin setelah pembayaran diterima.
-              </p>
-            </div>
-
-            <div className="w-full bg-gray-50 rounded-3xl p-6 space-y-4 text-left border border-gray-100">
-              <div className="flex justify-between items-center">
-                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Nama</span>
-                <span className="text-sm font-bold text-gray-900">{formData.full_name}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">NIK</span>
-                <span className="text-sm font-bold text-gray-900">{nik}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">WhatsApp</span>
-                <span className="text-sm font-bold text-gray-900">{formData.phone}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Paket</span>
-                <span className="text-sm font-bold text-[#8B1E3F]">{selectedPaket.name}</span>
-              </div>
-              {postRegister?.invoiceNumber && (
-                <div className="flex justify-between items-center">
-                  <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">No. Invoice</span>
-                  <span className="text-xs font-bold text-gray-900 font-mono">{postRegister.invoiceNumber}</span>
-                </div>
-              )}
-              <div className="flex justify-between items-center">
-                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Metode</span>
-                <span className="text-xs font-bold text-gray-700">{methodLabel}</span>
-              </div>
-            </div>
-
-            {selectedPaket?.whatsapp_group && (
-              <a
-                href={selectedPaket.whatsapp_group}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full bg-[#25D366] hover:bg-[#1fb85e] text-white py-4 rounded-2xl font-black text-sm uppercase tracking-wider shadow-lg shadow-green-600/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2.5"
-              >
-                <Users size={18} />
-                Gabung Grup WhatsApp
-              </a>
-            )}
-
-            <button
-              onClick={() => navigate("/")}
-              className="w-full bg-gray-900 hover:bg-black text-white py-4 rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-gray-200 active:scale-[0.98] transition-all"
-            >
-              Kembali ke Beranda
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // RENDER: FORM (Steps 1, 2, 3)
+  // Form pendaftaran
   // ─────────────────────────────────────────────────────────────────────────────
 
   const renderBenefitText = (text: string) => {
@@ -784,6 +308,7 @@ const RegisterPage: React.FC = () => {
           </div>
 
           {/* STEP 1: KTP UPLOAD & NIK CHECK */}
+          {currentStep === 1 && <RegistrationCurrency variant={selectedVariant} value={currency} onChange={setCurrency} disabled={isLoading} />}
           {currentStep === 1 && (
             <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="space-y-3">
@@ -803,7 +328,7 @@ const RegisterPage: React.FC = () => {
                   </div>
                   <div className="text-right">
                     <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Harga Paket</p>
-                    <p className="text-lg font-black text-[#8B1E3F] mt-1">{(selectedVariant?.price || selectedPaket.price) ? `Rp ${Number(selectedVariant?.price || selectedPaket.price).toLocaleString("id-ID")}` : "Rp 0"}</p>
+                    <p className="text-lg font-black text-[#8B1E3F] mt-1">{catalogPriceText(selectedVariant ?? selectedPaket, 'price')}</p>
                   </div>
                 </div>
                 <div className="border-t border-[#8B1E3F]/10 pt-3">
@@ -857,7 +382,7 @@ const RegisterPage: React.FC = () => {
                     {selectedPaket.variants.map((v: any) => (
                       <div
                         key={v.id}
-                        onClick={() => setSelectedVariant(v)}
+                        onClick={() => !isLoading && setSelectedVariant(v)}
                         className={`relative overflow-hidden rounded-[20px] border-2 ${selectedVariant?.id === v.id ? 'border-[#8B1E3F] bg-white ring-4 ring-[#8B1E3F]/10' : 'border-gray-200 bg-white hover:border-[#8B1E3F]/40'} p-5 cursor-pointer transition-all shadow-sm`}
                       >
                         <div className="flex justify-between items-start mb-3">
@@ -898,19 +423,9 @@ const RegisterPage: React.FC = () => {
                           <div className="text-left md:text-right flex-shrink-0 bg-gray-50 md:bg-transparent p-3 md:p-0 rounded-xl">
                             <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Total Harga</p>
                             <div className="flex flex-col md:items-end gap-1">
-                              <p className="text-xl font-black text-[#8B1E3F]">Rp {Number(v.price).toLocaleString('id-ID')}</p>
-                              <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/80">
-                                🇸🇦 SAR {convertIdrToSar(Number(v.price), sarRate).toLocaleString('id-ID')}
-                              </span>
+                              <p className="text-xl font-black text-[#8B1E3F]">{catalogPriceText(v, 'price')}</p>
                             </div>
-                            {v.dp_amount ? (
-                              <p className="text-xs text-gray-500 font-bold mt-1.5">
-                                Bisa DP: Rp {Number(v.dp_amount).toLocaleString('id-ID')}{" "}
-                                <span className="text-amber-700 font-semibold">(SAR {convertIdrToSar(Number(v.dp_amount), sarRate).toLocaleString('id-ID')})</span>
-                              </p>
-                            ) : (
-                              <p className="text-xs text-green-600 font-bold mt-1">Tanpa DP (Lunas)</p>
-                            )}
+                            <p className="text-xs text-gray-500 font-bold mt-1.5">DP: {catalogPriceText(v, 'dp_amount')}</p>
                           </div>
                         </div>
                       </div>

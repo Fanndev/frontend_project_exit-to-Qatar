@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "./../../../../components/ui/dialog";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { BulkAction, ColumnConfig } from "../../../../types/table";
 import { RichTextEditor } from "../../../../components/RichText";
 import { MyTable } from "../../../../components/MyTable";
@@ -21,19 +21,18 @@ import {
   Users,
   MessageSquare,
   Send,
-  Loader2,
 } from "lucide-react";
 import useServiceStore from "../../../../stores/serviceStore";
 import { useSettingsStore } from "../../../../stores/settingsStore";
 import { toast } from "react-toastify";
-import { formatRupiah } from "../../../../utils/formatRupiah";
+import { CatalogPriceInputs } from "../../../../features/package-catalog/CatalogPriceInputs";
 import { formatDate } from "../../../../utils/formatDate";
 import type { Service } from "../../../../types/service";
 import api from "../../../../services/axios";
 import GregorianDatePicker from "../../../../components/GregorianDatePicker";
 import { usePackageCatalog } from "../../../../features/package-catalog/usePackageCatalog";
 import { PackageCatalogToolbar } from "../../../../features/package-catalog/PackageCatalogToolbar";
-import { defaultPackageFilters, filterPackages, localDateKey, packageDate, packageServiceType, type CatalogPackage, type PackageFilters } from "../../../../features/package-catalog/packageCatalog";
+import { catalogPriceFields, catalogPricePayload, catalogPriceText, catalogFormErrors, defaultPackageFilters, filterPackages, localDateKey, packageDate, packageServiceType, type CatalogPackage, type PackageFilters } from "../../../../features/package-catalog/packageCatalog";
 import { PackageRowActions, PackageStatusBadges } from "../../../../features/package-catalog/PackageRowActions";
 import { useAuthStore } from "../../../../stores/authStore";
 import { handleApiError } from "../../../../utils/handleError";
@@ -326,15 +325,16 @@ export default function AdminServicePage() {
   const [selectedPkgForEdit, setSelectedPkgForEdit] = useState<any | null>(null);
   const [packageType, setPackageType] = useState<'full_package' | 'visa_only' | 'reactivation_visa'>('full_package');
   const [isSaving, setIsSaving] = useState(false);
+  const [priceErrors, setPriceErrors] = useState<Record<string, string>>({});
+  const savePending = useRef(false);
+  const saveRequest = useRef(0);
+  const sessionToken = useAuthStore(state => state.accessToken);
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<Record<string, any>>({
     name: '',
     group: '',
     description: '',
     departure_date: '',
-    price: '',
-    dp: '',
-    visa_price: '',
     package_stage: 'preparation',
     is_registration_closed: false,
     whatsapp_group: '',
@@ -344,16 +344,18 @@ export default function AdminServicePage() {
   });
 
   // Variant rows state (only for new package creation)
-  const [variantRows, setVariantRows] = useState<Array<{
-    name: string;
-    price: string;
-    dp_amount: string;
-    benefits: string; // newline-separated
-  }>>([]);
+  const [variantRows, setVariantRows] = useState<Array<Record<string, string>>>([]);
+  const addVariantRow = () => setVariantRows(prev => [...prev, { name: '', benefits: '' }]);
 
-  const addVariantRow = () => setVariantRows(prev => [...prev, {
-    name: '', price: '', dp_amount: '', benefits: ''
-  }]);
+  useEffect(() => {
+    saveRequest.current++;
+    savePending.current = false;
+    setIsAddModalOpen(false);
+    setSelectedPkgForEdit(null);
+    setVariantRows([]);
+    setPriceErrors({});
+    setIsSaving(false);
+  }, [sessionToken, role]);
 
   const removeVariantRow = (idx: number) => setVariantRows(prev => prev.filter((_, i) => i !== idx));
 
@@ -366,16 +368,13 @@ export default function AdminServicePage() {
         (selectedPkgForEdit.has_visa_only ? 'visa_only' : 'full_package');
       setPackageType(detectedType);
 
-      const parsePrice = (val: any) => val ? String(Math.round(parseFloat(val))) : '';
 
       setFormData({
         name: selectedPkgForEdit.name || '',
         group: selectedPkgForEdit.group || '',
         description: selectedPkgForEdit.description || '',
         departure_date: selectedPkgForEdit.departure_date ? String(selectedPkgForEdit.departure_date).split('T')[0] : '',
-        price: parsePrice(selectedPkgForEdit.price),
-        dp: parsePrice(selectedPkgForEdit.dp),
-        visa_price: parsePrice(selectedPkgForEdit.visa_price),
+        ...Object.fromEntries(catalogPriceFields(detectedType).map(field => [field.name, selectedPkgForEdit[field.name] ?? ""])),
         package_stage: selectedPkgForEdit.package_stage || 'preparation',
         is_registration_closed: selectedPkgForEdit.is_registration_closed || false,
         whatsapp_group: selectedPkgForEdit.whatsapp_group || '',
@@ -393,9 +392,6 @@ export default function AdminServicePage() {
         group: '',
         description: '',
         departure_date: '',
-        price: '',
-        dp: '',
-        visa_price: '',
         package_stage: 'preparation',
         is_registration_closed: false,
         whatsapp_group: '',
@@ -404,124 +400,65 @@ export default function AdminServicePage() {
         registration_end_date: '',
       });
     }
+    setPriceErrors({});
   }, [selectedPkgForEdit, isAddModalOpen]);
 
-  const formatCurrency = (val: string | number) => {
-    if (val === "" || val === null || val === undefined) return "";
-    const clean = String(val).replace(/\D/g, "");
-    if (!clean) return "";
-    return `Rp ${Number(clean).toLocaleString("id-ID")}`;
+  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = event.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    if (["price", "dp", "visa_price"].includes(name)) {
-      const rawValue = value.replace(/\D/g, "");
-      setFormData(prev => ({ ...prev, [name]: rawValue }));
-    } else {
-      setFormData(prev => ({ ...prev, [name]: value }));
-    }
-  };
-
-  const handleFormSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isSaving) return;
+  const handleFormSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (savePending.current || !canManage) return;
+    const session = useAuthStore.getState();
+    const version = ++saveRequest.current;
+    const active = () => version === saveRequest.current && useAuthStore.getState().accessToken === session.accessToken && useAuthStore.getState().role === session.role;
+    savePending.current = true;
     setIsSaving(true);
-
-    if (packageType === 'visa_only' && (!formData.visa_price || Number(formData.visa_price) <= 0)) {
-      toast.error("Harga layanan Visa Only harus lebih dari 0.");
-      setIsSaving(false);
-      return;
-    }
-    if (packageType !== 'visa_only' && (!formData.price || Number(formData.price) <= 0)) {
-      toast.error("Harga paket harus lebih dari 0.");
-      setIsSaving(false);
-      return;
-    }
-    if (packageType !== 'visa_only' && formData.dp && formData.price && Number(formData.dp) >= Number(formData.price)) {
-      toast.error(`DP (Rp ${Number(formData.dp).toLocaleString("id-ID")}) harus lebih kecil dari harga paket (Rp ${Number(formData.price).toLocaleString("id-ID")}).`);
-      setIsSaving(false);
-      return;
-    }
-
-    const initialVariants = selectedPkgForEdit ? [] : variantRows.map(v => ({
-      name: v.name.trim(),
-      price: Number(v.price),
-      dp_amount: packageType === 'visa_only' ? null : (v.dp_amount ? Number(v.dp_amount) : null),
-      variant_type: packageType,
-      benefits: v.benefits.split('\n').map(b => b.trim()).filter(Boolean),
-      is_active: true,
-    }));
-    if (initialVariants.some(v => !v.name || !Number.isFinite(v.price) || v.price <= 0 ||
-      (v.dp_amount !== null && (!Number.isFinite(v.dp_amount) || v.dp_amount < 0 || v.dp_amount >= v.price)))) {
-      toast.error("Lengkapi nama dan harga setiap varian. DP harus lebih kecil dari harga varian.");
-      setIsSaving(false);
-      return;
-    }
-    const firstVariant = initialVariants[0];
-    if (firstVariant && (firstVariant.price !== Number(packageType === 'visa_only' ? formData.visa_price : formData.price) ||
-      firstVariant.dp_amount !== (packageType === 'visa_only' ? null : (formData.dp ? Number(formData.dp) : null)))) {
-      toast.error("Harga dan DP paket harus sama dengan varian pertama.");
-      setIsSaving(false);
-      return;
-    }
-
-    let payload: Record<string, any> = {
-      name: formData.name,
-      group: formData.group,
-      description: formData.description,
-      whatsapp_group: formData.whatsapp_group,
-      package_type: packageType,
-      is_registration_closed: formData.is_registration_closed,
-      registration_start_date: formData.registration_start_date || null,
-      registration_end_date: formData.registration_end_date || null,
-    };
-
-    const todayStr = new Date().toISOString().split('T')[0];
-
-    if (packageType === 'full_package') {
-      payload.departure_date = formData.departure_date;
-      payload.terms_and_conditions = formData.terms_and_conditions;
-      payload.price = formData.price ? Number(formData.price) : 0;
-      payload.dp = formData.dp ? Number(formData.dp) : null;
-      payload.visa_price = null;
-      payload.visa_dp = null;
-      payload.package_stage = formData.package_stage;
-    } else if (packageType === 'visa_only') {
-      payload.departure_date = formData.departure_date || todayStr;
-      payload.terms_and_conditions = formData.terms_and_conditions;
-      payload.price = 0; // Harus dikirim karena field backend mewajibkan price
-      payload.dp = null;
-      payload.visa_price = formData.visa_price ? Number(formData.visa_price) : 0;
-      payload.visa_dp = null; // Strictly no DP for visa only
-      payload.package_stage = formData.package_stage;
-    } else if (packageType === 'reactivation_visa') {
-      payload.departure_date = formData.departure_date || todayStr;
-      payload.terms_and_conditions = formData.terms_and_conditions;
-      payload.price = formData.price ? Number(formData.price) : 0;
-      payload.dp = formData.dp ? Number(formData.dp) : null;
-      payload.visa_price = null;
-      payload.visa_dp = null;
-      payload.package_stage = 'preparation'; // Backend validator mewajibkan preparation untuk reactivation_visa
-    }
-
+    setPriceErrors({});
     try {
-      let res: any;
-      if (selectedPkgForEdit) {
-        res = await useServiceStore.getState().updateData({ ...payload, id: selectedPkgForEdit.id });
-      } else {
-        if (initialVariants.length) payload.initial_variants = initialVariants;
-        res = await useServiceStore.getState().createData(payload);
+      const prices = catalogPricePayload(formData, packageType, false, selectedPkgForEdit ?? undefined);
+      const initialVariants = selectedPkgForEdit ? [] : variantRows.map((variant, index) => {
+        if (!variant.name.trim()) throw Object.assign(new Error("Isi nama setiap varian."), { fieldErrors: { form: `Nama pilihan #${index + 1} wajib diisi.` } });
+        try {
+          return { name: variant.name.trim(), ...catalogPricePayload(variant, packageType, true), variant_type: packageType, benefits: variant.benefits.split("\n").map(value => value.trim()).filter(Boolean), is_active: true };
+        } catch (failure) {
+          throw Object.assign(new Error("Periksa tarif varian."), { fieldErrors: Object.fromEntries(Object.entries(catalogFormErrors(failure)).map(([field, message]) => [`initial_variants.${index}.${field}`, message])) });
+        }
+      });
+      if (initialVariants[0]) {
+        const first = initialVariants[0] as Record<string, unknown>;
+        for (const suffix of ["sar", "idr"]) {
+          const base = packageType === "visa_only" ? "visa_price" : "price";
+          if (Number(prices[`${base}_${suffix}`] ?? 0) !== Number(first[`price_${suffix}`] ?? 0) || Number(prices[`dp_${suffix}`] ?? 0) !== Number(first[`dp_amount_${suffix}`] ?? 0)) {
+            throw Object.assign(new Error("Tarif varian pertama harus sama dengan paket."), { fieldErrors: { [`initial_variants.0.price_${suffix}`]: `Harga dan DP ${suffix.toUpperCase()} varian pertama harus sama dengan paket.` } });
+          }
+        }
       }
-      if (res) {
+      const payload: Record<string, unknown> = {
+        name: formData.name, group: formData.group, description: formData.description,
+        whatsapp_group: formData.whatsapp_group, terms_and_conditions: formData.terms_and_conditions,
+        package_type: packageType, is_registration_closed: formData.is_registration_closed,
+        registration_start_date: formData.registration_start_date || null, registration_end_date: formData.registration_end_date || null,
+        departure_date: formData.departure_date || (packageType !== "full_package" ? localDateKey() : ""),
+        package_stage: packageType === "reactivation_visa" ? "preparation" : formData.package_stage,
+        ...prices,
+      };
+      if (initialVariants.length) payload.initial_variants = initialVariants;
+      const store = useServiceStore.getState();
+      const result = selectedPkgForEdit ? await store.updateData({ ...payload, id: selectedPkgForEdit.id }) : await store.createData(payload);
+      if (!active()) return;
+      if (result) {
         setVariantRows([]);
         setIsAddModalOpen(false);
         await getAllData();
       }
-    } catch (err: any) {
-      handleApiError(err, "Paket belum berhasil disimpan.");
+    } catch (failure) {
+      if (active()) setPriceErrors(catalogFormErrors(failure));
     } finally {
-      setIsSaving(false);
+      if (version === saveRequest.current) savePending.current = false;
+      if (active()) setIsSaving(false);
     }
   };
 
@@ -644,41 +581,12 @@ export default function AdminServicePage() {
     {
       key: "price", label: "Harga",
       render: (item) => {
-        const sType = packageServiceType(item as CatalogPackage);
-        if (sType === "visa_only") {
-          return (
-            <div className="flex flex-col gap-2">
-              <div>
-                <div className="text-sm font-semibold text-amber-600">{formatRupiah(item.visa_price || 0)}</div>
-                <div className="text-[10px] text-amber-500 font-bold uppercase tracking-wider">(Visa Only · No DP)</div>
-              </div>
-            </div>
-          );
-        }
-        if (sType === "reactivation_visa") {
-          return (
-            <div className="flex flex-col gap-2">
-              <div>
-                <div className="text-sm font-semibold text-indigo-700">{formatRupiah(item.price)}</div>
-                {item.dp ? (
-                  <div className="text-xs text-gray-400">DP: {formatRupiah(item.dp)}</div>
-                ) : (
-                  <div className="text-[10px] text-gray-400 font-medium">Wajib Lunas</div>
-                )}
-              </div>
-            </div>
-          );
-        }
-        return (
-          <div className="flex flex-col gap-2">
-            <div>
-              <div className="text-sm font-semibold text-gray-800">{formatRupiah(item.price)}</div>
-              {item.dp ? (
-                <div className="text-xs text-gray-400">DP: {formatRupiah(item.dp)}</div>
-              ) : null}
-            </div>
-          </div>
-        );
+        const prefix = packageServiceType(item as CatalogPackage) === "visa_only" ? "visa_price" : "price";
+        return <div className="space-y-1 text-sm font-semibold text-gray-800">
+          <div>{catalogPriceText(item, prefix)}</div>
+          {item.package_type === "full_package" && (item.dp_sar || item.dp_idr) && <div className="text-xs text-muted-foreground">DP: {catalogPriceText(item, "dp")}</div>}
+          {["visa_only", "reactivation_visa"].includes(item.package_type) && <div className="text-xs text-muted-foreground">Wajib lunas</div>}
+        </div>;
       },
     },
     {
@@ -835,8 +743,9 @@ export default function AdminServicePage() {
           </DialogContent>
         </Dialog>
 
-        {isAddModalOpen && (
-          <div className="fixed inset-0 bg-slate-900/20 flex items-center justify-center z-50 p-4 backdrop-blur-sm animate-in fade-in duration-200">
+        <Dialog open={isAddModalOpen && canManage} onOpenChange={open => { if (!isSaving) setIsAddModalOpen(open); }}>
+          <DialogContent showCloseButton={false} className="sm:max-w-2xl p-0 max-h-[90vh] overflow-hidden">
+            <DialogHeader className="sr-only"><DialogTitle>{selectedPkgForEdit ? "Ubah Data Paket" : "Tambah Gelombang Paket Baru"}</DialogTitle><DialogDescription>Lengkapi data paket dan tarif masing-masing mata uang.</DialogDescription></DialogHeader>
             <form onSubmit={handleFormSubmit} className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col border border-slate-100 animate-in zoom-in-95 duration-200">
               {/* Header */}
               <div className="bg-[#8A1538] text-white px-6 py-5 flex justify-between items-center shrink-0">
@@ -846,7 +755,7 @@ export default function AdminServicePage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setIsAddModalOpen(false)}
+                  disabled={isSaving} onClick={() => setIsAddModalOpen(false)}
                   className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-all"
                   title="Tutup dialog"
                 >
@@ -855,7 +764,9 @@ export default function AdminServicePage() {
               </div>
 
               {/* Form Body Scrollable */}
-              <div className="p-6 space-y-4 overflow-y-auto flex-1 text-sm">
+              <div className="min-h-0 min-w-0 p-6 overflow-y-auto flex-1 text-sm">
+              <fieldset disabled={isSaving} className="min-w-0 space-y-4">
+                {Object.keys(priceErrors).length > 0 && <div role="alert" className="text-sm text-destructive">{[...new Set(Object.values(priceErrors))].join(" ")}</div>}
                 {/* Jenis Layanan Selection */}
                 {!selectedPkgForEdit && (
                   <div className="space-y-1.5 mb-2">
@@ -1013,14 +924,7 @@ export default function AdminServicePage() {
                           <option value="journey_completed">Tahap 5: Perjalanan Telah Selesai</option>
                         </select>
                       </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Harga Penuh (Rupiah/Real) *</label>
-                        <input type="text" name="price" value={formatCurrency(formData.price)} onChange={handleInputChange} required={packageType === 'full_package'} className="w-full border rounded-lg px-3 py-2" placeholder="e.g. 35000000" />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Uang Muka / DP Paket</label>
-                        <input type="text" name="dp" value={formatCurrency(formData.dp)} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2" placeholder="e.g. 10000000" />
-                      </div>
+                      <div className="col-span-2"><CatalogPriceInputs packageType={packageType} values={formData} errors={priceErrors} disabled={isSaving} onChange={(name, value) => setFormData(prev => ({ ...prev, [name]: value }))} /></div>
                     </div>
                   </div>
                 )}
@@ -1057,15 +961,7 @@ export default function AdminServicePage() {
                         </select>
                       </div>
 
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Harga Dokumen Visa Only *</label>
-                        <input type="text" name="visa_price" value={formatCurrency(formData.visa_price)} onChange={handleInputChange} required={packageType === 'visa_only'} className="w-full border rounded-lg px-3 py-2 focus:ring-[#D4AF37]" placeholder="e.g. 5000000" />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-medium text-gray-400 mb-1">Uang Muka / DP</label>
-                        <input type="text" disabled value="Strictly No-DP" className="w-full bg-gray-100 border rounded-lg px-3 py-2 text-gray-400 cursor-not-allowed font-medium text-center text-xs" />
-                      </div>
+                      <div className="col-span-2"><CatalogPriceInputs packageType={packageType} values={formData} errors={priceErrors} disabled={isSaving} onChange={(name, value) => setFormData(prev => ({ ...prev, [name]: value }))} /></div>
                     </div>
                   </div>
                 )}
@@ -1099,15 +995,7 @@ export default function AdminServicePage() {
                         </select>
                       </div>
 
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Harga Layanan Reaktivasi Visa *</label>
-                        <input type="text" name="price" value={formatCurrency(formData.price)} onChange={handleInputChange} required={packageType === 'reactivation_visa'} className="w-full border rounded-lg px-3 py-2 focus:ring-indigo-500" placeholder="e.g. 7500000" />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Uang Muka / DP (Opsional)</label>
-                        <input type="text" name="dp" value={formatCurrency(formData.dp)} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 focus:ring-indigo-500" placeholder="Kosongkan jika wajib lunas" />
-                      </div>
+                      <div className="col-span-2"><CatalogPriceInputs packageType={packageType} values={formData} errors={priceErrors} disabled={isSaving} onChange={(name, value) => setFormData(prev => ({ ...prev, [name]: value }))} /></div>
                     </div>
                   </div>
                 )}
@@ -1156,35 +1044,7 @@ export default function AdminServicePage() {
                               placeholder="e.g. Exit Qatar + Visa Umrah BRN 85 Hari"
                             />
                           </div>
-                          <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">Harga *</label>
-                            <input
-                              type="text"
-                              value={v.price ? `Rp ${Number(String(v.price).replace(/\D/g,'')).toLocaleString('id-ID')}` : ''}
-                              onChange={e => updateVariantRow(idx, 'price', String(e.target.value).replace(/\D/g,''))}
-                              className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-[#8A1538]"
-                              placeholder="e.g. 5200000"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-1">DP (kosongkan = wajib lunas)</label>
-                            {packageType === 'visa_only' ? (
-                              <input
-                                type="text"
-                                disabled
-                                value="Strictly No-DP"
-                                className="w-full border rounded-lg px-3 py-2 text-sm bg-gray-100 text-gray-400 cursor-not-allowed"
-                              />
-                            ) : (
-                              <input
-                                type="text"
-                                value={v.dp_amount ? `Rp ${Number(String(v.dp_amount).replace(/\D/g,'')).toLocaleString('id-ID')}` : ''}
-                                onChange={e => updateVariantRow(idx, 'dp_amount', String(e.target.value).replace(/\D/g,''))}
-                                className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-[#8A1538]"
-                                placeholder="Kosongkan = Tanpa DP"
-                              />
-                            )}
-                          </div>
+                          <div className="col-span-2"><CatalogPriceInputs packageType={packageType} variant values={v} disabled={isSaving} onChange={(name, value) => updateVariantRow(idx, name, value)} errors={Object.fromEntries(Object.entries(priceErrors).filter(([key]) => key.startsWith(`initial_variants.${idx}.`)).map(([key, message]) => [key.slice(`initial_variants.${idx}.`.length), message]))} /></div>
                           <div className="col-span-2">
                             <label className="block text-xs font-medium text-gray-600 mb-1">Benefit / Fasilitas <span className="text-gray-400 font-normal">(satu per baris)</span></label>
                             <textarea
@@ -1200,11 +1060,12 @@ export default function AdminServicePage() {
                     ))}
                   </div>
                 )}
+              </fieldset>
               </div>
 
               {/* Footer Actions */}
               <div className="bg-gray-50 px-6 py-4 flex justify-end space-x-3 border-t shrink-0">
-                <button type="button" onClick={() => setIsAddModalOpen(false)} className="px-4 py-2 text-slate-600 hover:text-slate-900 hover:bg-gray-200 rounded-lg transition-colors font-medium">Batal</button>
+                <button type="button" disabled={isSaving} onClick={() => setIsAddModalOpen(false)} className="px-4 py-2 text-slate-600 hover:text-slate-900 hover:bg-gray-200 rounded-lg transition-colors font-medium">Batal</button>
                 <button type="submit" disabled={isSaving} className="px-5 py-2 bg-[#8A1538] text-white font-medium rounded-lg hover:bg-opacity-90 transition-all flex items-center gap-1.5 shadow-sm">
                   {isSaving ? (
                     <>
@@ -1217,8 +1078,8 @@ export default function AdminServicePage() {
                 </button>
               </div>
             </form>
-          </div>
-        )}
+          </DialogContent>
+        </Dialog>
 
         {/* ─── Modal Kirim Pesan Tahapan Paket Manual ─── */}
         {selectedPkgForBroadcast && (

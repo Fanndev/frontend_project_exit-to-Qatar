@@ -32,7 +32,7 @@ import {
   Bell,
   CircleDot
 } from "lucide-react";
-import { formatRupiah } from "../../../../utils/formatRupiah";
+import { invoiceMoney } from "../../../../features/admin-finance/adminFinance";
 import MyPagination from "../../../../components/MyPagination";
 import { toast } from "react-toastify";
 
@@ -67,6 +67,7 @@ interface RefundCase {
   jamaah_domicile?: string;
   invoice_id: string;
   invoice_number: string;
+  currency?: "SAR" | "IDR" | null;
   invoice_total_paid: number;
   invoice_total_amount?: number;
   invoice_dp_amount?: number;
@@ -704,7 +705,7 @@ function RefundDetailDialog({
                   { label: "Nama", value: refundCase.jamaah_name, icon: <UserCheck className="w-3.5 h-3.5" /> },
                   { label: "No. HP", value: refundCase.jamaah_phone.replace("62", "+62 "), icon: <Phone className="w-3.5 h-3.5" /> },
                   { label: "Paket Awal", value: refundCase.package_name, icon: <FileText className="w-3.5 h-3.5" /> },
-                  { label: "Total Dibayar", value: formatRupiah(refundCase.invoice_total_paid), icon: <Banknote className="w-3.5 h-3.5" /> },
+                  { label: "Total Dibayar", value: invoiceMoney(refundCase, refundCase.invoice_total_paid), icon: <Banknote className="w-3.5 h-3.5" /> },
                 ].map((item, i) => (
                   <div key={i} className="bg-slate-50 rounded-xl p-3 border border-slate-100 flex gap-3 items-center">
                     <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-400 shrink-0 shadow-sm">
@@ -761,7 +762,7 @@ function RefundDetailDialog({
                   {localDecision === "refund" && refundCase.refund_amount !== null && refundCase.refund_amount > 0 && (
                     <div className="mt-3 pt-3 border-t border-blue-100 flex items-center justify-between w-full">
                       <span className="text-xs font-medium text-blue-600/70">Est. Pengembalian</span>
-                      <span className="text-sm font-bold text-blue-700">{formatRupiah(refundCase.refund_amount)}</span>
+                      <span className="text-sm font-bold text-blue-700">{invoiceMoney(refundCase, refundCase.refund_amount)}</span>
                     </div>
                   )}
                 </button>
@@ -1237,7 +1238,7 @@ export default function AdminRefundPage() {
                         <div className="text-sm text-gray-700 truncate">{r.package_name}</div>
 
                         {/* Amount */}
-                        <div className="text-sm font-semibold text-gray-900">{formatRupiah(r.invoice_total_paid)}</div>
+                        <div className="text-sm font-semibold text-gray-900">{invoiceMoney(r, r.invoice_total_paid)}</div>
 
                         {/* Status */}
                         <StatusBadge status={r.status} />

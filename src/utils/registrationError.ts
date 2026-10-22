@@ -20,6 +20,7 @@ export interface ParsedRegistrationError {
 }
 
 const FIELD_LABELS: Record<string, string> = {
+  currency: 'Mata uang',
   ktp_number: "NIK / No. KTP",
   passport_number: "Nomor Paspor",
   phone: "Nomor WhatsApp / HP",

@@ -17,7 +17,7 @@ import {
   DialogTrigger,
 } from "../../../../components/ui/dialog";
 import useInvoiceStore from "../../../../stores/invoiceStore";
-import { formatRupiah } from "../../../../utils/formatRupiah";
+import { invoiceMoney, invoicePaid } from "../../../../features/admin-finance/adminFinance";
 import {
   ArrowLeft,
   ReceiptText,
@@ -218,6 +218,7 @@ export default function InvoiceDetail() {
   const dp = Number(invoice?.dp_amount ?? 0);
   const remaining = Number(invoice?.remaining_amount ?? 0);
   const paid = total - remaining;
+  const paidExact = invoicePaid(invoice) ?? "—";
   const isPending = status === "pending";
   const isFullyPaid = status === "fully_paid";
   const pct = total > 0 ? Math.min(Math.round((paid / total) * 100), 100) : 0;
@@ -391,11 +392,11 @@ export default function InvoiceDetail() {
               {/* Quick stats strip */}
               <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-slate-100">
                 {[
-                  { label: "Total", value: formatRupiah(total) },
-                  { label: "Terbayar", value: formatRupiah(paid) },
+                  { label: "Total", value: invoiceMoney(invoice, invoice.total_amount) },
+                  { label: "Terbayar", value: invoiceMoney(invoice, paidExact) },
                   {
                     label: "Sisa",
-                    value: formatRupiah(remaining),
+                    value: invoiceMoney(invoice, invoice.remaining_amount),
                   },
                   { label: "Progress", value: `${pct}%` },
                 ].map((s) => (
@@ -563,14 +564,14 @@ export default function InvoiceDetail() {
                     label="Total Tagihan"
                     value={
                       <span className="font-bold text-gray-900">
-                        {formatRupiah(total)}
+                        {invoiceMoney(invoice, invoice.total_amount)}
                       </span>
                     }
                   />
                   <InfoRow
                     icon={<BadgePercent className="w-4 h-4" />}
                     label="Nominal DP"
-                    value={dp ? formatRupiah(dp) : "—"}
+                    value={dp ? invoiceMoney(invoice, invoice.dp_amount) : "—"}
                   />
                 </div>
                 <div>
@@ -583,7 +584,7 @@ export default function InvoiceDetail() {
                           paid > 0 ? "text-emerald-600 font-bold" : ""
                         }
                       >
-                        {formatRupiah(paid)}
+                        {invoiceMoney(invoice, paidExact)}
                       </span>
                     }
                   />
@@ -595,7 +596,7 @@ export default function InvoiceDetail() {
                         className={`font-bold ${remaining === 0 ? "text-emerald-600" : "text-red-500"
                           }`}
                       >
-                        {formatRupiah(remaining)}
+                        {invoiceMoney(invoice, invoice.remaining_amount)}
                       </span>
                     }
                   />
@@ -608,7 +609,7 @@ export default function InvoiceDetail() {
                   <span>
                     Terbayar:{" "}
                     <strong className="text-gray-700">
-                      {formatRupiah(paid)}
+                      {invoiceMoney(invoice, paidExact)}
                     </strong>
                   </span>
                   <span>{pct}%</span>
@@ -620,11 +621,11 @@ export default function InvoiceDetail() {
                   />
                 </div>
                 <div className="flex justify-between text-xs text-gray-400 mt-1.5">
-                  <span>Total: {formatRupiah(total)}</span>
+                  <span>Total: {invoiceMoney(invoice, invoice.total_amount)}</span>
                   <span>
                     Sisa:{" "}
                     <span className="font-semibold text-red-500">
-                      {formatRupiah(remaining)}
+                      {invoiceMoney(invoice, invoice.remaining_amount)}
                     </span>
                   </span>
                 </div>
@@ -659,7 +660,7 @@ export default function InvoiceDetail() {
                     >
                       <div className="flex items-center justify-between gap-2 mb-1.5">
                         <div className="font-semibold text-sm text-gray-800">
-                          {formatRupiah(ph.amount)}
+                          {invoiceMoney(ph, ph.amount)}
                         </div>
                         <div className="flex items-center gap-2">
                           <span
@@ -805,7 +806,7 @@ export default function InvoiceDetail() {
           fetchAll();
           navigate("/admin/refunds");
         }}
-        initialInvoice={invoice?.invoice_number || ""}
+        initialInvoice={invoice}
       />
     </AdminLayout>
   );

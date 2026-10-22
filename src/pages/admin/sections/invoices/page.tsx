@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
-import { formatRupiah } from "../../../../utils/formatRupiah";
+import { invoiceMoney } from "../../../../features/admin-finance/adminFinance";
 import type { Invoice } from "../../../../types/invoice";
 import useInvoiceStore from "../../../../stores/invoiceStore";
 import api from "../../../../services/axios";
@@ -327,11 +327,6 @@ export default function AdminInvoicePage() {
     } catch { toast.error("Gagal memuat data halaman"); }
   };
 
-  // Stats
-  const totalRevenue = invoices
-    .filter((i) => ["dp_paid", "fully_paid"].includes(i.status))
-    .reduce((sum, i) => sum + (Number(i.total_amount) - Number(i.remaining_amount)), 0);
-
   const countByStatus = (s: string) => invoices.filter((i) => i.status === s).length;
 
   // Columns
@@ -365,9 +360,9 @@ export default function AdminInvoicePage() {
       label: "Total Tagihan",
       render: (item) => (
         <div>
-          <div className="font-semibold text-gray-900 text-sm">{formatRupiah(item.total_amount)}</div>
+          <div className="font-semibold text-gray-900 text-sm">{invoiceMoney(item, item.total_amount)}</div>
           {item.dp_amount ? (
-            <div className="text-xs text-gray-400">DP: {formatRupiah(item.dp_amount)}</div>
+            <div className="text-xs text-gray-400">DP: {invoiceMoney(item, item.dp_amount)}</div>
           ) : null}
         </div>
       ),
@@ -383,7 +378,7 @@ export default function AdminInvoicePage() {
               : "text-red-600"
           }`}
         >
-          {formatRupiah(item.remaining_amount ?? 0)}
+          {invoiceMoney(item, item.remaining_amount)}
         </span>
       ),
     },

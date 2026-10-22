@@ -17,8 +17,8 @@ import {
 import usePaymentStore from "../../stores/paymentStore";
 import { useBookingStore } from "../../stores/bookingStore";
 import { useSettingsStore } from "../../stores/settingsStore";
-import { publicApi } from "../../services/axios";
 import Footer from "../../components/guest/Footer";
+import { formatMoney } from '../../utils/currency';
 
 // ─── Polling Config ───────────────────────────────────────────────────────────
 const POLL_INTERVAL_MS = 5_000;  // 5 detik
@@ -27,7 +27,7 @@ const MAX_POLL_ATTEMPTS = 36;    // 36 × 5s = 3 menit maksimal
 const PaymentStatusPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { selectedPaket, resetBooking } = useBookingStore();
+  const { selectedPaket, currentInvoice, registrationToken, bookingVersion, resetBooking } = useBookingStore();
   const { getQRISStatus } = usePaymentStore();
   const { settings, fetchSettings } = useSettingsStore();
 
@@ -51,22 +51,6 @@ const PaymentStatusPage: React.FC = () => {
     }
   }, [selectedPaket]);
 
-  useEffect(() => {
-    if (invoiceNumber) {
-      publicApi
-        .get(`/v1/invoice/by-number/?invoice_number=${invoiceNumber}`)
-        .then((res) => {
-          const inv = res.data?.data || res.data;
-          const pkg = inv?.package || inv?.jamaah_detail?.package;
-          const group = inv?.whatsapp_group || pkg?.whatsapp_group || res.data?.whatsapp_group;
-          if (group) setWaGroupUrl(group);
-        })
-        .catch(() => {
-          // ignore error
-        });
-    }
-  }, [invoiceNumber]);
-
   const effectiveWaGroupUrl = waGroupUrl || settings?.WA_GROUP_URL || settings?.DEFAULT_WA_GROUP || "";
   const adminWaNumber = (settings?.COMPANY_WA || settings?.ADMIN_WA || "628131937564").replace(/\D/g, "");
 
@@ -75,6 +59,7 @@ const PaymentStatusPage: React.FC = () => {
   const abortRef = useRef<AbortController | null>(null);
   const attemptsRef = useRef(0);
   const isActiveRef = useRef(true); // Guard untuk komponen sudah unmount
+  useEffect(() => { setStatus('pending'); }, [invoiceNumber, phId, bookingVersion]);
 
   // ─── Core Poll Function ───────────────────────────────────────────────────
   const doPoll = useCallback(async () => {
@@ -200,14 +185,14 @@ const PaymentStatusPage: React.FC = () => {
           <div className="space-y-2">
             <h2 className="text-2xl font-black text-[#111]">
               {method === "cash" || method === "bayar_di_tempat"
-                ? "Pendaftaran Berhasil!"
+                ? "Menunggu Pembayaran Tunai"
                 : method === "transfer"
                 ? "Menunggu Verifikasi Pembayaran"
                 : "Menunggu Pembayaran"}
             </h2>
             <p className="text-gray-500 max-w-xs mx-auto text-sm leading-relaxed">
               {method === "cash" || method === "bayar_di_tempat"
-                ? "Pilihan Bayar di Tempat Anda telah berhasil dicatat. Silakan lakukan pembayaran tunai saat keberangkatan dengan menunjukkan nomor invoice Anda."
+                ? `Pilihan tunai dicatat; invoice belum dinyatakan lunas. Silakan bayar ${method === 'cash' ? 'di kantor' : 'di tempat keberangkatan'} dengan menunjukkan nomor invoice.`
                 : method === "transfer"
                 ? "Bukti transfer Anda telah berhasil dikirim dan sedang diverifikasi oleh admin. Kami akan memberitahu Anda via WhatsApp setelah diverifikasi."
                 : "Silakan selesaikan pembayaran di aplikasi mobile banking Anda."}
@@ -223,6 +208,7 @@ const PaymentStatusPage: React.FC = () => {
               <span className="text-base font-black text-gray-900 font-mono tracking-wider">
                 {invoiceNumber}
               </span>
+              {registrationToken && currentInvoice?.invoice_number === invoiceNumber && <p className="text-sm font-bold">Sisa tagihan: {formatMoney(currentInvoice.remaining_amount, currentInvoice.currency)}</p>}
             </div>
           )}
 

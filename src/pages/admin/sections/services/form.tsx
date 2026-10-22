@@ -4,9 +4,11 @@ import { useShallow } from "zustand/shallow";
 import { Button } from "../../../../components/ui/button";
 import { ChevronLeft, Loader2 } from "lucide-react";
 import useServiceStore from "../../../../stores/serviceStore";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import api from "../../../../services/axios";
 import { toast } from "react-toastify";
+import { useAuthStore } from "../../../../stores/authStore";
+import { catalogPriceFields, catalogPricePayload, catalogFormErrors } from "../../../../features/package-catalog/packageCatalog";
 
 const FullPackageFields: FormFieldConfig[] = [
   {
@@ -47,37 +49,8 @@ const FullPackageFields: FormFieldConfig[] = [
       return null;
     },
   },
-  {
-    name: "price",
-    label: "Harga Full Paket",
-    type: "currency",
-    placeholder: "Masukkan harga paket...",
-    required: true,
-    validate: (value) => {
-      if (value === "" || value === null || value === undefined)
-        return "Harga wajib diisi";
-      if (Number(value) <= 0) return "Harga harus lebih dari 0";
-      return null;
-    },
-  },
-  {
-    name: "dp",
-    label: "DP Full Paket",
-    type: "currency",
-    placeholder: "Masukkan DP paket...",
-    validate: (value, allValues) => {
-      if (value === "" || value === null || value === undefined) return null;
-      if (Number(value) <= 0) return "DP harus lebih dari 0";
-      if (
-        allValues.price !== "" &&
-        allValues.price !== null &&
-        Number(value) >= Number(allValues.price)
-      ) {
-        return `DP (Rp ${Number(value).toLocaleString("id-ID")}) harus lebih kecil dari harga paket (Rp ${Number(allValues.price).toLocaleString("id-ID")})`;
-      }
-      return null;
-    },
-  },
+
+
   {
     name: "departure_date",
     label: "Jadwal Keberangkatan",
@@ -184,19 +157,7 @@ const VisaOnlyFields: FormFieldConfig[] = [
       return null;
     },
   },
-  {
-    name: "visa_price",
-    label: "Harga Layanan (Visa Only - Pembayaran Langsung Full tanpa DP)",
-    type: "currency",
-    placeholder: "Masukkan harga layanan...",
-    required: true,
-    validate: (value) => {
-      if (value === "" || value === null || value === undefined)
-        return "Harga wajib diisi";
-      if (Number(value) <= 0) return "Harga harus lebih dari 0";
-      return null;
-    },
-  },
+
   {
     name: "departure_date",
     label: "Batas Daftar / Tanggal Mulai Proses (Tutup Otomatis)",
@@ -277,37 +238,8 @@ const ReactivationVisaFields: FormFieldConfig[] = [
       return null;
     },
   },
-  {
-    name: "price",
-    label: "Harga Layanan Reaktivasi Visa",
-    type: "currency",
-    placeholder: "Masukkan harga layanan...",
-    required: true,
-    validate: (value) => {
-      if (value === "" || value === null || value === undefined)
-        return "Harga wajib diisi";
-      if (Number(value) <= 0) return "Harga harus lebih dari 0";
-      return null;
-    },
-  },
-  {
-    name: "dp",
-    label: "Uang Muka / DP Reaktivasi (Opsional)",
-    type: "currency",
-    placeholder: "Masukkan DP paket (kosongkan jika wajib lunas)...",
-    validate: (value, allValues) => {
-      if (value === "" || value === null || value === undefined) return null;
-      if (Number(value) <= 0) return "DP harus lebih dari 0";
-      if (
-        allValues.price !== "" &&
-        allValues.price !== null &&
-        Number(value) >= Number(allValues.price)
-      ) {
-        return `DP (Rp ${Number(value).toLocaleString("id-ID")}) harus lebih kecil dari harga paket (Rp ${Number(allValues.price).toLocaleString("id-ID")})`;
-      }
-      return null;
-    },
-  },
+
+
   {
     name: "departure_date",
     label: "Batas Daftar / Tanggal Mulai Proses (Tutup Otomatis)",
@@ -365,72 +297,64 @@ export default function ServiceForm() {
   const [packageType, setPackageType] = useState<"full_package" | "visa_only" | "reactivation_visa">("full_package");
   const [initData, setInitData] = useState<any>(null);
   const [dataLoaded, setDataLoaded] = useState(false);
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [loadError, setLoadError] = useState("");
+  const pending = useRef(false);
+  const token = useAuthStore(state => state.accessToken);
+  const role = useAuthStore(state => state.role);
+  const canManage = !!token && ["admin", "staff"].includes(role || "");
 
   useEffect(() => {
-    if (id) {
-      api.get(`/v1/paket/${id}`).then((res) => {
-        setInitData(res.data);
-        if (res.data.package_type) {
-          setPackageType(res.data.package_type);
-        } else if (res.data.visa_price && parseFloat(res.data.visa_price) > 0) {
-          setPackageType("visa_only");
-        } else {
-          setPackageType("full_package");
-        }
-        setDataLoaded(true);
-      });
-    } else {
-      setDataLoaded(true);
-    }
-  }, [id]);
+    const controller = new AbortController();
+    const active = () => !controller.signal.aborted && useAuthStore.getState().accessToken === token && useAuthStore.getState().role === role;
+    setInitData(null);
+    setDataLoaded(false);
+    setFormErrors({});
+    setLoadError("");
+    if (id && canManage) {
+      void api.get(`/v1/paket/${id}/`, { signal: controller.signal, headers: { Authorization: `Bearer ${token}` } }).then(response => {
+        if (!active()) return;
+        setInitData(response.data);
+        setPackageType(response.data.package_type || (response.data.has_visa_only ? "visa_only" : "full_package"));
+      }).catch(failure => {
+        if (active()) setLoadError(Object.values(catalogFormErrors(failure)).join(" "));
+      }).finally(() => { if (active()) setDataLoaded(true); });
+    } else setDataLoaded(true);
+    return () => controller.abort();
+  }, [id, token, role, canManage]);
 
-  const cleanPayload = (data: any) => {
-    const payload: any = {
-      ...data,
-      package_type: packageType,
-      is_active: data.is_active !== undefined ? data.is_active : true,
-      is_registration_closed: data.is_registration_closed !== undefined ? data.is_registration_closed : false,
-    };
+  const currentFields: FormFieldConfig[] = [
+    ...(packageType === "visa_only" ? VisaOnlyFields : packageType === "reactivation_visa" ? ReactivationVisaFields : FullPackageFields),
+    ...catalogPriceFields(packageType).map(field => ({
+      ...field, type: "text" as const, placeholder: "Kosongkan jika belum tersedia; desimal memakai titik",
+      validate: (_value: unknown, values: Record<string, unknown>) => {
+        try { catalogPricePayload(values, packageType, false, initData ?? undefined); return null; }
+        catch (failure) { return catalogFormErrors(failure)[field.name] ?? null; }
+      },
+    })),
+  ];
 
-    if (packageType === "visa_only") {
-      payload.price = 0;
-      payload.dp = null;
-      payload.visa_dp = null;
-    } else if (packageType === "reactivation_visa") {
-      payload.visa_price = null;
-      payload.visa_dp = null;
-    } else {
-      payload.visa_price = null;
-      payload.visa_dp = null;
-    }
-    return payload;
+  const handleSave = async (data: Record<string, unknown>) => {
+    if (!canManage || pending.current) return;
+    if (!id && data.is_active === false) { toast.error("Paket tidak aktif tidak bisa didaftarkan."); return; }
+    const active = () => useAuthStore.getState().accessToken === token && useAuthStore.getState().role === role;
+    pending.current = true;
+    setFormErrors({});
+    try {
+      const payload = {
+        ...Object.fromEntries(currentFields.filter(field => !/_(sar|idr)$/.test(field.name)).map(field => [field.name, data[field.name]])),
+        ...catalogPricePayload(data, packageType, false, initData ?? undefined),
+        package_type: packageType,
+      };
+      const result = id ? await updateData({ ...payload, id }) : await createData(payload);
+      if (result && active()) navigate(-1);
+    } catch (failure) {
+      if (active()) setFormErrors(catalogFormErrors(failure));
+    } finally { pending.current = false; }
   };
 
-  const handleCreate = async (data: any) => {
-    if (data.is_active === false) {
-      toast.error("Paket tidak aktif tidak bisa didaftarkan.");
-      return;
-    }
-    const payload = cleanPayload(data);
-    const result = await createData(payload);
-    if (result) navigate(-1);
-  };
-
-  const handleUpdate = async (data: any) => {
-    const payload = {
-      ...cleanPayload(data),
-      id,
-    };
-    const result = await updateData(payload);
-    if (result) navigate(-1);
-  };
-
-  const currentFields =
-    packageType === "visa_only"
-      ? VisaOnlyFields
-      : packageType === "reactivation_visa"
-        ? ReactivationVisaFields
-        : FullPackageFields;
+  if (!canManage) return <p role="alert" className="p-5">Akses pengelolaan tarif tidak tersedia.</p>;
+  if (loadError) return <p role="alert" className="p-5">{loadError}</p>;
 
   if (dataLoaded && initData?.package_type === "land_arrangement") {
     return (
@@ -495,6 +419,8 @@ export default function ServiceForm() {
         </div>
       )}
 
+      <p className="text-sm text-muted-foreground">Isi sekurangnya satu tarif SAR atau IDR secara independen. Kosongkan tarif yang belum tersedia. Visa Only dan Reactivation wajib lunas.</p>
+      {Object.keys(formErrors).length > 0 && <div role="alert" className="text-sm text-destructive">{Object.values(formErrors).join(" ")}</div>}
       {!dataLoaded ? (
         <div className="flex justify-center p-10">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -503,14 +429,14 @@ export default function ServiceForm() {
         <MyForm
           isLoading={isLoading}
           fields={currentFields}
-          onSubmit={handleUpdate}
+          onSubmit={handleSave}
           initialData={initData}
         />
       ) : (
         <MyForm
           isLoading={isLoading}
           fields={currentFields}
-          onSubmit={handleCreate}
+          onSubmit={handleSave}
         />
       )}
     </div>

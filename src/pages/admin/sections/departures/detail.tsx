@@ -25,7 +25,7 @@ import {
 import { MyTable } from "../../../../components/MyTable";
 import type { ColumnConfig } from "../../../../types/table";
 import { formatDate } from "../../../../utils/formatDate";
-import { formatRupiah } from "../../../../utils/formatRupiah";
+import { invoiceCurrency, invoiceMoney } from "../../../../features/admin-finance/adminFinance";
 import { toast } from "react-toastify";
 import { CustomSelect } from "../../../../components/ui/custom-select";
 import {
@@ -438,14 +438,8 @@ export default function DepartureDetail() {
       key: "nominal_payment",
       label: "Nominal Tagihan",
       render: (item) => {
-        const totalAmount = Number(
-          item.invoice?.total_amount ||
-          item.total_amount ||
-          item.variant_price ||
-          item.variant?.price ||
-          packageData?.price ||
-          0
-        );
+        const invoice = typeof item.invoice === "object" && item.invoice ? item.invoice : item;
+        const totalAmount = invoice.total_amount;
 
         // Ambil data DP tersimpan (dari localStorage jika ada penyesuaian admin atau invoice)
         const stored = getStoredDpInfo(item);
@@ -472,7 +466,7 @@ export default function DepartureDetail() {
         const sarTotal = convertIdrToSar(totalAmount, sarRate);
 
         // Deteksi mata uang yang dipilih jamaah / admin
-        const paymentCurrency = detectPaymentCurrency(item);
+        const paymentCurrency = invoiceCurrency(invoice);
         const isSarPaid = paymentCurrency === "SAR";
         const isIdrPaid =
           paymentCurrency === "IDR" ||
@@ -504,7 +498,7 @@ export default function DepartureDetail() {
                       : "bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold"
                   }`}
                 >
-                  RP
+                  {paymentCurrency ?? "—"}
                 </span>
                 <span
                   className={`text-xs ${
@@ -515,7 +509,7 @@ export default function DepartureDetail() {
                       : "font-bold text-gray-800"
                   }`}
                 >
-                  {formatRupiah(totalAmount)}
+                  {invoiceMoney(invoice, totalAmount)}
                 </span>
               </div>
               {isIdrPaid && (
@@ -527,7 +521,7 @@ export default function DepartureDetail() {
 
             {/* Baris Nominal SAR (Saudi Riyal) */}
             <div
-              className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl transition-all ${
+              className={`hidden flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl transition-all ${
                 isSarPaid
                   ? "bg-amber-50 border-2 border-amber-500/80 shadow-xs ring-1 ring-amber-500/20"
                   : isIdrPaid
@@ -567,7 +561,7 @@ export default function DepartureDetail() {
             </div>
 
             {/* Sub-info rincian jika status DP / Ada sisa */}
-            {isDpPaid && dpAmount !== null && (
+            {false && isDpPaid && dpAmount !== null && (
               <button
                 type="button"
                 onClick={(e) => {
@@ -589,13 +583,13 @@ export default function DepartureDetail() {
                           DP: 🇸🇦 {exactDpSar.toLocaleString("id-ID")} Real
                         </span>
                         <span className="text-amber-800/80 font-semibold text-[9px]">
-                          ({formatRupiah(dpAmount)})
+                          ({invoiceMoney(invoice, dpAmount)})
                         </span>
                       </>
                     ) : (
                       <>
                         <span className="text-blue-950 font-black">
-                          DP: {formatRupiah(dpAmount)}
+                          DP: {invoiceMoney(invoice, dpAmount)}
                         </span>
                         <span className="text-amber-800 font-semibold text-[9px]">
                           (🇸🇦 {exactDpSar.toLocaleString("id-ID")} Real)
@@ -603,7 +597,7 @@ export default function DepartureDetail() {
                       </>
                     )}
                   </div>
-                  {remainingAmount !== null && remainingAmount > 0 && (
+                  {Number(remainingAmount) > 0 && (
                     <div
                       className={`font-medium text-[9px] ${
                         isSarPaid ? "text-amber-900/80" : "text-blue-700/80"
@@ -611,11 +605,11 @@ export default function DepartureDetail() {
                     >
                       {isSarPaid ? (
                         <>
-                          Sisa: 🇸🇦 {exactRemainingSar.toLocaleString("id-ID")} Real ({formatRupiah(remainingAmount)})
+                          Sisa: 🇸🇦 {exactRemainingSar.toLocaleString("id-ID")} Real ({invoiceMoney(invoice, remainingAmount!)})
                         </>
                       ) : (
                         <>
-                          Sisa: {formatRupiah(remainingAmount)} ({exactRemainingSar.toLocaleString("id-ID")} Real)
+                          Sisa: {invoiceMoney(invoice, remainingAmount!)} ({exactRemainingSar.toLocaleString("id-ID")} Real)
                         </>
                       )}
                     </div>
@@ -639,7 +633,6 @@ export default function DepartureDetail() {
       label: "Status Pembayaran",
       render: (item) => {
         const currentStatus = item.invoice?.status || item.payment_status || "pending";
-        const isLoading = !!updatingStatusIds[Number(item.id)];
         const invoiceId = item.invoice?.id || item.invoice_id || (typeof item.invoice === "number" || typeof item.invoice === "string" ? item.invoice : null);
 
         const getPaymentBadgeClass = (val: string) => {
@@ -652,18 +645,10 @@ export default function DepartureDetail() {
 
         return (
           <div className="flex items-center gap-1.5 min-w-[180px]" onClick={(e) => e.stopPropagation()}>
-            {isLoading ? (
-              <span className="w-4 h-4 border-2 border-[#7a1f1f]/30 border-t-[#7a1f1f] rounded-full animate-spin shrink-0" />
-            ) : (
-              <CreditCard className="w-3.5 h-3.5 text-[#7a1f1f] shrink-0" />
-            )}
-            <CustomSelect
-              value={currentStatus}
-              options={PAYMENT_STATUS_OPTIONS}
-              disabled={isLoading || !invoiceId}
-              onChange={(val) => handleInvoiceStatusChange(item, val)}
-              getBadgeClass={getPaymentBadgeClass}
-            />
+            <CreditCard className="w-3.5 h-3.5 text-[#7a1f1f] shrink-0" />
+            <a href={invoiceId ? `/admin/invoices/${invoiceId}` : undefined} className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${getPaymentBadgeClass(currentStatus)}`}>
+              {PAYMENT_STATUS_OPTIONS.find((option) => option.value === currentStatus)?.label ?? currentStatus}
+            </a>
           </div>
         );
       },
