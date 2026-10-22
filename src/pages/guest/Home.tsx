@@ -336,7 +336,7 @@ const Home: React.FC = () => {
           <img
             src="/assets/TransisiBottom_heroSection.png"
             alt="Transisi Bottom Hero"
-            className="w-full h-28 sm:h-36 md:h-44 lg:h-52 object-fill object-bottom select-none pointer-events-none"
+            className="w-full h-20 sm:h-32 md:h-44 lg:h-52 object-fill object-bottom select-none pointer-events-none"
           />
         </div>
       </section>
@@ -698,7 +698,7 @@ const Home: React.FC = () => {
       </section>
 
       {/* --- INFORMASI TERKINI QATAR SECTION --- */}
-      <section className="relative overflow-hidden bg-brand-bg pt-28 pb-20 sm:py-28 lg:py-36">
+      <section className="relative overflow-hidden bg-brand-bg py-20 sm:py-28 lg:py-36">
         {/* Curved Background Graphic from Design */}
         <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden">
           <img
@@ -710,13 +710,13 @@ const Home: React.FC = () => {
           />
         </div>
 
-        <div className="relative z-10 max-w-[1280px] mx-auto px-5 sm:px-6 lg:px-8">
+        <div className="relative z-10 max-w-[1280px] mx-auto px-6 lg:px-8">
           {/* Header (Left-aligned as in design) */}
-          <div className="mb-6 sm:mb-10 text-left gsap-header-reveal will-change-transform">
-            <span className="text-brand-gold font-bold tracking-wider text-[11px] sm:text-sm block mb-1 drop-shadow-sm">
+          <div className="mb-8 sm:mb-10 text-left gsap-header-reveal will-change-transform">
+            <span className="text-brand-gold font-bold tracking-wider text-xs sm:text-sm block mb-1.5 drop-shadow-sm">
               Update 24 jam
             </span>
-            <h2 className="text-2xl sm:text-4xl lg:text-[44px] font-serif font-bold text-white leading-tight drop-shadow-sm">
+            <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-serif font-bold text-white leading-tight drop-shadow-sm">
               <span className="italic">Informasi</span> Terkini Qatar
             </h2>
           </div>
@@ -724,13 +724,13 @@ const Home: React.FC = () => {
           {/* Carousel Slider Cards */}
           <div
             ref={infoSliderRef}
-            className="flex gap-4 sm:gap-6 overflow-x-auto no-scrollbar scroll-smooth pb-4 pt-1 items-stretch gsap-stagger-parent"
+            className="flex gap-5 sm:gap-6 overflow-x-auto no-scrollbar scroll-smooth pb-4 pt-1 items-stretch gsap-stagger-parent"
           >
             {qatarInfoItems.map((item) => (
               <div
                 key={item.id}
                 onClick={() => navigate("/infoterkini")}
-                className="w-[250px] sm:w-[305px] lg:w-[330px] shrink-0 aspect-[4/5] rounded-[22px] sm:rounded-[28px] overflow-hidden cursor-pointer shadow-2xl relative group hover:-translate-y-1.5 transition-all duration-300 border border-white/10 gsap-stagger-child will-change-transform"
+                className="w-[270px] sm:w-[305px] lg:w-[330px] shrink-0 aspect-[4/5] rounded-[24px] sm:rounded-[28px] overflow-hidden cursor-pointer shadow-2xl relative group hover:-translate-y-1.5 transition-all duration-300 border border-white/10 gsap-stagger-child will-change-transform"
               >
                 {/* Background Image */}
                 <img
@@ -745,21 +745,71 @@ const Home: React.FC = () => {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent z-10 pointer-events-none" />
 
                 {/* Bottom Content (Location Pin & Destination Title) */}
-                <div className="absolute bottom-4 sm:bottom-6 left-4 sm:left-6 right-4 sm:right-6 z-20 text-left pointer-events-none">
+                <div className="absolute bottom-5 sm:bottom-6 left-5 sm:left-6 right-5 sm:right-6 z-20 text-left pointer-events-none">
                   {/* Location Badge */}
-                  <div className="flex items-center gap-1.5 mb-1.5 sm:mb-2">
-                    <MapPin size={13} className="text-[#EAA823] fill-[#EAA823] shrink-0 drop-shadow-sm sm:w-[15px] sm:h-[15px]" />
-                    <span className="text-[#EAA823] font-bold text-[10px] sm:text-[11.5px] tracking-wider uppercase font-sans drop-shadow-sm">
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <MapPin size={15} className="text-[#EAA823] fill-[#EAA823] shrink-0 drop-shadow-sm" />
+                    <span className="text-[#EAA823] font-bold text-[11px] sm:text-[11.5px] tracking-wider uppercase font-sans drop-shadow-sm">
                       {item.location}
                     </span>
                   </div>
                   {/* Destination Title */}
-                  <h3 className="font-serif font-bold text-white text-base sm:text-xl lg:text-[22px] leading-snug tracking-wide uppercase drop-shadow-md line-clamp-2">
+                  <h3 className="font-serif font-bold text-white text-lg sm:text-xl lg:text-[22px] leading-snug tracking-wide uppercase drop-shadow-md line-clamp-2">
                     {item.title}
                   </h3>
                 </div>
               </div>
             ))}
+          </div>
+
+          {/* Navigation Pill Controller (Pure Apple Liquid Frosted Glass Capsule) */}
+          <div className="flex justify-center mt-6 sm:mt-8 gsap-header-reveal will-change-transform">
+            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white/15 hover:bg-white/20 backdrop-blur-2xl border border-white/25 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] transition-all select-none">
+              <button
+                type="button"
+                onClick={() => scrollInfoSlider("left")}
+                aria-label="Previous destination"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-white bg-transparent hover:bg-white/20 active:scale-90 transition-all cursor-pointer shrink-0"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="shrink-0"
+                >
+                  <path d="M15 19l-7-7 7-7" stroke="#FFFFFF" />
+                </svg>
+              </button>
+
+              {/* Subtle translucent divider */}
+              <div className="w-[1px] h-4 bg-white/25 my-auto shrink-0" />
+
+              <button
+                type="button"
+                onClick={() => scrollInfoSlider("right")}
+                aria-label="Next destination"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-white bg-white hover:bg-white/20 active:scale-90 transition-all cursor-pointer shrink-0"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#4D0021"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="shrink-0"
+                >
+                  <path d="M9 5l7 7-7 7" stroke="#4D0021" />
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -780,8 +830,8 @@ const Home: React.FC = () => {
             </h2>
           </div>
 
-          {/* Testimonial Cards: Horizontal Slider on Mobile, 3-Col Grid on Desktop */}
-          <div className="flex md:grid md:grid-cols-3 gap-4 sm:gap-5 lg:gap-6 max-w-[1080px] mx-auto overflow-x-auto md:overflow-visible no-scrollbar scroll-smooth pb-3 md:pb-0 pt-1 px-1 md:px-0 items-stretch gsap-stagger-parent">
+          {/* Testimonial Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6 max-w-[1080px] mx-auto gsap-stagger-parent">
             {[
               {
                 name: "Dini Maharani",
@@ -804,19 +854,19 @@ const Home: React.FC = () => {
             ].map((testi, idx) => (
               <div
                 key={idx}
-                className="w-[275px] sm:w-[320px] md:w-auto shrink-0 md:shrink bg-white p-5 sm:p-6 lg:p-7 rounded-[22px] sm:rounded-[24px] border border-gray-200/90 shadow-sm flex flex-col justify-between hover:-translate-y-1 hover:shadow-md transition-all duration-300 gsap-stagger-child will-change-transform"
+                className="bg-white p-6 sm:p-7 rounded-[24px] border border-gray-200/90 shadow-sm flex flex-col justify-between hover:-translate-y-1 hover:shadow-md transition-all duration-300 gsap-stagger-child will-change-transform"
               >
                 <div>
-                  <div className="flex gap-1 text-brand-gold mb-3.5 sm:mb-4">
+                  <div className="flex gap-1 text-brand-gold mb-4">
                     {[1, 2, 3, 4, 5].map((i) => (
                       <Star key={i} size={15} fill="currentColor" />
                     ))}
                   </div>
-                  <p className="text-gray-700 italic text-[12.5px] sm:text-[13.5px] leading-relaxed mb-5 sm:mb-6 font-normal">
+                  <p className="text-gray-700 italic text-[13px] sm:text-[13.5px] leading-relaxed mb-6 font-normal">
                     &ldquo;{testi.text}&rdquo;
                   </p>
                 </div>
-                <div className="flex items-center gap-3 pt-3 border-t border-gray-100">
+                <div className="flex items-center gap-3 pt-2 border-t border-gray-50">
                   <img
                     src={testi.image}
                     alt={testi.name}

@@ -1,5 +1,4 @@
-import { AlertCircle, BellRing, RefreshCw } from "lucide-react";
-import { Link } from "react-router-dom";
+import { AlertCircle, RefreshCw } from "lucide-react";
 import AdminLayout from "../../../layouts/AdminLayout";
 import { useAuthStore } from "../../../stores/authStore";
 import type { AccountRole } from "../../../types/auth";
@@ -12,7 +11,7 @@ import { useDashboard } from "../../../features/admin-dashboard/useDashboard";
 import { DashboardSummary } from "../../../features/admin-dashboard/DashboardSummary";
 import { DashboardMonitoring } from "../../../features/admin-dashboard/DashboardMonitoring";
 import { getDashboardPreview } from "../../../features/admin-dashboard/dashboardPreview";
-import { useDemoTasks } from "../../../features/admin-dashboard/demoTaskContext";
+import { StaffNotesMenu } from "../../../features/team-notes/StaffNotesMenu";
 
 export default function DashboardAdminPage() {
   const role = useAuthStore((state) => state.role);
@@ -33,8 +32,6 @@ function DashboardContent({ role }: { role: AccountRole }) {
     useDashboard(role);
   const data = snapshot?.operational;
   const preview = getDashboardPreview(role);
-  const demoTasks = useDemoTasks();
-  const unread = role === "staff" ? demoTasks?.tasks.filter(task => !task.readAt && !task.completedAt).length ?? 0 : 0;
   return (
     <div
       data-testid="dashboard-root"
@@ -86,13 +83,13 @@ function DashboardContent({ role }: { role: AccountRole }) {
           <span>Belum ada pembaruan yang berhasil.</span>
         )}
       </div>
-      <section data-testid="dashboard-hero" className={`admin-dashboard-hero relative overflow-hidden rounded-xl px-6 py-7 shadow-sm sm:px-8 sm:py-8 ${unread ? "!pt-20 sm:!pt-8" : ""}`}>
-        {unread > 0 && <Link data-testid="staff-task-notice" to="/admin/reports?view=team&tab=tasks" className="admin-task-notice absolute right-4 top-4 z-10 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#f2c452] px-4 py-2 text-xs font-semibold !text-[#491124] shadow-sm hover:bg-[#ffda70] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white" aria-label={`Buka tugas Staff, ${unread} belum dibaca`}><BellRing size={17} aria-hidden="true" />{unread} tugas baru</Link>}
-        <div className="relative max-w-xl">
+      <section data-testid="dashboard-hero" className="admin-dashboard-hero relative overflow-hidden rounded-xl px-6 py-7 shadow-sm sm:px-8 sm:py-8">
+        <div className={`relative max-w-xl ${role === "staff" ? "lg:pr-40" : ""}`}>
           <span className="inline-flex rounded-full bg-[#f2c452] px-3 py-1.5 text-[0.6rem] font-bold tracking-wide text-[#491124]">BIRO TRAVEL HAJI & UMRAH</span>
           <h2 className="mt-4 text-3xl font-bold !text-white sm:text-4xl">Marhaban, {role === "admin" ? "Admin" : "Staff"}</h2>
           <p className="mt-3 max-w-md text-sm leading-relaxed !text-white/90">Semoga setiap langkah perjalanan jamaah senantiasa dimudahkan.<br className="hidden sm:block" /> Mari terus memberikan layanan terbaik untuk tamu Allah.</p>
         </div>
+        {role === "staff" && <div className="relative mt-5 lg:absolute lg:right-6 lg:top-6 lg:mt-0"><StaffNotesMenu hero /></div>}
       </section>
       {error && (
         <div

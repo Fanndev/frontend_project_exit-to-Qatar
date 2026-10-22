@@ -169,12 +169,12 @@ export const FloatingTrust: React.FC = () => {
   return (
     <section
       ref={sectionRef}
-      className="bg-transparent relative z-20 -mt-10 sm:-mt-14 lg:-mt-20 pb-8 lg:pb-10"
+      className="bg-brand-bg relative z-20 -mt-8 sm:-mt-14 lg:-mt-20 pb-8 lg:pb-10"
     >
       <div className="max-w-[1280px] mx-auto px-3.5 sm:px-6 lg:px-8">
         <div
           ref={cardRef}
-          className="bg-white rounded-2xl lg:rounded-3xl shadow-[0_12px_36px_rgba(77,0,33,0.08)] border border-brand-primary/10 p-3.5 sm:p-6 lg:p-8 grid grid-cols-2 lg:grid-cols-4 gap-x-2.5 gap-y-3.5 sm:gap-6 lg:gap-0 lg:divide-x divide-gray-100 will-change-transform"
+          className="bg-white rounded-2xl lg:rounded-3xl shadow-[0_16px_40px_rgba(77,0,33,0.08)] border border-brand-primary/10 p-3.5 sm:p-6 lg:p-8 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-6 lg:gap-0 lg:divide-x divide-gray-100 will-change-transform"
         >
           {statsData.map((stat, idx) => (
             <div
@@ -182,13 +182,13 @@ export const FloatingTrust: React.FC = () => {
               ref={(el) => {
                 itemRefs.current[idx] = el;
               }}
-              className="flex items-center justify-start sm:justify-center gap-2 sm:gap-3.5 will-change-transform group cursor-default min-w-0"
+              className="flex items-center justify-start sm:justify-center gap-2 sm:gap-3.5 px-1 sm:px-3 will-change-transform group cursor-default min-w-0"
             >
-              <div className="w-8.5 h-8.5 sm:w-11 sm:h-11 lg:w-12 lg:h-12 rounded-full border-[1.5px] sm:border-2 border-brand-primary flex items-center justify-center shrink-0 bg-brand-primary/5 group-hover:scale-110 group-hover:bg-brand-primary/10 transition-transform duration-300">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 lg:w-12 lg:h-12 rounded-full border-[1.5px] sm:border-2 border-brand-primary flex items-center justify-center shrink-0 bg-brand-primary/5 group-hover:scale-110 group-hover:bg-brand-primary/10 transition-transform duration-300">
                 {stat.icon}
               </div>
               <div className="text-left min-w-0 flex-1">
-                <div className="flex items-center gap-1 sm:gap-1.5 leading-none">
+                <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 leading-none">
                   <span
                     ref={(el) => {
                       numberRefs.current[idx] = el;
@@ -198,12 +198,12 @@ export const FloatingTrust: React.FC = () => {
                     {stat.initialText}
                   </span>
                   {stat.showStars && (
-                    <span className="text-amber-400 text-[9px] sm:text-xs tracking-tight select-none font-sans">
+                    <span className="text-amber-400 text-[9px] sm:text-xs tracking-tighter select-none font-sans">
                       ★★★★★
                     </span>
                   )}
                 </div>
-                <p className="text-[10px] sm:text-[12px] lg:text-[13px] text-gray-600 font-medium sm:font-semibold leading-tight mt-0.5 sm:mt-1 whitespace-nowrap">
+                <p className="text-[10px] sm:text-[12px] lg:text-[13px] text-gray-600 font-medium sm:font-semibold leading-tight mt-1 truncate sm:whitespace-normal">
                   {stat.label}
                 </p>
               </div>

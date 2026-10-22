@@ -7,6 +7,7 @@ export type NoteList = {
   pages: number;
   loading: boolean;
   error: string;
+  page?: number;
 };
 export type StaffNotesState = {
   api: TeamApi;
@@ -22,11 +23,12 @@ export type StaffNotesState = {
   detailError: string;
   readError: string;
   reading: boolean;
+  readStates: Record<string, { loading: boolean; error: string }>;
   refresh: () => Promise<void>;
   loadHistory: (page: number) => Promise<void>;
   open: (id: string) => Promise<void>;
   close: () => void;
-  markRead: () => Promise<void>;
+  markRead: (id?: string) => Promise<void>;
   create: (input: NoteInput) => Promise<void>;
 };
 export const StaffNotesContext = createContext<StaffNotesState | null>(null);

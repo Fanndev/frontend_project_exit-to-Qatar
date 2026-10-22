@@ -1,0 +1,307 @@
+import {
+  reportDate,
+  reportTypes,
+  validDate,
+  type TeamReport,
+} from "./teamData";
+import { reportAmount } from "./reportAmount";
+import {
+  expensePreview,
+  type Draft,
+  type EditorPackage,
+  type Format,
+  type ReportBus,
+  type ReportContext,
+} from "./report-editor/editorData";
+
+export type ReportMessage = {
+  text: string;
+  parts: { key: string; label: string; text: string }[];
+};
+const object = (value: unknown): Record<string, unknown> =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+const rows = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+const value = (input: unknown, empty = "Tidak tersimpan") =>
+  typeof input === "string" || typeof input === "number"
+    ? String(input) || empty
+    : empty;
+const numbered = (items: unknown) =>
+  !Array.isArray(items)
+    ? "Daftar nama tidak tersimpan."
+    : items.length
+      ? items
+          .map(
+            (item, i) =>
+              `${i + 1}. ${value(typeof item === "string" ? item : object(item).full_name, "Nama tidak tersimpan")}`,
+          )
+          .join("\n")
+      : "Tidak ada nama pada sumber ini.";
+const paragraph = (label: string, input: unknown) =>
+  typeof input === "string" && input.trim() ? `\n${label}\n${input}` : "";
+
+// Templates are the agreed recommendation, not an asserted copy of a client sample.
+// Saved counts and money come only from result/snapshot, never live APIs or recalculation.
+export function formatReportMessage(
+  report: TeamReport,
+  unsaved = false,
+): ReportMessage {
+  const kind = report.report_type || "legacy";
+  const data = object(report.report_data),
+    result = object(report.result),
+    source = object(report.source_snapshot);
+  const context = object(report.context_snapshot),
+    pkg = object(context.package);
+  const bus = object(context.selected_bus || pkg.bus);
+  const header = [
+    unsaved
+      ? "⚠️ Belum disimpan · pratinjau sementara"
+      : "✅ Laporan tersimpan",
+    `📋 ${reportTypes[kind]}`,
+    report.title,
+    `Paket: ${report.package_label || "Tidak terkait paket"}`,
+    `Tanggal laporan: ${report.report_date ? reportDate(report.report_date) : "Belum diisi"}`,
+    `Staff: ${report.author_name}`,
+    ...(pkg.departure_date
+      ? [`${kind === "visa" && report.schema_version === 2 ? "Tanggal paket" : "Keberangkatan"}: ${reportDate(value(pkg.departure_date))}`]
+      : []),
+    ...(bus.bus_number !== undefined ? [`Bus: ${value(bus.bus_number)}`] : []),
+    ...(!unsaved && report.id ? [`ID laporan: ${report.id}`] : []),
+  ].join("\n");
+  const parts: ReportMessage["parts"] = [];
+  let body = "";
+  if (kind === "legacy") body = report.body;
+  else if (kind === "hotel" && report.schema_version === 2) {
+    const dated = (input: unknown) =>
+      typeof input === "string" && validDate(input)
+        ? reportDate(input)
+        : "Tidak tersimpan";
+    const reference = `Acuan sisa hari: ${dated(context.reference_date)} · ${value(context.timezone)}`;
+    body = `🏨 Jumlah kamar: ${value(result.room_count)}\nPenghuni tercatat: ${value(result.people_count)}\nPenghuni baru: ${value(result.added_people_count)}\n${reference}`;
+    rows(data.rooms).forEach((input, i) => {
+      const room = object(input),
+        label = `${value(room.hotel)} · Kamar ${value(room.number)}`;
+      const section =
+        `🏨 ${label}\nKasur: ${value(room.beds)}\nOrang: ${value(room.people)}\nPenghuni baru: ${value(room.added_people)}\nPeriode sewa: ${dated(room.rental_start_date)} – ${dated(room.rental_end_date)}\n` +
+        rows(room.occupants)
+          .map((input, n) => {
+            const person = object(input);
+            return `${n + 1}. ${value(person.name)}\n   Stay: ${dated(person.start_date)} – ${dated(person.end_date)}\n   Sisa saat simpan: ${value(person.days_remaining)} hari`;
+          })
+          .join("\n");
+      parts.push({
+        key: `room-${i}`,
+        label,
+        text: `${header}\n${reference}\n\n${section}`,
+      });
+      body += `\n\n${section}`;
+    });
+  } else if (kind === "visa" && report.schema_version === 2) {
+    body = `🛂 JUMLAH SETOR PASPOR\nAl Hatim: ${value(data.passport_al_hatim, "Belum diisi")} jamaah\nAl Mudhef: ${value(data.passport_al_mudhef, "Belum diisi")} jamaah`;
+  } else if (report.schema_version !== 1)
+    body =
+      "Versi laporan belum didukung. Buka rincian laporan; jangan menganggap angka yang tidak tersedia sebagai nol.";
+  else if (kind === "hotel") {
+    body = `🏨 ${value(data.hotel)}\nJumlah kamar: ${value(result.room_count)}\nJumlah orang: ${value(result.people_count)}\nJumlah kasur: ${value(result.bed_count)}`;
+    rows(data.rooms).forEach((input, i) => {
+      const room = object(input),
+        label = `Kamar ${value(room.number)}`;
+      const section = `🏨 ${value(data.hotel)}\n${label}\nKasur: ${value(room.beds)}\nOrang: ${value(room.people)}\n${numbered(room.names)}${paragraph("Catatan kamar:", room.notes)}`;
+      parts.push({ key: `room-${i}`, label, text: `${header}\n\n${section}` });
+      body += `\n\n${section}`;
+    });
+  } else if (kind === "visa" || kind === "full_package") {
+    body =
+      paragraph("📝 Ringkasan kegiatan:", data.activity_summary) +
+      paragraph("Kendala:", data.issues) +
+      paragraph("Tindak lanjut:", data.follow_up);
+    if (kind === "visa")
+      body += `\n\n🛂 Visa\nBelum terbit: ${value(result.pending_count)}\n${numbered(source.pending)}\n\nStatus visa belum tersedia: ${value(result.unknown_count)}\n${numbered(source.unknown)}`;
+    else
+      body += `\n\n👥 Jamaah pada waktu snapshot: ${value(result.jamaah_count)}\nSudah check-in: ${value(result.checked_in_count)}\n${numbered(source.jamaah)}`;
+  } else if (kind === "field_2") {
+    body = `👥 Total jamaah: ${value(result.jamaah_count)}`;
+    rows(source.groups).forEach((input, i) => {
+      const group = object(input),
+        label = value(group.variant_name);
+      const section = `📦 ${label}\nSubtotal: ${value(group.count)}\n${numbered(group.jamaah)}`;
+      parts.push({
+        key: `variant-${i}`,
+        label: `Varian ${label}`,
+        text: `${header}\n\n${section}`,
+      });
+      body += `\n\n${section}`;
+    });
+  } else if (kind === "field_1") {
+    // Template WhatsApp Klien untuk Format Lapangan 1 (Laporan Keberangkatan)
+    const reportDateUpper =
+      report.report_date && validDate(report.report_date)
+        ? new Date(report.report_date + "T12:00:00Z")
+            .toLocaleDateString("id-ID", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+              timeZone: "UTC",
+            })
+            .toUpperCase()
+        : "BELUM DIISI";
+    const busLabel =
+      bus.bus_number !== undefined
+        ? `BUS ${bus.bus_number}`
+        : data.bus
+          ? "BUS: IDENTITAS TIDAK TERSIMPAN"
+          : "SELURUH PAKET / SEMUA BUS";
+
+    const expenses = rows(result.expenses);
+    let expensesList = "";
+    if (expenses.length) {
+      expensesList = expenses
+        .map((input, i) => {
+          const item = object(input);
+          const currency =
+            item.currency === "SAR" || item.currency === "IDR"
+              ? item.currency
+              : "Mata uang tidak tersimpan";
+          return `${i + 1}. ${value(item.item)} — ${reportAmount(item.line_total)} ${currency}\n   ${value(item.quantity)} ${value(item.basis)} × ${reportAmount(item.unit_price)} ${currency}`;
+        })
+        .join("\n");
+    } else if (Array.isArray(result.expenses)) {
+      expensesList = "Tidak ada pengeluaran tercatat.";
+    } else {
+      expensesList = "Rincian pengeluaran tidak tersimpan.";
+    }
+
+    const currencies = object(result.currencies);
+    const sarBalance = object(currencies.SAR);
+    const idrBalance = object(currencies.IDR);
+
+    body = [
+      `📊 LAPORAN KEBERANGKATAN EXIT QATAR`,
+      `📅 ${reportDateUpper}`,
+      `🚌 ${busLabel}`,
+      ``,
+      `💵 PENGELUARAN`,
+      expensesList,
+      ``,
+      `-------------------------`,
+      `SALDO SEBELUMNYA: ${reportAmount(sarBalance.opening_balance)} SAR`,
+      `SALDO HARI INI: ${reportAmount(sarBalance.additional_funds)} SAR`,
+      `TOTAL UANG REAL: ${reportAmount(sarBalance.cash_on_hand, "Tidak dicatat")} SAR`,
+      ...(sarBalance.remaining !== undefined
+        ? [`Sisa dana hitungan: ${reportAmount(sarBalance.remaining)} SAR`]
+        : []),
+    ].join("\n");
+
+    if (currencies.IDR) {
+      body += `\n\n💰 Saldo IDR\nSaldo sebelumnya: ${reportAmount(idrBalance.opening_balance)} IDR\nDana masuk tambahan: ${reportAmount(idrBalance.additional_funds)} IDR\nTotal pengeluaran: ${reportAmount(idrBalance.expenses_total)} IDR\nSisa dana hitungan: ${reportAmount(idrBalance.remaining)} IDR\nUang fisik akhir: ${reportAmount(idrBalance.cash_on_hand, "Tidak dicatat")} IDR`;
+    }
+
+    for (const currency of Object.keys(currencies)) {
+      const note = rows(data.balances)
+        .map(object)
+        .find((row) => row.currency === currency);
+      body += paragraph(
+        `Keterangan saldo ${currency}:`,
+        note?.discrepancy_note,
+      );
+    }
+  }
+  if (kind !== "legacy") body += paragraph("Catatan:", data.notes);
+  if (kind === "field_1" && report.schema_version === 1)
+    return {
+      text: `${unsaved ? "⚠️ Belum disimpan · pratinjau sementara" : "✅ Laporan tersimpan"}\n${body.trim()}\n\nPaket: ${report.package_label || "Tidak terkait paket"}\nStaff: ${report.author_name}${!unsaved && report.id ? `\nID laporan: ${report.id}` : ""}`,
+      parts,
+    };
+  return { text: `${header}\n\n${body.trim()}`, parts };
+}
+
+export function previewReportMessage(
+  pkg: EditorPackage,
+  kind: Format,
+  date: string,
+  draft: Draft,
+  context?: ReportContext,
+  buses?: ReportBus[],
+): ReportMessage {
+  const data: Record<string, unknown> = {
+    ...draft,
+    balances: Object.entries(draft.balances).map(([currency, balance]) => ({
+      currency,
+      ...balance,
+    })),
+    rooms: draft.rooms.map((room) => ({
+      ...room,
+      names: room.names.map((name) => name || "Belum diisi"),
+    })),
+  };
+  let result: Record<string, unknown> = { ...context?.result };
+  if (kind === "hotel") {
+    const count = (key: "people" | "beds") =>
+      draft.rooms.every((room) => /^\d+$/.test(room[key]) && +room[key] > 0)
+        ? draft.rooms.reduce((sum, room) => sum + +room[key], 0)
+        : "Belum lengkap";
+    result = {
+      room_count: draft.rooms.length,
+      people_count: count("people"),
+      bed_count: count("beds"),
+    };
+  } else if (kind === "field_1") {
+    try {
+      const preview = expensePreview(draft);
+      result = {
+        ...result,
+        expenses: draft.expenses.map((row, i) => ({
+          ...row,
+          line_total: preview.lines[i],
+        })),
+        currencies: Object.fromEntries(
+          Object.entries(preview.currencies).map(([currency, balance]) => [
+            currency,
+            {
+              ...draft.balances[currency as "SAR" | "IDR"],
+              ...balance,
+              cash_on_hand:
+                draft.balances[currency as "SAR" | "IDR"].cash_on_hand || null,
+            },
+          ]),
+        ),
+      };
+    } catch {
+      result = {
+        ...result,
+        expenses: draft.expenses.map((row) => ({
+          ...row,
+          quantity: row.quantity || "Belum lengkap",
+          unit_price: row.unit_price || "Belum lengkap",
+          line_total: "Belum lengkap",
+        })),
+      };
+    }
+  }
+  const report: TeamReport = {
+    id: "",
+    title: [reportTypes[kind], pkg.name, pkg.group, date]
+      .filter(Boolean)
+      .join(" · "),
+    body: "",
+    package_label: [pkg.name, pkg.group].filter(Boolean).join(" · "),
+    report_date: date,
+    author: null,
+    author_name: "Akun aktif · ditetapkan server saat simpan",
+    created_at: "",
+    report_type: kind,
+    schema_version: kind === "visa" ? 2 : 1,
+    report_data: data,
+    result,
+    source_snapshot: context?.source_snapshot || {},
+    context_snapshot: {
+      package: context?.package || pkg,
+      selected_bus:
+        context?.selected_bus ||
+        buses?.find((bus) => String(bus.id) === draft.bus),
+    },
+  };
+  return formatReportMessage(report, true);
+}

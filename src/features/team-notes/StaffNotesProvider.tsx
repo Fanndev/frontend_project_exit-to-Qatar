@@ -73,8 +73,9 @@ function LiveNotes({
   const [selected, setSelected] = useState<string | null>(null),
     [detailReady, setDetailReady] = useState(false),
     [detailError, setDetailError] = useState("");
-  const [readError, setReadError] = useState(""),
-    [reading, setReading] = useState(false);
+  const [readStates, setReadStates] = useState<
+    Record<string, { loading: boolean; error: string }>
+  >({});
   const headVersion = useRef(0),
     countVersion = useRef(0),
     historyVersion = useRef(0),
@@ -131,6 +132,7 @@ function LiveNotes({
             pages: data.pages,
             loading: false,
             error: "",
+            page,
           });
         }
       } catch (e) {
@@ -192,8 +194,6 @@ function LiveNotes({
       setSelected(id);
       setDetailReady(false);
       setDetailError("");
-      setReadError("");
-      setReading(readPending.current.has(id));
       try {
         const note = await api.note(id);
         if (api.active() && version === detailVersion.current) {
@@ -213,26 +213,41 @@ function LiveNotes({
     setSelected(null);
     setDetailReady(false);
   }, []);
-  const markRead = useCallback(async () => {
-    const id = selectedRef.current;
-    if (!id || role !== "staff" || readPending.current.has(id)) return;
-    readPending.current.add(id);
-    setReading(true);
-    setReadError("");
-    try {
-      const note = await api.readNote(id);
-      if (api.active()) {
-        remember([note]);
-        await refreshCount();
+  const markRead = useCallback(
+    async (noteId?: string) => {
+      const id = noteId || selectedRef.current;
+      if (
+        !id ||
+        role !== "staff" ||
+        readPending.current.has(id) ||
+        !api.active()
+      )
+        return;
+      readPending.current.add(id);
+      setReadStates((old) => ({ ...old, [id]: { loading: true, error: "" } }));
+      try {
+        const note = await api.readNote(id);
+        if (api.active()) {
+          remember([note]);
+          await refreshCount();
+        }
+      } catch (e) {
+        if (api.active())
+          setReadStates((old) => ({
+            ...old,
+            [id]: { loading: true, error: teamError(e) },
+          }));
+      } finally {
+        readPending.current.delete(id);
+        if (api.active())
+          setReadStates((old) => ({
+            ...old,
+            [id]: { ...old[id], loading: false },
+          }));
       }
-    } catch (e) {
-      if (api.active() && selectedRef.current === id)
-        setReadError(teamError(e));
-    } finally {
-      readPending.current.delete(id);
-      if (api.active() && selectedRef.current === id) setReading(false);
-    }
-  }, [api, role, remember, refreshCount]);
+    },
+    [api, role, remember, refreshCount],
+  );
   const create = useCallback(
     async (input: NoteInput) => {
       const note = await api.createNote(input);
@@ -256,8 +271,9 @@ function LiveNotes({
         selected,
         detailReady,
         detailError,
-        readError,
-        reading,
+        readError: selected ? readStates[selected]?.error || "" : "",
+        reading: selected ? readStates[selected]?.loading || false : false,
+        readStates,
         refresh,
         loadHistory,
         open,
@@ -330,7 +346,7 @@ function DisplayedNote({ note }: { note: StaffNote }) {
             ? "Menyimpan status dibaca…"
             : "Belum dibaca"}
       </p>
-      {readError && (
+      {!note.read_at && readError && (
         <TeamError
           message={readError}
           retry={() => void markRead()}

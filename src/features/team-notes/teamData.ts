@@ -1,4 +1,18 @@
+import {
+  isAccountReportFormat,
+  type AccountReportFormat,
+} from "../../utils/reportFormats";
+
 export type TeamRole = "admin" | "staff";
+export const reportTypes = {
+  legacy: "Laporan lama",
+  visa: "Visa Only",
+  full_package: "Exit Qatar / Full Paket",
+  hotel: "Hotel",
+  field_1: "Lapangan 1",
+  field_2: "Lapangan 2",
+} as const;
+export type ReportType = keyof typeof reportTypes;
 export type TeamReport = {
   id: string;
   title: string;
@@ -8,7 +22,15 @@ export type TeamReport = {
   author: number | null;
   author_name: string;
   created_at: string;
+  report_type?: ReportType;
+  package?: number | null;
+  schema_version?: number;
+  report_data?: Record<string, unknown>;
+  context_snapshot?: Record<string, unknown>;
+  source_snapshot?: Record<string, unknown>;
+  result?: Record<string, unknown>;
 };
+export type ReportPackage = { id: number; name: string; group: string };
 export type StaffNote = {
   id: string;
   title: string;
@@ -31,12 +53,15 @@ export type AccountChoice = {
   username: string;
   role: TeamRole;
   is_active: boolean;
+  report_format?: AccountReportFormat | null;
 };
 export type ReportFilters = {
   search?: string;
   date_from?: string;
   date_to?: string;
   author_id?: string;
+  package_id?: string;
+  report_type?: string;
   page: number;
 };
 export const teamTime = (value: string) =>
@@ -135,14 +160,100 @@ export function reportQuery(filters: ReportFilters, role: TeamRole) {
     throw new Error("Tanggal akhir tidak boleh sebelum tanggal awal.");
   if (role === "admin" && filters.author_id)
     params.author_id = integer(Number(filters.author_id), 1);
+  if (filters.package_id)
+    params.package_id = integer(Number(filters.package_id), 1);
+  if (filters.report_type) {
+    if (!Object.hasOwn(reportTypes, filters.report_type))
+      throw new Error("Jenis laporan tidak valid.");
+    params.report_type = filters.report_type;
+  }
   return params;
+}
+const reportFilterKeys = [
+  "search",
+  "package_id",
+  "report_type",
+  "date_from",
+  "date_to",
+  "author_id",
+] as const;
+
+export function readReportFilters(
+  params: URLSearchParams,
+  role: TeamRole,
+): ReportFilters {
+  const rawPage = params.get("page") || "1";
+  const page =
+    /^\d+$/.test(rawPage) &&
+    Number.isSafeInteger(Number(rawPage)) &&
+    Number(rawPage) > 0
+      ? Number(rawPage)
+      : 1;
+  const filters: ReportFilters = { page };
+  for (const key of reportFilterKeys) {
+    const value = params.get(key)?.trim();
+    if (value && (key !== "author_id" || role === "admin"))
+      filters[key] = value;
+  }
+  return filters;
+}
+export function updateReportFilters(
+  params: URLSearchParams,
+  patch: Partial<ReportFilters>,
+  role: TeamRole,
+) {
+  const next = reportNavigation(params);
+  for (const key of reportFilterKeys) {
+    if (key in patch) {
+      const value = patch[key]?.trim();
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+  }
+  if (role !== "admin") next.delete("author_id");
+  if (patch.page && patch.page > 1) next.set("page", String(patch.page));
+  else next.delete("page");
+  return next;
+}
+export function resetReportFilters(params: URLSearchParams) {
+  const next = reportNavigation(params);
+  for (const key of [...reportFilterKeys, "page"]) next.delete(key);
+  return next;
+}
+export function reportNavigation(
+  params: URLSearchParams,
+  id?: string,
+  compose = false,
+) {
+  const next = new URLSearchParams(params);
+  next.delete("report");
+  next.delete("compose");
+  if (id) next.set("report", id);
+  else if (compose) next.set("compose", "1");
+  return next;
+}
+export function reportDate(value: string) {
+  return new Date(value + "T12:00:00Z").toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+export function readReportPackage(value: unknown): ReportPackage {
+  const d = record(value);
+  return {
+    id: integer(d.id, 1),
+    name: string(d.name),
+    group: d.group === undefined ? "" : string(d.group),
+  };
 }
 export function readReport(value: unknown): TeamReport {
   const d = record(value);
   const date = string(d.report_date);
   if (!validDate(date))
     throw new Error("Tanggal laporan dari layanan tidak valid.");
-  return {
+  const report: TeamReport = {
     id: string(d.id),
     title: string(d.title),
     body: string(d.body),
@@ -152,6 +263,30 @@ export function readReport(value: unknown): TeamReport {
     author_name: string(d.author_name),
     created_at: timestamp(d.created_at),
   };
+  if (d.report_type !== undefined) {
+    const kind = string(d.report_type);
+    if (!Object.hasOwn(reportTypes, kind))
+      throw new Error("Jenis laporan dari layanan belum didukung.");
+    report.report_type = kind as ReportType;
+    if (kind !== "legacy") {
+      const datedHotel = kind === "hotel" && d.schema_version === 2;
+      const passportVisa = kind === "visa" && d.schema_version === 2;
+      if (d.schema_version !== 1 && !datedHotel && !passportVisa)
+        throw new Error("Versi laporan belum didukung.");
+      if (datedHotel && d.package !== null)
+        throw new Error("Laporan operasional Hotel tidak memakai paket.");
+      report.package = datedHotel ? null : integer(d.package, 1);
+      report.schema_version = d.schema_version as number;
+      for (const key of [
+        "report_data",
+        "context_snapshot",
+        "source_snapshot",
+        "result",
+      ] as const)
+        report[key] = record(d[key]);
+    }
+  }
+  return report;
 }
 export function readStaffNote(value: unknown): StaffNote {
   const d = record(value);
@@ -171,7 +306,10 @@ export function readAccount(value: unknown): AccountChoice {
   const d = record(value);
   if (
     !["admin", "staff"].includes(String(d.role)) ||
-    typeof d.is_active !== "boolean"
+    typeof d.is_active !== "boolean" ||
+    (d.report_format !== undefined &&
+      d.report_format !== null &&
+      !isAccountReportFormat(d.report_format))
   )
     throw new Error("Data akun tidak valid.");
   return {
@@ -179,6 +317,9 @@ export function readAccount(value: unknown): AccountChoice {
     username: string(d.username),
     role: d.role as TeamRole,
     is_active: d.is_active,
+    ...(d.report_format !== undefined
+      ? { report_format: d.report_format as AccountChoice["report_format"] }
+      : {}),
   };
 }
 export function readData(value: unknown): unknown {
@@ -198,6 +339,20 @@ export function readPage<T>(
     count: integer(pagination.count),
     pages: integer(pagination.num_pages, 1),
   };
+}
+// Paket's native endpoints return an object/complete array, unlike reports.
+// Keep this compatibility at the Paket boundary; report errors stay strict.
+export function readPackageData(value: unknown): unknown {
+  const data = record(value);
+  return Object.hasOwn(data, "status") ? readData(data) : data;
+}
+export function readPackagePage<T>(
+  value: unknown,
+  parse: (item: unknown) => T,
+): Page<T> {
+  return Array.isArray(value)
+    ? { items: value.map(parse), count: value.length, pages: 1 }
+    : readPage(value, parse);
 }
 export function readCount(value: unknown): number {
   return integer(record(readData(value)).unread_count);

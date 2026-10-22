@@ -9,7 +9,7 @@ import { Plus, Pencil, Trash2, Check } from "lucide-react";
 import { toast } from "react-toastify";
 import { formatRupiah } from "../../../../utils/formatRupiah";
 
-export default function ManageVariants({ packageId, variants, onUpdate }: { packageId: string; variants: any[]; onUpdate: () => void }) {
+export default function ManageVariants({ packageId, variants, onUpdate, readOnly = false, packageType }: { packageId: string; variants: any[]; onUpdate: () => void; readOnly?: boolean; packageType?: string }) {
   const [open, setOpen] = useState(false);
   const [editingVariant, setEditingVariant] = useState<any>(null);
   
@@ -17,7 +17,7 @@ export default function ManageVariants({ packageId, variants, onUpdate }: { pack
     name: "",
     price: "",
     dp_amount: "",
-    variant_type: "full_package",
+    variant_type: packageType || "full_package",
     benefits: "",
     is_active: true
   });
@@ -30,7 +30,7 @@ export default function ManageVariants({ packageId, variants, onUpdate }: { pack
       name: "",
       price: "",
       dp_amount: "",
-      variant_type: "full_package",
+      variant_type: packageType || "full_package",
       benefits: "",
       is_active: true
     });
@@ -66,13 +66,14 @@ export default function ManageVariants({ packageId, variants, onUpdate }: { pack
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading || readOnly) return;
     setLoading(true);
     try {
       const payload = {
         package: packageId,
         ...formData,
         price: Number(formData.price),
-        dp_amount: formData.dp_amount ? Number(formData.dp_amount) : null,
+        dp_amount: formData.variant_type === "visa_only" ? null : (formData.dp_amount ? Number(formData.dp_amount) : null),
         benefits: formData.benefits.split("\n").filter(b => b.trim() !== "")
       };
 
@@ -100,13 +101,13 @@ export default function ManageVariants({ packageId, variants, onUpdate }: { pack
           <div className="h-4 w-1 rounded-full bg-[#7a1f1f]" />
           <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Pilihan Program (Varian)</h2>
         </div>
-        <Dialog open={open} onOpenChange={(v) => { setOpen(v); if(!v) resetForm(); }}>
+        {!readOnly && <Dialog open={open} onOpenChange={(v) => { if (loading) return; setOpen(v); if(!v) resetForm(); }}>
           <DialogTrigger asChild>
             <Button size="sm" className="bg-[#7a1f1f] hover:bg-[#651818] text-white gap-2">
               <Plus className="w-4 h-4" /> Tambah Pilihan
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogContent showCloseButton={!loading} className="max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editingVariant ? "Edit Pilihan Program" : "Tambah Pilihan Program"}</DialogTitle>
             </DialogHeader>
@@ -120,16 +121,22 @@ export default function ManageVariants({ packageId, variants, onUpdate }: { pack
                 <Input id="price" type="number" required placeholder="Contoh: 7500000" value={formData.price} onChange={e => setFormData({...formData, price: e.target.value})} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="dp_amount">Minimal DP (Rp) - Opsional</Label>
-                <Input id="dp_amount" type="number" placeholder="Kosongkan jika wajib bayar lunas" value={formData.dp_amount} onChange={e => setFormData({...formData, dp_amount: e.target.value})} />
-              </div>
-              <div className="space-y-2">
                 <Label htmlFor="variant_type">Tipe Layanan (Sistem)</Label>
-                <select id="variant_type" className="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background" value={formData.variant_type} onChange={e => setFormData({...formData, variant_type: e.target.value})}>
+                <select id="variant_type" disabled={!!packageType} className="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background" value={formData.variant_type} onChange={e => setFormData({...formData, variant_type: e.target.value, ...(e.target.value === 'visa_only' ? { dp_amount: '' } : {})})}>
                   <option value="full_package">Full Package (Termasuk Bus & Kursi)</option>
                   <option value="visa_only">Visa Only (Tanpa Bus)</option>
+                  <option value="reactivation_visa">Reactivation Visa (Tanpa Bus)</option>
+                  {formData.variant_type === "plane_bus" && <option value="plane_bus">Full Package (Pesawat & Bus)</option>}
                 </select>
                 <p className="text-xs text-gray-500">Menentukan apakah jamaah butuh alokasi kursi di bus atau tidak.</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="dp_amount">Minimal DP (Rp) - Opsional</Label>
+                {formData.variant_type === "visa_only" ? (
+                  <Input id="dp_amount" disabled placeholder="Strictly No-DP (Wajib Lunas)" value="" className="bg-muted cursor-not-allowed" />
+                ) : (
+                  <Input id="dp_amount" type="number" placeholder="Kosongkan jika wajib bayar lunas" value={formData.dp_amount} onChange={e => setFormData({...formData, dp_amount: e.target.value})} />
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="benefits">Fasilitas / Benefit</Label>
@@ -146,7 +153,7 @@ export default function ManageVariants({ packageId, variants, onUpdate }: { pack
               </DialogFooter>
             </form>
           </DialogContent>
-        </Dialog>
+        </Dialog>}
       </div>
 
       <div className="space-y-3">
@@ -170,18 +177,18 @@ export default function ManageVariants({ packageId, variants, onUpdate }: { pack
                   </div>
                   <div className="mt-3">
                     <span className="inline-block px-2 py-1 bg-slate-100 text-slate-600 text-[10px] uppercase font-bold rounded">
-                      {v.variant_type === 'full_package' ? 'Bus & Kursi' : 'Tanpa Bus'}
+                      {v.variant_type === 'full_package' ? 'Bus & Kursi' : v.variant_type === 'visa_only' ? 'Visa Only (Tanpa Bus)' : v.variant_type === 'reactivation_visa' ? 'Reactivation (Tanpa Bus)' : 'Tanpa Bus'}
                     </span>
                   </div>
                 </div>
-                <div className="flex flex-col gap-2 shrink-0">
+                {!readOnly && <div className="flex flex-col gap-2 shrink-0">
                   <Button variant="outline" size="sm" className="h-8 gap-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 border-slate-200" onClick={() => handleEdit(v)}>
                     <Pencil className="w-3.5 h-3.5" /> Edit
                   </Button>
                   <Button variant="outline" size="sm" className="h-8 gap-2 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => handleDelete(v.id)} disabled={deleting === v.id}>
                     <Trash2 className="w-3.5 h-3.5" /> {deleting === v.id ? "Hapus..." : "Hapus"}
                   </Button>
-                </div>
+                </div>}
               </div>
             </div>
           ))

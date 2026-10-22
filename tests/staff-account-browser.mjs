@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, realpath } from 'node:fs/promises';
 import { createServer } from 'vite';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
@@ -13,12 +13,12 @@ let releaseSave;
 function seed() {
   accounts.clear();
   for (const [id, username, role] of [[3, 'self-staff', 'staff'], [7, 'self-admin', 'admin'], [10, 'staff-ten', 'staff'], [11, 'other-admin', 'admin'], [12, 'last-admin', 'admin']]) {
-    accounts.set(id, { id, username, email: username + '@example.test', role, is_active: true });
+    accounts.set(id, { id, username, email: username + '@example.test', role, is_active: true, report_format: null });
   }
   mode = 'normal';
 }
 seed();
-const server = await createServer({ server: { host: '127.0.0.1', port: 5190, strictPort: true }, plugins: [{ name: 'account-flow-api', configureServer(vite) {
+const server = await createServer({ server: { host: '127.0.0.1', port: 5190, strictPort: true, fs: { allow: [process.cwd(), await realpath('node_modules')] } }, plugins: [{ name: 'account-flow-api', configureServer(vite) {
   vite.middlewares.use(async (request, response, next) => {
     const url = new URL(request.url, base);
     if (url.pathname === '/__qa/staff-form') {
@@ -56,6 +56,7 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 5190, str
     const current = id === null ? { id: nextId++, username: '', email: '', role: 'staff', is_active: true } : accounts.get(id);
     if (!current) return fail(404, { detail: 'Akun tidak ditemukan.' });
     const updated = { ...current, username: body.username, email: body.email, is_active: body.is_active,
+      report_format: body.report_format === undefined ? current.report_format : body.report_format,
       role: mode === 'ignore-role' ? current.role : body.role ?? current.role };
     accounts.set(updated.id, updated);
     response.end(JSON.stringify(updated));
@@ -63,10 +64,10 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 5190, str
 } }] });
 let browser;
 const errors = [];
-const outputDir = 'docs/qa/staff-account-flow';
+const outputDir = '.qa_runtime/z8qu5d4v3x-account';
 try {
   await server.listen();
-  browser = await chromium.launch({ headless: true, ...(process.env.BROWSER_EXECUTABLE_PATH ? { executablePath: process.env.BROWSER_EXECUTABLE_PATH } : {}) });
+  browser = await chromium.launch({ headless: true, ...(process.env.BROWSER_EXECUTABLE_PATH ? { executablePath: process.env.BROWSER_EXECUTABLE_PATH } : { channel: 'msedge' }) });
   await mkdir(outputDir, { recursive: true });
   async function open(path, role = 'admin', userId = 7, viewport = { width: 1440, height: 1000 }) {
     const context = await browser.newContext({ viewport });
@@ -86,6 +87,25 @@ try {
   }
   const writes = () => requests.filter(row => row.method === 'POST' || row.method === 'PATCH');
   const confirm = page => page.getByRole('button', { name: 'Konfirmasi & Simpan', exact: true }).click();
+
+  // Account-bound format is Admin-only, confirmed, persisted and reloaded.
+  const formatAccount = await open('/admin/staffs/form?id=10', 'admin', 7, { width: 375, height: 812 });
+  const format = formatAccount.page.getByLabel('Format laporan akun', { exact: true });
+  await format.selectOption('hotel');
+  assert.equal(await format.locator('option[value="visa"]').count(), 0);
+  await formatAccount.page.getByRole('button', { name: 'Simpan Akun', exact: true }).click();
+  const beforeFormatCancel = writes().length;
+  await formatAccount.page.keyboard.press('Escape');
+  assert.equal(writes().length, beforeFormatCancel);
+  await formatAccount.page.getByRole('button', { name: 'Simpan Akun', exact: true }).click();
+  await confirm(formatAccount.page);
+  await formatAccount.page.waitForURL(/\/admin\/staffs\/10$/);
+  assert.equal(writes().at(-1).body.report_format, 'hotel');
+  assert.equal(accounts.get(10).role, 'staff');
+  await formatAccount.page.goto(base + '/admin/staffs/form?id=10');
+  assert.equal(await format.inputValue(), 'hotel');
+  await formatAccount.context.close();
+  seed();
 
   // Required create password, both fixed roles, confirmed grant, and confirmed success navigation.
   const create = await open('/admin/staffs/form');

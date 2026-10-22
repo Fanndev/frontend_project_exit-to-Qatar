@@ -1,6 +1,10 @@
 {
   "results": [
     {
+      "name": "Staff banner and message icon share notes; registration bell stays separate",
+      "status": "PASS"
+    },
+    {
       "name": "Staff report form retains failed input and posts only agreed fields",
       "status": "PASS"
     },
@@ -30,6 +34,97 @@
     }
   ],
   "requests": [
+    {
+      "role": "staff",
+      "path": "/api/v1/accounts/me/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/accounts/me/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/accounts/me/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/admin/reports/dashboard/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/admin/reports/staff-notes/",
+      "query": "?page=1&page_size=5",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/accounts/me/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/accounts/me/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/accounts/me/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/admin/jamaah/paket/",
+      "query": "?verified=false&page_size=25",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/admin/reports/staff-notes/",
+      "query": "?page=1&page_size=5",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/admin/jamaah/paket/",
+      "query": "?verified=false&page_size=25",
+      "method": "GET",
+      "body": null
+    },
     {
       "role": "staff",
       "path": "/api/v1/accounts/me/",
@@ -122,6 +217,90 @@
       "path": "/api/v1/admin/reports/staff-notes/note-1/read/",
       "query": "",
       "method": "PATCH",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/accounts/me/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/accounts/me/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/accounts/me/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/admin/reports/dashboard/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/admin/reports/staff-notes/",
+      "query": "?page=1&page_size=5",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/accounts/me/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/accounts/me/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/accounts/me/",
+      "query": "",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/admin/reports/team-reports/",
+      "query": "?page=1&page_size=12",
+      "method": "GET",
+      "body": null
+    },
+    {
+      "role": "staff",
+      "path": "/api/v1/admin/reports/staff-notes/",
+      "query": "?page=1&page_size=5",
+      "method": "GET",
       "body": null
     },
     {

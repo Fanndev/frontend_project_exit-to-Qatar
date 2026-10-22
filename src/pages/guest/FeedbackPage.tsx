@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
 import { MessageCircleHeart } from 'lucide-react';
 import { GuestFeedbackForm } from '../../features/feedback/GuestFeedbackForm';
 import { feedbackPreviewEnabled } from '../../features/feedback/feedbackTransport';
@@ -6,8 +7,16 @@ import Footer from '../../components/guest/Footer';
 import '../../features/admin-ui/admin-theme.css';
 
 export default function FeedbackPage() {
+  useEffect(() => {
+    const referrer = document.createElement('meta');
+    referrer.name = 'referrer';
+    referrer.content = 'no-referrer';
+    document.head.append(referrer);
+    return () => referrer.remove();
+  }, []);
+
   return (
-    <div className="admin-theme min-h-dvh bg-background text-foreground flex flex-col justify-between">
+    <div lang="id" className="admin-theme min-h-dvh bg-background text-foreground flex flex-col justify-between">
       <main className="mx-auto max-w-xl px-4 py-6 sm:py-10 w-full flex-1">
         <Link to="/" className="mb-8 flex! items-center justify-center gap-3">
           <img src="/images/logo_exit_by_misykat.png" alt="" className="size-10 object-contain" />
@@ -25,16 +34,17 @@ export default function FeedbackPage() {
             </div>
             <h1>Bagikan Pesan &amp; Kesan</h1>
             <p className="text-base text-muted-foreground">
-              Setiap perjalanan punya cerita. Bagikan pengalaman Anda agar kami dapat terus meningkatkan pelayanan.
+              Bagikan pengalaman layanan Anda agar kami dapat terus meningkatkan pelayanan.
             </p>
           </header>
           <GuestFeedbackForm />
         </section>
         <p className="mt-5 text-center text-sm text-muted-foreground">
-          Masukan jujur Anda sangat berarti. Testimoni hanya ditampilkan setelah dipilih dan mendapat persetujuan Anda.
+          Masukan digunakan untuk evaluasi internal. Link undangan memberi akses pengisian dan bukan verifikasi identitas.
         </p>
       </main>
       <Footer className="mt-12" />
     </div>
   );
 }
+
