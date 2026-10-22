@@ -12,18 +12,21 @@ const useDestinationStore = create<DestinationStore>((set, get) => ({
 
   getAllData: async () => {
     try {
-      set({ isLoading: true, isError: false });
+      set({ isLoading: true, isError: false, destinations: [] });
 
       const response = await publicApi.get("/v1/informasi-terkini/");
 
-      const payload = response.data?.results ?? response.data;
+      const payload = response.data?.results ?? response.data?.data ?? response.data;
+      if (response.data?.status === false || !Array.isArray(payload)) {
+        throw new Error("Format daftar informasi tidak valid.");
+      }
 
       set({
         isLoading: false,
-        destinations: Array.isArray(payload) ? payload : [],
+        destinations: payload,
       });
     } catch {
-      set({ isError: true, isLoading: false });
+      set({ isError: true, isLoading: false, destinations: [] });
     }
   },
 

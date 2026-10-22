@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   Calendar,
   MapPin,
+  ImageIcon,
   Star,
   ArrowRight,
   ArrowLeft,
@@ -31,6 +32,7 @@ const Home: React.FC = () => {
 
   const [passportQuery, setPassportQuery] = useState("");
   const infoSliderRef = useRef<HTMLDivElement>(null);
+  const [infoCanScroll, setInfoCanScroll] = useState(false);
   const mainContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -173,14 +175,28 @@ const Home: React.FC = () => {
     };
   }, []);
 
+  useEffect(() => {
+    const slider = infoSliderRef.current;
+    if (!slider) return;
+
+    const updateOverflow = () => setInfoCanScroll(slider.scrollWidth > slider.clientWidth + 1);
+    const observer = new ResizeObserver(updateOverflow);
+    observer.observe(slider);
+    updateOverflow();
+    return () => observer.disconnect();
+  }, [destinations, isLoading, isError]);
+
   const scrollInfoSlider = (direction: "left" | "right") => {
-    if (infoSliderRef.current) {
-      const scrollAmount = 330;
-      infoSliderRef.current.scrollBy({
-        left: direction === "left" ? -scrollAmount : scrollAmount,
-        behavior: "smooth",
-      });
-    }
+    const slider = infoSliderRef.current;
+    const card = slider?.firstElementChild;
+    if (!slider || !card) return;
+
+    const gap = parseFloat(getComputedStyle(slider).columnGap) || 0;
+    const scrollAmount = card.getBoundingClientRect().width + gap;
+    slider.scrollBy({
+      left: direction === "left" ? -scrollAmount : scrollAmount,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
   };
 
   const galleryItems = [
@@ -192,32 +208,9 @@ const Home: React.FC = () => {
     { id: 6, image: "/images/image_galeri_6.webp", alt: "Galeri Layanan Misykat 6" },
   ];
 
-  const qatarInfoItems = [
-    {
-      id: 1,
-      title: "SHEIKH FAISAL MUSEUM",
-      location: "AL SYAMRIYA, DOHA, QATAR",
-      image: "/images/qatar_card_1.webp",
-    },
-    {
-      id: 2,
-      title: "EDUCATION CITY",
-      location: "EDUCATION CITY, DOHA, QATAR",
-      image: "/images/dest_mia_doha.webp",
-    },
-    {
-      id: 3,
-      title: "EDUCATION CITY MOSQUE",
-      location: "AL SYAMRIYA, DOHA, QATAR",
-      image: "/images/dest_qfis_interior.webp",
-    },
-    {
-      id: 4,
-      title: "DOHA CORNICHE & SKYLINE",
-      location: "DOHA CORNICHE, QATAR",
-      image: "/images/qatar_city.webp",
-    },
-  ];
+  const qatarInfoItems = destinations.filter(
+    (item) => item.category === "qatar" && item.is_active,
+  );
 
   useEffect(() => {
     getAllData();
@@ -698,125 +691,126 @@ const Home: React.FC = () => {
       </section>
 
       {/* --- INFORMASI TERKINI QATAR SECTION --- */}
-      <section className="relative overflow-hidden bg-brand-bg py-20 sm:py-28 lg:py-36">
-        {/* Curved Background Graphic from Design */}
-        <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden">
-          <img
-            src="/assets/Background_Section_Informasi-terkini-qatar.webp"
-            alt="Background Informasi Terkini Qatar"
-            className="w-full h-full object-cover origin-center"
-            loading="lazy"
-            decoding="async"
-          />
-        </div>
+      <section
+        id="informasi-terkini"
+        aria-labelledby="informasi-terkini-heading"
+        className="relative isolate overflow-hidden bg-brand-bg pb-28 pt-32 sm:pb-36 sm:pt-36 lg:pb-40 lg:pt-40"
+      >
+        <img
+          src="/assets/Background_section_keunggulan_layanan_kami.webp"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 h-full md:h-[95%] w-full select-none object-fill"
+          loading="lazy"
+          decoding="async"
+        />
 
-        <div className="relative z-10 max-w-[1280px] mx-auto px-6 lg:px-8">
-          {/* Header (Left-aligned as in design) */}
-          <div className="mb-8 sm:mb-10 text-left gsap-header-reveal will-change-transform">
-            <span className="text-brand-gold font-bold tracking-wider text-xs sm:text-sm block mb-1.5 drop-shadow-sm">
-              Update 24 jam
-            </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-serif font-bold text-white leading-tight drop-shadow-sm">
-              <span className="italic">Informasi</span> Terkini Qatar
-            </h2>
-          </div>
-
-          {/* Carousel Slider Cards */}
-          <div
-            ref={infoSliderRef}
-            className="flex gap-5 sm:gap-6 overflow-x-auto no-scrollbar scroll-smooth pb-4 pt-1 items-stretch gsap-stagger-parent"
+        <header className="mx-auto mb-6 max-w-[1280px] px-6 text-left sm:mb-9 lg:px-8">
+          <span className="mb-2 block text-xs font-bold text-brand-gold sm:text-sm">
+            Update 24 jam
+          </span>
+          <h2
+            id="informasi-terkini-heading"
+            className="font-serif text-[28px] font-bold leading-tight text-white sm:text-4xl lg:text-[44px]"
           >
-            {qatarInfoItems.map((item) => (
-              <div
-                key={item.id}
-                onClick={() => navigate("/infoterkini")}
-                className="w-[270px] sm:w-[305px] lg:w-[330px] shrink-0 aspect-[4/5] rounded-[24px] sm:rounded-[28px] overflow-hidden cursor-pointer shadow-2xl relative group hover:-translate-y-1.5 transition-all duration-300 border border-white/10 gsap-stagger-child will-change-transform"
-              >
-                {/* Background Image */}
+            <span className="italic">Informasi</span> Terkini Qatar
+          </h2>
+        </header>
+
+        <div
+          id="informasi-terkini-slider"
+          ref={infoSliderRef}
+          aria-label="Destinasi dan informasi Qatar"
+          className="no-scrollbar flex snap-x snap-mandatory items-stretch gap-4 overflow-x-auto scroll-pl-[max(1.5rem,calc((100vw-1216px)/2))] pb-2 pl-[max(1.5rem,calc((100vw-1216px)/2))] pr-6 sm:gap-7"
+        >
+          {isLoading ? (
+            <div role="status" className="flex min-h-[324px] w-full shrink-0 items-center justify-center rounded-2xl bg-white/5 p-6 text-sm text-white/80">
+              Memuat informasi Qatar?
+            </div>
+          ) : isError ? (
+            <div role="alert" className="flex min-h-[324px] w-full shrink-0 flex-col items-center justify-center rounded-2xl bg-white/5 p-6 text-center text-white">
+              <p>Informasi Qatar belum dapat dimuat.</p>
+              <button type="button" onClick={() => void getAllData()} className="mt-4 min-h-11 rounded-full border border-white/30 bg-transparent px-5 text-sm text-white hover:bg-white/10">
+                Coba lagi
+              </button>
+            </div>
+          ) : qatarInfoItems.length === 0 ? (
+            <div role="status" className="flex min-h-[324px] w-full shrink-0 items-center justify-center rounded-2xl bg-white/5 p-6 text-center text-sm text-white/80">
+              Belum ada informasi Qatar yang tersedia.
+            </div>
+          ) : qatarInfoItems.map((item) => (
+            <Link
+              key={item.id}
+              to={`/infoterkini/${item.id}`}
+              className="group relative block aspect-[5/6] w-[min(72vw,18rem)] shrink-0 snap-start overflow-hidden rounded-2xl bg-black text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-gold md:w-[260px] lg:w-[280px]"
+            >
+              {item.image ? (
                 <img
                   src={item.image}
-                  alt={item.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  alt=""
+                  className="h-full w-full object-cover"
                   loading="lazy"
                   decoding="async"
                 />
-
-                {/* Bottom Shadow Gradient for Cinematic Depth */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent z-10 pointer-events-none" />
-
-                {/* Bottom Content (Location Pin & Destination Title) */}
-                <div className="absolute bottom-5 sm:bottom-6 left-5 sm:left-6 right-5 sm:right-6 z-20 text-left pointer-events-none">
-                  {/* Location Badge */}
-                  <div className="flex items-center gap-1.5 mb-2">
-                    <MapPin size={15} className="text-[#EAA823] fill-[#EAA823] shrink-0 drop-shadow-sm" />
-                    <span className="text-[#EAA823] font-bold text-[11px] sm:text-[11.5px] tracking-wider uppercase font-sans drop-shadow-sm">
-                      {item.location}
-                    </span>
-                  </div>
-                  {/* Destination Title */}
-                  <h3 className="font-serif font-bold text-white text-lg sm:text-xl lg:text-[22px] leading-snug tracking-wide uppercase drop-shadow-md line-clamp-2">
-                    {item.title}
-                  </h3>
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-2 bg-brand-primary pb-16 text-white/60">
+                  <ImageIcon aria-hidden="true" size={36} strokeWidth={1.5} />
+                  <span className="text-xs">Foto belum tersedia</span>
                 </div>
+              )}
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/20 to-transparent" />
+              <div className="absolute inset-x-4 bottom-4">
+                {(item.location || item.place_name) && (
+                  <p className="mb-2 flex items-start gap-1.5 text-brand-gold">
+                    <MapPin aria-hidden="true" size={14} className="mt-0.5 shrink-0" />
+                    <span className="line-clamp-2 text-[10px] font-semibold uppercase leading-snug">
+                      {item.location || item.place_name}
+                    </span>
+                  </p>
+                )}
+                <h3 className="line-clamp-3 font-serif text-lg font-bold leading-snug text-white lg:text-xl">
+                  {item.title}
+                </h3>
               </div>
-            ))}
-          </div>
+            </Link>
+          ))}
+        </div>
 
-          {/* Navigation Pill Controller (Pure Apple Liquid Frosted Glass Capsule) */}
-          <div className="flex justify-center mt-6 sm:mt-8 gsap-header-reveal will-change-transform">
-            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white/15 hover:bg-white/20 backdrop-blur-2xl border border-white/25 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] transition-all select-none">
-              <button
-                type="button"
-                onClick={() => scrollInfoSlider("left")}
-                aria-label="Previous destination"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-white bg-transparent hover:bg-white/20 active:scale-90 transition-all cursor-pointer shrink-0"
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#FFFFFF"
-                  strokeWidth="2.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="shrink-0"
-                >
-                  <path d="M15 19l-7-7 7-7" stroke="#FFFFFF" />
-                </svg>
-              </button>
-
-              {/* Subtle translucent divider */}
-              <div className="w-[1px] h-4 bg-white/25 my-auto shrink-0" />
-
-              <button
-                type="button"
-                onClick={() => scrollInfoSlider("right")}
-                aria-label="Next destination"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-white bg-white hover:bg-white/20 active:scale-90 transition-all cursor-pointer shrink-0"
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#4D0021"
-                  strokeWidth="2.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="shrink-0"
-                >
-                  <path d="M9 5l7 7-7 7" stroke="#4D0021" />
-                </svg>
-              </button>
-            </div>
-          </div>
+        <div className="mt-6 flex min-h-11 justify-center sm:mt-7">
+          <Link
+            to="/infoterkini"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 px-5 text-sm font-semibold text-white! hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
+          >
+            Lihat lainnya <ArrowRight aria-hidden="true" size={18} />
+          </Link>
+          {infoCanScroll && <div className="hidden items-center rounded-full bg-white/20 px-1 md:inline-flex">
+            <button
+              type="button"
+              onClick={() => scrollInfoSlider("left")}
+              aria-label="Informasi sebelumnya"
+              aria-controls="informasi-terkini-slider"
+              className="flex size-11 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-white/75 hover:translate-y-0 hover:bg-white/10 hover:text-white hover:shadow-none active:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
+            >
+              <ArrowLeft aria-hidden="true" className="shrink-0" size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollInfoSlider("right")}
+              aria-label="Informasi berikutnya"
+              aria-controls="informasi-terkini-slider"
+              className="flex size-11 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 hover:translate-y-0 hover:bg-white/10 hover:shadow-none active:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
+            >
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white text-brand-primary">
+                <ArrowRight aria-hidden="true" size={18} />
+              </span>
+            </button>
+          </div>}
         </div>
       </section>
 
       {/* --- TESTIMONIALS (Clean Design) --- */}
       {feedbackPreviewEnabled() ? <PublicTestimonials /> : <>
-      <section className="py-14 sm:py-20 lg:py-24 bg-brand-bg relative z-10">
+      <section className="py-14 sm:py-20 lg:py-14 bg-brand-bg relative z-10">
         <div className="max-w-[1280px] mx-auto px-6 lg:px-8">
           {/* Header */}
           <div className="text-center mb-10 sm:mb-14 gsap-header-reveal will-change-transform">
@@ -830,8 +824,12 @@ const Home: React.FC = () => {
             </h2>
           </div>
 
-          {/* Testimonial Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6 max-w-[1080px] mx-auto gsap-stagger-parent">
+          <div
+            role="region"
+            aria-label="Testimoni jamaah"
+            tabIndex={0}
+            className="no-scrollbar -mx-6 flex max-w-[1080px] snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto px-6 pb-4 focus-visible:outline-2 focus-visible:outline-brand-gold md:mx-auto md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0 md:pb-0 lg:gap-6 gsap-stagger-parent"
+          >
             {[
               {
                 name: "Dini Maharani",
@@ -854,7 +852,7 @@ const Home: React.FC = () => {
             ].map((testi, idx) => (
               <div
                 key={idx}
-                className="bg-white p-6 sm:p-7 rounded-[24px] border border-gray-200/90 shadow-sm flex flex-col justify-between hover:-translate-y-1 hover:shadow-md transition-all duration-300 gsap-stagger-child will-change-transform"
+                className="w-[85%] max-w-[340px] shrink-0 snap-start bg-white p-6 sm:p-7 rounded-[24px] border border-gray-200/90 shadow-sm flex flex-col justify-between hover:-translate-y-1 hover:shadow-md transition-all duration-300 md:w-auto md:max-w-none gsap-stagger-child will-change-transform"
               >
                 <div>
                   <div className="flex gap-1 text-brand-gold mb-4">
