@@ -154,6 +154,18 @@ test("Visa, Full Paket and variants use saved sources/counts, preserve unknown g
   assert.ok(missing.text.includes("Subtotal: Tidak tersimpan"));
   assert.ok(!missing.text.includes("Subtotal: 125"));
 });
+test("Visa schema2 copy preserves unknown-status jamaah and never invents a departure from the report date", () => {
+  const message=model.formatReportMessage({...report,report_type:"visa",schema_version:2,
+    context_snapshot:{package:{departure_date:null}},
+    report_data:{passport_al_hatim:12,passport_al_mudhef:7,notes:""},
+    source_snapshot:{pending:[],unknown:[{id:9,full_name:"Periksa status saya",visa_status:null}]},
+    result:{pending_count:0,unknown_count:1}});
+  assert.ok(message.text.includes("Periksa status saya"));
+  assert.ok(message.text.includes("Periksa status: 1"));
+  assert.ok(message.text.includes("Tanggal paket belum tersedia"));
+  assert.ok(!message.text.includes("🗓️ 16 OKTOBER 2026"));
+});
+
 test("expenses copy uses result line totals and currency balances without recalculating or combining them", () => {
   const message = model.formatReportMessage({
     ...report,

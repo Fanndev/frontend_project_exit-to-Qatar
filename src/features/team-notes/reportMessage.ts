@@ -102,7 +102,104 @@ export function formatReportMessage(
       body += `\n\n${section}`;
     });
   } else if (kind === "visa" && report.schema_version === 2) {
-    body = `🛂 JUMLAH SETOR PASPOR\nAl Hatim: ${value(data.passport_al_hatim, "Belum diisi")} jamaah\nAl Mudhef: ${value(data.passport_al_mudhef, "Belum diisi")} jamaah`;
+    const updateDate =
+      report.report_date && validDate(report.report_date)
+        ? new Date(report.report_date + "T12:00:00Z").toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          })
+        : "Belum diisi";
+
+    const pendingRows = rows(source.pending);
+    const totalCount = value(result.pending_count);
+
+    // Group by the saved date only; a report date is not a departure date.
+    const groupsByDate = new Map<string, unknown[]>();
+    if (pendingRows.length > 0) {
+      for (const r of pendingRows) {
+        const item = object(r);
+        const rowDate =
+          typeof item.departure_date === "string" && validDate(item.departure_date)
+            ? item.departure_date
+            : typeof pkg.departure_date === "string" && validDate(pkg.departure_date)
+              ? pkg.departure_date
+              : "";
+        const groupKey = rowDate || "Tanggal paket belum tersedia";
+        if (!groupsByDate.has(groupKey)) groupsByDate.set(groupKey, []);
+        groupsByDate.get(groupKey)!.push(r);
+      }
+    }
+
+    const formatVisaStatus = (status: unknown): string => {
+      if (typeof status !== "string" || !status.trim()) return "Periksa status";
+      const s = status.trim().toLowerCase();
+      const map: Record<string, string> = {
+        visa_processing: "Status Proses",
+        form_filled: "Formulir terisi",
+        payment_confirmed: "Pembayaran dikonfirmasi",
+        doc_verified: "Dokumen diverifikasi",
+        data_inputted: "Data diinput",
+        visa_issued: "Visa Terbit",
+      };
+      return map[s] || status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    };
+
+    let jamaahSections = "";
+    if (groupsByDate.size > 0) {
+      const sections: string[] = [];
+      for (const [dateKey, items] of groupsByDate.entries()) {
+        const headerDate = validDate(dateKey)
+          ? new Date(dateKey + "T12:00:00Z")
+              .toLocaleDateString("id-ID", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                timeZone: "UTC",
+              })
+              .toUpperCase()
+          : dateKey;
+        const list = items
+          .map((item, i) => {
+            const rowObj = object(item);
+            const name = value(rowObj.full_name, "Nama tidak tersimpan");
+            const rawStatus =
+              typeof rowObj.visa_status === "string" && rowObj.visa_status
+                ? rowObj.visa_status
+                : typeof rowObj.status === "string"
+                  ? rowObj.status
+                  : "";
+            const statusLabel = formatVisaStatus(rawStatus);
+            return `${i + 1}. ${name} — ${statusLabel}`;
+          })
+          .join("\n");
+        sections.push(`🗓️ ${validDate(dateKey) ? "Tanggal paket: " : ""}${headerDate}\n\n${list}`);
+      }
+      jamaahSections = sections.join("\n\n");
+    }
+
+    const passportDeposit =
+      data.passport_al_hatim !== undefined || data.passport_al_mudhef !== undefined
+        ? `\n\n🛂 JUMLAH SETOR PASPOR\nAl Hatim: ${value(data.passport_al_hatim, "Belum diisi")} jamaah\nAl Mudhef: ${value(data.passport_al_mudhef, "Belum diisi")} jamaah`
+        : "";
+
+    body = [
+      `📋 LAPORAN VISA BELUM TERBIT`,
+      `📅 Update: ${updateDate}`,
+      ``,
+      `📊 TOTAL VISA BELUM TERBIT: ${totalCount} JAMAAH`,
+      `Periksa status: ${value(result.unknown_count)}`,
+      ...(!pendingRows.length && !validDate(value(pkg.departure_date,"")) ? ["Tanggal paket belum tersedia"] : []),
+      ...(jamaahSections ? [``, jamaahSections] : []),
+      ...(rows(source.unknown).length ? [`\n⚠️ STATUS PERLU DIPERIKSA\n${numbered(source.unknown)}`] : []),
+      passportDeposit,
+      paragraph("Catatan:", data.notes),
+      ``,
+      `EXIT QATAR BY MISYKAT`,
+    ]
+      .filter((s) => s !== null && s !== undefined)
+      .join("\n");
   } else if (report.schema_version !== 1 && !fieldFinance)
     body =
       "Versi laporan belum didukung. Buka rincian laporan; jangan menganggap angka yang tidak tersedia sebagai nol.";
@@ -245,10 +342,14 @@ export function formatReportMessage(
     }
     body += `\nAcuan snapshot keuangan: ${value(finance.calculated_at)}\nDana operasional dan saldo kas petugas bukan profit perusahaan. Status payment terkini tersedia pada detail sumber.`;
   }
-  if (kind !== "legacy") body += paragraph("Catatan:", data.notes);
-  if (kind === "field_1" && (report.schema_version === 1 || fieldFinance))
+  if (kind !== "legacy" && !(kind === "visa" && report.schema_version === 2))
+    body += paragraph("Catatan:", data.notes);
+  if (
+    (kind === "field_1" && (report.schema_version === 1 || fieldFinance)) ||
+    (kind === "visa" && report.schema_version === 2)
+  )
     return {
-      text: `${unsaved ? "⚠️ Belum disimpan · pratinjau sementara" : "✅ Laporan tersimpan"}\n${body.trim()}\n\nPaket: ${report.package_label || "Tidak terkait paket"}\nStaff: ${report.author_name}${!unsaved && report.id ? `\nID laporan: ${report.id}` : ""}`,
+      text: `${unsaved ? "⚠️ Belum disimpan · pratinjau sementara\n" : ""}${body.trim()}\n\nPaket: ${report.package_label || "Tidak terkait paket"}\nStaff: ${report.author_name}${!unsaved && report.id ? `\nID laporan: ${report.id}` : ""}`,
       parts,
     };
   return { text: `${header}\n\n${body.trim()}`, parts };

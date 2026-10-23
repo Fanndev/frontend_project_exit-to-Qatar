@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { reportDate, reportTypes, teamTime, type TeamReport } from "./teamData";
+import { VisaDepositSummary } from "./visa/VisaDepositSummary";
 
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value)
@@ -27,9 +28,9 @@ export function SavedFormatReportList({
       ? ["Hotel / kamar", "Penghuni / kasur"]
       : kind === "visa"
         ? ["Paket", "Setor paspor"]
-      : kind === "field_2"
-        ? ["Paket", "Jamaah / varian"]
-        : ["Paket", "Jamaah / check-in"];
+        : kind === "field_2"
+          ? ["Paket", "Jamaah / varian"]
+          : ["Paket", "Jamaah / check-in"];
   const summary = (row: TeamReport): [string, string] => {
     const data = object(row.report_data),
       result = object(row.result);
@@ -57,10 +58,12 @@ export function SavedFormatReportList({
         }`,
       ];
     if (row.report_type === "visa")
-      return [row.package_label || "Paket tidak tersimpan",
+      return [
+        row.package_label || "Paket tidak tersimpan",
         row.schema_version === 2
           ? `Al Hatim: ${count(data.passport_al_hatim)} jamaah\nAl Mudhef: ${count(data.passport_al_mudhef)} jamaah`
-          : `Visa belum terbit: ${count(result.pending_count)} jamaah\nRiwayat format lama`];
+          : `Visa belum terbit: ${count(result.pending_count)} jamaah\nRiwayat format lama`,
+      ];
     return [
       row.package_label || "Paket tidak tersimpan",
       `${count(result.jamaah_count)} jamaah · ${count(result.checked_in_count)} sudah check-in`,
@@ -111,7 +114,13 @@ export function SavedFormatReportList({
                     key={i}
                     className="p-3 whitespace-pre-wrap [overflow-wrap:anywhere]"
                   >
-                    {value}
+                    {row.report_type === "visa" &&
+                    row.schema_version === 2 &&
+                    i === 1 ? (
+                      <VisaDepositSummary data={row.report_data} />
+                    ) : (
+                      value
+                    )}
                   </td>
                 ))}
                 <td className="p-2">{actions(row)}</td>
@@ -133,7 +142,13 @@ export function SavedFormatReportList({
                 <div key={i}>
                   <dt className="text-xs text-muted-foreground">{labels[i]}</dt>
                   <dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-                    {value}
+                    {row.report_type === "visa" &&
+                    row.schema_version === 2 &&
+                    i === 1 ? (
+                      <VisaDepositSummary data={row.report_data} />
+                    ) : (
+                      value
+                    )}
                   </dd>
                 </div>
               ))}

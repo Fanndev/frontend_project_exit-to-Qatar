@@ -228,6 +228,7 @@ export function reportNavigation(
   const next = new URLSearchParams(params);
   next.delete("report");
   next.delete("compose");
+  next.delete("edit_visa");
   if (id) next.set("report", id);
   else if (compose) next.set("compose", "1");
   return next;
