@@ -555,6 +555,8 @@ function AssignedReportEditor({
           className="min-w-0 space-y-5"
           onSubmit={async (event) => {
             event.preventDefault();
+            // A portalled dialog is still a React child of this form.
+            if (event.target !== event.currentTarget) return;
             if (savingRef.current) return;
             if (recovery) return;
             if (formatChanged || account.error) return;
@@ -711,7 +713,7 @@ function AssignedReportEditor({
           >
             <Tabs.List
               aria-label="Tampilan editor laporan"
-              className={`flex gap-2 border-b pb-3 ${kind === "field_1" ? "" : "xl:hidden"}`}
+              className={`flex gap-2 border-b pb-3 ${kind === "field_1" || kind === "visa" ? "" : "xl:hidden"}`}
             >
               <Tabs.Trigger
                 value="input"
@@ -726,11 +728,11 @@ function AssignedReportEditor({
                 Pratinjau
               </Tabs.Trigger>
             </Tabs.List>
-            <div className={`grid min-w-0 items-start gap-5 ${kind === "field_1" ? "" : "xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"}`}>
+            <div className={`grid min-w-0 items-start gap-5 ${kind === "field_1" || kind === "visa" ? "" : "xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"}`}>
               <Tabs.Content
                 value="input"
                 forceMount
-                className={`min-w-0 data-[state=inactive]:hidden ${kind === "field_1" ? "" : "xl:!block"}`}
+                className={`min-w-0 data-[state=inactive]:hidden ${kind === "field_1" || kind === "visa" ? "" : "xl:!block"}`}
               >
                 <fieldset disabled={saving || !!recovery} className="min-w-0 space-y-5">
                   {kind === "field_1" ? (
@@ -945,7 +947,19 @@ function AssignedReportEditor({
                         {kind === "full_package" && (
                           <FullPackageReportForm {...props} />
                         )}
-                        {kind === "visa" && <VisaReportForm {...props} />}
+                        {kind === "visa" && (
+                          <VisaReportForm
+                            {...props}
+                            context={context}
+                            onJamaahChanged={() => setCycle(previous => ({ version: previous.version + 1 }))}
+                            packageId={packageId ? Number(packageId) : undefined}
+                            packageName={
+                              shownPackage
+                                ? `${shownPackage.name} · ${shownPackage.group}`
+                                : undefined
+                            }
+                          />
+                        )}
                         {kind === "hotel" && (
                           <HotelReportForm {...props} confirm={confirm} />
                         )}
@@ -1072,7 +1086,7 @@ function AssignedReportEditor({
               <Tabs.Content
                 value="preview"
                 forceMount
-                className={`min-w-0 data-[state=inactive]:hidden ${kind === "field_1" ? "" : "xl:!block"}`}
+                className={`min-w-0 data-[state=inactive]:hidden ${kind === "field_1" || kind === "visa" ? "" : "xl:!block"}`}
               >
                 {pkg && kind && allowed.includes(kind) ? (
                   <ReportMessageView

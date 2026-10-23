@@ -35,6 +35,157 @@ const row = (i) => ({
   visa_status: "visa_processing",
   is_checked_in: false,
 });
+
+test("Visa jamaah dialog preserves failed edits, moves confirmed issuance and reloads list without report POST", async t => {
+  const {page,state}=await open(t,{format:"visa",width:375});
+  let current={...row(0),package:12,service_type:"visa_only",passport_number:"DEMO-P1",phone:"",visa_number:"DEMO-V1",visa_document:"/media/demo.pdf"};
+  let fail=true,issues=0,edits=0;
+  await page.route("**/api/v1/jamaah/**",async route=>{
+    const path=new URL(route.request().url()).pathname;
+    const send=(data,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
+    if(path.endsWith("/by-paket/")) return send(pageData([current,{...current,id:2,visa_status:"visa_issued"},{...current,id:3,visa_status:null},{...current,id:4,status:"cancelled"}]));
+    if(route.request().method()==="PATCH"){
+      if(path.endsWith("/visa-issued/")){
+        issues++;current={...current,visa_status:"visa_issued",departure_date:"2026-10-21",visa_expiry_date:"2027-01-19"};
+        return send({data:current});
+      }
+      edits++;if(fail)return send({full_name:["Nama ditolak backend."]},400);
+      current={...current,full_name:"Nama diperbarui"};return send({data:current});
+    }
+    return send({data:current});
+  });
+  await choose(page,"visa");
+  await page.getByRole("button",{name:"Buka Jamaah sumber 1",exact:true}).click();
+  const dialog=page.getByRole("dialog",{name:"Jamaah sumber 1",exact:true});
+  await dialog.getByRole("button",{name:"Edit Data",exact:true}).click();
+  await dialog.getByLabel("Nama jamaah *",{exact:true}).fill("Nama diperbarui");
+  await dialog.getByRole("button",{name:"Simpan Data",exact:true}).click();
+  await dialog.getByText("Nama ditolak backend.",{exact:false}).waitFor();
+  assert.equal(await dialog.getByLabel("Nama jamaah *",{exact:true}).inputValue(),"Nama diperbarui");
+  fail=false;
+  await dialog.getByRole("button",{name:"Simpan Data",exact:true}).click();
+  await page.getByRole("button",{name:"Buka Nama diperbarui",exact:true}).waitFor();
+  await page.getByRole("button",{name:"Buka Nama diperbarui",exact:true}).click();
+  await page.getByRole("dialog").getByRole("button",{name:"Tandai Visa Terbit",exact:true}).click();
+  await page.getByLabel("Tanggal mulai visa *",{exact:true}).fill("2026-10-21");
+  await page.getByRole("button",{name:"Konfirmasi Visa Terbit",exact:true}).click();
+  await page.getByRole("tab",{name:"Visa Sudah Terbit 2",exact:true}).waitFor();
+  assert.equal(issues,1);assert.equal(edits,2);assert.equal(state.requests.filter(r=>r.method==="POST" && r.path.endsWith("/team-reports/")).length,0);
+  await page.getByRole("button",{name:"Kembali ke daftar",exact:true}).click();
+  await page.getByRole("heading",{name:"Laporan Tim",exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
+});
+test("Saved Visa report has a full page table and separate stored passport counters", async t => {
+  const {page,state}=await open(t,{format:"visa",width:375});
+  state.saved={id:"saved-editor",title:"Visa tersimpan",body:"",report_date:"2026-10-21",package_label:"Paket Visa",author:2,author_name:"QA",created_at:"2026-10-21T01:00:00Z",package:12,report_type:"visa",schema_version:2,report_data:{passport_al_hatim:12,passport_al_mudhef:7,notes:"Catatan lama"},context_snapshot:{package:pkg},source_snapshot:{pending:[],unknown:[]},result:{pending_count:0},can_edit:true};
+  await page.route("**/api/v1/jamaah/by-paket/**",route=>route.fulfill({contentType:"application/json",body:JSON.stringify(pageData([]))}));
+  await page.goto(base+"/admin/reports?view=team&report=saved-editor");
+  try { await page.getByRole("heading",{name:"Laporan Visa Only",exact:true}).waitFor({timeout:30000}); }
+  catch(e){ console.error("Visa saved fixture UI:",(await page.locator("body").innerText()).slice(0,6000),state.errors); throw e; }
+  assert.equal(await page.getByRole("dialog").count(),0);
+  const summary=page.getByRole("definition");
+  assert.ok(await summary.count()>=2);
+  assert.match(await page.locator('[aria-label="Jumlah setoran paspor tersimpan"]').innerText(),/Al Hatim\s+12 jamaah\s+Al Mudhef\s+7 jamaah/);
+  await page.getByRole("table",{name:"Jamaah Visa Only"}).waitFor();
+  await page.getByRole("button",{name:"Edit Data",exact:true}).click();
+  await page.getByLabel("Al Hatim (jamaah) *",{exact:true}).waitFor();
+  assert.equal(await page.getByLabel("Al Hatim (jamaah) *",{exact:true}).inputValue(),"12");
+  await page.getByRole("button",{name:"Batal",exact:true}).click();
+  assert.equal(state.requests.filter(r=>["POST","PATCH"].includes(r.method)).length,0);
+  let failEdit=true;
+  const patches=[];
+  await page.route("**/api/v1/admin/reports/team-reports/saved-editor/",async route=>{
+    if(route.request().method()==="PATCH"){
+      patches.push(route.request().postDataJSON());
+      if(failEdit) return route.fulfill({status:400,contentType:"application/json",body:JSON.stringify({report_data:{passport_al_hatim:["Jumlah ditolak server."]}})});
+      state.saved={...state.saved,report_data:patches.at(-1).report_data};
+    }
+    return route.fulfill({contentType:"application/json",body:JSON.stringify(envelope(state.saved))});
+  });
+  await page.getByRole("button",{name:"Edit Data",exact:true}).click();
+  await page.getByLabel("Al Hatim (jamaah) *",{exact:true}).fill("15");
+  await page.getByRole("button",{name:"Simpan Perubahan",exact:true}).click();
+  await page.getByRole("dialog").getByRole("alert").waitFor();
+  assert.equal(await page.getByLabel("Al Hatim (jamaah) *",{exact:true}).inputValue(),"15");
+  failEdit=false;
+  await page.getByRole("button",{name:"Simpan Perubahan",exact:true}).click();
+  await page.getByRole("status").filter({hasText:"Laporan berhasil diperbarui."}).waitFor();
+  assert.match(await page.locator('[aria-label="Jumlah setoran paspor tersimpan"]').innerText(),/Al Hatim\s+15 jamaah/);
+  assert.deepEqual(patches[1],{report_data:{passport_al_hatim:15,passport_al_mudhef:7,notes:"Catatan lama"},previous_report_data:{passport_al_hatim:12,passport_al_mudhef:7,notes:"Catatan lama"}});
+  assert.equal(state.requests.filter(r=>r.method==="POST").length,0);
+  for(const width of [375,768,1024,1440]){
+    await page.setViewportSize({width,height:1000});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
+  }
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
+});
+
+test("Visa partial failure retries only failed jamaah and retains dates without submitting the report",async t=>{
+  const {page,state}=await open(t,{format:"visa",width:768});
+  let failSecond=true;
+  const people=[1,2].map(id=>({...row(id-1),package:12,service_type:"visa_only",passport_number:"DEMO-P"+id,visa_number:"DEMO-V"+id,visa_document:"/media/demo.pdf"}));
+  const calls=[];
+  await page.route("**/api/v1/jamaah/**",async route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path.endsWith("/by-paket/"))return route.fulfill({contentType:"application/json",body:JSON.stringify(pageData(people))});
+    const id=Number(path.split("/").filter(Boolean).at(-2));
+    calls.push(id);
+    if(id===2 && failSecond)return route.fulfill({status:400,contentType:"application/json",body:JSON.stringify({detail:"Dokumen harus diperiksa."})});
+    people[id-1]={...people[id-1],visa_status:"visa_issued"};
+    return route.fulfill({contentType:"application/json",body:JSON.stringify({data:people[id-1]})});
+  });
+  await choose(page,"visa");
+  await page.getByLabel("Setor paspor ke Al Hatim (jamaah) *",{exact:true}).fill("12");
+  await page.getByLabel("Setor paspor ke Al Mudhef (jamaah) *",{exact:true}).fill("7");
+  await page.getByRole("checkbox",{name:"Pilih Jamaah sumber 1",exact:true}).check();
+  await page.getByRole("checkbox",{name:"Pilih Jamaah sumber 2",exact:true}).check();
+  await page.getByRole("button",{name:"Tandai Visa Terbit",exact:true}).click();
+  const dialog=page.getByRole("dialog",{name:"Konfirmasi Visa Terbit",exact:true});
+  await dialog.getByLabel("Tanggal mulai visa *",{exact:true}).fill("2026-10-22");
+  await dialog.getByRole("button",{name:"Ya, Visa Terbit",exact:true}).click();
+  await dialog.getByRole("alert").waitFor();
+  assert.equal(await dialog.getByLabel("Tanggal mulai visa *",{exact:true}).inputValue(),"2026-10-22");
+  assert.deepEqual(calls,[1,2]);
+  failSecond=false;
+  await dialog.getByRole("button",{name:"Ya, Visa Terbit",exact:true}).click();
+  await page.getByRole("tab",{name:"Visa Sudah Terbit 2",exact:true}).waitFor();
+  assert.deepEqual(calls,[1,2,2]);
+  assert.equal(state.requests.filter(r=>r.method==="POST").length,0);
+});
+
+test("Visa table checkbox requires confirmation, cancellation never issues a visa, and success refreshes counts", async t => {
+  const {page,state}=await open(t,{format:"visa",width:375});
+  let current={...row(0),package:12,service_type:"visa_only",passport_number:"DEMO-P1",visa_number:"DEMO-V1",visa_document:"/media/demo.pdf"};
+  let issues=0;
+  await page.route("**/api/v1/jamaah/**",async route=>{
+    if(route.request().method()==="PATCH") { issues++; current={...current,visa_status:"visa_issued"}; }
+    return route.fulfill({contentType:"application/json",body:JSON.stringify(
+      new URL(route.request().url()).pathname.endsWith("/by-paket/") ? pageData([current]) : {data:current}
+    )});
+  });
+  await choose(page,"visa");
+  await page.getByLabel("Setor paspor ke Al Hatim (jamaah) *",{exact:true}).fill("12");
+  await page.getByLabel("Setor paspor ke Al Mudhef (jamaah) *",{exact:true}).fill("7");
+  const table=page.getByRole("table",{name:"Jamaah Visa Only"});
+  await table.waitFor();
+  await table.getByRole("checkbox",{name:"Pilih Jamaah sumber 1",exact:true}).check();
+  assert.equal(issues,0);
+  await page.getByRole("button",{name:"Tandai Visa Terbit",exact:true}).click();
+  let dialog=page.getByRole("dialog",{name:"Konfirmasi Visa Terbit",exact:true});
+  await dialog.getByRole("button",{name:"Batal",exact:true}).click();
+  assert.equal(issues,0);
+  assert.equal(await table.getByRole("checkbox",{name:"Pilih Jamaah sumber 1",exact:true}).isChecked(),true);
+  await page.getByRole("button",{name:"Tandai Visa Terbit",exact:true}).click();
+  dialog=page.getByRole("dialog",{name:"Konfirmasi Visa Terbit",exact:true});
+  await dialog.getByLabel("Tanggal mulai visa *",{exact:true}).fill("2026-10-21");
+  await dialog.getByRole("button",{name:"Ya, Visa Terbit",exact:true}).click();
+  await page.waitForTimeout(500);
+  await page.getByRole("tab",{name:"Visa Sudah Terbit 1",exact:true}).waitFor();
+  assert.equal(issues,1);
+  assert.equal(state.requests.filter(r=>r.method==="POST" && r.path.endsWith("/team-reports/")).length,0);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
+});
+
 before(async () => {
   server = await createServer({
     logLevel: "error",
@@ -377,7 +528,7 @@ async function open(
           : format === "visa" && role === "staff" ? "Laporan Visa Only" : "Buat Laporan",
       exact: true,
     })
-    .waitFor();
+    .waitFor({timeout:30000});
   return { page, state };
 }
 async function choose(page, kind) {
@@ -565,6 +716,39 @@ test("Field 1 compact editor keeps inputs when switching full-width tabs and ali
         const r = e.getBoundingClientRect();
         return r.width && (r.left < 0 || r.right > innerWidth + 1);
       })), false, `no clipped controls at ${width}`);
+  }
+  assert.equal(state.requests.filter(r => r.method === "POST").length, 0);
+  assert.deepEqual(state.errors, []);
+});
+
+test("Visa Only editor uses full-width tabs on all viewports and retains deposit values", async (t) => {
+  const { page, state } = await open(t, { format: "visa" });
+  await choose(page, "visa");
+  const inputTab = page.getByRole("tab", { name: "Isi", exact: true });
+  const previewTab = page.getByRole("tab", { name: "Pratinjau", exact: true });
+  assert.equal(await inputTab.isVisible(), true);
+  assert.equal(await previewTab.isVisible(), true);
+  await page.getByLabel("Setor paspor ke Al Hatim (jamaah) *", { exact: true }).fill("14");
+  await page.getByLabel("Setor paspor ke Al Mudhef (jamaah) *", { exact: true }).fill("6");
+  await page.getByRole("tab", { name: /Visa Belum Terbit/ }).waitFor();
+  await page.getByRole("tab", { name: /Visa Sudah Terbit/ }).waitFor();
+  for (const width of [375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await previewTab.click();
+    const previewVal = await page.getByLabel("Teks pesan laporan", { exact: true }).inputValue();
+    assert.ok(previewVal.includes("Al Hatim: 14 jamaah"));
+    assert.ok(previewVal.includes("📋 LAPORAN VISA BELUM TERBIT"));
+    assert.ok(previewVal.includes("EXIT QATAR BY MISYKAT"));
+    assert.equal(await page.getByLabel("Setor paspor ke Al Hatim (jamaah) *", { exact: true }).isVisible(), false);
+    if (width === 1440) {
+      await page.screenshot({ path: `.qa_runtime/report-editor/visa-preview-1440.png`, fullPage: true });
+    }
+    await inputTab.click();
+    assert.equal(await page.getByLabel("Setor paspor ke Al Hatim (jamaah) *", { exact: true }).inputValue(), "14");
+    assert.equal(await page.getByLabel("Setor paspor ke Al Mudhef (jamaah) *", { exact: true }).inputValue(), "6");
+    if (width === 1440) {
+      await page.screenshot({ path: `.qa_runtime/report-editor/visa-editor-1440.png`, fullPage: true });
+    }
   }
   assert.equal(state.requests.filter(r => r.method === "POST").length, 0);
   assert.deepEqual(state.errors, []);

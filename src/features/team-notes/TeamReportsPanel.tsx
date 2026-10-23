@@ -53,6 +53,7 @@ import {
 } from "./teamData";
 import type { TeamApi } from "./teamApi";
 import { TeamError, TeamPagination } from "./teamUi";
+import { VisaReportDetail } from "./visa/VisaReportDetail";
 
 type Response<T> = { owner: TeamApi; key: string; data?: T; error?: string };
 
@@ -259,6 +260,25 @@ export function TeamReportsPanel() {
 
   const hasFilters = Object.keys(filters).some((key) => key !== "page");
   const kind = (row: TeamReport) => reportTypes[row.report_type || "legacy"];
+  if (selected && detail?.report_type === "visa" && detail.schema_version === 2)
+    return (
+      <VisaReportDetail
+        key={api === currentDetail?.owner ? detail.id : ""}
+        report={detail}
+        initialEdit={params.get("edit_visa")==="1"}
+        close={close}
+        onJamaahChanged={() => setVersion((n) => n + 1)}
+        saved={(report) => {
+          setDetailResponse({ owner: api, key: detailKey, data: report });
+          setVersion((n) => n + 1);
+        }}
+        initialCopy={
+          autoCopy?.owner === api && autoCopy.id === detail.id
+            ? autoCopy.promise
+            : undefined
+        }
+      />
+    );
   if (compose)
     return (
       <ReportEditorPage
@@ -305,6 +325,9 @@ export function TeamReportsPanel() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="admin-theme w-48">
+            {row.report_type==="visa" && row.schema_version===2 && <DropdownMenuItem className="min-h-11" onSelect={()=>{
+              const next=reportNavigation(params,row.id);next.set("edit_visa","1");setParams(next);
+            }}>Edit Data</DropdownMenuItem>}
             <DropdownMenuItem
               className="min-h-11"
               onSelect={() => {
