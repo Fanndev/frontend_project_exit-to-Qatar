@@ -132,6 +132,15 @@ for(const width of [360,768,1024,1440])test(`viewport ${width}: no horizontal/in
  const button=visibleRow(page,'invoice:1').getByRole('button',{name:'Detail Jamaah belum bayar 1',exact:true});await button.focus();await page.keyboard.press('Enter');await page.getByRole('dialog').getByRole('heading',{name:'INV-QA-1',exact:true}).waitFor();await page.keyboard.press('Tab');assert.equal(await page.getByRole('dialog').evaluate(el=>el.contains(document.activeElement)),true);await page.keyboard.press('Escape');assert.equal(await button.evaluate(el=>el===document.activeElement),true);
  const geometry=await page.getByTestId('finance-workspace').evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,page:document.documentElement.scrollWidth,viewport:innerWidth,internal:[...el.querySelectorAll('*')].filter(n=>getComputedStyle(n).overflowY==='auto'&&n.scrollHeight>n.clientHeight&&n.closest('table')).length}));
  assert.ok(geometry.scroll<=geometry.width+1,JSON.stringify(geometry));assert.ok(geometry.page<=geometry.viewport+1,JSON.stringify(geometry));assert.equal(geometry.internal,0);
+ if(width>=1024){
+  const compact=await page.getByTestId('finance-workspace').evaluate(el=>{
+   const overview=el.querySelector('[aria-label="Ringkasan pembayaran"]').getBoundingClientRect();
+   const list=el.querySelector('[aria-label="Daftar pembayaran"]'),hint=list.querySelector(':scope > p').getBoundingClientRect(),table=list.querySelector('table').getBoundingClientRect();
+   const notes=[...el.querySelectorAll('.payment-overview > details > summary')].map(node=>node.getBoundingClientRect());
+   return {overviewHeight:overview.height,listGap:list.getBoundingClientRect().top-overview.bottom,tableGap:table.top-hint.bottom,noteAlignment:Math.abs(notes[0].top-notes[1].top)};
+  });
+  assert.ok(compact.overviewHeight<=240,JSON.stringify(compact));assert.ok(compact.listGap<=16,JSON.stringify(compact));assert.ok(compact.tableGap<=1,JSON.stringify(compact));assert.ok(compact.noteAlignment<=1,JSON.stringify(compact));
+ }
  for(const cell of await page.locator('table:visible th,table:visible td').all()){const size=await cell.evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth}));assert.ok(size.scroll<=size.client+1,JSON.stringify(size));}
  assert.deepEqual(state.errors,[]);
 });

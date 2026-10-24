@@ -1,4 +1,8 @@
 .payment-records p, .payment-detail p { margin-bottom: 0; }
+.payment-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem 1rem; }
+.payment-overview > :first-child { grid-column: 1 / -1; }
+.payment-overview > details { min-width: 0; }
+@media (min-width: 640px) { .payment-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .payment-records small { display: block; font-size: .8125rem; color: var(--muted-foreground); margin-top: .25rem; }
 .payment-records strong { font-weight: 600; }
 .payment-records summary, .payment-detail summary { cursor: pointer; min-height: 2.75rem; padding-block: .65rem; }

@@ -41,3 +41,18 @@ Runner membuat database PostgreSQL kosong dengan nama QA yang dikunci, network i
 Bukti run yang lulus ada di `.qa_runtime/payment-records-a3e12565/results.json`, `pdf-validation.json`, delapan file PDF dan `real-transactions.xlsx` (semuanya lokal, ignored). Fixture/token sintetis di direktori runtime tidak masuk commit. Pengujian ini membuktikan integrasi lokal; bukan bukti deployment/produksi atau pengiriman provider.
 
 Kendala di luar scope: `npm run test:admin-navigation` masih gagal pada label lama `Laporan Tim` versus label aplikasi `Tugas & Laporan Tim`. Kegagalan yang sama sudah direproduksi sebelum implementasi task; tidak diperbaiki sesuai batas scope. Test izin/navigasi Pembayaran yang terfokus lulus.
+
+## Pemulihan server demo dan perapian layout
+
+Server demo utama sebelumnya mengembalikan 404 untuk `/api/v1/admin/reports/payment-records/`, meskipun route tersebut sudah ada pada checkout BE. Proses `runserver` memakai `--noreload`, sehingga masih menggunakan daftar route sebelum perubahan BE. Layanan `exit_to_qatar_web` dimuat ulang; tidak ada perubahan kode BE, migration, atau data aplikasi.
+
+Ringkasan SAR/IDR kini memakai kartu yang lebih rapat. Disclosure cakupan dan saldo kas berbagi satu baris pada layar lebar, lalu tersusun vertikal pada ponsel. Jarak awal halaman dikurangi dan wadah status unduhan hanya muncul saat berisi pesan, sehingga tidak menyisakan ruang kosong sebelum tabel.
+
+Verifikasi ulang:
+
+- 8 test unit/navigasi pembayaran dan 16 test browser lulus. Pemeriksaan geometri pada 1024/1440 px memastikan ringkasan tertutup maksimal 240 px, disclosure sejajar, dan tidak ada spacer kosong sebelum tabel.
+- Build frontend lulus dengan peringatan bundler existing yang sama.
+- Browser pada frontend demo utama `http://localhost:5173` terhubung langsung ke backend `127.0.0.1:8000`, tanpa mock respons. Pada 360/1024/1440 px, daftar menampilkan 10 dari 728 catatan dalam 73 halaman; detail dan halaman kedua merespons 200, tidak ada error JavaScript atau overflow horizontal.
+- Pemeriksaan server demo hanya membaca data. Sesi verifikasi sementara tidak mengubah kredensial akun; permintaan mutasi diblokir selama pemeriksaan browser. Tidak ada screenshot, perubahan data pembayaran, atau panggilan provider.
+
+Pengujian terisolasi pada bagian sebelumnya tetap menjadi bukti alur mutasi/PDF; pemeriksaan tambahan ini secara khusus membuktikan bahwa frontend dan server demo utama kini memakai route pembayaran yang sesuai.
