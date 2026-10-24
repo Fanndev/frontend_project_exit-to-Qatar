@@ -1,0 +1,21 @@
+.payment-records p, .payment-detail p { margin-bottom: 0; }
+.payment-records small { display: block; font-size: .8125rem; color: var(--muted-foreground); margin-top: .25rem; }
+.payment-records strong { font-weight: 600; }
+.payment-records summary, .payment-detail summary { cursor: pointer; min-height: 2.75rem; padding-block: .65rem; }
+.payment-records summary:focus-visible, .payment-detail summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.payment-table { width: 100%; min-width: 0; table-layout: fixed; text-align: left; }
+.payment-table th, .payment-table td { white-space: normal; overflow-wrap: anywhere; padding: .875rem .5rem; vertical-align: middle; font-size: .875rem; }
+.payment-table th { color: var(--muted-foreground); background: var(--muted); font-weight: 500; text-transform: none; letter-spacing: 0; }
+.payment-source { display: inline-block; border-radius: .25rem; padding: .125rem .375rem; margin-top: .375rem; background: #f5eee3; color: #72541e; font-size: .8125rem; }
+.payment-badge { display: block; width: fit-content; max-width: 100%; overflow-wrap: anywhere; border-radius: .3rem; padding: .2rem .4rem; background: #f0f1f4; color: #4d5665; font-size: .8125rem; }
+.payment-badge.status-pending, .payment-badge.status-dp_paid { background: #fff3d8; color: #805510; }
+.payment-badge.status-success, .payment-badge.status-fully_paid { background: #e8f4ed; color: #286448; }
+.payment-badge.status-failed, .payment-badge.status-cancelled { background: #f7edee; color: #7b3742; }
+.payment-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .125rem; }
+.payment-cards { display: none; }
+.payment-detail, .payment-detail-panel, .payment-cards { min-width: 0; overflow-wrap: anywhere; }
+.payment-detail-list { margin: 0; }
+.payment-detail-list > div { display: flex; justify-content: space-between; gap: 1rem; padding-block: .625rem; border-bottom: 1px solid var(--border); }
+.payment-detail-list dt { color: var(--muted-foreground); }
+.payment-detail-list dd { margin: 0; text-align: right; min-width: 0; }
+@media (max-width: 1023px) { .payment-table { display: none; } .payment-cards { display: block; } }

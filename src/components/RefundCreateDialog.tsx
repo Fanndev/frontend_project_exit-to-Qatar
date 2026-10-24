@@ -7,8 +7,9 @@ import { currencyPayload, invoiceCurrency, invoiceMoney } from "../features/admi
 
 type RefundInvoice = { id?: number; invoice_number?: string; currency?: unknown; remaining_amount?: string | number };
 
-export function RefundCreateDialog({ open, onOpenChange, onSuccess, initialInvoice }: {
+export function RefundCreateDialog({ open, onOpenChange, onSuccess, initialInvoice, signal }: {
   open: boolean; onOpenChange: (v: boolean) => void; onSuccess: () => void; initialInvoice?: RefundInvoice | null;
+  signal?: AbortSignal;
 }) {
   const [loading, setLoading] = useState(false);
   const [invoiceId, setInvoiceId] = useState("");
@@ -34,9 +35,11 @@ export function RefundCreateDialog({ open, onOpenChange, onSuccess, initialInvoi
     setLoading(true);
     try {
       const base = { invoice_id: Number(invoiceId), reason, refund_amount: refundAmount, notes: notes || undefined };
-      await api.post("/v1/payment/refund-requests/", currencyPayload(initialInvoice ?? {}, base) ?? base);
+      await api.post("/v1/payment/refund-requests/", currencyPayload(initialInvoice ?? {}, base) ?? base, { signal });
+      if (signal?.aborted) return;
       toast.success("Pengajuan refund berhasil dibuat."); onSuccess(); onOpenChange(false);
     } catch (error: any) {
+      if (signal?.aborted) return;
       toast.error(error.response?.data?.detail || error.response?.data?.message || "Gagal membuat pengajuan refund.");
     } finally { setLoading(false); }
   };

@@ -3,6 +3,13 @@ import { useAuthStore } from '../../stores/authStore';
 import { readData, readPage, validDate, type TeamRole } from '../team-notes/teamData';
 import { readReportDownload, reportDownloadError } from '../team-notes/reportDownloads';
 import { financeQuery, readFinanceRow, type FinanceFilters, type FinanceRow } from './financeTransactions';
+import { reportAmount } from '../team-notes/reportAmount';
+
+export function paymentMoney(record: {currency?: unknown}, value: unknown) {
+  const formatted = reportAmount(value);
+  if (formatted === '—') return formatted;
+  return record.currency === 'SAR' ? `SAR ${formatted}` : record.currency === 'IDR' ? `Rp ${formatted}` : `${formatted} (Mata uang belum terverifikasi)`;
+}
 
 export type PaymentFilters = Omit<FinanceFilters, 'source' | 'currency'> & {
   search?: string; source?: string; currency?: string; record_type?: string;

@@ -11,6 +11,12 @@ const records = await import('data:text/javascript;base64,'+Buffer.from(bundle.o
 const invoice = {id:11,invoice_number:'INV-SYNTHETIC',currency:'SAR',currency_status:'known',total_amount:'1500.25',remaining_amount:'1500.25',status:'pending',due_date:null,created_at:'2026-10-24T00:00:00Z',updated_at:'2026-10-24T00:00:00Z',package:{id:12,name:'Paket QA'}};
 const row = {identity:'invoice:11',record_type:'invoice',source:'invoice',kind:'invoice',direction:null,occurred_on:'2026-10-24',date_basis:'invoice_created_at',date_timezone:'UTC',description:'INV-SYNTHETIC',amount:null,currency:'SAR',transaction_status:null,inclusion_status:'not_applicable',exclusion_reasons:['not_a_transaction'],staff:null,package:invoice.package,origin_reports:[],invoice_id:11,payment_history_id:null,jamaah:{id:5,full_name:'Jamaah sintetis'},invoice};
 const env = data=>({status:true,data});
+test('record/summary money stays an exact decimal string even for large all-page totals',()=>{
+ assert.equal(records.paymentMoney({currency:'SAR'},'999999999999999.99'),'SAR 999.999.999.999.999,99');
+ assert.equal(records.paymentMoney({currency:'IDR'},'50.10'),'Rp 50,10');
+ assert.equal(records.paymentMoney({currency:null},'20.00'),'20 (Mata uang belum terverifikasi)');
+ assert.equal(records.paymentMoney({currency:'SAR'},null),'—');
+});
 test('unpaid invoice retains null transaction and exact invoice metadata',()=>{
  assert.deepEqual(records.readPaymentRecord(row),row);
  for(const changes of [{amount:'0.00'},{direction:'in'},{identity:'invoice:12'},{transaction_status:'success'},{invoice:null}]) assert.throws(()=>records.readPaymentRecord({...row,...changes}));

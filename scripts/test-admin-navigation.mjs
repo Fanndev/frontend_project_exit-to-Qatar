@@ -39,14 +39,14 @@ const find = (items, label) => items.find((item) => item.label === label);
 assert.ok(find(superAdminItems, "Blacklist"), "Super Admin must see Blacklist");
 assert.ok(find(superAdminItems, "Staff & Akses"), "Super Admin must see staff access");
 assert.equal(find(staffItems, "Staff & Akses"), undefined, "Only Super Admin may see account management");
-assert.equal(find(staffItems, "Pembayaran"), undefined, "Staff must not see the payment parent");
+assert.equal(find(staffItems, "Pembayaran")?.href, "/admin/payments", "Staff must retain invoice operations under Pembayaran");
 assert.equal(find(staffItems, "Laporan Kwitansi"), undefined, "Staff must not see the Super Admin receipt report");
 assert.deepEqual(
   navigation.getNavigationGroups("staff").map(group => [group.label, group.items.map(item => item.label)]),
   [
     ["Utama", ["Dashboard", "Laporan Tim", "Pesan dan Kesan"]],
     ["Operasional", ["Paket", "Info Terkini", "Jamaah", "Bus", "Jadwal Keberangkatan", "Blacklist"]],
-    ["Keuangan", ["Kwitansi", "Refund"]],
+    ["Keuangan", ["Pembayaran", "Refund"]],
     ["Sistem", ["Pengaturan"]],
   ],
   "Staff destinations remain in the approved groups without privileged menu entries",
@@ -57,14 +57,13 @@ for (const role of [null, undefined, "super_admin", { is_superuser: true }]) {
   assert.equal(navigation.resolveAdminRole(role), "staff", "Only the documented login role may grant Super Admin navigation");
 }
 for (const [pathname, search] of [
-  ["/admin/payments", ""],
   ["/admin/staffs", ""], ["/admin/staffs/form", "?id=42"], ["/admin/staffs/42", ""], ["/admin/STAFFS", ""], ["/admin/%73taffs", ""],
   ["/admin/reports", "?page=2&view=receipts"],
 ]) {
   assert.equal(navigation.isAdminRouteAllowed("staff", { pathname, search }), false, `Staff must not open ${pathname}${search}`);
   assert.equal(navigation.isAdminRouteAllowed("super_admin", { pathname, search }), true);
 }
-for (const [pathname, search] of [["/admin/reports", ""], ["/admin/reports", "?view=team"], ["/admin/invoices/42", ""], ["/admin/blacklist", ""]]) {
+for (const [pathname, search] of [["/admin/payments", ""], ["/admin/reports", ""], ["/admin/reports", "?view=team"], ["/admin/invoices/42", ""], ["/admin/blacklist", ""]]) {
   assert.equal(navigation.isAdminRouteAllowed("staff", { pathname, search }), true, "Shared destinations remain available to Staff");
 }
 assert.equal(find(superAdminItems, "Pesan dan Kesan")?.href, "/admin/feedback");
@@ -84,9 +83,8 @@ assert.equal(
   false,
   "Invoice route must not activate the separate payment menu",
 );
-assert.equal(find(superAdminItems, "Kwitansi")?.href, "/admin/invoices");
-assert.equal(find(superAdminItems, "Kwitansi")?.children, undefined);
-assert.ok(navigation.getNavigationGroups("super_admin").flatMap(g => g.items).some(i => i.label === "Kwitansi"), "Kwitansi must remain directly accessible when collapsed");
+assert.equal(find(superAdminItems, "Kwitansi"), undefined, "Standalone Kwitansi menu is removed");
+assert.equal(find(staffItems, "Kwitansi"), undefined);
 for (const search of ["", "?view=team", "?page=2&view=team", "?view=team&page=2"]) {
   assert.equal(navigation.isNavigationItemActive(find(superAdminItems, "Laporan Tim"), {pathname: "/admin/reports", search}), true);
   assert.equal(navigation.isNavigationItemActive(find(superAdminItems, "Laporan Kwitansi"), {pathname: "/admin/reports", search}), false);

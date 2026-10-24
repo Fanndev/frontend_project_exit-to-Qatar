@@ -11,9 +11,10 @@ interface AdminPaymentModalProps {
   onClose: () => void;
   invoice: any;
   onSuccess: () => void;
+  signal?: AbortSignal;
 }
 
-export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess }: AdminPaymentModalProps) {
+export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess, signal }: AdminPaymentModalProps) {
   const hasDp = invoice?.dp_amount && parseFloat(invoice.dp_amount.toString()) > 0;
   const currency = invoiceCurrency(invoice ?? {});
   const methods = allowedAdminPaymentMethods(currency);
@@ -60,7 +61,8 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
           currency,
           note: note,
           cash_payment_address: cashAddress,
-        });
+        }, { signal });
+        if (signal?.aborted) return;
         toast.success("Pembayaran tunai berhasil dicatat.");
         onSuccess();
         onClose();
@@ -73,13 +75,15 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
         formData.append("photo", file as File);
 
         await api.post("/v1/payment/upload-proof/", formData, {
-          headers: { "Content-Type": "multipart/form-data" },
+          headers: { "Content-Type": "multipart/form-data" }, signal,
         });
+        if (signal?.aborted) return;
         toast.success("Bukti transfer berhasil diunggah. Menunggu verifikasi.");
         onSuccess();
         onClose();
       }
     } catch (err: any) {
+      if (signal?.aborted) return;
       toast.error(err.response?.data?.detail || err.response?.data?.message || "Terjadi kesalahan saat memproses pembayaran.");
     } finally {
       setLoading(false);
