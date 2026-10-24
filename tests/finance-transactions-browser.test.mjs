@@ -48,7 +48,7 @@ async function open(t,{width=1440,role='admin',path='/admin/payments',rows=initi
    return send({...metadata(id),status:id===11?'fully_paid':state.invoiceStatus,jamaah:id+100,jamaah_name:`Jamaah invoice ${id}`,package_name:'Paket QA',dp_amount:'300.00',payment_histories:id===11&&!state.missingHistory?[21,22,23,24].map(history):[]});
   }
   if(/\/payment\/\d+\/$/.test(path)){const id=Number(path.split('/').at(-2));return send({...history(id),invoice:11});}
-  if(path.endsWith('/cash/')){state.rows=state.rows.filter(row=>row.identity!=='invoice:1');state.invoiceStatus='dp_paid';return send({message:'Tersimpan'});}
+  if(path.endsWith('/cash/')){assert.equal(req.postDataJSON().payment_type,'full');state.rows=state.rows.filter(row=>row.identity!=='invoice:1');state.invoiceStatus='fully_paid';return send({message:'Tersimpan'});}
   if(path.includes('/cancel/')||path.includes('/blacklist/')||path.includes('/verify/')||path.endsWith('/cash/')||path.endsWith('/upload-proof/')||path.endsWith('/refund-requests/'))return send({message:'Tersimpan'});
   if(path.endsWith('/paket/'))return send([{id:12,name:'Paket QA',group:'A'}]);
   if(path.endsWith('/accounts/users/'))return send(pageData([{id:2,username:'Staff A',role:'staff',is_active:true,report_format:'field_1'}]));
@@ -175,6 +175,6 @@ test('explicit payment deep link retrieves the exact history outside the returne
 test('record detail remains usable when first payment removes its synthetic unpaid row',async t=>{
  const {page,state}=await open(t);await visibleRow(page,'invoice:1').getByRole('button',{name:'Detail Jamaah belum bayar 1',exact:true}).click();
  await page.getByRole('dialog').getByRole('button',{name:'Bayar tagihan',exact:true}).click();const paymentDialog=page.getByRole('dialog').last();await paymentDialog.getByRole('button',{name:'Konfirmasi Pembayaran',exact:true}).click();
- const detail=page.getByRole('dialog');await detail.getByRole('heading',{name:'INV-QA-1',exact:true}).waitFor();await detail.getByText('DP terbayar',{exact:true}).waitFor();assert.equal(await detail.getByText('Tidak ditemukan',{exact:true}).count(),0);
+ const detail=page.getByRole('dialog');await detail.getByRole('heading',{name:'INV-QA-1',exact:true}).waitFor();await detail.getByText('Lunas',{exact:true}).waitFor();assert.equal(await detail.getByText('Tidak ditemukan',{exact:true}).count(),0);
  assert.ok(state.calls.some(c=>c.path==='/api/v1/payment/cash/'&&c.body.currency==='SAR'));assert.deepEqual(state.errors,[]);
 });
