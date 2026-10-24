@@ -95,13 +95,13 @@ try{
  const admin=await open('admin');await admin.page.goto(base+'/admin/payments',{waitUntil:'domcontentloaded'});
  const table=admin.page.locator('table:visible');await table.getByText('Air QA',{exact:true}).waitFor();await table.getByText('Makanan QA',{exact:true}).waitFor();
  check('Admin has one visible finance table',await table.count(),1);check('Admin table shows six distinct rows',await table.locator('tbody tr').count(),6);
- check('Admin displays server SAR aggregate',(await admin.page.getByRole('region',{name:'Ringkasan SAR',exact:true}).innerText()).includes('80 SAR'),true);
- await table.getByRole('button',{name:'Detail transaksi Air QA',exact:true}).click();const dialog=admin.page.getByRole('dialog');await dialog.getByRole('link',{name:'Laporan asal '+reportA.id,exact:true}).click();
+ check('Admin displays server SAR aggregate',(await admin.page.getByRole('region',{name:'Ringkasan SAR',exact:true}).innerText()).includes('SAR 80'),true);
+ await table.getByRole('button',{name:'Detail Air QA',exact:true}).click();const dialog=admin.page.getByRole('dialog');await dialog.getByRole('link',{name:'Laporan asal '+reportA.id,exact:true}).click();
  await admin.page.getByRole('dialog').getByLabel('Teks pesan laporan',{exact:true}).waitFor();
  await admin.page.goto(base+'/admin/payments',{waitUntil:'domcontentloaded'});await admin.page.locator('table:visible').getByText('Air QA',{exact:true}).waitFor();
- const download=admin.page.waitForEvent('download');await button(admin.page,'Unduh Excel transaksi').click();check('Real XLSX exported',(await download).suggestedFilename().endsWith('.xlsx'),true);
- await admin.page.locator('table:visible').getByRole('link',{name:'Payment #'+fixture.gateway_payment,exact:true}).click();await admin.page.getByRole('dialog').getByRole('heading',{name:'Detail Pembayaran',exact:true}).waitFor();
- check('Real existing payment detail opens',await admin.page.getByRole('dialog').getByText('QA-FINANCE-IDR',{exact:true}).count(),1);
+ const download=admin.page.waitForEvent('download');await button(admin.page,'Ekspor transaksi').click();check('Real XLSX exported',(await download).suggestedFilename().endsWith('.xlsx'),true);
+ await admin.page.locator(`table:visible tr[data-record="payment:${fixture.gateway_payment}"]`).getByRole('button',{name:/^Detail /}).click();await admin.page.getByRole('dialog').getByRole('heading',{name:'Detail pembayaran',exact:true}).waitFor();
+ check('Real existing payment detail opens',await admin.page.getByRole('dialog').getByRole('heading',{name:'QA-FINANCE-IDR',exact:true}).count(),1);
  for(const width of [375,768,1440]){await admin.page.setViewportSize({width,height:1000});check('Invoice dialog usable at '+width,await admin.page.getByRole('dialog').evaluate(node=>{const rect=node.getBoundingClientRect();return rect.left>=0&&rect.right<=innerWidth+1;}),true);}
  check('No browser runtime errors',errors,[]);console.log(`RESULT ${results.length}/${results.length} checks passed against real HTTP API`);
 }finally{await Promise.all(contexts.map(context=>context.close()));await browser.close();await server.close();}
