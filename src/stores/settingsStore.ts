@@ -19,7 +19,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   isLoading: false,
 
   fetchSettings: async () => {
-    set({ isLoading: true });
+    const hasLoaded = Object.keys(get().settings).length > 2;
+    if (!hasLoaded) {
+      set({ isLoading: true });
+    }
     try {
       // Use authenticated api on admin pages, publicApi on guest pages
       const isAdminRoute = typeof window !== "undefined" && window.location.pathname.startsWith("/admin");

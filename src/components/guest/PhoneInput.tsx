@@ -31,6 +31,8 @@ interface InternationalPhoneInputProps {
   onChange: (val: string) => void;
   placeholder?: string;
   icon?: React.ReactNode;
+  variant?: "default" | "form";
+  className?: string;
 }
 
 export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = ({
@@ -38,6 +40,8 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = (
   onChange,
   placeholder = "812345678",
   icon,
+  variant = "default",
+  className = "",
 }) => {
   const [selectedCountry, setSelectedCountry] = useState<CountryCode>(countryCodes[0]); // default Indonesia (+62)
   const [localNumber, setLocalNumber] = useState("");
@@ -116,11 +120,19 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = (
       c.code.includes(searchQuery)
   );
 
+  const isFormVariant = variant === "form";
+
   return (
-    <div className="relative w-full" ref={dropdownRef}>
-      <div className="flex bg-gray-50 rounded-[22px] overflow-visible border border-gray-300 focus-within:ring-2 focus-within:ring-[#8B1E3F]/20 focus-within:border-[#8B1E3F]/40 transition-all items-stretch h-[56px]">
+    <div className={`relative w-full ${className}`} ref={dropdownRef}>
+      <div
+        className={`flex overflow-visible transition-all items-stretch ${
+          isFormVariant
+            ? "bg-white rounded-xl border border-gray-200 focus-within:ring-2 focus-within:ring-brand-primary/20 focus-within:border-brand-primary h-[48px]"
+            : "bg-gray-50 rounded-[22px] border border-gray-300 focus-within:ring-2 focus-within:ring-[#8B1E3F]/20 focus-within:border-[#8B1E3F]/40 h-[56px]"
+        }`}
+      >
         {icon && (
-          <div className="pl-5 flex items-center justify-center text-gray-500">
+          <div className="pl-4 flex items-center justify-center text-gray-400">
             {icon}
           </div>
         )}
@@ -129,14 +141,16 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = (
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-1.5 px-4 bg-transparent border-none min-h-0 h-full text-gray-900 font-bold text-sm hover:bg-gray-200/50 transition-colors rounded-l-[22px] outline-none select-none shrink-0"
+          className={`flex items-center gap-1.5 px-3.5 bg-transparent border-none min-h-0 h-full text-gray-900 font-bold text-sm hover:bg-gray-100/60 transition-colors outline-none select-none shrink-0 ${
+            isFormVariant ? "rounded-l-xl bg-gray-50/80" : "rounded-l-[22px]"
+          }`}
         >
-          <span className="text-[18px] leading-none mb-0.5">{selectedCountry.flag}</span>
-          <span className="text-[14px] leading-none">{selectedCountry.code}</span>
-          <ChevronDown size={14} className={`text-gray-500 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+          <span className="text-[17px] leading-none mb-0.5">{selectedCountry.flag}</span>
+          <span className="text-[13px] font-bold leading-none text-gray-800">{selectedCountry.code}</span>
+          <ChevronDown size={14} className={`text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
         </button>
 
-        <div className="h-6 w-[1px] bg-gray-200 self-center" />
+        <div className="h-5 w-[1px] bg-gray-200 self-center" />
 
         {/* Local phone number input */}
         <input
@@ -144,7 +158,7 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = (
           placeholder={placeholder}
           value={localNumber}
           onChange={handleNumberChange}
-          className="w-full bg-transparent border-none py-0 px-4 outline-none font-bold text-gray-900 placeholder:text-gray-500 text-[14px] self-stretch flex items-center"
+          className={`w-full bg-transparent border-none py-0 px-3.5 outline-none font-medium text-gray-900 placeholder:text-gray-400 text-sm self-stretch flex items-center`}
         />
       </div>
 

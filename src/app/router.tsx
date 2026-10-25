@@ -1,6 +1,5 @@
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import LoadingPage from "../components/LoadingPage";
 import {
   HomePage,
   AdminLoginPage,
@@ -49,17 +48,25 @@ import {
   AdminThirdParty,
   AdminFeedback,
   GuestFeedback,
+  prefetchAllGuestRoutes,
 } from "./pages";
 import { MyPage } from "../pages/TestComponent";
 import NotFoundPage from "../pages/error/404";
 import AdminSettings from "../pages/admin/sections/settings/page";
 import { AdminRouteGuard } from "../features/admin-navigation/AdminRouteGuard";
 import { LegacyInvoiceRedirect } from "../features/admin-finance/LegacyInvoiceRedirect";
+import ScrollToTop from "../components/ScrollToTop";
+import RouteLoadingIndicator from "../components/RouteLoadingIndicator";
 
 export default function Router() {
+  useEffect(() => {
+    prefetchAllGuestRoutes();
+  }, []);
+
   return (
     <BrowserRouter>
-      <Suspense fallback={<LoadingPage />}>
+      <ScrollToTop />
+      <Suspense fallback={<RouteLoadingIndicator />}>
         <Routes>
           <>
             <Route path="/" element={<HomePage />} />

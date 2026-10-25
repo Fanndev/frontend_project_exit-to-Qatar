@@ -1,71 +1,71 @@
-# Graph Report - frontend_project_exit-to-Qatar  (2026-10-24)
+# Graph Report - frontend_project_exit-to-Qatar  (2026-10-25)
 
 ## Corpus Check
-- 470 files · ~2,248,312 words
+- 472 files · ~2,269,128 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2781 nodes · 6243 edges · 219 communities (182 shown, 37 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 72 edges (avg confidence: 0.73)
+- 2806 nodes · 6302 edges · 214 communities (174 shown, 40 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 87 edges (avg confidence: 0.69)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `da8cd2f8`
+- Built from commit: `f449bbfc`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- button.tsx
-- router.tsx
+- dialog.tsx
+- pages.tsx
 - agents.md
 - customers/page.tsx
 - refunds/page.tsx
 - Graphify knowledge graph
-- VisaRegistrationPage.tsx
+- VisaRegistrationPage
 - bank-accounts/form.tsx
 - cn
 - useJamaahStore.ts
-- utils/currency.ts
+- departures/detail.tsx
 - sidebar.tsx
 - package.json
 - dependencies
 - components.json
 - compilerOptions
 - tooltip.tsx
-- useAuthStore
-- axios.ts
+- financeTransactions.ts
+- button.tsx
 - compilerOptions
-- PackagePaymentPage.tsx
+- CalculatorPage.tsx
 - MyForm.tsx
-- departures/page.tsx
-- Footer.tsx
+- axios.ts
+- destinationStore.ts
 - devDependencies
 - FinanceTransactionsWorkspace.tsx
-- VisaJamaahPanel.tsx
-- visa/page.tsx
+- PackagePaymentPage.tsx
+- Navbar.tsx
 - feedback-internal-browser.test.mjs
-- MyTable.tsx
-- dropdown-menu.tsx
+- sheet.tsx
+- waves/page.tsx
 - JadwalBus.tsx
 - invoices/page.tsx
-- formatRupiah
-- Dashboard.tsx
+- bookingStore.ts
+- hotelApi.ts
 - preview-dashboard-demo.mjs
-- TeamReportsPanel.tsx
+- teamData.ts
 - package-actions-browser.mjs
 - SeatMap.tsx
-- staffStore.ts
+- useAuthStore
 - paymentStore.ts
 - hotelWorkspaceData.ts
 - scripts
-- ref_path
+- vite.config.ts
 - HotelEditor.tsx
 - os
 - Waterfront skyline image
 - Waterfront skyline at sunset
 - Exit to Qatar ticket template
 - publicApi
-- teamData.ts
+- teamApi.ts
 - admin-visual-browser.mjs
 - ReportEditorPage.tsx
 - QA — Laporan terstruktur, WhatsApp, ekspor, Catatan Staff
@@ -88,22 +88,21 @@
 - top.txt
 - Validasi navigasi sidebar Super Admin dan Staff
 - services/page.tsx
-- editorData.ts
+- loadInvoiceDetail
 - feedbackRecord
 - useStaffNotes
-- FieldFinanceForm.tsx
-- invoices/detail.tsx
+- fieldPaymentData.ts
+- FloatingTrust.tsx
 - FeedbackInbox.tsx
-- feedbackInternalData.ts
+- text
 - dashboardData.ts
 - customers/detail.tsx
 - 2. Matriks Verifikasi Acceptance Criteria
-- reports/page.tsx
+- Currency
 - editorDraft.ts
-- ManageVariants.tsx
 - package-catalog-browser.mjs
 - payment-records-real.mjs
-- OperationalDashboard.tsx
+- RouteLoadingIndicator.tsx
 - field-finance-real.mjs
 - Menjalankan QA z8qu5d2vz5
 - navigation.ts
@@ -117,16 +116,14 @@
 - Admin visual refresh — 12 Oktober 2026
 - Pesan dan Kesan Jamaah — desain frontend
 - MyPagination.tsx
-- editorApi.ts
+- readContext
 - Pesan dan Kesan Implementation Plan
 - Integrasi Laporan Tim dan Catatan Staff ke backend nyata
-- getDashboardPreview
-- reportMessage.ts
-- SavedFormatReportList.tsx
-- Kontak.tsx
+- ScrollToTop.tsx
+- LegacyInvoiceRedirect.tsx
+- handleError.ts
 - hotel-workspace-browser.test.mjs
 - team-report-editor-browser.test.mjs
-- services/detail.tsx
 - admin-account-cards.test.mjs
 - field-finance-retry.test.mjs
 - field-one-review.test.mjs
@@ -150,7 +147,6 @@
 - Dashboard demo frontend — 12 Oktober 2026
 - Integrasi Laporan Tim dan Catatan Staff — 13 Oktober 2026
 - Review Focus
-- serviceStore.ts
 - field-finance-auth-cleanup.test.mjs
 - field-finance-editor-browser.test.mjs
 - finance-transactions.test.mjs
@@ -206,16 +202,14 @@
 - team-session.test.mjs
 - Catatan Staff pada banner dan navbar
 - test-admin-auth-browser.mjs
-- GregorianDatePicker.tsx
 - nav.ts
 - admin-finance-currency.test.mjs
 - feedback-browser.mjs
 - feedback-data.test.mjs
 - field-finance-editor.test.mjs
-- payment_records_server.py
 - hotel-editor-real.mjs
 - sar-idr-money.test.mjs
-- z8qu5d6nkt-payments.md
+- Pembayaran gabungan - verifikasi lokal 24 Oktober 2026
 - lucide-react
 - qrcode.react
 - react
@@ -240,8 +234,6 @@
 10. `DialogDescription()` - 46 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `render()` --indirect_call--> `Home()`  [INFERRED]
-  tests/home-qatar-info.test.mjs → src/pages/guest/Home.tsx
 - `JWT authorization and expiry interceptors` --semantically_similar_to--> `JWT access-only authentication`  [INFERRED] [semantically similar]
   frontend_technical_architecture.md → agents.md
 - `Query feedback and work memory` --semantically_similar_to--> `ActivityLog`  [INFERRED] [semantically similar]
@@ -250,6 +242,8 @@
   src/features/admin-finance/FinanceTransactionsWorkspace.tsx → tests/fixtures/feedback-internal.mjs
 - `PaymentRecordDetail()` --indirect_call--> `history()`  [INFERRED]
   src/features/admin-finance/PaymentRecordDetail.tsx → tests/finance-transactions-browser.test.mjs
+- `configureServer()` --indirect_call--> `actor()`  [INFERRED]
+  tests/dashboard-live-browser.mjs → src/features/feedback/feedbackInternalData.ts
 
 ## Import Cycles
 - None detected.
@@ -259,15 +253,15 @@
 - **Full Package registration and automatic allocation** — agents_full_package, agents_jamaah, agents_bus, agents_invoice [EXTRACTED 1.00]
 - **Payment settlement and attendance eligibility** — agents_paymenthistory, agents_invoice, agents_jamaah, agents_qr_eligibility [EXTRACTED 1.00]
 
-## Communities (219 total, 37 thin omitted)
+## Communities (214 total, 40 thin omitted)
 
-### Community 0 - "button.tsx"
-Cohesion: 0.12
-Nodes (29): EditDpModal(), EditDpModalProps, SendPreparationBroadcastModalProps, DuplicateDataModalProps, Button(), buttonVariants, Dialog(), DialogClose() (+21 more)
+### Community 0 - "dialog.tsx"
+Cohesion: 0.09
+Nodes (32): EditDpModalProps, DuplicateDataModalProps, OsmAddressAutocomplete(), OsmAddressAutocompleteProps, Suggestion, CountryCode, countryCodes, InternationalPhoneInput() (+24 more)
 
-### Community 1 - "router.tsx"
+### Community 1 - "pages.tsx"
 Cohesion: 0.06
-Nodes (54): AdminAddJamaah, AdminBankAccount, AdminBankAccountForm, AdminBlacklist, AdminBus, AdminBusDetail, AdminBusForm, AdminCustomer (+46 more)
+Nodes (57): AdminAddJamaah, AdminBankAccount, AdminBankAccountForm, AdminBlacklist, AdminBus, AdminBusDetail, AdminBusForm, AdminCustomer (+49 more)
 
 ### Community 2 - "agents.md"
 Cohesion: 0.07
@@ -275,19 +269,19 @@ Nodes (51): BalesOtomatis WhatsApp notifications, Bank transfer verification, Bl
 
 ### Community 3 - "customers/page.tsx"
 Cohesion: 0.05
-Nodes (45): Package, PackageSearchCombobox(), PackageSearchComboboxProps, CustomSelect(), CustomSelectOption, CustomSelectProps, ActionCell(), BACKEND_BASE (+37 more)
+Nodes (48): Package, PackageSearchCombobox(), PackageSearchComboboxProps, CustomSelect(), CustomSelectOption, CustomSelectProps, ActionCell(), AdminCustomerPage() (+40 more)
 
 ### Community 4 - "refunds/page.tsx"
-Cohesion: 0.09
-Nodes (15): AdminRefundPage(), DECISION_CONFIG, DECISION_OPTIONS, FilterOption, JamaahDecision, MOCK_REFUNDS, RefundCase, RefundDetailDialog() (+7 more)
+Cohesion: 0.08
+Nodes (30): RefundCreateDialog(), RefundInvoice, allowedAdminPaymentMethods(), currencyPayload(), CurrencyRecord, invoiceCurrency(), invoiceMoney(), invoicePaid() (+22 more)
 
 ### Community 5 - "Graphify knowledge graph"
 Cohesion: 0.11
 Nodes (23): Folder watcher, URL ingestion, Neo4j and FalkorDB Cypher exports, Graphify MCP stdio server, Community wiki export, EXTRACTED INFERRED AMBIGUOUS confidence, Verbatim source_file provenance, Cross-repository graph merge (+15 more)
 
-### Community 6 - "VisaRegistrationPage.tsx"
-Cohesion: 0.16
-Nodes (17): OsmAddressAutocomplete(), OsmAddressAutocompleteProps, Suggestion, CountryCode, countryCodes, InternationalPhoneInput(), InternationalPhoneInputProps, RegistrationCurrency() (+9 more)
+### Community 6 - "VisaRegistrationPage"
+Cohesion: 0.25
+Nodes (8): PACKAGE_OPTIONS, RegisterPage(), mapRegistrationError(), VisaRegistrationPage(), FIELD_LABELS, mapRegistrationError(), ParsedRegistrationError, parseRegistrationError()
 
 ### Community 7 - "bank-accounts/form.tsx"
 Cohesion: 0.29
@@ -295,15 +289,15 @@ Nodes (6): BANK_OPTIONS, BankAccountForm(), AdminBankAccountPage(), useBankAccou
 
 ### Community 8 - "cn"
 Cohesion: 0.08
-Nodes (32): Avatar(), AvatarBadge(), AvatarFallback(), AvatarGroup(), AvatarGroupCount(), AvatarImage(), DialogOverlay(), DropdownMenuCheckboxItem() (+24 more)
+Nodes (36): Avatar(), AvatarBadge(), AvatarFallback(), AvatarGroup(), AvatarGroupCount(), AvatarImage(), Checkbox(), DialogOverlay() (+28 more)
 
 ### Community 9 - "useJamaahStore.ts"
 Cohesion: 0.22
 Nodes (14): useBulkJamaah(), useJamaah(), useRegisterJamaah(), defaultFilters, JamaahState, useJamaahStore, DocStatus, Jamaah (+6 more)
 
-### Community 10 - "utils/currency.ts"
-Cohesion: 0.15
-Nodes (19): TemplateSection(), TemplateSectionProps, DuplicateDataModal(), DepartureDetail(), PAYMENT_STATUS_OPTIONS, resolveUrl(), PackageStageBroadcastModal(), SettingsPage() (+11 more)
+### Community 10 - "departures/detail.tsx"
+Cohesion: 0.23
+Nodes (14): EditDpModal(), CHECKIN_STATUS_OPTIONS, DepartureDetail(), PAYMENT_STATUS_OPTIONS, READINESS_STATUS_OPTIONS, resolveUrl(), convertIdrToSar(), convertSarToIdr() (+6 more)
 
 ### Community 11 - "sidebar.tsx"
 Cohesion: 0.10
@@ -329,85 +323,85 @@ Nodes (26): DOM, DOM.Iterable, ES2022, src, vite/client, compilerOptions, allowI
 Cohesion: 0.32
 Nodes (5): AppProvider(), Tooltip(), TooltipContent(), TooltipProvider(), TooltipTrigger()
 
-### Community 17 - "useAuthStore"
-Cohesion: 0.18
-Nodes (15): AdminRouteGuard(), VerifiedAdminRoute(), AdminSidebar(), AdminTopbar(), isAdminRouteAllowed(), resolveAdminRole(), LoginPage(), AdminPaymentPage() (+7 more)
+### Community 17 - "financeTransactions.ts"
+Cohesion: 0.20
+Nodes (20): amount(), count(), createFinanceApi(), date(), FinanceApi, FinanceFilters, financeQuery(), FinanceRow (+12 more)
 
-### Community 18 - "axios.ts"
-Cohesion: 0.08
-Nodes (10): AdminLayout(), BulkPindahKursiModalProps, HistoricalJamaahForm(), DestinasiFormField, AdminWavesPage(), api, useWaveStore, WaveState (+2 more)
+### Community 18 - "button.tsx"
+Cohesion: 0.09
+Nodes (15): SendPreparationBroadcastModal(), SendPreparationBroadcastModalProps, TemplateSection(), TemplateSectionProps, Button(), buttonVariants, getDashboardPreview(), DemoTaskProvider() (+7 more)
 
 ### Community 19 - "compilerOptions"
 Cohesion: 0.09
 Nodes (22): ES2023, node, vite.config.ts, compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, lib, module (+14 more)
 
-### Community 20 - "PackagePaymentPage.tsx"
-Cohesion: 0.18
-Nodes (19): usePayment(), CalculatorPage(), INVOICE_STATUS_MAP, PackageCountdownData, PackagePaymentPage(), PaymentForm(), PaymentStatusPage(), guestInvoice() (+11 more)
+### Community 20 - "CalculatorPage.tsx"
+Cohesion: 0.12
+Nodes (22): DuplicateDataModal(), Footer(), FooterProps, usePayment(), PackageStageBroadcastModal(), SettingsPage(), CalculatorPage(), GuestJamaahDetail (+14 more)
 
 ### Community 21 - "MyForm.tsx"
 Cohesion: 0.12
-Nodes (17): DynamicFormProps, FieldValue, FormFieldConfig, FormValues, MyForm(), SearchableSelectProps, RichTextEditor(), BusForm() (+9 more)
+Nodes (14): loadInfoTerkiniDetail(), DynamicFormProps, FieldValue, FormFieldConfig, FormValues, MyForm(), SearchableSelectProps, RichTextEditor() (+6 more)
 
-### Community 22 - "departures/page.tsx"
-Cohesion: 0.11
-Nodes (10): ACTIVITY_TYPE_ICON, ActivityItem, BusInfo, DEPARTURE_STATUS, DepartureSchedule, FilterOption, JamaahListInfo, JamaahUnchecked (+2 more)
+### Community 22 - "axios.ts"
+Cohesion: 0.06
+Nodes (24): BusForm(), AdminBusPage(), BulkPindahKursiModalProps, HistoricalJamaahForm(), ACTIVITY_TYPE_ICON, ActivityItem, BusInfo, DEPARTURE_STATUS (+16 more)
 
-### Community 23 - "Footer.tsx"
-Cohesion: 0.12
-Nodes (17): Footer(), FooterProps, NavbarProps, DestinasiForm(), AdminDestinasiPage(), CheckInPage(), formatDate(), getCategory() (+9 more)
+### Community 23 - "destinationStore.ts"
+Cohesion: 0.29
+Nodes (8): getCategory(), InfoTerkini(), TabKey, TABS, truncate(), Destination, DestinationPayload, DestinationStore
 
 ### Community 24 - "devDependencies"
 Cohesion: 0.07
 Nodes (29): eslint, @eslint/js, eslint-plugin-react-hooks, eslint-plugin-react-refresh, globals, leaflet, devDependencies, eslint (+21 more)
 
 ### Community 25 - "FinanceTransactionsWorkspace.tsx"
-Cohesion: 0.09
-Nodes (49): FinanceFiltersForm(), amount(), count(), createFinanceApi(), date(), FinanceApi, FinanceFilters, financeQuery() (+41 more)
+Cohesion: 0.12
+Nodes (32): ChoicePicker(), FinanceFiltersForm(), FinanceTransactionsWorkspace(), Response, saveFile(), invoiceStatus(), kindLabels, methodLabels (+24 more)
 
-### Community 26 - "VisaJamaahPanel.tsx"
-Cohesion: 0.24
-Nodes (12): Input(), TeamApi, classifyVisaJamaah(), manifest, readDetail(), readRow(), Request, VisaJamaah (+4 more)
+### Community 26 - "PackagePaymentPage.tsx"
+Cohesion: 0.32
+Nodes (12): RegistrationCurrency(), PackagePaymentPage(), PaymentForm(), guestInvoice(), guestPaymentRequest(), formatMoney(), formatSar(), readCurrency() (+4 more)
 
-### Community 27 - "visa/page.tsx"
-Cohesion: 0.13
-Nodes (6): VISA_PAYMENT_OPTIONS, VISA_STATUS_OPTIONS, useVisaStore, VisaState, VisaApplyRequest, VisaPackage
+### Community 27 - "Navbar.tsx"
+Cohesion: 0.20
+Nodes (12): loadCalculator(), loadHome(), loadInfoTerkini(), loadJadwalBus(), loadKontak(), loadRegister(), loadTentangKami(), prefetchAllGuestRoutes() (+4 more)
 
 ### Community 28 - "feedback-internal-browser.test.mjs"
 Cohesion: 0.07
 Nodes (35): { chromium }, open(), require, tokenFor(), { build }, require, { chromium }, require (+27 more)
 
-### Community 29 - "MyTable.tsx"
-Cohesion: 0.22
-Nodes (10): Checkbox(), Table(), TableBody(), TableCaption(), TableCell(), TableFooter(), TableHead(), TableHeader() (+2 more)
+### Community 29 - "sheet.tsx"
+Cohesion: 0.18
+Nodes (7): Sheet(), SheetContent(), SheetDescription(), SheetFooter(), SheetHeader(), SheetOverlay(), SheetTitle()
 
-### Community 30 - "dropdown-menu.tsx"
-Cohesion: 0.24
-Nodes (11): DropdownMenu(), DropdownMenuContent(), DropdownMenuItem(), DropdownMenuLabel(), DropdownMenuSeparator(), DropdownMenuTrigger(), useDemoTasks(), DemoTeamTaskContent() (+3 more)
+### Community 30 - "waves/page.tsx"
+Cohesion: 0.15
+Nodes (18): DropdownMenu(), DropdownMenuContent(), DropdownMenuItem(), DropdownMenuLabel(), DropdownMenuRadioGroup(), DropdownMenuRadioItem(), DropdownMenuSeparator(), DropdownMenuTrigger() (+10 more)
 
 ### Community 31 - "JadwalBus.tsx"
-Cohesion: 0.15
-Nodes (14): Sheet(), BusScheduleEntry, BusScheduleTable(), CategoryTab, formatIndoDate(), getInitials(), getMonthName(), GroupedPackage (+6 more)
+Cohesion: 0.17
+Nodes (13): BusScheduleEntry, BusScheduleTable(), CategoryTab, formatIndoDate(), getInitials(), getMonthName(), GroupedPackage, JadwalBus() (+5 more)
 
 ### Community 32 - "invoices/page.tsx"
-Cohesion: 0.12
-Nodes (13): MyTable(), DialogTrigger(), STATUS_OPTIONS, STATUS_OPTIONS, FILTER_OPTIONS, myBulkActions, STATUS_CONFIG, StatusFilter() (+5 more)
+Cohesion: 0.08
+Nodes (17): MyTable(), DialogClose(), DialogFooter(), DialogTrigger(), STATUS_OPTIONS, STATUS_OPTIONS, FILTER_OPTIONS, myBulkActions (+9 more)
 
-### Community 33 - "formatRupiah"
-Cohesion: 0.14
-Nodes (12): DEFAULT_ICON, DetailConfig, DetailFieldType, DynamicDetailProps, STATUS_STYLES, StatusVariant, FinancialDashboard, OperationalDashboard (+4 more)
+### Community 33 - "bookingStore.ts"
+Cohesion: 0.31
+Nodes (7): usePaket(), BookingState, PaketState, usePaketStore, BusInfo, Paket, PaketResponse
 
-### Community 34 - "Dashboard.tsx"
-Cohesion: 0.19
-Nodes (11): DashboardSnapshot, DashboardPreviewData, DemoTask, DemoTaskContext, DashboardQuickActions(), useDashboard(), DashboardAdminPage(), DashboardContent() (+3 more)
+### Community 34 - "hotelApi.ts"
+Cohesion: 0.36
+Nodes (8): HotelRequest, day(), hotelInput(), number(), object(), readRental(), readStay(), string()
 
 ### Community 35 - "preview-dashboard-demo.mjs"
 Cohesion: 0.07
 Nodes (35): createDashboardDemo(), dateOffset(), demoJsonStore(), demoTaskStore(), handleDemoTasks(), createFeedbackDemo(), fail(), feedbackFixtures() (+27 more)
 
-### Community 36 - "TeamReportsPanel.tsx"
-Cohesion: 0.11
-Nodes (32): ChoicePicker(), AccountPicker(), AdminAccountCard, AdminAccountCards(), FieldOneReportList(), HotelRentalDetail(), HotelRentalPicker(), HotelTransferDialog() (+24 more)
+### Community 36 - "teamData.ts"
+Cohesion: 0.09
+Nodes (44): AdminAccountCard, AdminAccountCards(), FieldOneReportList(), Draft, EditorPackage, ReportBus, fieldOneSummary(), object() (+36 more)
 
 ### Community 37 - "package-actions-browser.mjs"
 Cohesion: 0.08
@@ -417,29 +411,29 @@ Nodes (18): ActionGroup, ActionItem, BADGE_CLASSES, groupActions(), MENU_POSITIO
 Cohesion: 0.29
 Nodes (5): BusSeatsData, OccupiedSeat, SeatMap(), SeatMapProps, SeatMapModalProps
 
-### Community 39 - "staffStore.ts"
-Cohesion: 0.12
-Nodes (37): useStaffAccount(), AccountDirectory(), RoleBadge(), AccountForm(), fieldLabels, StaffDetail(), StaffForm(), cacheAccount() (+29 more)
+### Community 39 - "useAuthStore"
+Cohesion: 0.10
+Nodes (44): useStaffAccount(), LoginPage(), AdminPaymentPage(), AccountDirectory(), RoleBadge(), AccountForm(), fieldLabels, StaffDetail() (+36 more)
 
 ### Community 40 - "paymentStore.ts"
-Cohesion: 0.18
-Nodes (18): usePaket(), GuestJamaahDetail, BookingState, InvoiceStore, PaymentStore, PaketState, usePaketStore, Money (+10 more)
+Cohesion: 0.32
+Nodes (11): PaymentStore, Money, StoredCurrency, Invoice, BankTransferUploadPayload, GenericPaymentProofPayload, PaymentHistory, QRISCreateResponse (+3 more)
 
 ### Community 41 - "hotelWorkspaceData.ts"
-Cohesion: 0.11
-Nodes (37): HotelAlerts(), HotelStatus(), RentalStayAttention(), HotelRequest, Data, HotelList, HotelRentalDetail(), HotelWorkspaceBody() (+29 more)
+Cohesion: 0.13
+Nodes (29): HotelAlerts(), HotelStatus(), createHotelWorkspaceApi(), Attention, attentionFilters, attentionLabels, Condition, conditionLabels (+21 more)
 
 ### Community 42 - "scripts"
 Cohesion: 0.08
 Nodes (24): scripts, build, dev, lint, preview, test:admin-auth:browser, test:admin-navigation, test:admin-sidebar:browser (+16 more)
 
 ### Community 44 - "HotelEditor.tsx"
-Cohesion: 0.14
-Nodes (30): day(), HotelDraft, hotelInput(), HotelRental, hotelRoomHasInput(), HotelRoomInput, HotelStay, newHotelDraft() (+22 more)
+Cohesion: 0.20
+Nodes (19): HotelDraft, hotelRoomHasInput(), HotelRoomInput, newHotelDraft(), newHotelRoom(), newOccupant(), OccupantInput, Account (+11 more)
 
 ### Community 45 - "os"
-Cohesion: 0.25
-Nodes (5): glob, os, re, Only for the disposable field-finance HTTP/browser integration runner., Disposable integration service. Never reads application credentials or data.
+Cohesion: 0.18
+Nodes (6): glob, os, re, Only for the disposable field-finance HTTP/browser integration runner., Seed only an empty disposable database, then expose real Django HTTP endpoints., Disposable integration service. Never reads application credentials or data.
 
 ### Community 46 - "Waterfront skyline image"
 Cohesion: 0.50
@@ -457,17 +451,17 @@ Nodes (4): Misykat Group branding, Show QR code to staff at check-in, Package, p
 Cohesion: 0.20
 Nodes (8): ChecklistData, DepartureChecklistPanel(), DepartureChecklistPanelProps, formatDate(), publicApi, DepartureWaveSimple, DepartureWaveState, useDepartureWaveStore
 
-### Community 50 - "teamData.ts"
-Cohesion: 0.20
-Nodes (29): createHotelApi(), exportParams(), ReportFileType, filterLabels, createTeamApi(), identity(), integer(), noteInput (+21 more)
+### Community 50 - "teamApi.ts"
+Cohesion: 0.16
+Nodes (31): createHotelApi(), createEditorApi(), Request, exportParams(), ReportFileType, createTeamApi(), identity(), integer() (+23 more)
 
 ### Community 51 - "admin-visual-browser.mjs"
 Cohesion: 0.09
 Nodes (20): { chromium }, contexts, errors, requests, require, results, { chromium }, configureServer() (+12 more)
 
 ### Community 52 - "ReportEditorPage.tsx"
-Cohesion: 0.15
-Nodes (21): Format, hotels, newRoom(), ReportContext, AdditionalNotes(), Confirm, described(), EditorInput() (+13 more)
+Cohesion: 0.09
+Nodes (49): Assignment, automatic(), Balance, Currency, decimal(), dirtyDraft(), Errors, Expense (+41 more)
 
 ### Community 53 - "QA — Laporan terstruktur, WhatsApp, ekspor, Catatan Staff"
 Cohesion: 0.07
@@ -475,7 +469,7 @@ Nodes (25): Fresh frontend verification, Remaining QA scope, Verification before
 
 ### Community 54 - "GuestFeedbackForm.tsx"
 Cohesion: 0.13
-Nodes (22): feedbackPublicApi, FeedbackPublicError, AnswerField, ConsentField, feedbackAnswerFields, FeedbackAnswers, FeedbackDraft, FeedbackErrors (+14 more)
+Nodes (21): feedbackPublicApi, FeedbackPublicError, AnswerField, ConsentField, feedbackAnswerFields, FeedbackAnswers, FeedbackDraft, FeedbackErrors (+13 more)
 
 ### Community 55 - "Sunset waterfront skyline with wooden boat"
 Cohesion: 0.67
@@ -518,40 +512,32 @@ Cohesion: 0.08
 Nodes (22): Accepted menu decisions, Automated checks, Integration pending, Sidebar foundation QA, Task 2: Super Admin configuration (2026-10-09), Approved menus, Direct URL access: integration caveat, Staff sidebar configuration QA (+14 more)
 
 ### Community 77 - "services/page.tsx"
-Cohesion: 0.18
-Nodes (21): DropdownMenuRadioGroup(), DropdownMenuRadioItem(), CatalogPackage, dateKey(), defaultPackageFilters(), filterPackages(), loadPackageCatalog(), localDateKey() (+13 more)
-
-### Community 78 - "editorData.ts"
-Cohesion: 0.15
-Nodes (24): Assignment, automatic(), availableFormats(), Balance, decimal(), dirtyDraft(), Expense, expensePreview() (+16 more)
+Cohesion: 0.12
+Nodes (30): GregorianDatePickerProps, catalogFormErrors(), CatalogPackage, catalogPriceFields(), catalogPricePayload(), catalogPriceText(), catalogRemainingText(), dateKey() (+22 more)
 
 ### Community 79 - "feedbackRecord"
-Cohesion: 0.15
-Nodes (17): StatItem, statsData, Feedback, FeedbackInput, feedbackRecord(), publicItem(), PublicTestimonial, readFeedbackList() (+9 more)
+Cohesion: 0.19
+Nodes (16): Feedback, FeedbackInput, feedbackRecord(), publicItem(), PublicTestimonial, readFeedbackList(), readPublicTestimonials(), validateFeedback() (+8 more)
 
 ### Community 80 - "useStaffNotes"
-Cohesion: 0.18
-Nodes (19): TeamWorkspace(), HotelWorkspace(), ReportEditorPage(), useReportIdentity(), StaffNoteMessage(), NoteList, StaffNotesContext, StaffNotesState (+11 more)
+Cohesion: 0.10
+Nodes (44): TeamWorkspace(), AccountPicker(), RentalStayAttention(), HotelRental, HotelStay, HotelRentalDetail(), HotelRentalPicker(), HotelTransferDialog() (+36 more)
 
-### Community 81 - "FieldFinanceForm.tsx"
-Cohesion: 0.17
-Nodes (20): Currency, FieldTransaction, FieldFinanceForm(), kinds, amount(), currency(), FieldCashBalance, FieldCashScope (+12 more)
-
-### Community 82 - "invoices/detail.tsx"
-Cohesion: 0.19
-Nodes (17): RefundCreateDialog(), RefundInvoice, allowedAdminPaymentMethods(), currencyPayload(), CurrencyRecord, invoiceCurrency(), invoiceMoney(), invoicePaid() (+9 more)
+### Community 81 - "fieldPaymentData.ts"
+Cohesion: 0.27
+Nodes (12): amount(), currency(), FieldCashBalance, FieldCashScope, FieldInvoice, FieldPayment, FieldPaymentSource, readFieldCashScope() (+4 more)
 
 ### Community 83 - "FeedbackInbox.tsx"
-Cohesion: 0.13
-Nodes (20): FeedbackDetail(), FeedbackSelection, emptyFilters, FeedbackInbox(), FeedbackList(), InboxContent(), Summary(), createFeedbackInternalApi() (+12 more)
+Cohesion: 0.14
+Nodes (28): FeedbackDetail(), FeedbackSelection, emptyFilters, FeedbackInbox(), FeedbackList(), InboxContent(), Summary(), createFeedbackInternalApi() (+20 more)
 
-### Community 84 - "feedbackInternalData.ts"
-Cohesion: 0.26
-Nodes (22): actor(), Attempt, Context, delivery(), DeliveryStatus, FeedbackFilters, FeedbackNote, feedbackQuery() (+14 more)
+### Community 84 - "text"
+Cohesion: 0.31
+Nodes (16): actor(), Context, delivery(), integer(), nullableTime(), readFeedbackPage(), readFeedbackSummary(), readInvitation() (+8 more)
 
 ### Community 85 - "dashboardData.ts"
-Cohesion: 0.25
-Nodes (17): amount(), count(), OperationalActivity, PackagePerformance, readActivity(), readDashboardSnapshot(), readPackage(), readPackagePerformance() (+9 more)
+Cohesion: 0.05
+Nodes (57): DEFAULT_ICON, DetailConfig, DetailFieldType, DynamicDetailProps, STATUS_STYLES, StatusVariant, amount(), count() (+49 more)
 
 ### Community 86 - "customers/detail.tsx"
 Cohesion: 0.14
@@ -561,17 +547,13 @@ Nodes (14): errorMessage(), Handover, HandoverContent(), Jamaah, readStatus(), V
 Cohesion: 0.11
 Nodes (17): 1. Ringkasan Eksekutif & Status Verifikasi, 2. Matriks Verifikasi Acceptance Criteria, 3. Catatan Non-Blocking & Observasi di Luar Scope, 4. Kesimpulan Akhir, AC 10: Responsivitas Layar & Aksesibilitas, AC 11: Visa & Fitur Existing (Out of Scope), AC 1: Format Akun Staff & Isolasi Data Akun, AC 2: Kasus Lama 80 Hari + Dua Penghuni Baru 90 Hari (Hotel) (+9 more)
 
-### Community 88 - "reports/page.tsx"
-Cohesion: 0.20
-Nodes (14): DemoTeamTaskPage(), CurrencyTotals, reportAmount(), reportChartData(), reportMoney(), reportValue(), CurrencyValues(), CustomTooltip() (+6 more)
+### Community 88 - "Currency"
+Cohesion: 0.23
+Nodes (12): CurrencyTotals, reportAmount(), reportChartData(), reportMoney(), reportValue(), CurrencyValues(), CustomTooltip(), DashboardData (+4 more)
 
 ### Community 89 - "editorDraft.ts"
-Cohesion: 0.24
-Nodes (17): clearFieldAttempt(), discardEditorDraft(), identity(), pendingFieldAttempt(), readEditorDraft(), readStoredFieldAttempt(), record(), rememberEditorDraft() (+9 more)
-
-### Community 90 - "ManageVariants.tsx"
-Cohesion: 0.24
-Nodes (11): Label(), CatalogPriceInputs(), catalogFormErrors(), catalogPriceFields(), catalogPricePayload(), FullPackageFields, ReactivationVisaFields, ServiceForm() (+3 more)
+Cohesion: 0.19
+Nodes (22): availableFormats(), beginEditorSave(), clearFieldAttempt(), consumeEditorSave(), discardEditorDraft(), identity(), pendingEditorSave(), pendingFieldAttempt() (+14 more)
 
 ### Community 91 - "package-catalog-browser.mjs"
 Cohesion: 0.14
@@ -580,10 +562,6 @@ Nodes (13): { chromium }, configureServer(), data, dateKey(), errors, offset(), 
 ### Community 92 - "payment-records-real.mjs"
 Cohesion: 0.14
 Nodes (14): allRows(), button(), check(), checks, {chromium}, contexts, errors, fixture (+6 more)
-
-### Community 93 - "OperationalDashboard.tsx"
-Cohesion: 0.15
-Nodes (12): dashboardLinks, departureDetail(), OperationalPackage, stageLabels, DashboardMonitoring(), services, stayBands, DashboardMonitoringData (+4 more)
 
 ### Community 94 - "field-finance-real.mjs"
 Cohesion: 0.15
@@ -594,8 +572,8 @@ Cohesion: 0.13
 Nodes (13): Hasil, Kebijakan owner terbaru — 11 Oktober 2026, Lingkungan dan bukti, Matriks acceptance criteria, Perbaikan yang diuji, QA pengelolaan akun — z8qu5d2vz5, API browser nyata (terminal repo BE), API suite (repo BE) (+5 more)
 
 ### Community 96 - "navigation.ts"
-Cohesion: 0.16
-Nodes (13): AdminRole, allRoles, filterItem(), getNavigationGroups(), hasDeniedDestination(), IconName, navigationIcons, matchesHref() (+5 more)
+Cohesion: 0.14
+Nodes (18): AdminRouteGuard(), VerifiedAdminRoute(), AdminSidebar(), AdminRole, allRoles, filterItem(), getNavigationGroups(), hasDeniedDestination() (+10 more)
 
 ### Community 97 - "TeamNotesDashboard.tsx"
 Cohesion: 0.28
@@ -637,9 +615,9 @@ Nodes (11): Batas pekerjaan, Form jamaah, Halaman Pesan dan Kesan admin, Kebutuh
 Cohesion: 0.27
 Nodes (9): MyPaginationProps, Pagination(), PaginationContent(), PaginationEllipsis(), PaginationItem(), PaginationLink(), PaginationLinkProps, PaginationNext() (+1 more)
 
-### Community 107 - "editorApi.ts"
-Cohesion: 0.45
-Nodes (11): createEditorApi(), Request, array(), integer(), object(), readAssignment(), readBus(), readContext() (+3 more)
+### Community 107 - "readContext"
+Cohesion: 0.56
+Nodes (9): array(), integer(), object(), readAssignment(), readBus(), readContext(), readEditorPackage(), readRows() (+1 more)
 
 ### Community 108 - "Pesan dan Kesan Implementation Plan"
 Cohesion: 0.18
@@ -649,21 +627,9 @@ Nodes (10): File boundaries, Global Constraints, Pesan dan Kesan Implementation 
 Cohesion: 0.18
 Nodes (10): Catatan pribadi Staff, Error, loading dan preview, Handoff proses, Integrasi Laporan Tim dan Catatan Staff ke backend nyata, Komponen dan navigasi, Laporan manual, Pilihan integrasi, Satu sumber state, polling dan sesi (+2 more)
 
-### Community 110 - "getDashboardPreview"
-Cohesion: 0.24
-Nodes (9): getDashboardPreview(), DemoJamaahContent(), DemoJamaahPage(), DemoTaskProvider(), readStayFilter(), stayRanges, StaffNotesProvider(), AdminCustomerPage() (+1 more)
-
-### Community 111 - "reportMessage.ts"
-Cohesion: 0.31
-Nodes (10): Draft, EditorPackage, ReportBus, formatReportMessage(), numbered(), object(), paragraph(), ReportMessage (+2 more)
-
-### Community 112 - "SavedFormatReportList.tsx"
-Cohesion: 0.29
-Nodes (9): count(), object(), rows(), SavedFormatReportList(), text(), reportTypes, count(), Deposits (+1 more)
-
-### Community 113 - "Kontak.tsx"
-Cohesion: 0.29
-Nodes (8): AdminStaffPage(), BACKEND_BASE, defaultContacts, getPhoto(), Kontak(), useStaffContactStore, StaffContact, StaffContactStore
+### Community 113 - "handleError.ts"
+Cohesion: 0.15
+Nodes (15): AdminStaffPage(), BACKEND_BASE, defaultContacts, getPhoto(), Kontak(), InvoiceStore, useStaffContactStore, useVisaStore (+7 more)
 
 ### Community 114 - "hotel-workspace-browser.test.mjs"
 Cohesion: 0.24
@@ -672,10 +638,6 @@ Nodes (9): { chromium }, meta, open(), pageData(), person, require, source, targ
 ### Community 115 - "team-report-editor-browser.test.mjs"
 Cohesion: 0.27
 Nodes (9): choose(), { chromium }, envelope(), fillManual(), open(), pageData(), pkg, require (+1 more)
-
-### Community 116 - "services/detail.tsx"
-Cohesion: 0.31
-Nodes (6): SendPreparationBroadcastModal(), catalogPriceText(), catalogRemainingText(), ServiceDetail(), DateFormatStyle, formatDate()
 
 ### Community 117 - "admin-account-cards.test.mjs"
 Cohesion: 0.20
@@ -706,8 +668,8 @@ Cohesion: 0.22
 Nodes (6): { build }, invoice, React, {renderToStaticMarkup}, require, state
 
 ### Community 124 - "home-qatar-info.test.mjs"
-Cohesion: 0.22
-Nodes (7): { build }, { MemoryRouter }, React, record, render(), { renderToStaticMarkup }, require
+Cohesion: 0.25
+Nodes (6): { build }, { MemoryRouter }, React, record, { renderToStaticMarkup }, require
 
 ### Community 125 - "hotel-workspace-real.mjs"
 Cohesion: 0.25
@@ -768,10 +730,6 @@ Nodes (6): Backend dan data QA, Batas dan keputusan, Bukti pengujian, Implementa
 ### Community 139 - "Review Focus"
 Cohesion: 0.29
 Nodes (6): Global Constraints, Live Team Integration Implementation Plan, Review Focus, Task 1: Contract and session-safe client, Task 2: Shared notes and existing UI integration, Task 3: Real API/PostgreSQL verification and handoff
-
-### Community 140 - "serviceStore.ts"
-Cohesion: 0.43
-Nodes (4): ServiceStore, FIELD_LABELS, handleApiError(), translateMessage()
 
 ### Community 141 - "field-finance-auth-cleanup.test.mjs"
 Cohesion: 0.33
@@ -966,9 +924,9 @@ Nodes (3): { build }, legacy, require
   diff.txt · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **913 isolated node(s):** `$schema`, `style`, `rsc`, `tsx`, `config` (+908 more)
+- **914 isolated node(s):** `$schema`, `style`, `rsc`, `tsx`, `config` (+909 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **37 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **40 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
@@ -979,11 +937,11 @@ _Questions this graph is uniquely positioned to answer:_
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
 - **What is the exact relationship between `Package stage transition change` and `Sequential Visa Only progress`?**
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
-- **Why does `Button()` connect `button.tsx` to `customers/page.tsx`, `refunds/page.tsx`, `bank-accounts/form.tsx`, `cn`, `utils/currency.ts`, `sidebar.tsx`, `axios.ts`, `PackagePaymentPage.tsx`, `MyForm.tsx`, `departures/page.tsx`, `FinanceTransactionsWorkspace.tsx`, `VisaJamaahPanel.tsx`, `visa/page.tsx`, `MyTable.tsx`, `dropdown-menu.tsx`, `invoices/page.tsx`, `TeamReportsPanel.tsx`, `staffStore.ts`, `hotelWorkspaceData.ts`, `HotelEditor.tsx`, `teamData.ts`, `ReportEditorPage.tsx`, `GuestFeedbackForm.tsx`, `services/page.tsx`, `editorData.ts`, `useStaffNotes`, `FieldFinanceForm.tsx`, `invoices/detail.tsx`, `FeedbackInbox.tsx`, `customers/detail.tsx`, `reports/page.tsx`, `ManageVariants.tsx`, `MyPagination.tsx`, `services/detail.tsx`?**
-  _High betweenness centrality (0.041) - this node is a cross-community bridge._
-- **Why does `value()` connect `reportMessage.ts` to `preview-dashboard-demo.mjs`, `staffStore.ts`, `hotelWorkspaceData.ts`, `editorApi.ts`, `FieldFinanceForm.tsx`, `FeedbackInbox.tsx`, `customers/detail.tsx`, `GuestFeedbackForm.tsx`, `feedback-internal-browser.test.mjs`, `field-finance-real.mjs`?**
-  _High betweenness centrality (0.033) - this node is a cross-community bridge._
-- **Why does `useAuthStore` connect `useAuthStore` to `editorDraft.ts`, `TeamNotesDashboard.tsx`, `Dashboard.tsx`, `staffStore.ts`, `sidebar.tsx`, `HotelEditor.tsx`, `services/page.tsx`, `getDashboardPreview`, `serviceStore.ts`, `useStaffNotes`, `teamData.ts`, `FeedbackInbox.tsx`, `feedbackInternalData.ts`, `axios.ts`, `customers/detail.tsx`, `FinanceTransactionsWorkspace.tsx`, `ManageVariants.tsx`, `dropdown-menu.tsx`?**
-  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+- **Why does `Button()` connect `button.tsx` to `dialog.tsx`, `customers/page.tsx`, `refunds/page.tsx`, `bank-accounts/form.tsx`, `cn`, `departures/detail.tsx`, `sidebar.tsx`, `MyForm.tsx`, `axios.ts`, `FinanceTransactionsWorkspace.tsx`, `PackagePaymentPage.tsx`, `sheet.tsx`, `waves/page.tsx`, `invoices/page.tsx`, `teamData.ts`, `useAuthStore`, `hotelWorkspaceData.ts`, `HotelEditor.tsx`, `ReportEditorPage.tsx`, `GuestFeedbackForm.tsx`, `services/page.tsx`, `useStaffNotes`, `FeedbackInbox.tsx`, `customers/detail.tsx`, `MyPagination.tsx`?**
+  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+- **Why does `value()` connect `FeedbackInbox.tsx` to `preview-dashboard-demo.mjs`, `teamData.ts`, `useAuthStore`, `useStaffNotes`, `teamApi.ts`, `ReportEditorPage.tsx`, `customers/detail.tsx`, `GuestFeedbackForm.tsx`, `feedback-internal-browser.test.mjs`, `field-finance-real.mjs`?**
+  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+- **Why does `useAuthStore` connect `useAuthStore` to `navigation.ts`, `editorDraft.ts`, `TeamNotesDashboard.tsx`, `dialog.tsx`, `sidebar.tsx`, `HotelEditor.tsx`, `services/page.tsx`, `useStaffNotes`, `financeTransactions.ts`, `button.tsx`, `FeedbackInbox.tsx`, `teamApi.ts`, `dashboardData.ts`, `customers/detail.tsx`, `axios.ts`, `FinanceTransactionsWorkspace.tsx`, `waves/page.tsx`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **What connects `$schema`, `style`, `rsc` to the rest of the system?**
-  _913 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _914 weakly-connected nodes found - possible documentation gaps or missing edges._
