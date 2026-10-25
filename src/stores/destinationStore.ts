@@ -12,7 +12,10 @@ const useDestinationStore = create<DestinationStore>((set, get) => ({
 
   getAllData: async () => {
     try {
-      set({ isLoading: true, isError: false, destinations: [] });
+      const current = get().destinations;
+      if (current.length === 0) {
+        set({ isLoading: true, isError: false });
+      }
 
       const response = await publicApi.get("/v1/informasi-terkini/");
 
@@ -26,7 +29,11 @@ const useDestinationStore = create<DestinationStore>((set, get) => ({
         destinations: payload,
       });
     } catch {
-      set({ isError: true, isLoading: false, destinations: [] });
+      if (get().destinations.length === 0) {
+        set({ isError: true, isLoading: false, destinations: [] });
+      } else {
+        set({ isLoading: false });
+      }
     }
   },
 

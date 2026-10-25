@@ -52,16 +52,25 @@ import {
   AdminThirdParty,
   AdminFeedback,
   GuestFeedback,
+  prefetchAllGuestRoutes,
 } from "./pages";
 import { MyPage } from "../pages/TestComponent";
 import NotFoundPage from "../pages/error/404";
 import AdminSettings from "../pages/admin/sections/settings/page";
 import { AdminRouteGuard } from "../features/admin-navigation/AdminRouteGuard";
+import ScrollToTop from "../components/ScrollToTop";
+import RouteLoadingIndicator from "../components/RouteLoadingIndicator";
+import { useEffect } from "react";
 
 export default function Router() {
+  useEffect(() => {
+    prefetchAllGuestRoutes();
+  }, []);
+
   return (
     <BrowserRouter>
-      <Suspense fallback={<LoadingPage />}>
+      <ScrollToTop />
+      <Suspense fallback={<RouteLoadingIndicator />}>
         <Routes>
           <>
             <Route path="/" element={<HomePage />} />

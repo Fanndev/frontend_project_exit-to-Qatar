@@ -172,6 +172,7 @@ const Home: React.FC = () => {
     return () => {
       clearTimeout(timer);
       mm.revert();
+      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
     };
   }, []);
 
