@@ -5,140 +5,185 @@ import { realpath } from 'node:fs/promises';
 import { createServer } from 'vite';
 const require=createRequire(import.meta.url),{chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
 let server,browser;
-before(async()=>{server=await createServer({logLevel:'error',cacheDir:'node_modules/.vite-finance-ledger-qa',server:{host:'127.0.0.1',port:5297,strictPort:true,fs:{allow:[process.cwd(),await realpath('node_modules')]}}});await server.listen();browser=await chromium.launch({headless:true,channel:'msedge'});});
+before(async()=>{server=await createServer({logLevel:'error',cacheDir:'node_modules/.vite-payment-records-qa',server:{host:'127.0.0.1',port:5297,strictPort:true,fs:{allow:[process.cwd(),await realpath('node_modules')]}}});await server.listen();browser=await chromium.launch({headless:true,channel:'msedge'});});
 after(async()=>{await browser?.close();await server?.close();});
 const env=data=>({status:true,data}),pageData=(data,count=data.length,pages=1)=>({...env(data),pagination:{count,num_pages:pages,next:pages>1?'?page=2':null,previous:null}});
-const field=(id,source,amount,description,date)=>({identity:`field:680c184b-f872-4f56-92ea-e463cd86bdb${id}`,source,kind:description==='Dana baru'?'operational_funding':'operational_expense',direction:description==='Dana baru'?'in':'out',occurred_on:date,description,amount,currency:'SAR',status:'recorded',inclusion_status:'included',exclusion_reasons:[],staff:{id:source==='field_1'?2:3,name:source==='field_1'?'Staff A':'Staff B'},package:{id:12,name:'Paket QA'},origin_reports:[{id:`report-${id}`,report_type:source,report_date:date}],invoice_id:null,payment_history_id:null});
-const fields=[field('1','field_1','50.00','Air','2026-10-20'),field('2','field_2','30.00','Makanan','2026-10-21'),field('3','field_1','100.00','Dana baru','2026-10-21')];
-const payment={...fields[0],identity:'payment:21',source:'payment',kind:'full',direction:'in',occurred_on:'2026-10-21',description:'Gateway belum lengkap',amount:'250000.10',currency:null,status:'pending',inclusion_status:'unresolved',exclusion_reasons:['source_incomplete'],staff:null,origin_reports:[{id:'report-2',report_type:'field_2',report_date:'2026-10-21',staff:{id:3,name:'Staff B'},package:{id:12,name:'Paket QA'}}],invoice_id:11,payment_history_id:21};
-const totals={date_basis:'occurred_on',payment_timezone:'UTC',by_currency:{SAR:{payment_receipts:'0.00',payment_refunds:'0.00',operational_expenses:'80.00',internal_transfer_in:'100.00',internal_transfer_out:'0.00',net_flow:'-80.00'},IDR:{payment_receipts:'250000.10',payment_refunds:'1000.00',operational_expenses:'1000.00',internal_transfer_in:'0.00',internal_transfer_out:'0.00',net_flow:'248000.10'}},coverage:{status:'partial',unresolved_transactions_count:1,legacy_reports_excluded_count:2}};
-async function open(t,{width=1440,role='admin',suffix='',invoiceEmpty=false}={}){
- const context=await browser.newContext({viewport:{width,height:1050},acceptDownloads:true});t.after(()=>context.close());
+const metadata=id=>({id,invoice_number:`INV-QA-${id}`,currency:'SAR',currency_status:'known',total_amount:'1500.25',remaining_amount:'1500.25',status:'pending',due_date:null,created_at:'2026-10-24T00:00:00Z',updated_at:'2026-10-24T00:00:00Z',package:{id:12,name:'Paket QA'}});
+const unpaid=id=>({identity:`invoice:${id}`,record_type:'invoice',source:'invoice',kind:'invoice',direction:null,occurred_on:'2026-10-24',date_basis:'invoice_created_at',date_timezone:'UTC',description:`INV-QA-${id}`,amount:null,currency:'SAR',transaction_status:null,inclusion_status:'not_applicable',exclusion_reasons:['not_a_transaction'],staff:null,package:{id:12,name:'Paket QA'},origin_reports:[],invoice_id:id,payment_history_id:null,jamaah:{id:100+id,full_name:`Jamaah belum bayar ${id}`},invoice:metadata(id)});
+const payment=(id,status='success')=>({...unpaid(11),identity:`payment:${id}`,record_type:'payment',source:'payment',kind:'installment',direction:'in',amount:'50.10',transaction_status:status,inclusion_status:status==='success'?'included':'excluded',exclusion_reasons:status==='success'?[]:['payment_not_success'],date_basis:'occurred_on',payment_history_id:id,jamaah:{id:111,full_name:'Jamaah cicilan'},invoice:{...metadata(11),status:'fully_paid',remaining_amount:'0.00'}});
+const field=(id,source,description)=>({...unpaid(1),identity:`field:680c184b-f872-4f56-92ea-e463cd86bdb${id}`,record_type:'field',source,kind:'operational_expense',direction:'out',amount:'80.10',transaction_status:'recorded',inclusion_status:'included',exclusion_reasons:[],date_basis:'occurred_on',date_timezone:null,staff:{id:2,name:'Staff A'},invoice:null,jamaah:null,invoice_id:null,payment_history_id:null,description,origin_reports:[{id:`report-${id}`,report_type:source,report_date:'2026-10-24',staff:{id:2,name:'Staff A'},package:{id:12,name:'Paket QA'}}]});
+const initialRows=[unpaid(1),payment(21),payment(22),payment(23,'failed'),payment(24,'pending'),field(1,'field_1','Air'),field(2,'field_2','Air'),...Array.from({length:7},(_,i)=>unpaid(30+i))];
+const history=id=>({id,amount:'50.10',currency:'SAR',payment_type:'installment',payment_method:'cash',status:id===23?'failed':id===24?'pending':'success',reference:`REF-${id}`,note:'Catatan tersimpan',transfer_proof:null,created_at:'2026-10-24T00:00:00Z'});
+const totals={date_basis:'occurred_on',payment_timezone:'UTC',by_currency:Object.fromEntries(['SAR','IDR'].map(currency=>[currency,{payment_receipts:currency==='SAR'?'2350.10':'3600000.00',payment_refunds:'10.00',operational_expenses:'180.00',internal_transfer_in:'100.00',internal_transfer_out:'20.00',net_flow:'2160.10'}])),coverage:{status:'partial',unresolved_transactions_count:1,legacy_reports_excluded_count:2}};
+async function open(t,{width=1440,role='admin',path='/admin/payments',rows=initialRows}={}) {
+ const context=await browser.newContext({viewport:{width,height:1000},acceptDownloads:true});t.after(()=>context.close());
  const token='e30.'+Buffer.from(JSON.stringify({user_id:1,role,exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')+'.fixture';
  await context.addInitScript(({token,role})=>{localStorage.setItem('accessToken',token);localStorage.setItem('adminSession',JSON.stringify({accessToken:token,role}));},{token,role});
- const state={calls:[],errors:[],listError:0,summaryError:0,detailError:0,empty:false,exportError:false,role,release:null,delay:false,invoiceEmpty,userId:1,twoInstallments:false,detailDelay:false,releaseDetail:null,exportDelay:false,releaseExport:null};
+ const state={calls:[],errors:[],rows:structuredClone(rows),role,userId:1,listError:0,summaryError:0,detailError:0,pdfError:0,pdfHtml:false,delaySummary:false,delayDetail:false,delayPdf:false,delayExport:false,releases:{},invoiceStatus:'pending',missingHistory:false};
  await context.route(/https:\/\/fonts\.(?:googleapis|gstatic)\.com\//,route=>route.abort());
  await context.route('**/api/**',async route=>{
-  const request=route.request(),url=new URL(request.url());state.calls.push({path:url.pathname,query:Object.fromEntries(url.searchParams),method:request.method()});
+  const req=route.request(),url=new URL(req.url()),path=url.pathname;
+  state.calls.push({path,query:Object.fromEntries(url.searchParams),method:req.method(),body:req.postDataJSON()});
   const send=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
-  if(url.pathname.endsWith('/accounts/me/'))return send({id:state.userId,role:state.role,username:'Admin QA',is_active:true,report_format:null});
-  if(url.pathname.endsWith('/unread-count/'))return send(env({unread_count:0}));
-  if(url.pathname.endsWith('/finance-transactions/summary/')){if(state.delay)await new Promise(resolve=>state.release=resolve);return state.summaryError?send({detail:'Ringkasan ditolak'},state.summaryError):send(env(totals));}
-  if(url.pathname.endsWith('/finance-transactions/cash-balance/'))return send(env({package_id:12,staff_id:2,as_of:url.searchParams.get('as_of'),by_currency:{SAR:{amount:null,known_amount:'20.00',opening:null,status:'unresolved',reasons:['opening_missing']},IDR:{amount:'0.00',known_amount:'0.00',opening:{amount:'0.00'},status:'complete',reasons:[]}}}));
-  if(url.pathname.endsWith('/finance-transactions/export/')){if(state.exportDelay)await new Promise(resolve=>state.releaseExport=resolve);return state.exportError?send({detail:'Export ditolak'},403):route.fulfill({contentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',headers:{'content-disposition':'attachment; filename="keuangan-transaksi.xlsx"'},body:Buffer.from([0x50,0x4b,0x03,0x04,0,0])});}
-  if(url.pathname.endsWith('/finance-transactions/'))return state.listError?send({detail:'Daftar ditolak'},state.listError):send(pageData(state.empty?[]:url.searchParams.get('page')==='2'?[payment]:fields,state.empty?0:4,state.empty?1:2));
-  if(url.pathname.includes('/finance-transactions/')){if(state.detailDelay)await new Promise(resolve=>state.releaseDetail=resolve);const row=[...fields,payment].find(row=>url.pathname.endsWith('/'+row.identity+'/'));return state.detailError?send({detail:'Sumber tidak ditemukan'},state.detailError):send(env(row));}
-  if(url.pathname.endsWith('/paket/'))return send([{id:12,name:'Paket QA',group:'A'}]);
-  if(url.pathname.endsWith('/accounts/users/'))return send(pageData([{id:2,username:'Staff A',role:'staff',is_active:true,report_format:'field_1'}]));
-  if(url.pathname.endsWith('/payment/21/'))return send({id:21,invoice:11,invoice_number:'INV-QA',jamaah_name:'Jamaah QA',amount:'250000.10',currency:'IDR',status:'pending',payment_type:'full',payment_method:'bank_transfer',created_at:'2026-10-21T00:00:00Z'});
-  if(url.pathname.endsWith('/payment/'))return send(pageData(state.twoInstallments?[{id:31,invoice:11,invoice_number:'INV-QA',jamaah_name:'Cicilan pertama',amount:'50.10',currency:'SAR',status:'success',payment_type:'installment',payment_method:'cash',created_at:'2026-10-21T00:00:00Z'},{id:32,invoice:11,invoice_number:'INV-QA',jamaah_name:'Cicilan kedua',amount:'50.10',currency:'SAR',status:'success',payment_type:'installment',payment_method:'cash',created_at:'2026-10-21T00:00:00Z'}]:state.invoiceEmpty?[]:[{id:21,invoice:11,invoice_number:'INV-QA',jamaah_name:'Jamaah QA',amount:'250000.10',currency:'IDR',status:'pending',payment_type:'full',payment_method:'bank_transfer',created_at:'2026-10-21T00:00:00Z'}]));
+  const delay=async key=>{if(state['delay'+key])await new Promise(done=>state.releases[key]=done);};
+  if(path.endsWith('/accounts/me/'))return send({id:state.userId,role:state.role,username:'QA',is_active:true,report_format:null});
+  if(path.endsWith('/unread-count/'))return send(env({unread_count:0}));
+  if(path.endsWith('/finance-transactions/summary/')){await delay('Summary');return state.summaryError?send({detail:'Ringkasan ditolak'},state.summaryError):send(env(totals));}
+  if(path.endsWith('/finance-transactions/cash-balance/'))return send(env({package_id:12,staff_id:2,as_of:url.searchParams.get('as_of'),by_currency:{SAR:{amount:null,known_amount:'20.00',opening:null,status:'unresolved',reasons:['opening_missing']},IDR:{amount:'0.00',known_amount:'0.00',opening:{amount:'0.00'},status:'complete',reasons:[]}}}));
+  if(path.endsWith('/finance-transactions/export/')){await delay('Export');return route.fulfill({contentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',headers:{'content-disposition':'attachment; filename="transaksi-server.xlsx"'},body:Buffer.from([0x50,0x4b,0x03,0x04,0,0])});}
+  if(path.endsWith('/payment-records/')) {
+   if(state.listError)return send({detail:'Daftar ditolak'},state.listError);
+   let data=state.rows.filter(row=>!(state.role==='staff'&&row.source==='field_2'));
+   const get=key=>url.searchParams.get(key);
+   if(get('search'))data=data.filter(row=>[row.description,row.jamaah?.full_name,row.invoice?.invoice_number].some(value=>value?.toLowerCase().includes(get('search').toLowerCase())));
+   if(get('source'))data=data.filter(row=>row.source===get('source'));
+   for(const key of ['invoice_status','transaction_status'])if(get(key))data=data.filter(row=>(key==='invoice_status'?row.invoice?.status:row.transaction_status)===get(key));
+   const page=Number(get('page')||1);return send(pageData(data.slice((page-1)*10,page*10),data.length,Math.max(1,Math.ceil(data.length/10))));
+  }
+  if(path.includes('/payment-records/')){await delay('Detail');const identity=decodeURIComponent(path.split('/').at(-2)),row=state.rows.find(row=>row.identity===identity);return state.detailError?send({detail:'Sumber ditolak'},state.detailError):row?send(env(row)):send({detail:'Tidak ditemukan'},404);}
+  if(path.endsWith('/download-pdf/')){await delay('Pdf');return state.pdfError?send({detail:'Unduhan ditolak'},state.pdfError):route.fulfill({contentType:state.pdfHtml?'text/html':'application/pdf',headers:{'content-disposition':'attachment; filename="invoice-dari-server.pdf"'},body:state.pdfHtml?'<html>Error</html>':'%PDF-1.4\n% Synthetic HTTP fixture\n%%EOF'});}
+  if(/\/invoice\/\d+\/$/.test(path)) {
+   const id=Number(path.split('/').at(-2));
+   if(req.method()==='PATCH')return send({...metadata(id),...req.postDataJSON()});
+   return send({...metadata(id),status:id===11?'fully_paid':state.invoiceStatus,jamaah:id+100,jamaah_name:`Jamaah invoice ${id}`,package_name:'Paket QA',dp_amount:'300.00',payment_histories:id===11&&!state.missingHistory?[21,22,23,24].map(history):[]});
+  }
+  if(/\/payment\/\d+\/$/.test(path)){const id=Number(path.split('/').at(-2));return send({...history(id),invoice:11});}
+  if(path.endsWith('/cash/')){assert.equal(req.postDataJSON().payment_type,'full');state.rows=state.rows.filter(row=>row.identity!=='invoice:1');state.invoiceStatus='fully_paid';return send({message:'Tersimpan'});}
+  if(path.includes('/cancel/')||path.includes('/blacklist/')||path.includes('/verify/')||path.endsWith('/cash/')||path.endsWith('/upload-proof/')||path.endsWith('/refund-requests/'))return send({message:'Tersimpan'});
+  if(path.endsWith('/paket/'))return send([{id:12,name:'Paket QA',group:'A'}]);
+  if(path.endsWith('/accounts/users/'))return send(pageData([{id:2,username:'Staff A',role:'staff',is_active:true,report_format:'field_1'}]));
   return send(pageData([]));
  });
- const page=await context.newPage();page.setDefaultTimeout(6000);page.on('pageerror',error=>state.errors.push(error.message));
- await page.goto('http://127.0.0.1:5297/admin/payments'+suffix,{waitUntil:'domcontentloaded'});
+ const page=await context.newPage();page.setDefaultTimeout(10000);page.on('pageerror',error=>state.errors.push(error.message));
+ await page.goto('http://127.0.0.1:5297'+path,{waitUntil:'domcontentloaded'});
+ await page.getByRole('heading',{name:'Pembayaran',exact:true,includeHidden:true}).waitFor();
+ await page.locator('[data-record="invoice:1"]:visible').waitFor().catch(()=>{});
  return {page,state};
 }
-test('one finance table keeps separate source rows and uses all-page server totals with incomplete coverage',async t=>{
- const{page,state}=await open(t);await page.getByRole('heading',{name:'Keuangan',exact:true}).waitFor();
- const table=page.locator('table:visible');await table.getByText('Air',{exact:true}).waitFor();
- assert.equal(await page.locator('table:visible').count(),1);
- assert.ok((await table.innerText()).includes('Lapangan 1'));assert.ok((await table.innerText()).includes('Lapangan 2'));
- assert.equal(await table.locator('tbody tr').count(),3);
- assert.ok((await page.getByRole('region',{name:'Ringkasan SAR',exact:true}).innerText()).includes('80 SAR'));
- assert.ok((await page.getByRole('region',{name:'Ringkasan IDR',exact:true}).innerText()).includes('250.000,10 IDR'));
- await page.getByText(/2 laporan lama belum memiliki rincian transaksi/).waitFor();
- assert.equal(await table.getByRole('link',{name:'Laporan asal report-1',exact:true}).getAttribute('href'),'/admin/reports?view=team&tab=notes&report=report-1');
- await table.getByRole('button',{name:'Detail transaksi Air',exact:true}).click();
- const dialog=page.getByRole('dialog');await dialog.getByText(fields[0].identity,{exact:true}).waitFor();await page.keyboard.press('Escape');
- await page.waitForFunction(()=>document.activeElement?.textContent?.includes('Detail'));
- await page.getByRole('button',{name:'Berikutnya',exact:true}).click();await page.locator('table:visible').getByText('Gateway belum lengkap',{exact:true}).waitFor();
- assert.ok((await page.locator('table:visible').innerText()).includes('unresolved'));
- assert.ok((await page.locator('table:visible').innerText()).includes('Mata uang belum terverifikasi'));
- assert.equal(state.calls.filter(row=>row.path.endsWith('/summary/')).length,1);
- assert.ok(!state.calls.some(row=>row.path==='/api/v1/payment/'));
- assert.ok(state.calls.every(row=>row.method==='GET'));assert.deepEqual(state.errors,[]);
+const visibleRow=(page,id)=>page.locator(`[data-record="${id}"]:visible`);
+async function gate(state,name) {
+ for(let i=0;i<100&&!state.releases[name];i++)await new Promise(done=>setTimeout(done,25));
+ assert.equal(typeof state.releases[name],'function',`pending ${name} request reached fixture`);
+}
+test('one six-column table uses server pagination and keeps unpaid, equal installments, failed history and separate sources',async t=>{
+ const {page,state}=await open(t);const table=page.locator('table:visible');
+ assert.equal(await table.count(),1);assert.equal(await table.locator('th').count(),6);assert.equal(await table.locator('tbody tr').count(),10);
+ assert.match(await visibleRow(page,'invoice:1').innerText(),/Belum ada pembayaran/);
+ for(const id of [21,22])assert.match(await visibleRow(page,`payment:${id}`).innerText(),/50,1/);
+ assert.match(await visibleRow(page,'payment:23').innerText(),/Lunas[\s\S]*Transaksi: Gagal/);
+ for(const id of [1,2])assert.match(await visibleRow(page,`field:680c184b-f872-4f56-92ea-e463cd86bdb${id}`).innerText(),/Air/);
+ assert.match(await page.getByRole('region',{name:'Ringkasan SAR',exact:true}).innerText(),/2\.350,1/);
+ await page.getByRole('button',{name:'Berikutnya',exact:true}).click();await visibleRow(page,'invoice:36').waitFor();assert.equal(await table.locator('tbody tr').count(),4);
+ assert.equal(state.calls.filter(c=>c.path.endsWith('/summary/')).length,1);
+ assert.deepEqual(state.calls.filter(c=>c.path.endsWith('/payment-records/')).map(c=>c.query),[{page:'1',page_size:'10'},{page:'2',page_size:'10'}]);
+ assert.ok(!state.calls.some(c=>c.path==='/api/v1/payment/'));assert.deepEqual(state.errors,[]);
 });
-test('combined period package staff source currency filters reach list summary cash and export without pagination totals',async t=>{
- const{page,state}=await open(t);await page.getByRole('heading',{name:'Keuangan',exact:true}).waitFor();
- await page.getByLabel('Tanggal mulai',{exact:true}).fill('2026-10-20');await page.getByLabel('Tanggal akhir',{exact:true}).fill('2026-10-21');
- await page.getByRole('button',{name:'Pilih paket',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'Paket QA',exact:true}).click();
- await page.getByRole('button',{name:'Pilih petugas',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'Staff A',exact:true}).click();
- await page.getByLabel('Sumber transaksi',{exact:true}).selectOption('field_1');await page.getByLabel('Mata uang transaksi',{exact:true}).selectOption('SAR');
- await page.getByRole('button',{name:'Terapkan filter',exact:true}).click();
- await page.getByRole('region',{name:'Saldo kas petugas',exact:true}).getByText('opening_missing',{exact:true}).waitFor();
- const expected={date_from:'2026-10-20',date_to:'2026-10-21',package_id:'12',staff_id:'2',source:'field_1',currency:'SAR'};
- const aggregate=state.calls.filter(row=>row.path.endsWith('/summary/')).at(-1);assert.deepEqual(aggregate.query,expected);
- const list=state.calls.filter(row=>row.path.endsWith('/finance-transactions/')).at(-1);assert.deepEqual(list.query,{...expected,page:'1',page_size:'25'});
- assert.deepEqual(state.calls.findLast(row=>row.path.endsWith('/cash-balance/')).query,{package_id:'12',staff_id:'2',as_of:'2026-10-21'});
- assert.ok(!(await page.getByRole('region',{name:'Saldo kas petugas',exact:true}).innerText()).includes('20 SAR'));
- const download=page.waitForEvent('download');await page.getByRole('button',{name:'Unduh Excel transaksi',exact:true}).click();assert.equal((await download).suggestedFilename(),'keuangan-transaksi.xlsx');
- assert.deepEqual(state.calls.findLast(row=>row.path.endsWith('/export/')).query,{...expected,file_type:'xlsx'});
+test('filters project supported summary/export scope and preserve page/filter when detail closes',async t=>{
+ const {page,state}=await open(t);await page.getByRole('button',{name:'Filter',exact:true}).click();const dialog=page.getByRole('dialog');
+ await dialog.getByLabel('Tanggal mulai',{exact:true}).fill('2026-10-01');await dialog.getByLabel('Tanggal akhir',{exact:true}).fill('2026-10-24');
+ await dialog.getByRole('button',{name:'Pilih paket',exact:true}).click();await page.getByRole('dialog').last().getByRole('button',{name:'Paket QA',exact:true}).click();
+ await dialog.getByRole('button',{name:'Pilih petugas',exact:true}).click();await page.getByRole('dialog').last().getByRole('button',{name:'Staff A',exact:true}).click();
+ await dialog.getByLabel('Status invoice',{exact:true}).selectOption('pending');await dialog.getByRole('button',{name:'Terapkan filter',exact:true}).click();
+ await page.locator('summary').filter({hasText:'Saldo kas petugas'}).click();await page.getByText('opening_missing',{exact:true}).waitFor();assert.equal(await page.getByText('SAR: 20',{exact:true}).count(),0);
+ const expected={date_from:'2026-10-01',date_to:'2026-10-24',package_id:'12',staff_id:'2'};
+ assert.deepEqual(state.calls.filter(c=>c.path.endsWith('/summary/')).at(-1).query,expected);
+ assert.equal(state.calls.filter(c=>c.path.endsWith('/payment-records/')).at(-1).query.invoice_status,'pending');
+ await visibleRow(page,'invoice:1').getByRole('button',{name:'Detail Jamaah belum bayar 1',exact:true}).click();await page.getByRole('dialog').getByRole('heading',{name:'INV-QA-1',exact:true}).waitFor();await page.keyboard.press('Escape');assert.ok(new URL(page.url()).searchParams.has('invoice_status'));
+ const download=page.waitForEvent('download');await page.getByRole('button',{name:'Ekspor transaksi',exact:true}).click();assert.equal((await download).suggestedFilename(),'transaksi-server.xlsx');assert.deepEqual(state.calls.filter(c=>c.path.endsWith('/export/')).at(-1).query,{...expected,file_type:'xlsx'});
+ await page.getByLabel('Cari jamaah, invoice, atau keterangan',{exact:true}).fill('tidak ada');await page.getByRole('button',{name:'Cari',exact:true}).click();await page.getByText('Tidak ada catatan sesuai filter.',{exact:true}).waitFor();
+ assert.equal(state.calls.filter(c=>c.path.endsWith('/summary/')).length,2);
  assert.deepEqual(state.errors,[]);
 });
-test('errors stay visible and retry never posts; empty differs from error and forbidden source detail has no cached content',async t=>{
- const{page,state}=await open(t);await page.getByRole('heading',{name:'Keuangan',exact:true}).waitFor();
- state.listError=403;state.summaryError=503;
- await page.getByRole('button',{name:'Muat ulang keuangan',exact:true}).click();await page.getByText('Daftar ditolak',{exact:true}).waitFor();await page.getByText('Ringkasan ditolak',{exact:true}).waitFor();
- assert.equal(await page.locator('table:visible').count(),0);
- state.listError=0;state.summaryError=0;state.empty=true;await page.getByRole('button',{name:'Muat ulang keuangan',exact:true}).click();await page.getByText('Tidak ada transaksi sesuai filter.',{exact:true}).waitFor();
- state.empty=false;await page.getByRole('button',{name:'Muat ulang keuangan',exact:true}).click();await page.locator('table:visible').getByText('Air',{exact:true}).waitFor();
- state.detailError=404;await page.locator('table:visible').getByRole('button',{name:'Detail transaksi Air',exact:true}).click();await page.getByRole('dialog').getByText('Sumber tidak ditemukan',{exact:true}).waitFor();
- assert.equal(await page.getByRole('dialog').getByText(fields[0].identity,{exact:true}).count(),0);
- assert.ok(state.calls.every(row=>row.method==='GET'));
+test('loading, 403/error retry, empty and fresh forbidden detail never show cached data',async t=>{
+ const {page,state}=await open(t);state.listError=403;state.summaryError=503;await page.getByRole('button',{name:'Muat ulang pembayaran',exact:true}).click();await page.getByText('Daftar ditolak',{exact:true}).waitFor();await page.getByText('Ringkasan ditolak',{exact:true}).waitFor();assert.equal(await page.locator('table:visible').count(),0);
+ state.listError=0;state.summaryError=0;await page.getByRole('button',{name:'Muat ulang pembayaran',exact:true}).click();
+ const button=visibleRow(page,'field:680c184b-f872-4f56-92ea-e463cd86bdb1').getByRole('button',{name:'Detail Air',exact:true});await button.click();await page.getByRole('dialog').getByRole('link',{name:'Laporan asal report-1',exact:true}).waitFor();await page.keyboard.press('Escape');assert.equal(await button.evaluate(el=>el===document.activeElement),true);
+ state.delayDetail=true;state.detailError=403;await button.click();await page.getByRole('dialog').getByText('Memuat detail pembayaran…',{exact:true}).waitFor();assert.equal(await page.getByRole('dialog').getByText('Staff A',{exact:true}).count(),0);state.delayDetail=false;state.releases.Detail();await page.getByRole('dialog').getByText('Sumber ditolak',{exact:true}).waitFor();
 });
-test('mobile source actions remain inside workspace and invoice payment view retains existing verification',async t=>{
- const{page,state}=await open(t,{width:375});await page.getByRole('heading',{name:'Keuangan',exact:true}).waitFor();
- await page.getByRole('button',{name:'Berikutnya',exact:true}).click();
- await page.getByRole('link',{name:'Payment #21',exact:true}).filter({visible:true}).click();
- const dialog=page.getByRole('dialog');await dialog.getByRole('heading',{name:'Detail Pembayaran',exact:true}).waitFor();await page.keyboard.press('Escape');
- assert.equal(await page.locator('button[title="Verifikasi Transfer"]:visible').count(),1);
- assert.ok(state.calls.some(row=>row.path==='/api/v1/payment/'&&row.query.invoice==='11'));
- assert.equal(state.calls.filter(row=>row.path==='/api/v1/payment/'&&!row.query.invoice).length,0);
+test('legacy routes and exact invoice/payment deep links retain IDs and query filters',async t=>{
+ const {page,state}=await open(t,{path:'/admin/invoices/11?source=payment&page=2&payment=24'});const dialog=page.getByRole('dialog');await dialog.locator('[data-payment-id="24"]').waitFor();
+ assert.equal(new URL(page.url()).pathname,'/admin/payments');assert.equal(new URL(page.url()).searchParams.get('invoice'),'11');assert.equal(new URL(page.url()).searchParams.get('page'),'2');assert.equal(new URL(page.url()).searchParams.get('source'),'payment');
+ assert.equal(await dialog.locator('[data-payment-id]').count(),4);assert.match(await dialog.locator('[data-payment-id="23"]').innerText(),/Gagal/);
+ await dialog.getByRole('button',{name:'Verifikasi pembayaran #24',exact:true}).click();await page.getByRole('dialog').last().getByRole('heading',{name:'Verifikasi Transfer Bank',exact:true}).waitFor();await page.keyboard.press('Escape');await page.keyboard.press('Escape');
+ assert.equal(new URL(page.url()).searchParams.has('invoice'),false);
+ await page.goto('http://127.0.0.1:5297/admin/invoices?search=abc');await page.waitForURL('**/admin/payments?search=abc');assert.equal(await page.getByRole('link',{name:'Kwitansi',exact:true}).count(),0);
+ assert.ok(state.calls.every(c=>c.method==='GET'));assert.deepEqual(state.errors,[]);
+});
+test('unpaid/DP/paid invoice downloads use server PDF filename and HTML/403 never becomes a download',async t=>{
+ const {page,state}=await open(t);const downloads=[];page.on('download',d=>downloads.push(d));
+ for(const id of [1,11]){const pending=page.waitForEvent('download');await visibleRow(page,id===1?'invoice:1':'payment:21').getByRole('button',{name:`Unduh invoice INV-QA-${id}`,exact:true}).click();assert.equal((await pending).suggestedFilename(),'invoice-dari-server.pdf');}
+ state.invoiceStatus='dp_paid';await visibleRow(page,'invoice:1').getByRole('button',{name:'Detail Jamaah belum bayar 1',exact:true}).click();await page.getByRole('dialog').getByText('DP terbayar',{exact:true}).waitFor();const dp=page.waitForEvent('download');await page.getByRole('button',{name:'Unduh invoice PDF',exact:true}).click();await dp;
+ state.pdfHtml=true;await page.getByRole('button',{name:'Unduh invoice PDF',exact:true}).click();await page.getByRole('dialog').getByText(/Respons unduhan tidak valid/).waitFor();assert.equal(downloads.length,3);
+ state.pdfHtml=false;state.pdfError=403;await page.getByRole('button',{name:'Unduh invoice PDF',exact:true}).click();await page.getByRole('dialog').getByText('Unduhan ditolak',{exact:true}).waitFor();assert.equal(downloads.length,3);
+ assert.ok(state.calls.filter(c=>c.path.endsWith('/download-pdf/')).every(c=>c.method==='GET'));
+});
+test('staff manages invoices without aggregate payloads and role/account switch discards pending admin data',async t=>{
+ const staff=await open(t,{role:'staff'});assert.equal(staff.state.calls.filter(c=>c.path.includes('/finance-transactions/')).length,0);assert.equal(await staff.page.getByRole('button',{name:'Ekspor transaksi',exact:true}).count(),0);
+ await visibleRow(staff.page,'invoice:1').getByRole('button',{name:'Detail Jamaah belum bayar 1',exact:true}).click();await staff.page.getByRole('dialog').getByRole('button',{name:'Bayar tagihan',exact:true}).waitFor();
+ const {page,state}=await open(t);state.delaySummary=true;await page.getByRole('button',{name:'Muat ulang pembayaran',exact:true}).click();await page.getByText('Memuat ringkasan keuangan…',{exact:true}).waitFor();await page.waitForFunction(()=>true);
+ await gate(state,'Summary');
+ const before=state.calls.filter(c=>c.path.includes('/finance-transactions/')).length;state.role='staff';state.userId=2;
+ await page.evaluate(async()=>{const token='e30.'+btoa(JSON.stringify({user_id:2,role:'staff',exp:Math.floor(Date.now()/1000)+3600}))+'.fixture';localStorage.setItem('accessToken',token);localStorage.setItem('adminSession',JSON.stringify({accessToken:token,role:'staff'}));const {useAuthStore}=await import('/src/stores/authStore.ts');useAuthStore.setState({accessToken:token,role:'staff',userId:2});});
+ await page.getByRole('heading',{name:'Pembayaran',exact:true,includeHidden:true}).waitFor();state.delaySummary=false;state.releases.Summary();assert.equal(await page.getByRole('region',{name:'Ringkasan SAR',exact:true}).count(),0);assert.equal(state.calls.filter(c=>c.path.includes('/finance-transactions/')).length,before);
+ assert.equal(await visibleRow(page,'field:680c184b-f872-4f56-92ea-e463cd86bdb2').count(),0);
+});
+for(const width of [360,768,1024,1440])test(`viewport ${width}: no horizontal/internal table scroll; keyboard filter and detail focus restore`,async t=>{
+ const {page,state}=await open(t,{width});await page.getByRole('button',{name:'Filter',exact:true}).focus();await page.keyboard.press('Enter');await page.getByRole('dialog').getByRole('heading',{name:'Filter pembayaran',exact:true}).waitFor();await page.keyboard.press('Escape');assert.equal(await page.getByRole('button',{name:'Filter',exact:true}).evaluate(el=>el===document.activeElement),true);
+ const button=visibleRow(page,'invoice:1').getByRole('button',{name:'Detail Jamaah belum bayar 1',exact:true});await button.focus();await page.keyboard.press('Enter');await page.getByRole('dialog').getByRole('heading',{name:'INV-QA-1',exact:true}).waitFor();await page.keyboard.press('Tab');assert.equal(await page.getByRole('dialog').evaluate(el=>el.contains(document.activeElement)),true);await page.keyboard.press('Escape');assert.equal(await button.evaluate(el=>el===document.activeElement),true);
+ const geometry=await page.getByTestId('finance-workspace').evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,page:document.documentElement.scrollWidth,viewport:innerWidth,internal:[...el.querySelectorAll('*')].filter(n=>getComputedStyle(n).overflowY==='auto'&&n.scrollHeight>n.clientHeight&&n.closest('table')).length}));
+ assert.ok(geometry.scroll<=geometry.width+1,JSON.stringify(geometry));assert.ok(geometry.page<=geometry.viewport+1,JSON.stringify(geometry));assert.equal(geometry.internal,0);
+ if(width>=1024){
+  const compact=await page.getByTestId('finance-workspace').evaluate(el=>{
+   const overview=el.querySelector('[aria-label="Ringkasan pembayaran"]').getBoundingClientRect();
+   const list=el.querySelector('[aria-label="Daftar pembayaran"]'),hint=list.querySelector(':scope > p').getBoundingClientRect(),table=list.querySelector('table').getBoundingClientRect();
+   const notes=[...el.querySelectorAll('.payment-overview > details > summary')].map(node=>node.getBoundingClientRect());
+   return {overviewHeight:overview.height,listGap:list.getBoundingClientRect().top-overview.bottom,tableGap:table.top-hint.bottom,noteAlignment:Math.abs(notes[0].top-notes[1].top)};
+  });
+  assert.ok(compact.overviewHeight<=240,JSON.stringify(compact));assert.ok(compact.listGap<=16,JSON.stringify(compact));assert.ok(compact.tableGap<=1,JSON.stringify(compact));assert.ok(compact.noteAlignment<=1,JSON.stringify(compact));
+ }
+ for(const cell of await page.locator('table:visible th,table:visible td').all()){const size=await cell.evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth}));assert.ok(size.scroll<=size.client+1,JSON.stringify(size));}
  assert.deepEqual(state.errors,[]);
 });
-test('staff cannot request global finance including after an active admin account changes',async t=>{
- const{page,state}=await open(t);await page.getByRole('heading',{name:'Keuangan',exact:true}).waitFor();
- await page.locator('table:visible').getByText('Air',{exact:true}).waitFor();await page.getByRole('region',{name:'Ringkasan SAR',exact:true}).waitFor();
- const before=state.calls.filter(row=>row.path.includes('/finance-transactions/')).length;
- state.role='staff';state.userId=2;await page.evaluate(async()=>{const token='e30.'+btoa(JSON.stringify({user_id:2,role:'staff',exp:Math.floor(Date.now()/1000)+3600}))+'.fixture';localStorage.setItem('accessToken',token);localStorage.setItem('adminSession',JSON.stringify({accessToken:token,role:'staff'}));const{useAuthStore}=await import('/src/stores/authStore.ts');useAuthStore.setState({accessToken:token,role:'staff',userId:2});});
- await page.getByText(/Akses halaman dibatasi|Akses Keuangan ditolak/).first().waitFor();
- assert.equal(await page.getByRole('region',{name:'Ringkasan SAR',exact:true}).count(),0);
- assert.equal(state.calls.filter(row=>row.path.includes('/finance-transactions/')).length,before);
- const other=await open(t,{role:'staff'});await other.page.getByText(/Akses halaman dibatasi|Akses Keuangan ditolak/).first().waitFor();assert.equal(other.state.calls.filter(row=>row.path.includes('/finance-transactions/')).length,0);
+test('invoice actions remain reachable and use existing endpoints with the same currency',async t=>{
+ const {page,state}=await open(t);await visibleRow(page,'invoice:1').getByRole('button',{name:'Detail Jamaah belum bayar 1',exact:true}).click();const dialog=page.getByRole('dialog');await dialog.getByLabel('Tenggat pembayaran',{exact:true}).fill('2026-11-01');await dialog.getByRole('button',{name:'Simpan tenggat',exact:true}).click();await dialog.getByRole('button',{name:'Bayar tagihan',exact:true}).click();await page.getByRole('dialog').last().getByRole('heading',{name:'Bayar Tagihan',exact:true}).waitFor();await page.keyboard.press('Escape');
+ await dialog.getByRole('button',{name:'Ajukan refund',exact:true}).click();await page.getByRole('dialog').last().getByRole('heading',{name:'Buat Pengajuan Refund',exact:true}).waitFor();await page.keyboard.press('Escape');await dialog.getByRole('button',{name:'Batalkan tagihan',exact:true}).click();await page.getByRole('dialog').last().getByRole('button',{name:'Ya, batalkan',exact:true}).click();await dialog.getByRole('button',{name:'Bayar tagihan',exact:true}).waitFor();
+ assert.deepEqual(state.calls.find(c=>c.path==='/api/v1/invoice/1/'&&c.method==='PATCH').body,{due_date:'2026-11-01'});assert.ok(state.calls.some(c=>c.path==='/api/v1/invoice/1/cancel/'&&c.method==='PATCH'));
 });
-
-test('payment source deep link opens the exact existing payment even outside the visible invoice page',async t=>{
- const{page,state}=await open(t,{suffix:'?invoice=11&payment=21',invoiceEmpty:true});
- await page.getByRole('dialog').getByRole('heading',{name:'Detail Pembayaran',exact:true}).waitFor();
- assert.ok(state.calls.some(row=>row.path==='/api/v1/payment/21/'));
- assert.ok(state.calls.every(row=>row.method==='GET'));
+test('pending exports are discarded when list scope changes, and pending PDFs are canceled on account change/logout',async t=>{
+ const {page,state}=await open(t);const downloads=[];page.on('download',d=>downloads.push(d));
+ state.delayExport=true;await page.getByRole('button',{name:'Ekspor transaksi',exact:true}).click();await gate(state,'Export');
+ await page.getByLabel('Cari jamaah, invoice, atau keterangan',{exact:true}).fill('belum');await page.getByRole('button',{name:'Cari',exact:true}).click();await page.waitForURL('**/admin/payments?search=belum');state.delayExport=false;state.releases.Export();
+ await page.getByRole('button',{name:'Ekspor transaksi',exact:true}).waitFor();await page.waitForFunction(()=>!document.querySelector('button[aria-label="Unduh invoice INV-QA-1"]')?.disabled);assert.equal(downloads.length,0);
+ for(const logout of [false,true]) {
+  const current=await open(t);const files=[];current.page.on('download',d=>files.push(d));current.state.delayPdf=true;
+  await visibleRow(current.page,'invoice:1').getByRole('button',{name:'Unduh invoice INV-QA-1',exact:true}).click();await gate(current.state,'Pdf');
+  if(logout)await current.page.evaluate(async()=>{const {useAuthStore}=await import('/src/stores/authStore.ts');useAuthStore.getState().clearSession();});
+  else {current.state.userId=8;await current.page.evaluate(async()=>{const token='e30.'+btoa(JSON.stringify({user_id:8,role:'admin',exp:Math.floor(Date.now()/1000)+3600}))+'.fixture';localStorage.setItem('accessToken',token);localStorage.setItem('adminSession',JSON.stringify({accessToken:token,role:'admin'}));const {useAuthStore}=await import('/src/stores/authStore.ts');useAuthStore.setState({accessToken:token,role:'admin',userId:8});});}
+  current.state.delayPdf=false;current.state.releases.Pdf();
+  if(logout)await current.page.waitForURL('**/admin/login');else await current.page.getByRole('heading',{name:'Pembayaran',exact:true}).waitFor();
+  assert.equal(files.length,0);assert.deepEqual(current.state.errors,[]);
+ }
 });
-
-test('invoice view preserves two installments with equal invoice type amount and date as separate payments',async t=>{
- const{page,state}=await open(t);await page.getByRole('heading',{name:'Keuangan',exact:true}).waitFor();
- state.twoInstallments=true;await page.goto('http://127.0.0.1:5297/admin/payments?invoice=11');
- const table=page.locator('table:visible');await table.getByText('Cicilan pertama',{exact:true}).waitFor();
- await table.getByText('Cicilan kedua',{exact:true}).waitFor();assert.equal(await table.locator('tbody tr').count(),2);
+test('401 PDF redirects to login and never saves an error as a PDF',async t=>{
+ const {page,state}=await open(t);const downloads=[];page.on('download',d=>downloads.push(d));state.pdfError=401;
+ await visibleRow(page,'invoice:1').getByRole('button',{name:'Unduh invoice INV-QA-1',exact:true}).click();await page.waitForURL('**/admin/login');assert.equal(downloads.length,0);
 });
-
-test('reopening source detail clears prior content before a fresh access check finishes',async t=>{
- const{page,state}=await open(t);const button=page.locator('table:visible').getByRole('button',{name:'Detail transaksi Air',exact:true});
- await button.click();await page.getByRole('dialog').getByText(fields[0].identity,{exact:true}).waitFor();await page.keyboard.press('Escape');
- state.detailDelay=true;state.detailError=404;await button.click();await page.getByRole('dialog').waitFor({state:'visible'});
- try {assert.equal(await page.getByRole('dialog').getByText(fields[0].identity,{exact:true}).count(),0);}
- finally {state.detailDelay=false;state.releaseDetail?.();}
- await page.getByRole('dialog').getByText('Sumber tidak ditemukan',{exact:true}).waitFor();
+test('long names, unresolved currency, null remaining and IDR stay readable without invented totals',async t=>{
+ const rows=structuredClone(initialRows);rows[0].jamaah.full_name='Jamaah panjang '.repeat(15);rows[0].invoice.invoice_number='INV-'+ 'LONG'.repeat(20);rows[0].invoice.package.name='Paket panjang '.repeat(12);rows[0].invoice.remaining_amount=null;
+ rows[3].currency=null;rows[3].inclusion_status='unresolved';rows[3].exclusion_reasons=['currency_unresolved'];
+ rows[4].currency='IDR';rows[4].amount='3600000.10';rows[4].invoice.currency='IDR';
+ const {page,state}=await open(t,{width:1024,rows});assert.match(await visibleRow(page,'invoice:1').innerText(),/Belum tersedia/);assert.match(await visibleRow(page,'payment:23').innerText(),/Mata uang belum terverifikasi/);assert.match(await visibleRow(page,'payment:24').innerText(),/Rp 3.600.000,10/);
+ const sizes=await page.locator('table:visible th,table:visible td').evaluateAll(nodes=>nodes.map(el=>({client:el.clientWidth,scroll:el.scrollWidth})));assert.ok(sizes.every(v=>v.scroll<=v.client+1),JSON.stringify(sizes));
+ await visibleRow(page,'payment:23').getByRole('button',{name:'Detail Jamaah cicilan',exact:true}).click();await page.getByRole('dialog').getByText('currency_unresolved',{exact:true}).waitFor({state:'attached'});assert.deepEqual(state.errors,[]);
 });
-
-test('export rejects JSON errors and drops downloads when its filter scope changed while pending',async t=>{
- const{page,state}=await open(t);await page.locator('table:visible').getByText('Air',{exact:true}).waitFor();const downloads=[];page.on('download',download=>downloads.push(download));
- state.exportError=true;await page.getByRole('button',{name:'Unduh Excel transaksi',exact:true}).click();await page.getByText('Export ditolak',{exact:true}).waitFor();assert.equal(downloads.length,0);
- state.exportError=false;state.exportDelay=true;const pending=page.waitForRequest(request=>request.url().includes('/finance-transactions/export/'));
- await page.getByRole('button',{name:'Unduh Excel transaksi',exact:true}).click();await pending;
- assert.equal(await page.getByRole('button',{name:'Unduh Excel transaksi',exact:true}).isDisabled(),true);
- await page.getByLabel('Mata uang transaksi',{exact:true}).selectOption('IDR');await page.getByRole('button',{name:'Terapkan filter',exact:true}).click();
- await page.waitForResponse(response=>response.url().includes('/finance-transactions/summary/')&&response.url().includes('currency=IDR'));
- state.exportDelay=false;state.releaseExport();
- await page.waitForFunction(()=>[...document.querySelectorAll('button')].find(node=>node.textContent==='Unduh Excel transaksi')?.disabled===false);
- assert.equal(downloads.length,0);assert.ok(state.calls.every(row=>row.method==='GET'));
+test('explicit payment deep link retrieves the exact history outside the returned invoice history',async t=>{
+ const {page,state}=await open(t);state.missingHistory=true;
+ await page.goto('http://127.0.0.1:5297/admin/payments?invoice=11&payment=24');await page.getByRole('dialog').locator('[data-payment-id="24"]').waitFor();
+ assert.ok(state.calls.some(c=>c.path==='/api/v1/payment/24/'));assert.equal(await page.getByRole('dialog').locator('[data-payment-id]').count(),1);
+});
+test('record detail remains usable when first payment removes its synthetic unpaid row',async t=>{
+ const {page,state}=await open(t);await visibleRow(page,'invoice:1').getByRole('button',{name:'Detail Jamaah belum bayar 1',exact:true}).click();
+ await page.getByRole('dialog').getByRole('button',{name:'Bayar tagihan',exact:true}).click();const paymentDialog=page.getByRole('dialog').last();await paymentDialog.getByRole('button',{name:'Konfirmasi Pembayaran',exact:true}).click();
+ const detail=page.getByRole('dialog');await detail.getByRole('heading',{name:'INV-QA-1',exact:true}).waitFor();await detail.getByText('Lunas',{exact:true}).waitFor();assert.equal(await detail.getByText('Tidak ditemukan',{exact:true}).count(),0);
+ assert.ok(state.calls.some(c=>c.path==='/api/v1/payment/cash/'&&c.body.currency==='SAR'));assert.deepEqual(state.errors,[]);
 });

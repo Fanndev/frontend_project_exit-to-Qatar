@@ -11,11 +11,13 @@ export default function VerifyPaymentModal({
   open,
   onOpenChange,
   onDone,
+  signal,
 }: {
   payment: any;
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onDone: () => void;
+  signal?: AbortSignal;
 }) {
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState("");
@@ -28,7 +30,8 @@ export default function VerifyPaymentModal({
     }
     setLoading(true);
     try {
-      await api.post(`/v1/payment/bank-transfer/${payment.id}/verify/`, payload);
+      await api.post(`/v1/payment/bank-transfer/${payment.id}/verify/`, payload, { signal });
+      if (signal?.aborted) return;
       toast.success(
         action === "approve"
           ? `Pembayaran ${payment.invoice_number} berhasil di-approve!`
@@ -37,6 +40,7 @@ export default function VerifyPaymentModal({
       onDone();
       onOpenChange(false);
     } catch (err: any) {
+      if (signal?.aborted) return;
       const msg = err?.response?.data?.message ?? err?.response?.data?.detail ?? "Gagal memproses verifikasi.";
       toast.error(msg);
     } finally {

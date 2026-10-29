@@ -1,182 +1,110 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { MyTable } from '../../components/MyTable';
+import { useSearchParams } from 'react-router-dom';
+import { Download, Eye, Filter, RefreshCw } from 'lucide-react';
 import { Button } from '../../components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../components/ui/dialog';
-import type { ColumnConfig } from '../../types/table';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '../../components/ui/dialog';
 import { useAuthStore } from '../../stores/authStore';
 import { createTeamApi } from '../team-notes/teamApi';
-import { reportAmount } from '../team-notes/reportAmount';
-import { reportDate, teamError, type Page } from '../team-notes/teamData';
+import { reportDate, teamError, type Page, type TeamRole } from '../team-notes/teamData';
 import { TeamError, TeamPagination } from '../team-notes/teamUi';
-import { createFinanceApi, financeQuery, type FinanceFilters, type FinanceRow, type FinanceSummary } from './financeTransactions';
-import { FinanceFiltersForm, financeFilterKeys } from './FinanceFilters';
 import type { FieldCashScope } from '../team-notes/report-editor/fieldPaymentData';
-const sourceLabels = { field_1: 'Lapangan 1', field_2: 'Lapangan 2', payment: 'Payment' };
-const kindLabels: Record<string, string> = { operational_funding: 'Dana operasional masuk', operational_return: 'Pengembalian dana operasional', operational_expense: 'Pengeluaran operasional', full: 'Pembayaran penuh', dp: 'DP', installment: 'Cicilan', refund: 'Refund' };
-const money = (value: string, currency: FinanceRow['currency']) => `${reportAmount(value)} ${currency || '(Mata uang belum terverifikasi)'}`;
-function Sources({ row }: {
-    row: FinanceRow;
-}) {
-    return <div className="flex flex-col items-start gap-1 text-sm">
-    {row.origin_reports.map(origin => <Link key={origin.id} className="inline-flex min-h-11 items-center underline" aria-label={`Laporan asal ${origin.id}`} to={`/admin/reports?view=team&tab=notes&report=${encodeURIComponent(origin.id)}`}>{sourceLabels[origin.report_type]} · Laporan {reportDate(origin.report_date)}{origin.staff?.name ? ` · ${origin.staff.name}` : ''}</Link>)}
-    {row.invoice_id && <Link className="inline-flex min-h-11 items-center underline" to={`/admin/invoices/${row.invoice_id}`}>Invoice #{row.invoice_id}</Link>}
-    {row.payment_history_id && <Link className="inline-flex min-h-11 items-center underline" to={`/admin/payments?invoice=${row.invoice_id}&payment=${row.payment_history_id}`}>Payment #{row.payment_history_id}</Link>}
-    {!row.origin_reports.length && !row.invoice_id && <p>Sumber tidak tersedia.</p>}
-  </div>;
+import { createFinanceApi, type FinanceSummary } from './financeTransactions';
+import { createPaymentRecordsApi, paymentFilterKeys, paymentRecordsQuery, summaryFilters, type PaymentFilters, type PaymentRecord } from './paymentRecords';
+import { PaymentRecordDetail, RecordStatus, sourceLabels, kindLabels } from './PaymentRecordDetail';
+import { paymentMoney as invoiceMoney } from './paymentRecords';
+import { FinanceFiltersForm } from './FinanceFilters';
+import './paymentRecords.css';
+
+type Response<T> = {key:string;data?:T;error?:string};
+function saveFile(file:{blob:Blob;filename:string}) {
+  const url = URL.createObjectURL(file.blob), anchor = Object.assign(document.createElement('a'),{href:url,download:file.filename});
+  document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function Inclusion({ row }: {
-    row: FinanceRow;
-}) { return <div className="space-y-1 text-sm"><p>{row.status}</p><p className={row.inclusion_status === 'included' ? 'text-emerald-700' : 'text-amber-800'}>{row.inclusion_status}</p>{row.exclusion_reasons.map(reason => <p className="[overflow-wrap:anywhere]" key={reason}>{reason}</p>)}</div>; }
-type Response<T> = {
-    key: string;
-    data?: T;
-    error?: string;
-};
-export function FinanceTransactionsWorkspace({ token }: {
-    token: string;
-}) {
-    const [params, setParams] = useSearchParams();
-    const life = useRef(new AbortController());
-    useEffect(() => { life.current = new AbortController(); return () => life.current.abort(); }, []);
-    const api = useMemo(() => createFinanceApi(token, 'admin', () => life.current.signal), [token]);
-    const choices = useMemo(() => createTeamApi(token, 'admin', () => life.current.signal), [token]);
-    const filters: FinanceFilters = { page: Number(params.get('page') || 1) };
-    for (const key of financeFilterKeys) {
-        const value = params.get(key);
-        if (value)
-            filters[key] = value;
-    }
-    const filterKey = JSON.stringify(filters), { page: _, ...aggregate } = filters, summaryKey = JSON.stringify(aggregate);
-    let filterError = '';
-    try {
-        financeQuery(filters);
-    }
-    catch (error) {
-        filterError = teamError(error);
-    }
-    const [retry, setRetry] = useState(0), [detailRetry, setDetailRetry] = useState(0);
-    const listKey = `${filterKey}:${retry}`, totalKey = `${summaryKey}:${retry}`;
-    const [rows, setRows] = useState<Response<Page<FinanceRow>>>(), [totals, setTotals] = useState<Response<FinanceSummary>>();
-    const [detail, setDetail] = useState<Response<FinanceRow>>(), [cash, setCash] = useState<Response<FieldCashScope>>();
-    const selected = params.get('transaction') || '', detailKey = `${selected}:${detailRetry}`;
-    const asOf = filters.date_to || new Date().toISOString().slice(0, 10), cashKey = `${filters.package_id}:${filters.staff_id}:${asOf}:${retry}`;
-    useEffect(() => {
-        if (filterError)
-            return;
-        let live = true;
-        void api.list(JSON.parse(filterKey)).then(data => { if (live && api.active())
-            setRows({ key: listKey, data }); }).catch(error => { if (live && api.active())
-            setRows({ key: listKey, error: teamError(error) }); });
-        return () => { live = false; };
-    }, [api, listKey, filterKey, filterError]);
-    useEffect(() => {
-        if (filterError)
-            return;
-        let live = true;
-        void api.summary({ page: 1, ...JSON.parse(summaryKey) }).then(data => { if (live && api.active())
-            setTotals({ key: totalKey, data }); }).catch(error => { if (live && api.active())
-            setTotals({ key: totalKey, error: teamError(error) }); });
-        return () => { live = false; };
-    }, [api, summaryKey, totalKey, filterError]);
-    useEffect(() => {
-        if (!selected) {
-            setDetail(undefined);
-            return;
-        }
-        let live = true;
-        void api.detail(selected).then(data => { if (live && api.active())
-            setDetail({ key: detailKey, data }); }).catch(error => { if (live && api.active())
-            setDetail({ key: detailKey, error: teamError(error) }); });
-        return () => { live = false; };
-    }, [api, selected, detailKey]);
-    useEffect(() => {
-        if (filterError || !filters.package_id || !filters.staff_id)
-            return;
-        let live = true;
-        void api.cashBalance(Number(filters.package_id), Number(filters.staff_id), asOf).then(data => { if (live && api.active())
-            setCash({ key: cashKey, data }); }).catch(error => { if (live && api.active())
-            setCash({ key: cashKey, error: teamError(error) }); });
-        return () => { live = false; };
-    }, [api, cashKey, filters.package_id, filters.staff_id, asOf, filterError]);
-    const current = rows?.key === listKey ? rows : undefined, summary = totals?.key === totalKey ? totals : undefined, opened = detail?.key === detailKey ? detail : undefined, currentCash = cash?.key === cashKey ? cash : undefined;
-    const apply = (next: FinanceFilters) => { const target = new URLSearchParams(); for (const key of financeFilterKeys)
-        if (next[key])
-            target.set(key, next[key]!); if (next.page > 1)
-        target.set('page', String(next.page)); setParams(target); };
-    const originFocus = useRef<HTMLElement | null>(null);
-    const openDetail = (row: FinanceRow) => { setDetail(undefined); originFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; const next = new URLSearchParams(params); next.set('transaction', row.identity); setParams(next); };
-    const closeDetail = () => { setDetail(undefined); const next = new URLSearchParams(params); next.delete('transaction'); setParams(next); };
-    const [exportState, setExportState] = useState<{
-        key: string;
-        busy?: boolean;
-        message?: string;
-        error?: string;
-    }>();
-    const exporting = useRef(false), latestScope = useRef(summaryKey);
-    latestScope.current = summaryKey;
-    const mounted = useRef(false);
-    useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-    const download = async () => {
-        if (exporting.current || filterError)
-            return;
-        exporting.current = true;
-        const key = summaryKey;
-        setExportState({ key, busy: true });
-        try {
-            const file = await api.export(filters);
-            if (!mounted.current || !api.active() || latestScope.current !== key)
-                return;
-            const url = URL.createObjectURL(file.blob), anchor = Object.assign(document.createElement('a'), { href: url, download: file.filename });
-            document.body.append(anchor);
-            anchor.click();
-            anchor.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-            setExportState({ key, message: 'Excel transaksi disiapkan untuk seluruh hasil filter.' });
-        }
-        catch (error) {
-            if (mounted.current && api.active() && latestScope.current === key)
-                setExportState({ key, error: teamError(error) });
-        }
-        finally {
-            exporting.current = false;
-            if (mounted.current)
-                setExportState(value => value?.busy ? undefined : value);
-        }
-    };
-    const columns: ColumnConfig<FinanceRow & {
-        id: string;
-    }>[] = [
-        { key: 'occurred_on', label: 'Tanggal', render: row => <time dateTime={row.occurred_on}>{reportDate(row.occurred_on)}</time> },
-        { key: 'source', label: 'Sumber / jenis', render: row => <div className="space-y-1"><p className="font-semibold">{sourceLabels[row.source]}</p><p>{kindLabels[row.kind] || row.kind}</p></div> },
-        { key: 'description', label: 'Keterangan', render: row => <span className="[overflow-wrap:anywhere]">{row.description || 'Tanpa keterangan'}</span> },
-        { key: 'staff', label: 'Petugas', render: row => row.staff?.name || 'Tidak tercatat' },
-        { key: 'package', label: 'Paket', render: row => row.package?.name || 'Tidak tercatat' },
-        { key: 'amount', label: 'Masuk / keluar', render: row => <div className="space-y-1"><p>{row.direction === 'in' ? 'Masuk' : 'Keluar'}</p><p className="font-semibold">{money(row.amount, row.currency)}</p></div> },
-        { key: 'status', label: 'Status / rekap', render: row => <Inclusion row={row}/> },
-        { key: 'origin_reports', label: 'Sumber asal', render: row => <Sources row={row}/> },
-        { key: 'actions', label: 'Detail', render: row => <Button type="button" variant="outline" className="min-h-11" aria-label={`Detail transaksi ${row.description || row.identity}`} onClick={() => openDetail(row)}>Detail</Button> }
-    ];
-    const measures = [['payment_receipts', 'Penerimaan pembayaran'], ['payment_refunds', 'Refund pembayaran'], ['operational_expenses', 'Pengeluaran operasional'], ['internal_transfer_in', 'Dana operasional masuk'], ['internal_transfer_out', 'Dana operasional kembali'], ['net_flow', 'Arus bersih transaksi']] as const;
-    return <main className="mx-auto min-w-0 space-y-5 px-1 py-6 sm:px-0" data-testid="finance-workspace">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-semibold">Keuangan</h1><p className="mt-1 text-sm text-muted-foreground">Transaksi Lapangan 1, Lapangan 2, dan payment beserta sumber aslinya.</p></div><Button variant="outline" className="min-h-11" onClick={() => setRetry(value => value + 1)}>Muat ulang keuangan</Button></div>
-    <FinanceFiltersForm filters={filters} apply={apply} api={choices}/>
-    {filterError ? <TeamError message={filterError} retry={() => apply({ page: 1 })} label="Reset filter"/> : <>
-      {!summary ? <p role="status">Memuat ringkasan keuangan…</p> : summary.error ? <TeamError message={summary.error} retry={() => setRetry(value => value + 1)}/> : <>
-        <div className="grid gap-4 lg:grid-cols-2">{(['SAR', 'IDR'] as const).map(currency => <section key={currency} aria-label={`Ringkasan ${currency}`} className="admin-panel min-w-0 space-y-3 p-4"><h2 className="font-semibold">Ringkasan {currency}</h2><dl className="grid gap-3 sm:grid-cols-2">{measures.map(([key, label]) => <div className="min-w-0" key={key}><dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{money(summary.data!.by_currency[currency][key], currency)}</dd></div>)}</dl></section>)}</div>
-        <section aria-label="Cakupan ringkasan" className="admin-panel space-y-1 p-4 text-sm"><p>Cakupan: {summary.data!.coverage.status}. Total berasal dari seluruh hasil filter, bukan hanya halaman ini.</p><p>{summary.data!.coverage.unresolved_transactions_count} transaksi belum lengkap.</p><p>{summary.data!.coverage.legacy_reports_excluded_count} laporan lama belum memiliki rincian transaksi; tidak masuk rekap transaksi.</p><p>Pending, excluded, dan unresolved tidak menjadi penerimaan terkonfirmasi. Dana operasional dicatat terpisah. Arus bersih transaksi bukan saldo kas atau profit perusahaan.</p></section>
+export function FinanceTransactionsWorkspace({token,role}: {token:string;role:TeamRole}) {
+  const [params,setParams] = useSearchParams();
+  const life = useRef(new AbortController());
+  const userId = useAuthStore(state=>state.userId);
+  useEffect(()=>{
+    life.current = new AbortController();
+    const unsubscribe = useAuthStore.subscribe(state=>{if(state.accessToken !== token || state.role !== role || state.userId !== userId) life.current.abort();});
+    return ()=>{life.current.abort();unsubscribe();};
+  },[token,role,userId]);
+  const api = useMemo(()=>createPaymentRecordsApi(token,role,()=>life.current.signal),[token,role]);
+  const aggregates = useMemo(()=>createFinanceApi(token,role,()=>life.current.signal),[token,role]);
+  const choices = useMemo(()=>createTeamApi(token,role,()=>life.current.signal),[token,role]);
+  const filters: PaymentFilters = {page:Number(params.get('page') || 1)};
+  for (const key of paymentFilterKeys) {const value = params.get(key);if(value) filters[key] = value;}
+  const filterKey = JSON.stringify(filters), summaryScope = JSON.stringify(summaryFilters(filters));
+  let filterError = '';
+  try {paymentRecordsQuery(filters,role);} catch(error) {filterError = teamError(error);}
+  const [retry,setRetry] = useState(0),[filterOpen,setFilterOpen] = useState(false),[search,setSearch] = useState(filters.search || '');
+  const listKey = `${filterKey}:${retry}`, totalKey = `${summaryScope}:${retry}`;
+  const [rows,setRows] = useState<Response<Page<PaymentRecord>>>(),[totals,setTotals] = useState<Response<FinanceSummary>>(),[cash,setCash] = useState<Response<FieldCashScope>>();
+  useEffect(()=>{setSearch(filters.search || '');},[filters.search]);
+  useEffect(()=>{
+    if(filterError) return;let live = true;
+    void api.list(JSON.parse(filterKey)).then(data=>{if(live && api.active()) setRows({key:listKey,data});}).catch(error=>{if(live && api.active()) setRows({key:listKey,error:teamError(error)});});
+    return ()=>{live=false;};
+  },[api,listKey,filterKey,filterError]);
+  useEffect(()=>{
+    if(role !== 'admin' || filterError) return;let live = true;
+    void aggregates.summary(JSON.parse(summaryScope)).then(data=>{if(live && aggregates.active())setTotals({key:totalKey,data});}).catch(error=>{if(live && aggregates.active())setTotals({key:totalKey,error:teamError(error)});});
+    return ()=>{live=false;};
+  },[aggregates,role,summaryScope,totalKey,filterError]);
+  const asOf = filters.date_to || new Date().toISOString().slice(0,10), cashKey = `${filters.package_id}:${filters.staff_id}:${asOf}:${retry}`;
+  useEffect(()=>{
+    if(role !== 'admin' || filterError || !filters.package_id || !filters.staff_id) return;let live=true;
+    void aggregates.cashBalance(Number(filters.package_id),Number(filters.staff_id),asOf).then(data=>{if(live && aggregates.active())setCash({key:cashKey,data});}).catch(error=>{if(live && aggregates.active())setCash({key:cashKey,error:teamError(error)});});
+    return ()=>{live=false;};
+  },[aggregates,role,filterError,filters.package_id,filters.staff_id,asOf,cashKey]);
+  const current = rows?.key === listKey ? rows : undefined, summary = totals?.key === totalKey ? totals : undefined, currentCash = cash?.key === cashKey ? cash : undefined;
+  const apply = (next:PaymentFilters) => {const target = new URLSearchParams();for(const key of paymentFilterKeys) if(next[key])target.set(key,next[key]!);if(next.page>1)target.set('page',String(next.page));setParams(target);};
+  const identity = params.get('transaction') || '', legacyInvoice = params.get('invoice') || '', legacyPayment = params.get('payment') || '';
+  const selected = !!(identity || legacyInvoice);
+  const originFocus = useRef<HTMLElement | null>(null), detailHeading = useRef<HTMLHeadingElement>(null);
+  const openDetail = (row:PaymentRecord) => {originFocus.current=document.activeElement instanceof HTMLElement ? document.activeElement : null;const next=new URLSearchParams(params);next.delete('invoice');next.delete('payment');next.set('transaction',row.identity);setParams(next);};
+  const closeDetail = () => {const next=new URLSearchParams(params);for(const key of ['transaction','invoice','payment'])next.delete(key);setParams(next);};
+  const [downloadState,setDownloadState] = useState<{scope:string;busy?:boolean;error?:string;message?:string}>();
+  const downloading = useRef(false), latestScope = useRef(params.toString());latestScope.current=params.toString();
+  const download = async (invoiceId?:number) => {
+    if(downloading.current || filterError || !api.active() || (!invoiceId && role !== 'admin'))return;
+    downloading.current=true;const scope=latestScope.current, navigationScope=window.location.search;setDownloadState({scope,busy:true});
+    try {const file=invoiceId ? await api.pdf(invoiceId) : await aggregates.export(JSON.parse(summaryScope));if(!api.active() || latestScope.current !== scope || window.location.search !== navigationScope)return;saveFile(file);setDownloadState({scope,message:invoiceId ? 'Invoice disiapkan untuk diunduh.' : 'Ekspor transaksi disiapkan sesuai cakupan ringkasan.'});}
+    catch(error){if(api.active() && latestScope.current===scope)setDownloadState({scope,error:teamError(error)});}
+    finally{downloading.current=false;if(api.active())setDownloadState(value=>value?.busy ? undefined : value);}
+  };
+  const entity = (row:PaymentRecord) => <><strong>{row.jamaah?.full_name || row.description || 'Tanpa keterangan'}</strong><small>{row.invoice?.package?.name || row.package?.name || 'Paket tidak tercatat'}</small><span className="payment-source">{sourceLabels[row.source]}</span></>;
+  const invoiceCell = (row:PaymentRecord) => row.invoice ? <><span>{row.invoice.invoice_number}</span><small>Total {invoiceMoney(row.invoice,row.invoice.total_amount)}</small><small>{['cancelled','refunded'].includes(row.invoice.status) ? 'Sisa tercatat' : 'Sisa'} {row.invoice.remaining_amount === null ? 'Belum tersedia' : invoiceMoney(row.invoice,row.invoice.remaining_amount)}</small></> : <span>—</span>;
+  const transaction = (row:PaymentRecord) => row.amount === null ? <><span>—</span><small>Belum ada pembayaran</small></> : <><strong className={row.inclusion_status === 'included' ? row.direction === 'in' ? 'text-emerald-700' : 'text-rose-700' : ''}>{row.direction === 'in' ? '+' : '−'} {invoiceMoney(row,row.amount)}</strong><small>{kindLabels[row.kind] || row.kind}</small></>;
+  const actions = (row:PaymentRecord) => <div className="payment-actions"><Button size="icon" variant="ghost" aria-label={`Detail ${row.jamaah?.full_name || row.description || row.identity}`} onClick={()=>openDetail(row)}><Eye aria-hidden="true"/></Button>{row.invoice_id && <Button size="icon" variant="ghost" disabled={!!downloadState?.busy} aria-label={`Unduh invoice ${row.invoice!.invoice_number}`} onClick={()=>void download(row.invoice_id!)}><Download aria-hidden="true"/></Button>}</div>;
+  const fileStatus = downloadState?.scope === params.toString() && (downloadState.error ? <p role="alert" className="text-sm text-destructive">{downloadState.error}</p> : downloadState.message ? <p role="status" className="text-sm">{downloadState.message}</p> : downloadState.busy ? <p role="status">Menyiapkan unduhan…</p> : null);
+  return <main className="payment-records mx-auto min-w-0 space-y-4 py-2" data-testid="finance-workspace">
+    <header><h1 ref={detailHeading} tabIndex={-1} className="text-2xl font-semibold">Pembayaran</h1><p className="mt-1 text-sm text-muted-foreground">Tagihan dan transaksi dalam satu tempat.</p></header>
+    {role === 'admin' && !filterError && <section aria-label="Ringkasan pembayaran" className="payment-overview">
+      {!summary ? <p role="status">Memuat ringkasan keuangan…</p> : summary.error ? <TeamError message={summary.error} retry={()=>setRetry(n=>n+1)}/> : <>
+        <div className="grid gap-4 md:grid-cols-2">{(['SAR','IDR'] as const).map(currency=><section key={currency} aria-label={`Ringkasan ${currency}`} className="admin-panel min-w-0 space-y-2 p-3"><h2 className="text-base font-semibold">{currency}</h2><dl className="grid grid-cols-2 gap-3">{([['payment_receipts','Penerimaan terkonfirmasi'],['operational_expenses','Pengeluaran operasional']] as const).map(([key,label])=><div className="min-w-0" key={key}><dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{invoiceMoney({currency},summary.data!.by_currency[currency][key])}</dd></div>)}</dl><details><summary>Rincian {currency}</summary><dl className="mt-3 space-y-2">{([['payment_refunds','Refund pembayaran'],['internal_transfer_in','Dana operasional masuk'],['internal_transfer_out','Dana operasional kembali'],['net_flow','Arus bersih transaksi']] as const).map(([key,label])=><div key={key}><dt>{label}</dt><dd>{invoiceMoney({currency},summary.data!.by_currency[currency][key])}</dd></div>)}</dl><p className="mt-2 text-sm">Arus bersih bukan profit atau saldo akhir.</p></details></section>)}</div>
+        <details className="text-sm"><summary>{summary.data!.coverage.status === 'partial' ? 'Data sebagian · perlu diperiksa' : 'Cakupan ringkasan dan ekspor'}</summary><div className="admin-panel mt-2 space-y-2 p-4"><p>Rekap seluruh transaksi untuk periode, paket, petugas, sumber transaksi dan mata uang yang didukung; bukan jumlah halaman.</p><p>Pencarian, jenis catatan, status invoice/transaksi dan cakupan rekap hanya memfilter daftar. Sumber Tagihan dan mata uang Belum terverifikasi tidak membatasi ringkasan/ekspor.</p><p>Ekspor hanya transaksi, tanpa baris tagihan. Total/sisa invoice tidak dijumlahkan.</p><p>{summary.data!.coverage.unresolved_transactions_count} transaksi belum lengkap.</p><p>{summary.data!.coverage.legacy_reports_excluded_count} laporan lama belum memiliki rincian transaksi; tidak masuk rekap transaksi.</p><p>Pending, excluded dan unresolved tidak menjadi penerimaan terkonfirmasi. Tanggal payment/tagihan memakai UTC; transaksi lapangan mengikuti tanggal sumber.</p></div></details>
       </>}
-      <section aria-label="Saldo kas petugas" className="admin-panel space-y-2 p-4 text-sm"><h2 className="font-semibold">Saldo kas petugas</h2>{!filters.package_id || !filters.staff_id ? <p>Pilih paket dan petugas untuk melihat saldo kas.</p> : !currentCash ? <p role="status">Memuat saldo kas…</p> : currentCash.error ? <TeamError message={currentCash.error} retry={() => setRetry(value => value + 1)}/> : <><p>Saldo sampai {reportDate(asOf)}, termasuk transaksi sebelum awal periode filter.</p><div className="grid gap-3 sm:grid-cols-2">{(['SAR', 'IDR'] as const).map(currency => { const value = currentCash.data!.by_currency[currency]; return <div key={currency}><p>{currency}: {value.amount === null ? 'Belum dapat dihitung' : money(value.amount, currency)}</p><p>{value.status}</p>{value.reasons.map(reason => <p key={reason}>{reason}</p>)}</div>; })}</div></>}</section>
-      <div className="flex flex-wrap items-center gap-3"><Button type="button" className="min-h-11" variant="outline" disabled={!!exportState?.busy || !current?.data?.count} onClick={() => void download()}>Unduh Excel transaksi</Button>{exportState?.key === summaryKey && (exportState.error ? <p role="alert" className="text-sm text-destructive">{exportState.error}</p> : exportState.message && <p role="status" className="text-sm">{exportState.message}</p>)}</div>
-      {!current ? <p role="status">Memuat transaksi…</p> : current.error ? <TeamError message={current.error} retry={() => setRetry(value => value + 1)}/> : !current.data!.items.length ? <p className="admin-panel p-5">Tidak ada transaksi sesuai filter.</p> : <MyTable columns={columns} data={current.data!.items.map(row => ({ ...row, id: row.identity }))} showAddButton={false} showSelection={false}/>}
-      {current?.data && <TeamPagination page={filters.page} pages={current.data.pages} count={current.data.count} loading={false} onChange={page => apply({ ...filters, page })}/>}
-    </>}
-    <Dialog open={!!selected} onOpenChange={open => { if (!open)
-        closeDetail(); }}><DialogContent className="admin-theme max-h-[90dvh] overflow-y-auto sm:max-w-xl" onCloseAutoFocus={event => { if (originFocus.current?.isConnected) {
-        event.preventDefault();
-        originFocus.current.focus();
-    } }}><DialogHeader><DialogTitle>Detail transaksi keuangan</DialogTitle><DialogDescription>Sumber transaksi tersimpan sesuai akses akun.</DialogDescription></DialogHeader>
-      {!opened ? <p role="status">Memuat detail transaksi…</p> : opened.error ? <TeamError message={opened.error} retry={() => setDetailRetry(value => value + 1)}/> : <div className="min-w-0 space-y-3 text-sm [overflow-wrap:anywhere]"><p className="font-mono">{opened.data!.identity}</p><p>{sourceLabels[opened.data!.source]} · {kindLabels[opened.data!.kind] || opened.data!.kind}</p><p>{opened.data!.description || 'Tanpa keterangan'}</p><p>{reportDate(opened.data!.occurred_on)} · {opened.data!.direction === 'in' ? 'Masuk' : 'Keluar'} {money(opened.data!.amount, opened.data!.currency)}</p><p>{opened.data!.staff?.name || 'Petugas tidak tercatat'} · {opened.data!.package?.name || 'Paket tidak tercatat'}</p><Inclusion row={opened.data!}/><Sources row={opened.data!}/></div>}
+      <details className="text-sm"><summary>Saldo kas petugas</summary><section aria-label="Saldo kas petugas" className="admin-panel mt-2 space-y-2 p-4">{!filters.package_id || !filters.staff_id ? <p>Pilih paket dan petugas untuk melihat saldo kas.</p> : !currentCash ? <p role="status">Memuat saldo kas…</p> : currentCash.error ? <TeamError message={currentCash.error} retry={()=>setRetry(n=>n+1)}/> : <><p>Saldo sampai {reportDate(asOf)}, termasuk transaksi sebelum awal periode filter.</p>{(['SAR','IDR'] as const).map(currency=>{const value=currentCash.data!.by_currency[currency];return <div key={currency}><p>{currency}: {value.amount === null ? 'Belum dapat dihitung' : invoiceMoney({currency},value.amount)}</p>{value.reasons.map(reason=><p key={reason}>{reason}</p>)}</div>;})}</>}</section></details>
+    </section>}
+    <section aria-label="Daftar pembayaran" className="admin-panel min-w-0">
+      <div className="flex min-w-0 flex-wrap gap-2 border-b p-4">
+        <form className="flex min-w-0 flex-1 gap-2" onSubmit={event=>{event.preventDefault();apply({...filters,search,page:1});}}><input className="min-h-11 min-w-0 flex-1 rounded-lg border px-3 text-sm" type="search" aria-label="Cari jamaah, invoice, atau keterangan" placeholder="Cari jamaah, invoice, atau keterangan…" value={search} onChange={event=>setSearch(event.target.value)}/><Button type="submit" variant="outline">Cari</Button></form>
+        <Dialog open={filterOpen} onOpenChange={setFilterOpen}><DialogTrigger asChild><Button variant="outline"><Filter aria-hidden="true"/>Filter</Button></DialogTrigger><DialogContent className="admin-theme max-h-[90dvh] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>Filter pembayaran</DialogTitle><DialogDescription>Pilih cakupan daftar pembayaran.</DialogDescription></DialogHeader><FinanceFiltersForm key={filterKey} filters={filters} api={choices} role={role} apply={next=>{apply(next);setFilterOpen(false);}}/></DialogContent></Dialog>
+        <Button variant="outline" size="icon" aria-label="Muat ulang pembayaran" onClick={()=>setRetry(n=>n+1)}><RefreshCw aria-hidden="true"/></Button>
+        {role === 'admin' && <Button variant="outline" disabled={!!downloadState?.busy || !!filterError} onClick={()=>void download()}><Download aria-hidden="true"/>Ekspor transaksi</Button>}
+      </div>
+      {role === 'admin' && <p className="px-4 py-3 text-sm text-muted-foreground">Ringkasan dan ekspor: filter periode/paket/petugas/sumber transaksi/SAR–IDR. Pencarian dan status hanya untuk daftar.</p>}
+      {fileStatus && <div className="px-4 pb-3">{fileStatus}</div>}
+      {filterError ? <div className="p-4"><TeamError message={filterError} retry={()=>apply({page:1})} label="Reset filter"/></div> : !current ? <p role="status" className="p-4">Memuat pembayaran…</p> : current.error ? <div className="p-4"><TeamError message={current.error} retry={()=>setRetry(n=>n+1)}/></div> : !current.data!.items.length ? <p className="p-5">Tidak ada catatan sesuai filter.</p> : <>
+        <table className="payment-table"><caption className="sr-only">Tagihan dan transaksi pembayaran</caption><colgroup>{[24,12,22,19,15,8].map((width,i)=><col key={i} style={{width:`${width}%`}}/>)}</colgroup><thead><tr>{['Jamaah/Keterangan','Tanggal','Invoice/Tagihan','Transaksi','Status','Aksi'].map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>{current.data!.items.map(row=><tr key={row.identity} data-record={row.identity}><td>{entity(row)}</td><td><time dateTime={row.occurred_on}>{reportDate(row.occurred_on)}</time></td><td>{invoiceCell(row)}</td><td>{transaction(row)}</td><td><RecordStatus row={row}/></td><td>{actions(row)}</td></tr>)}</tbody></table>
+        <div className="payment-cards">{current.data!.items.map(row=><article key={row.identity} data-record={row.identity} className="space-y-3 border-b p-4"><div>{entity(row)}</div><time dateTime={row.occurred_on}>{reportDate(row.occurred_on)}</time><div className="grid grid-cols-2 gap-3"><div><p className="text-muted-foreground">Invoice/Tagihan</p>{invoiceCell(row)}</div><div><p className="text-muted-foreground">Transaksi</p>{transaction(row)}</div></div><div className="flex flex-wrap items-center justify-between gap-2"><RecordStatus row={row}/>{actions(row)}</div></article>)}</div>
+      </>}
+      {current?.data && !filterError && <div className="border-t p-4"><TeamPagination page={filters.page} pages={current.data.pages} count={current.data.count} loading={false} onChange={page=>apply({...filters,page})}/></div>}
+    </section>
+    <Dialog open={selected} onOpenChange={open=>{if(!open)closeDetail();}}><DialogContent className="admin-theme payment-detail-panel max-h-[90dvh] overflow-y-auto sm:max-w-xl" onCloseAutoFocus={event=>{event.preventDefault();(originFocus.current?.isConnected ? originFocus.current : detailHeading.current)?.focus();}}><DialogHeader><DialogTitle>Detail pembayaran</DialogTitle><DialogDescription>Invoice, transaksi dan sumber sesuai akses akun.</DialogDescription></DialogHeader>
+      {selected && <PaymentRecordDetail key={`${identity}:${legacyInvoice}:${legacyPayment}`} api={api} identity={identity} invoiceId={legacyInvoice && /^[1-9]\d*$/.test(legacyInvoice) ? Number(legacyInvoice) : null} paymentId={legacyPayment && /^[1-9]\d*$/.test(legacyPayment) ? Number(legacyPayment) : null} changed={()=>setRetry(n=>n+1)} download={id=>void download(id)}/>}
+      {fileStatus}
     </DialogContent></Dialog>
   </main>;
 }

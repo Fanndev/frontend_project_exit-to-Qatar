@@ -11,15 +11,16 @@ interface AdminPaymentModalProps {
   onClose: () => void;
   invoice: any;
   onSuccess: () => void;
+  signal?: AbortSignal;
 }
 
-export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess }: AdminPaymentModalProps) {
+export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess, signal }: AdminPaymentModalProps) {
   const hasDp = invoice?.dp_amount && parseFloat(invoice.dp_amount.toString()) > 0;
   const currency = invoiceCurrency(invoice ?? {});
   const methods = allowedAdminPaymentMethods(currency);
   const allows = (method: "cash" | "manual_transfer") => methods.includes(method as never);
   const [paymentType, setPaymentType] = useState<"dp" | "full">(
-    (invoice?.status === "dp_paid" || !hasDp) ? "full" : "dp"
+    (currency === "SAR" || invoice?.status === "dp_paid" || !hasDp) ? "full" : "dp"
   );
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "manual_transfer">("cash");
   const [loading, setLoading] = useState(false);
@@ -28,7 +29,10 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
   const [cashAddress, setCashAddress] = useState("Kantor Pusat Exit to Qatar");
 
   useEffect(() => {
-    if (isOpen) setPaymentMethod(currency === "IDR" ? "manual_transfer" : "cash");
+    if (isOpen) {
+      setPaymentMethod(currency === "IDR" ? "manual_transfer" : "cash");
+      if (currency === "SAR") setPaymentType("full");
+    }
   }, [isOpen, currency]);
 
   const dpAmount = invoice?.dp_amount ?? 0;
@@ -38,6 +42,10 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
   const handleSubmit = async () => {
     if (!currency || !allows(paymentMethod)) {
       toast.error("Mata uang invoice belum terverifikasi atau metode pembayaran tidak sesuai.");
+      return;
+    }
+    if (paymentMethod === "cash" && paymentType !== "full") {
+      toast.error("Pembayaran tunai hanya menerima pelunasan.");
       return;
     }
     if (paymentMethod === "manual_transfer" && !file) {
@@ -60,7 +68,8 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
           currency,
           note: note,
           cash_payment_address: cashAddress,
-        });
+        }, { signal });
+        if (signal?.aborted) return;
         toast.success("Pembayaran tunai berhasil dicatat.");
         onSuccess();
         onClose();
@@ -73,13 +82,15 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
         formData.append("photo", file as File);
 
         await api.post("/v1/payment/upload-proof/", formData, {
-          headers: { "Content-Type": "multipart/form-data" },
+          headers: { "Content-Type": "multipart/form-data" }, signal,
         });
+        if (signal?.aborted) return;
         toast.success("Bukti transfer berhasil diunggah. Menunggu verifikasi.");
         onSuccess();
         onClose();
       }
     } catch (err: any) {
+      if (signal?.aborted) return;
       toast.error(err.response?.data?.detail || err.response?.data?.message || "Terjadi kesalahan saat memproses pembayaran.");
     } finally {
       setLoading(false);
@@ -105,7 +116,7 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
-                disabled={invoice.status === "dp_paid" || !hasDp}
+                disabled={paymentMethod === "cash" || invoice.status === "dp_paid" || !hasDp}
                 onClick={() => setPaymentType("dp")}
                 className={`px-3 py-2 border rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 ${paymentType === "dp" ? "border-[#7a1f1f] bg-rose-50 text-[#7a1f1f]" : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
                   } disabled:opacity-50 disabled:cursor-not-allowed`}
@@ -123,6 +134,7 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
             <p className="text-sm text-gray-500 mt-2">
               Total yang harus dibayar: <strong>{invoiceMoney(invoice, amountToPay)}</strong>
             </p>
+            {paymentMethod === "cash" && <p className="text-sm text-gray-500 mt-2">Pembayaran tunai hanya untuk pelunasan.</p>}
           </div>
 
           <div>
@@ -132,7 +144,7 @@ export default function AdminPaymentModal({ isOpen, onClose, invoice, onSuccess 
             <div className="grid grid-cols-2 gap-2">
               <button
                 disabled={!allows("cash")}
-                onClick={() => setPaymentMethod("cash")}
+                onClick={() => { setPaymentMethod("cash"); setPaymentType("full"); }}
                 className={`flex flex-col items-center justify-center gap-1.5 p-3 border rounded-lg text-sm font-medium transition-colors ${paymentMethod === "cash" ? "border-[#7a1f1f] bg-rose-50 text-[#7a1f1f]" : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
                   }`}
               >

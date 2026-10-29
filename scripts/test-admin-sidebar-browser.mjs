@@ -65,9 +65,9 @@ try {
       assert.ok(geometry.width <= viewport.width);
       assert.ok(geometry.scroll <= geometry.client + 1, `Horizontal overflow: ${role} ${JSON.stringify(viewport)}`);
       assert.equal(await shell.getByRole("link", { name: "Staff & Akses", exact: true }).count(), role === "super_admin" ? 1 : 0);
-      assert.equal(await shell.getByRole("link", { name: "Pembayaran", exact: true }).count(), role === "super_admin" ? 1 : 0);
+      assert.equal(await shell.getByRole("link", { name: "Pembayaran", exact: true }).count(), 1);
       assert.equal(await shell.getByRole("link", { name: "Laporan Kwitansi", exact: true }).count(), role === "super_admin" ? 1 : 0);
-      for (const name of ["Blacklist", "Kwitansi", "Refund", "Pengaturan"]) {
+      for (const name of ["Blacklist", "Pembayaran", "Refund", "Pengaturan"]) {
         const link = shell.getByRole("link", { name, exact: true });
         await link.scrollIntoViewIfNeeded();
         assert.ok(await link.isVisible(), `${name} must stay reachable at ${viewport.width}x${viewport.height}`);
@@ -81,7 +81,7 @@ try {
         const panelId = await financeToggle.getAttribute("aria-controls");
         assert.ok(panelId);
         const panel = page.locator(`[id="${panelId}"]`);
-        assert.equal(await panel.getByRole("link").count(), 4);
+        assert.equal(await panel.getByRole("link").count(), 3);
         await financeToggle.click();
         assert.equal(await financeToggle.getAttribute("aria-expanded"), "false");
         assert.equal(await panel.isVisible(), false);
@@ -116,7 +116,7 @@ try {
           const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
           return Math.abs(rail.getBoundingClientRect().width - rem * 3.5) < 1;
         });
-        for (const name of ["Kwitansi", "Refund", "Blacklist", "Pengaturan"]) {
+        for (const name of ["Pembayaran", "Refund", "Blacklist", "Pengaturan"]) {
           const link = shell.getByRole("link", { name, exact: true });
           await link.scrollIntoViewIfNeeded();
           assert.ok(await link.isVisible());
@@ -129,7 +129,7 @@ try {
         if (role === "super_admin") {
           await financeToggle.waitFor({ state: "visible" });
           assert.equal(await financeToggle.getAttribute("aria-expanded"), "false", "Expanding the sidebar preserves the group preference");
-          assert.equal(await shell.getByRole("link", { name: "Kwitansi", exact: true }).isVisible(), false);
+          assert.equal(await shell.getByRole("link", { name: "Pembayaran", exact: true }).isVisible(), false);
           await financeToggle.click();
         }
       } else {
@@ -158,8 +158,7 @@ try {
       ["Bus", "/admin/buses"],
       ["Jadwal Keberangkatan", "/admin/departures"],
       ["Blacklist", "/admin/blacklist"],
-      ...(role === "super_admin" ? [["Pembayaran", "/admin/payments"]] : []),
-      ["Kwitansi", "/admin/invoices"],
+      ["Pembayaran", "/admin/payments"],
       ["Refund", "/admin/refunds"],
       ...(role === "super_admin" ? [
         ["Laporan Kwitansi", "/admin/reports?view=receipts"],
@@ -185,7 +184,7 @@ try {
         // URL updates can precede the lazy destination's React commit.
         await drawer.locator(`a[aria-current="page"][href="${route}"]`).waitFor();
         assert.equal(await drawer.getByRole("link", { name: label, exact: true }).getAttribute("aria-current"), "page", `Active drawer destination: ${label} ${route}`);
-        for (const forbidden of ["Pembayaran", "Laporan Kwitansi", "Staff & Akses"]) {
+        for (const forbidden of ["Laporan Kwitansi", "Staff & Akses"]) {
           assert.equal(await drawer.getByRole("link", { name: forbidden, exact: true }).count(), 0);
         }
         await drawer.getByRole("button", { name: "Tutup sidebar", exact: true }).click();
@@ -206,7 +205,7 @@ try {
       assert.equal(await sidebar.locator('[data-active="true"]').count(), 1, `Active menu: ${route}`);
       assert.equal(await sidebar.getByRole("link", { name: label, exact: true }).getAttribute("aria-current"), "page");
       assert.equal(await sidebar.locator('[aria-current="page"]').count(), 1);
-      if (role === "super_admin" && ["Kwitansi", "Laporan Kwitansi"].includes(label)) {
+      if (role === "super_admin" && ["Pembayaran", "Laporan Kwitansi"].includes(label)) {
         const disclosure = sidebar.getByRole("button", { name: "Keuangan", exact: true });
         await disclosure.click();
         assert.equal(await disclosure.getAttribute("data-contains-active"), "true");

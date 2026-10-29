@@ -1,6 +1,5 @@
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import LoadingPage from "../components/LoadingPage";
 import {
   HomePage,
   AdminLoginPage,
@@ -13,8 +12,6 @@ import {
   AdminDestinasi,
   AdminDestinasiForm,
   AdminDestinasiDetail,
-  AdminInvoice,
-  AdminInvoiceForm,
   AdminCustomer,
   AdminCustomerForm,
   AdminAddJamaah,
@@ -23,7 +20,6 @@ import {
   AdminBus,
   AdminBusDetail,
   AdminBusForm,
-  AdminInvoiceDetail,
   AdminPayment,
   AdminDeparture,
   AdminDepartureDetail,
@@ -58,9 +54,9 @@ import { MyPage } from "../pages/TestComponent";
 import NotFoundPage from "../pages/error/404";
 import AdminSettings from "../pages/admin/sections/settings/page";
 import { AdminRouteGuard } from "../features/admin-navigation/AdminRouteGuard";
+import { LegacyInvoiceRedirect } from "../features/admin-finance/LegacyInvoiceRedirect";
 import ScrollToTop from "../components/ScrollToTop";
 import RouteLoadingIndicator from "../components/RouteLoadingIndicator";
-import { useEffect } from "react";
 
 export default function Router() {
   useEffect(() => {
@@ -108,9 +104,9 @@ export default function Router() {
               <Route path="infoterkini/form" element={<AdminDestinasiForm />} />
               <Route path="infoterkini/:id" element={<AdminDestinasiDetail />} />
               {/* INVOICE ROUTES */}
-              <Route path="invoices" element={<AdminInvoice />} />
-              <Route path="invoices/form" element={<AdminInvoiceForm />} />
-              <Route path="invoices/:id" element={<AdminInvoiceDetail />} />
+              <Route path="invoices" element={<LegacyInvoiceRedirect />} />
+              <Route path="invoices/form" element={<LegacyInvoiceRedirect />} />
+              <Route path="invoices/:id" element={<LegacyInvoiceRedirect />} />
               {/* CUSTOMER ROUTES */}
               <Route path="customers" element={<AdminCustomer />} />
               <Route path="customers/add" element={<AdminAddJamaah />} />
