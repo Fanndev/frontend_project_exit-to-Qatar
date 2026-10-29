@@ -12,12 +12,14 @@ export default function VerifyPaymentModal({
   onOpenChange,
   onDone,
   signal,
+  contentClassName,
 }: {
   payment: any;
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onDone: () => void;
   signal?: AbortSignal;
+  contentClassName?: string;
 }) {
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState("");
@@ -59,7 +61,7 @@ export default function VerifyPaymentModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[520px]">
+      <DialogContent className={`sm:max-w-[520px] ${contentClassName ?? ""}`}>
         <DialogHeader>
           <DialogTitle className="text-xl font-bold tracking-tight">
             Verifikasi Transfer Bank
@@ -121,6 +123,7 @@ export default function VerifyPaymentModal({
             </label>
             <input
               type="text"
+              aria-label="Catatan (Opsional)"
               className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
               placeholder="Tambahkan catatan jika ditolak..."
               value={note}
