@@ -27,6 +27,9 @@ const countryCodes: CountryCode[] = [
 ];
 
 interface InternationalPhoneInputProps {
+  id?: string;
+  'aria-invalid'?: boolean;
+  'aria-describedby'?: string;
   value: string;
   onChange: (val: string) => void;
   placeholder?: string;
@@ -36,6 +39,9 @@ interface InternationalPhoneInputProps {
 }
 
 export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = ({
+  id,
+  'aria-invalid': ariaInvalid,
+  'aria-describedby': ariaDescribedBy,
   value,
   onChange,
   placeholder = "812345678",
@@ -154,6 +160,9 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = (
 
         {/* Local phone number input */}
         <input
+          id={id}
+          aria-invalid={ariaInvalid}
+          aria-describedby={ariaDescribedBy}
           type="tel"
           placeholder={placeholder}
           value={localNumber}

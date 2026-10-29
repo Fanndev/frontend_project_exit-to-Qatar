@@ -1,13 +1,13 @@
 export interface Destination {
   id: number;
   title: string;
-  image: string;
-  content: string;
-  map_link: string;
+  image: string | null;
+  content?: string;
+  map_link: string | null;
   category: string;
   category_display: string;
-  place_name: string;
-  location: string;
+  place_name: string | null;
+  location: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;

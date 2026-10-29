@@ -31,6 +31,8 @@ import {
 import { Sheet, SheetContent } from "../../components/ui/sheet";
 import Navbar from "../../components/guest/Navbar";
 import Footer from "../../components/guest/Footer";
+import { publicGuestPackages, guestTabMatches, guestRegistrationPath, guestServiceLabel } from "../../utils/guestCatalog";
+import GuestCatalogInformation from "../../components/guest/GuestCatalogInformation";
 import { publicApi } from "../../services/axios";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -48,6 +50,11 @@ interface TravelPackageBackend {
   departure_date: string;
   quota: number;
   is_active: boolean;
+  is_archived?: boolean;
+  is_open?: boolean;
+  total_jamaah?: number;
+  description?: string;
+  variants?: any[];
   package_type?: "full_package" | "visa_only" | "reactivation_visa" | "land_arrangement" | null;
   has_full_package?: boolean;
   has_visa_only?: boolean;
@@ -110,6 +117,7 @@ interface BusScheduleEntry {
 const formatIndoDate = (dateStr: string): string => {
   try {
     const date = new Date(dateStr + "T00:00:00");
+    if (Number.isNaN(date.getTime())) return "Jadwal belum tersedia";
     return date.toLocaleDateString("id-ID", {
       weekday: "long",
       day: "numeric",
@@ -124,6 +132,7 @@ const formatIndoDate = (dateStr: string): string => {
 const getMonthName = (dateStr: string): string => {
   try {
     const date = new Date(dateStr + "T00:00:00");
+    if (Number.isNaN(date.getTime())) return "Informasi Layanan";
     return date.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
   } catch {
     return "Lainnya";
@@ -666,17 +675,7 @@ const JadwalBus: React.FC = () => {
       .then((res) => {
         const payload = res.data?.results ?? res.data?.data ?? res.data;
         if (Array.isArray(payload)) {
-          setPackages(payload.filter((p: TravelPackageBackend) => {
-            if (!p.is_active) return false;
-            // These catalog services have no supported customer registration flow yet.
-            if (p.package_type && !["full_package", "visa_only"].includes(p.package_type)) return false;
-            // Filter full package: only show if stage is 'departure_preparation' or 'in_journey'
-            const stage = p.full_package_stage;
-            if (p.has_full_package && stage !== 'departure_preparation' && stage !== 'in_journey') {
-              return false;
-            }
-            return true;
-          }));
+          setPackages(publicGuestPackages(payload));
         } else {
           setError("Gagal memuat jadwal keberangkatan.");
         }
@@ -856,11 +855,12 @@ const JadwalBus: React.FC = () => {
     setSelectedBusFilter("all");
     setIsFilterDropdownOpen(false);
 
-    if (item.has_visa_only) {
-      fetchVisaDetail(item);
-    } else {
+    if (item.package_type === "full_package") {
       fetchJamaahManifest(item);
       fetchPackageBuses(item);
+    } else {
+      jamaahAbortRef.current?.abort(); visaAbortRef.current?.abort(); busAbortRef.current?.abort();
+      setJamaahList([]); setPackageBuses([]); setVisaDetail(null);
     }
   };
 
@@ -876,21 +876,16 @@ const JadwalBus: React.FC = () => {
   };
 
   const handleRegisterClick = () => {
-    if (selectedPackage) {
+    const path = selectedPackage && guestRegistrationPath(selectedPackage);
+    if (selectedPackage && path) {
       setSelectedPaket(selectedPackage as any);
-      navigate(selectedPackage.has_visa_only ? "/daftar-visa" : "/register");
+      navigate(path);
     }
   };
 
   // ── Filter & Group ──────────────────────────────────────────────────────────
   const getFilteredGrouped = (): GroupedPackage[] => {
-    const tabFiltered = packages.filter((pkg) => {
-      if (activeTab === "full_package") return !pkg.has_visa_only;
-      if (activeTab === "visa_only") return pkg.has_visa_only === true;
-      if (activeTab === "reactivation_visa") return pkg.package_type === "reactivation_visa";
-      if (activeTab === "paket_la") return pkg.package_type === "land_arrangement";
-      return true;
-    });
+    const tabFiltered = packages.filter(pkg => guestTabMatches(pkg, activeTab));
 
     const monthFiltered = tabFiltered.filter((pkg) => {
       if (selectedMonth === "all") return true;
@@ -927,17 +922,11 @@ const JadwalBus: React.FC = () => {
   const groupedPackages = getFilteredGrouped();
 
   // Count helpers for badges
-  const fullPackageCount = packages.filter((p) => !p.has_visa_only).length;
-  const visaOnlyCount = packages.filter((p) => p.has_visa_only === true).length;
+  const fullPackageCount = packages.filter((p) => guestTabMatches(p, "full_package")).length;
+  const visaOnlyCount = packages.filter((p) => guestTabMatches(p, "visa_only")).length;
 
   const tabFilteredPackages = useMemo(() => {
-    return packages.filter((pkg) => {
-      if (activeTab === "full_package") return !pkg.has_visa_only;
-      if (activeTab === "visa_only") return pkg.has_visa_only === true;
-      if (activeTab === "reactivation_visa") return pkg.package_type === "reactivation_visa";
-      if (activeTab === "paket_la") return pkg.package_type === "land_arrangement";
-      return true;
-    });
+    return packages.filter(pkg => guestTabMatches(pkg, activeTab));
   }, [packages, activeTab]);
 
 
@@ -1082,7 +1071,7 @@ const JadwalBus: React.FC = () => {
                     : "bg-transparent border-0 border-b-[3px] border-transparent text-gray-400 hover:text-gray-600 font-semibold"
                 }`}
               >
-                Visa Umrah Only
+                Visa Umrah Only ({visaOnlyCount})
               </button>
 
               {/* Tab 3: Re-Activation Visa */}
@@ -1095,7 +1084,7 @@ const JadwalBus: React.FC = () => {
                     : "bg-transparent border-0 border-b-[3px] border-transparent text-gray-400 hover:text-gray-600 font-semibold"
                 }`}
               >
-                Re-Activation Visa
+                Re-Activation Visa ({packages.filter(p => guestTabMatches(p, "reactivation_visa")).length})
               </button>
 
               {/* Tab 4: Paket LA */}
@@ -1108,7 +1097,7 @@ const JadwalBus: React.FC = () => {
                     : "bg-transparent border-0 border-b-[3px] border-transparent text-gray-400 hover:text-gray-600 font-semibold"
                 }`}
               >
-                Paket LA
+                Paket LA ({packages.filter(p => guestTabMatches(p, "paket_la")).length})
               </button>
             </div>
           </div>
@@ -1217,12 +1206,12 @@ const JadwalBus: React.FC = () => {
             <Users size={40} className="text-gray-300 mb-4" />
             <p className="text-gray-500 font-medium">
               {searchQuery
-                ? "Tidak ada jadwal yang cocok dengan pencarian Anda."
+                ? "Tidak ada layanan yang cocok dengan pencarian Anda."
                 : activeTab === "visa_only"
                   ? "Tidak ada layanan Visa Only yang tersedia saat ini."
                   : activeTab === "full_package"
                     ? "Tidak ada jadwal Exit to Qatar yang tersedia saat ini."
-                    : "Tidak ada jadwal keberangkatan ditemukan."}
+                    : "Belum ada layanan pada kategori ini."}
             </p>
           </div>
         ) : (
@@ -1239,16 +1228,14 @@ const JadwalBus: React.FC = () => {
               {/* 3-Column Schedule Card Grid matching list_jadwal_exitqatar.png */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
                 {section.items.map((item) => {
-                  const isVisaOnly = item.has_visa_only === true;
+                  const isVisaOnly = item.package_type === "visa_only";
+                  const isBusPackage = item.package_type === "full_package";
                   const displayHotel =
                     (item as any).hotel_name ||
                     (item as any).hotel ||
                     (item as any).meeting_point ||
-                    (isVisaOnly ? "Layanan Dokumen Visa" : "Hotel Santika");
-                  const applicantCount =
-                    item.current_count !== undefined && item.current_count !== null
-                      ? item.current_count
-                      : item.quota || 24;
+                    guestServiceLabel(item);
+                  const applicantCount = item.total_jamaah ?? item.current_count ?? 0;
 
                   return (
                     <div
@@ -1274,11 +1261,11 @@ const JadwalBus: React.FC = () => {
                       {/* Bottom Section: Total Pendaftar & Circular Arrow Action */}
                       <div className="mt-8 pt-2 flex items-end justify-between">
                         <div>
-                          <div className="text-[28px] sm:text-[32px] font-black text-brand-gradient-top leading-none mb-1">
-                            {isVisaOnly ? "∞" : applicantCount}
+                          <div className="text-lg sm:text-xl font-black text-brand-gradient-top leading-snug mb-1">
+                            {isBusPackage ? applicantCount : guestServiceLabel(item)}
                           </div>
                           <p className="text-[11px] sm:text-xs text-gray-400 font-medium tracking-wide">
-                            {isVisaOnly ? "Kuota Dokumen" : "Total Pendaftar"}
+                            {isBusPackage ? "Total Pendaftar" : "Informasi Layanan"}
                           </p>
                         </div>
 
@@ -1407,7 +1394,7 @@ const JadwalBus: React.FC = () => {
               <div className="flex items-center justify-between px-6 sm:px-8 py-3.5 border-b border-gray-100">
                 <div className="flex items-center gap-3.5">
                   <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-brand-primary flex items-center justify-center text-white shrink-0 shadow-md shadow-brand-primary/20">
-                    {selectedPackage.has_visa_only ? (
+                    {selectedPackage.package_type === "visa_only" ? (
                       <Stamp className="w-5 h-5 sm:w-6 sm:h-6" />
                     ) : (
                       <Bus className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -1415,7 +1402,7 @@ const JadwalBus: React.FC = () => {
                   </div>
                   <div>
                     <h2 className="text-lg sm:text-2xl font-serif font-black text-gray-900 tracking-tight leading-tight">
-                      {selectedPackage.has_visa_only ? "Pengurusan Dokumen Visa" : "Jadwal Armada Bus"}
+                      {guestServiceLabel(selectedPackage)}
                     </h2>
                     <p className="text-[11px] sm:text-xs text-gray-500 font-medium">
                       Transparan & Terjadwal • Kenyamanan Prioritas Kami
@@ -1424,7 +1411,7 @@ const JadwalBus: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-3">
-                  {!selectedPackage.has_visa_only && (
+                  {selectedPackage.package_type === "full_package" && (
                     <div className="bg-[#FAF7F2] border border-[#EBE3D5] rounded-xl px-3.5 py-1.5 text-right hidden sm:block">
                       <div className="text-[11px] font-bold text-gray-700">
                         Total Terisi :{" "}
@@ -1454,6 +1441,7 @@ const JadwalBus: React.FC = () => {
               </div>
 
               {/* ── POPUP BODY CONTENT ── */}
+              {selectedPackage.package_type !== "full_package" ? <GuestCatalogInformation pkg={selectedPackage} onRegister={handleRegisterClick}/> : (
               <div className="px-6 sm:px-8 pt-5 pb-4 space-y-4 sm:space-y-5">
                 {/* 1. Card Jadwal Keberangkatan */}
                 <div className="bg-[#FAF6F0] border border-[#F0E6D8] rounded-2xl p-4 sm:p-4.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-sm">
@@ -1533,51 +1521,15 @@ const JadwalBus: React.FC = () => {
                 <div>
                   <button
                     onClick={handleRegisterClick}
+                    disabled={!guestRegistrationPath(selectedPackage)}
                     className="w-full btn-gradient-primary hover:opacity-95 active:scale-[0.99] text-white font-bold py-3.5 px-6 rounded-full text-sm sm:text-base shadow-lg shadow-brand-gradient-down/25 flex items-center justify-center gap-2 transition-all border border-white/20"
                   >
-                    <span>{selectedPackage.has_visa_only ? "Daftar Visa Sekarang" : "Daftar Sekarang"}</span>
+                    <span>{guestRegistrationPath(selectedPackage) ? "Daftar Sekarang" : "Pendaftaran Ditutup"}</span>
                     <ArrowRight size={18} strokeWidth={2.5} color="#FFFFFF" className="text-white shrink-0 stroke-white" />
                   </button>
                 </div>
 
                 {/* 4. Detail Armada Bus (Full Package) or Visa Timeline (Visa Only) */}
-                {selectedPackage.has_visa_only ? (
-                  <div className="bg-amber-50/50 border border-brand-gold/20 rounded-2xl p-4 sm:p-5">
-                    <div className="flex items-center gap-2 mb-3">
-                      <Stamp className="w-4 h-4 text-brand-gold" />
-                      <h4 className="text-xs sm:text-sm font-bold text-gray-900 uppercase tracking-wider">
-                        STATUS PENGURUSAN DOKUMEN VISA
-                      </h4>
-                    </div>
-                    {isLoadingVisa ? (
-                      <div className="py-6 text-center flex flex-col items-center gap-2">
-                        <Loader2 className="animate-spin text-brand-primary" size={20} />
-                        <span className="text-xs text-gray-400">Memuat status dokumen...</span>
-                      </div>
-                    ) : visaDetail && visaDetail.timeline ? (
-                      <div className="space-y-2.5">
-                        {visaDetail.timeline.map((step) => (
-                          <div key={step.id} className="flex items-center justify-between p-2.5 bg-white rounded-xl border border-amber-100 text-xs">
-                            <span className="font-semibold text-gray-800">{step.label}</span>
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                              step.status === "done"
-                                ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
-                                : step.status === "processing"
-                                  ? "bg-amber-50 text-amber-600 border border-amber-200"
-                                  : "bg-gray-50 text-gray-400 border border-gray-200"
-                            }`}>
-                              {step.status === "done" ? "Selesai" : step.status === "processing" ? "Sedang Proses" : "Menunggu"}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-gray-500">
-                        Proses penerbitan visa aktif dan dipantau langsung oleh tim Misykat Group.
-                      </p>
-                    )}
-                  </div>
-                ) : (
                   <>
                     {/* Header Detail Armada Bus */}
                     <div className="flex items-center justify-between pt-1">
@@ -1894,7 +1846,7 @@ const JadwalBus: React.FC = () => {
                       </div>
                     </div>
                   </>
-                )}
+
 
                 {/* 6. Footer Privacy Note (Sesuai Referensi Popup_jadwal_bus.png) */}
                 <div className="bg-[#FAF9F6] border border-[#EBE3D5]/80 rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 text-gray-500">
@@ -1904,6 +1856,7 @@ const JadwalBus: React.FC = () => {
                   </p>
                 </div>
               </div>
+              )}
             </>
           )}
         </SheetContent>

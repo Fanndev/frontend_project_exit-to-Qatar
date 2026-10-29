@@ -28,16 +28,17 @@ const usePaketStore = create<PaketState>((set, get) => ({
 
   getAllData: async (params) => {
     try {
-      set({ isLoading: true, isError: false });
+      set({ isLoading: true, isError: false, pakets: [] });
       const response = await publicApi.get<PaketResponse>("/v1/paket/", { params });
       const res = response.data;
       const payload = res.data ?? (res as any).results ?? res;
+      if (res.status === false || !Array.isArray(payload)) throw new Error("Daftar paket tidak valid.");
       set({
         isLoading: false,
-        pakets: Array.isArray(payload) ? payload : [],
+        pakets: payload,
       });
     } catch {
-      set({ isError: true, isLoading: false });
+      set({ isError: true, isLoading: false, pakets: [] });
     }
   },
 
