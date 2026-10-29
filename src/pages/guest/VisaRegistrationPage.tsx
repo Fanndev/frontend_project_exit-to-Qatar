@@ -1,29 +1,59 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
+  AlertCircle,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Camera,
-  CheckCircle2,
+  ChevronDown,
   Loader2,
-  AlertCircle,
-  CreditCard,
+  Upload,
+  FileText,
+  Check,
+  ShieldCheck,
+  Ticket,
+  Calendar,
+  MapPin,
+  Plane,
+  Clock,
+  Building2,
   User,
   Phone,
   Mail,
-  MapPin,
-  Briefcase,
-  Upload,
   IdCard,
-  Copy,
-  ShieldCheck,
-  Building2,
-  Banknote,
+  Camera,
+  Info,
+  Sparkles,
+  ExternalLink,
   RefreshCw,
+  X,
+  HelpCircle,
+  ArrowRight,
   ShieldAlert,
-  Users,
 } from "lucide-react";
+import Navbar from "../../components/guest/Navbar";
+import Footer from "../../components/guest/Footer";
+import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
+import { useBookingStore } from "../../stores/bookingStore";
+import { publicApi } from "../../services/axios";
+import {
+  completedVisaOnlyRegistration,
+  registerVisaOnly,
+  type VisaOnlyRegistrationResult,
+} from "../../services/visaOnlyRegistration";
+import {
+  prepareVisaOnlyRegistration,
+  validateVisaFile,
+  visaOnlyQuote,
+} from "../../utils/visaOnlyRegistration";
+import {
+  catalogFormErrors,
+  catalogPriceText,
+} from "../../features/package-catalog/packageCatalog";
+import { formatMoney } from "../../utils/currency";
+import { DuplicateDataModal } from "../../components/guest/DuplicateDataModal";
 import {
   Dialog,
   DialogContent,
@@ -31,897 +61,1943 @@ import {
   DialogTitle,
   DialogDescription,
 } from "../../components/ui/dialog";
-import { parseRegistrationError } from "../../utils/registrationError";
-import DuplicateDataModal from "../../components/guest/DuplicateDataModal";
-import { useJamaahStore } from "../../stores/useJamaahStore";
-import api, { publicApi } from "../../services/axios";
-import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
-import { OsmAddressAutocomplete } from "../../components/guest/OsmAddressAutocomplete";
-import Footer from "../../components/guest/Footer";
-import { useBookingStore } from "../../stores/bookingStore";
-import type { Currency } from '../../types/currency';
-import RegistrationCurrency from '../../components/guest/RegistrationCurrency';
-import { registrationRate } from '../../utils/guestPayment';
-import { catalogPriceText } from '../../features/package-catalog/packageCatalog';
+import type {
+  VisaOnlyDraft,
+  VisaOnlyVariant,
+} from "../../types/visaOnlyRegistration";
+import type { Paket } from "../../types/paket";
+import type { Currency } from "../../types/currency";
 
-// ─── Error mapping backend → pesan UI ────────────────────────────────────────
-const mapRegistrationError = (err: any): string => {
-  const raw =
-    err?.response?.data?.detail ||
-    err?.response?.data?.message ||
-    err?.response?.data?.ktp_number?.[0] ||
-    err?.response?.data?.non_field_errors?.[0] ||
-    err?.message ||
-    "Terjadi kesalahan. Silakan coba lagi.";
-
-  const lower = typeof raw === "string" ? raw.toLowerCase() : "";
-  if (lower.includes("ktp") && (lower.includes("already") || lower.includes("terdaftar") || lower.includes("duplicate") || lower.includes("exist")))
-    return "NIK ini sudah terdaftar pada paket yang dipilih. Hubungi admin jika Anda merasa ini keliru.";
-  if (lower.includes("kuota") || lower.includes("quota") || lower.includes("penuh") || lower.includes("full"))
-    return "Kuota paket ini sudah penuh. Silakan pilih paket lain.";
-  if (lower.includes("aktif") || lower.includes("active") || lower.includes("not active") || lower.includes("inactive"))
-    return "Paket ini sedang tidak aktif. Silakan pilih paket lain.";
-  if (lower.includes("bus") && lower.includes("full"))
-    return "Bus yang tersedia sudah penuh untuk paket ini.";
-  return typeof raw === "string" ? raw : "Terjadi kesalahan. Silakan coba lagi.";
+// ── LABELS UNTUK VALIDASI ───────────────────────────────────────────────────
+const labels: Record<string, string> = {
+  package: "Paket",
+  variant: "Program Visa Only",
+  currency: "Mata uang tagihan",
+  ktp_number: "Nomor KTP (NIK)",
+  include_hotel_aziziyyah: "Hotel Aziziyyah",
+  full_name: "Nama lengkap (sesuai paspor)",
+  gender: "Jenis kelamin",
+  phone: "No. WhatsApp",
+  email: "Email",
+  place_of_birth: "Tempat lahir",
+  date_of_birth: "Tanggal lahir",
+  passport_number: "Nomor paspor",
+  passport_expiry_date: "Tanggal kedaluwarsa paspor",
+  passport_photo: "Foto halaman depan paspor",
+  visa_application_date: "Tanggal pengajuan visa",
+  visa_flight_departure_at: "Tanggal dan jam keberangkatan",
+  flight_timezone: "Zona waktu penerbangan (IANA)",
+  flight_number: "Nomor penerbangan",
+  flight_origin: "Asal penerbangan",
+  flight_destination: "Tujuan penerbangan",
+  flight_ticket: "Tiket penerbangan (PDF)",
 };
 
-const VisaRegistrationPage: React.FC = () => {
-  const navigate = useNavigate();
-  const active = useRef(true);
-  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
-  const { preCheck, createData, isLoading } = useJamaahStore();
+const fieldStep = (key: string) =>
+  [
+    "package",
+    "variant",
+    "currency",
+    "ktp_number",
+    "include_hotel_aziziyyah",
+  ].includes(key)
+    ? 1
+    : [
+          "full_name",
+          "gender",
+          "phone",
+          "email",
+          "place_of_birth",
+          "date_of_birth",
+          "passport_number",
+          "passport_expiry_date",
+          "passport_photo",
+        ].includes(key)
+      ? 2
+      : 3;
 
-  const [currency, setCurrency] = useState<Currency | ''>('');
-
-  // ── PACKAGES STATE ──
-  const { selectedPaket } = useBookingStore();
-
-  // ── STEPS ──
-  const [currentStep, setCurrentStep] = useState(1);
-
-  // ── STEP 1 DATA ──
-  const [agreedToTerms, setAgreedToTerms] = useState(false);
-  const [nik, setNik] = useState("");
-  const [ktpPhoto, setKtpPhoto] = useState<File | null>(null);
-  const [isExtractingKTP, setIsExtractingKTP] = useState(false);
-
-  // ── STEP 2 DATA ──
-  const [formData, setFormData] = useState({
-    full_name: "",
-    phone: "",
-    email: "",
-    domicile: "",
-    profession_saudi: "",
-    gender: "",
-    passport_number: "",
-
-    place_of_birth: "",
-    date_of_birth: "",
-    social_media_link: "",
-    emergency_contact_indonesia: "",
-    emergency_relation: "",
-    lat: null as number | null,
-    lng: null as number | null,
-  });
-  const [passportPhoto, setPassportPhoto] = useState<File | null>(null);
-  const [passportPhotoEndorse, setPassportPhotoEndorse] = useState<File | null>(null);
-  const [flightTicket, setFlightTicket] = useState<File | null>(null);
-
-  // Validasi pendaftaran
-  const [error, setError] = useState<string | null>(null);
-  const [blacklistModalOpen, setBlacklistModalOpen] = useState(false);
-  const [blacklistMsg, setBlacklistMsg] = useState('');
-  const [duplicateModalOpen, setDuplicateModalOpen] = useState(false);
-  const [duplicateMsg, setDuplicateMsg] = useState('');
-  const [duplicateField, setDuplicateField] = useState('');
-  const [selectedVariant, setSelectedVariant] = useState<any | null>(null);
-  useEffect(() => { setCurrency(''); }, [selectedVariant?.id]);
-  useEffect(() => {
-    setSelectedVariant(selectedPaket?.variants?.[0] ?? null);
-    setCurrency(''); setCurrentStep(1); setError(null); setNik('');
-    setAgreedToTerms(false); setBlacklistModalOpen(false); setDuplicateModalOpen(false);
-    setKtpPhoto(null); setPassportPhoto(null); setPassportPhotoEndorse(null); setFlightTicket(null);
-    setFormData({ full_name: '', phone: '', email: '', domicile: '', profession_saudi: '', gender: '', passport_number: '', place_of_birth: '', date_of_birth: '', social_media_link: '', emergency_contact_indonesia: '', emergency_relation: '', lat: null, lng: null });
-  }, [selectedPaket?.id]);
-
-  useEffect(() => {
-    if (selectedPaket && selectedPaket.variants && selectedPaket.variants.length > 0 && !selectedVariant) {
-      setSelectedVariant(selectedPaket.variants[0]);
-    }
-  }, [selectedPaket, selectedVariant]);
-
-  if (!selectedPaket) {
-    return (
-      <div className="min-h-screen bg-white flex flex-col items-center justify-center p-8 text-center">
-        <div className="w-20 h-20 bg-rose-50 rounded-full flex items-center justify-center mb-6">
-          <AlertCircle size={40} className="text-rose-500" />
-        </div>
-        <h2 className="text-2xl font-black text-gray-900 mb-2">Sesi Habis</h2>
-        <p className="text-gray-500 mb-8 leading-relaxed">Silakan pilih kembali layanan Anda.</p>
-        <button onClick={() => navigate("/jadwal-bus")} className="w-full max-w-xs bg-[#8B1E3F] text-white py-4 rounded-2xl font-bold">
-          Pilih Layanan
-        </button>
-      </div>
-    );
-  }
-
-  if (!selectedPaket.is_open) {
-    return (
-      <div className="min-h-screen bg-[#FDFDFD] flex items-center justify-center p-6 text-center">
-        <div className="bg-white p-8 rounded-3xl shadow-xl max-w-sm border border-rose-100">
-           <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-4" />
-           <h2 className="text-lg font-black text-gray-900 uppercase tracking-tight">Pendaftaran Ditutup</h2>
-           <p className="text-sm text-gray-500 mt-2 leading-relaxed">
-             Pendaftaran <span className="font-bold text-gray-800">Visa Only</span> untuk layanan ini telah ditutup. Silakan cek layanan lainnya.
-           </p>
-           <button onClick={() => navigate("/jadwal-bus")} className="mt-6 w-full bg-[#8B1E3F] text-white py-4 rounded-xl font-bold uppercase text-xs tracking-widest hover:bg-[#72112e] transition-colors">
-             Kembali
-           </button>
-        </div>
-      </div>
-    );
-  }
-
-
-
-
-
-  const validateImage = (file: File) => {
-    const validTypes = ["image/jpeg", "image/png", "image/webp", "image/jpg"];
-    if (!validTypes.includes(file.type)) {
-      setError("File harus berupa gambar (JPG, PNG, atau WEBP).");
-      return false;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      setError("Ukuran file maksimal adalah 10MB sesuai batas server (Nginx).");
-      return false;
-    }
-    setError(null);
-    return true;
-  };
-
-  const validateStep1 = () => {
-    if (!currency || !registrationRate(selectedVariant, currency)) return 'Pilih mata uang dengan tarif yang tersedia.';
-    if (!selectedPaket) return "Silakan pilih paket terlebih dahulu.";
-    if (!ktpPhoto) return "Foto KTP wajib diunggah.";
-    if (!nik || nik.length !== 16) return "Nomor KTP (NIK) harus 16 digit.";
-    return null;
-  };
-
-  const calculateAge = (dobString: string) => {
-    if (!dobString) return 0;
-    const birthDate = new Date(dobString);
-    const targetDate = new Date("2026-07-03");
-    let age = targetDate.getFullYear() - birthDate.getFullYear();
-    const monthDiff = targetDate.getMonth() - birthDate.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && targetDate.getDate() < birthDate.getDate())) {
-      age--;
-    }
-    return age;
-  };
-
-  const validateStep2 = () => {
-    if (!formData.full_name) return "Nama lengkap wajib diisi.";
-    if (!formData.gender) return "Jenis kelamin wajib dipilih.";
-    if (!formData.phone) return "Nomor WhatsApp wajib diisi.";
-    if (!formData.passport_number) return "Nomor paspor wajib diisi.";
-    if (!formData.emergency_contact_indonesia) return "Nomor kontak darurat wajib diisi.";
-    if (!passportPhoto) return "Foto Paspor wajib diunggah.";
-    if (!flightTicket) return "Tiket PP (Penerbangan) wajib diunggah.";
-    if (formData.date_of_birth && calculateAge(formData.date_of_birth) > 50) {
-      return "Pendaftaran gagal: Batas usia maksimal adalah 50 tahun.";
-    }
-    return null;
-  };
-
-  // ── SUBMIT REGISTRATION ───────────────────────────────────────────
-  const handleRegister = async () => {
-    if (!selectedPaket || !passportPhoto) return;
-    setError(null);
-    if (!currency || !registrationRate(selectedVariant, currency)) {
-      setError('Pilih mata uang dengan tarif yang tersedia sebelum mendaftar.'); return;
-    }
-    const existing = useBookingStore.getState().currentInvoice;
-    if (existing) { navigate(`/package-payment/${encodeURIComponent(existing.invoice_number)}`); return; }
-
-    try {
-      // 1. Submit data pendaftaran ke POST /v1/jamaah/
-      let regRes;
-      try {
-        regRes = await createData({
-          package_id: selectedPaket.id,
-          currency,
-          full_name: formData.full_name,
-          ktp_number: nik,
-          phone: formData.phone,
-          email: formData.email,
-          domicile: formData.domicile,
-          profession_saudi: formData.profession_saudi,
-          passport_photo: passportPhoto,
-          passport_photo_endorse: passportPhotoEndorse || undefined,
-          ktp_photo: ktpPhoto || undefined,
-          flight_ticket: flightTicket || undefined,
-          payment_type: "full",
-          gender: formData.gender,
-          passport_number: formData.passport_number,
-
-          place_of_birth: formData.place_of_birth || undefined,
-          date_of_birth: formData.date_of_birth || undefined,
-          social_media_link: formData.social_media_link || undefined,
-          emergency_contact_indonesia: formData.emergency_contact_indonesia || undefined,
-          service_type: "visa_only",
-          variant_id: selectedVariant?.id || undefined,
-        });
-      } catch (err: any) {
-        const parsed = parseRegistrationError(err);
-        if (parsed.isBlacklist) {
-          setBlacklistMsg(parsed.message);
-          setBlacklistModalOpen(true);
-        } else if (parsed.isDuplicate) {
-          setDuplicateMsg(parsed.message);
-          setDuplicateField(parsed.duplicateField || "");
-          setDuplicateModalOpen(true);
-          setError(parsed.message);
-        } else {
-          setError(parsed.message);
-        }
-        return;
-      }
-
-      if (!regRes || !active.current) return;
-
-      const invoiceData = regRes?.data?.invoice;
-      if (!invoiceData) {
-        setError("Registrasi berhasil, tetapi gagal mendapatkan nomor invoice.");
-        return;
-      }
-
-      navigate('/package-payment/' + encodeURIComponent(invoiceData.invoice_number));
-    } catch (err: any) {
-      console.error(err);
-      setError(mapRegistrationError(err) || "Pendaftaran gagal. Silakan coba lagi.");
-    }
-  };
-
-  // Form pendaftaran
-  // ─────────────────────────────────────────────────────────────────────────────
-
-  const renderBenefitText = (text: string) => {
-    const regex = /(tiket pesawat|pesawat pp|pesawat)/gi;
-    const parts = text.split(regex);
-    return parts.map((part, i) =>
-      regex.test(part) ? <span key={i} className="font-extrabold text-gray-900">{part}</span> : part
-    );
-  };
+// ── REUSABLE FORM FIELD WRAPPER ─────────────────────────────────────────────
+function FormField({
+  name,
+  label,
+  required = false,
+  errors,
+  icon,
+  children,
+  helperText,
+}: {
+  name: string;
+  label?: string;
+  required?: boolean;
+  errors: Record<string, string>;
+  icon?: ReactNode;
+  children: ReactNode;
+  helperText?: string;
+}) {
+  const displayLabel = label || labels[name] || name;
+  const hasError = !!errors[name];
 
   return (
-    <>
-    <div className="min-h-screen bg-[#FDFDFD] pb-32 font-sans selection:bg-[#8A1538] selection:text-white">
-      {/* Navbar Header */}
-      <div className="bg-white px-6 pt-12 pb-6 flex items-center justify-between sticky top-0 z-30 border-b border-gray-50/80">
-        <button
-          onClick={() => {
-            if (currentStep > 1) {
-              setCurrentStep(currentStep - 1);
-              window.scrollTo(0, 0);
-            } else {
-              navigate("/");
-            }
-          }}
-          className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-900 transition-all active:scale-90"
+    <div className="space-y-1.5" id={`field-${name}`}>
+      <label
+        htmlFor={name}
+        className="text-[11px] font-bold text-gray-700 uppercase tracking-wider flex items-center gap-1.5"
+      >
+        {icon && <span className="text-gray-400">{icon}</span>}
+        <span>{displayLabel}</span>
+        {required && <span className="text-brand-primary">*</span>}
+      </label>
+      {children}
+      {hasError ? (
+        <p
+          id={`${name}-error`}
+          role="alert"
+          className="text-xs text-rose-600 font-semibold flex items-center gap-1 pt-0.5"
         >
-          <ChevronLeft size={20} />
-        </button>
-        <div className="text-center">
-          <h1 className="text-lg font-black text-gray-900 uppercase tracking-tight">Pendaftaran</h1>
-          <p className="text-[10px] text-[#D4AF37] font-bold uppercase tracking-widest">Visa Only</p>
+          <AlertCircle size={13} className="shrink-0" />
+          <span>{errors[name]}</span>
+        </p>
+      ) : helperText ? (
+        <p className="text-[11px] text-gray-400 font-medium">{helperText}</p>
+      ) : null}
+    </div>
+  );
+}
+
+// ── DOCUMENT UPLOAD COMPONENT ───────────────────────────────────────────────
+function DocumentUpload({
+  name,
+  file,
+  disabled,
+  onFile,
+  errors,
+}: {
+  name: "passport_photo" | "flight_ticket";
+  file: File | null;
+  disabled: boolean;
+  onFile: (file: File) => void;
+  errors: Record<string, string>;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const isPassport = name === "passport_photo";
+
+  return (
+    <FormField
+      name={name}
+      errors={errors}
+      required
+      icon={isPassport ? <Camera size={14} /> : <FileText size={14} />}
+    >
+      <div
+        className={`border-2 border-dashed rounded-2xl p-5 text-center transition-all ${
+          file
+            ? "border-emerald-300 bg-emerald-50/30"
+            : errors[name]
+            ? "border-rose-300 bg-rose-50/30"
+            : "border-gray-200 bg-white hover:border-brand-primary/40 hover:bg-brand-primary/[0.02]"
+        }`}
+      >
+        <div className="flex flex-col items-center justify-center space-y-2.5">
+          {file ? (
+            <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-xs">
+              <CheckCircle2 size={24} />
+            </div>
+          ) : (
+            <div className="w-12 h-12 rounded-full bg-brand-primary/10 text-brand-primary flex items-center justify-center shadow-xs">
+              <Upload size={22} />
+            </div>
+          )}
+
+          {file ? (
+            <div className="space-y-0.5 max-w-full px-2">
+              <p className="text-sm font-bold text-gray-900 truncate max-w-[280px] sm:max-w-[360px]">
+                {file.name}
+              </p>
+              <p className="text-xs text-emerald-700 font-semibold">
+                {(file.size / 1024 / 1024).toFixed(2)} MB • Berkas Terpilih
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-0.5">
+              <p className="text-xs sm:text-sm font-bold text-gray-800">
+                {isPassport
+                  ? "Unggah Foto Halaman Depan Paspor"
+                  : "Unggah Tiket Pesawat (PDF)"}
+              </p>
+              <p className="text-[11px] text-gray-500">
+                {isPassport
+                  ? "Format JPG, JPEG, PNG (Maksimal 5 MB)"
+                  : "Format PDF Resmi Maskapai (Maksimal 10 MB)"}
+              </p>
+            </div>
+          )}
+
+          <div className="pt-1">
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => inputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-gray-300 hover:border-brand-primary hover:text-brand-primary font-bold text-xs text-gray-700 shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+            >
+              <Upload size={13} />
+              <span>
+                {file ? "Ganti Berkas" : isPassport ? "Pilih Foto" : "Pilih Dokumen PDF"}
+              </span>
+            </button>
+          </div>
         </div>
-        <div className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center text-xs font-black text-[#8A1538]">
-          {currentStep}/3
-        </div>
+
+        <input
+          ref={inputRef}
+          id={name}
+          aria-label={labels[name]}
+          aria-invalid={!!errors[name]}
+          aria-describedby={errors[name] ? `${name}-error` : undefined}
+          type="file"
+          accept={isPassport ? "image/jpeg,image/png,image/jpg" : "application/pdf"}
+          className="sr-only"
+          disabled={disabled}
+          onChange={(event) => {
+            const chosen = event.target.files?.[0];
+            if (chosen) onFile(chosen);
+            event.target.value = "";
+          }}
+        />
       </div>
+    </FormField>
+  );
+}
 
-      {/* Main Container */}
-      <div className="max-w-xl mx-auto px-6 mt-8 space-y-8">
-        {/* Step Progress Indicators */}
-        <div className="flex gap-2">
-          {[1, 2, 3].map((step) => (
-            <div
-              key={step}
-              className={`h-2 flex-1 rounded-full transition-all duration-500 ${
-                step <= currentStep ? "bg-[#8A1538] w-full" : "bg-gray-100"
-              }`}
+// ── INITIAL DRAFT STATE ─────────────────────────────────────────────────────
+const emptyDraft = (packageId: number): VisaOnlyDraft => ({
+  package: packageId,
+  variant: 0,
+  currency: "",
+  full_name: "",
+  gender: "",
+  phone: "",
+  email: "",
+  ktp_number: "",
+  passport_number: "",
+  place_of_birth: "",
+  date_of_birth: "",
+  passport_expiry_date: "",
+  passport_photo: null,
+  flight_ticket: null,
+  visa_application_date: "",
+  flight_local_departure: "",
+  flight_timezone: "Asia/Riyadh",
+  flight_number: "",
+  flight_origin: "",
+  flight_destination: "",
+  include_hotel_aziziyyah: false,
+});
+
+// ── MAIN ENTRY COMPONENT (HANDLES DIRECT NAVIGATION GRACEFULLY) ─────────────
+export default function VisaRegistrationPage() {
+  const selected = useBookingStore((state) => state.selectedPaket);
+  const setSelectedPaket = useBookingStore((state) => state.setSelectedPaket);
+  const navigate = useNavigate();
+
+  const [isLoadingPackage, setIsLoadingPackage] = useState(!selected);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Jika user membuka /daftar-visa secara langsung tanpa data paket di Zustand,
+  // fetch paket aktif tipe visa_only secara otomatis.
+  useEffect(() => {
+    if (selected) {
+      setIsLoadingPackage(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setIsLoadingPackage(true);
+    setLoadError(null);
+
+    publicApi
+      .get("/v1/paket/", { signal: controller.signal })
+      .then((res) => {
+        if (controller.signal.aborted) return;
+        const list = res.data?.results ?? res.data?.data ?? res.data;
+        if (Array.isArray(list)) {
+          // Cari paket visa_only yang aktif
+          const visaPackage =
+            list.find(
+              (p: Paket) =>
+                (p.package_type === "visa_only" || p.has_visa_only) &&
+                p.is_active &&
+                p.is_open !== false
+            ) || list.find((p: Paket) => p.package_type === "visa_only");
+
+          if (visaPackage) {
+            setSelectedPaket(visaPackage);
+          } else {
+            setLoadError("Belum ada jadwal pendaftaran Visa Only yang dibuka saat ini.");
+          }
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setLoadError("Gagal memuat katalog layanan Visa Only. Silakan coba lagi.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoadingPackage(false);
+      });
+
+    return () => controller.abort();
+  }, [selected, setSelectedPaket]);
+
+  if (isLoadingPackage) {
+    return (
+      <div className="min-h-[100dvh] bg-brand-bg flex flex-col font-sans">
+        <Navbar activeKey="jadwal-bus" />
+        <div className="flex-1 flex items-center justify-center p-8">
+          <div className="text-center space-y-3">
+            <Loader2 className="animate-spin mx-auto text-brand-primary" size={36} />
+            <p className="text-sm font-bold text-gray-700">Memuat Formulir Visa Only...</p>
+          </div>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (loadError || !selected) {
+    return (
+      <div className="min-h-[100dvh] bg-brand-bg flex flex-col font-sans">
+        <Navbar activeKey="jadwal-bus" />
+        <div className="flex-1 flex items-center justify-center p-6 sm:p-12">
+          <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-gray-200/80 shadow-xl text-center space-y-5">
+            <div className="w-14 h-14 rounded-full bg-rose-50 text-brand-primary flex items-center justify-center mx-auto">
+              <AlertCircle size={28} />
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-2xl font-serif font-bold text-gray-900">
+                Pilih Layanan Visa Only
+              </h1>
+              <p className="text-sm text-gray-600 leading-relaxed">
+                {loadError || "Silakan pilih paket Visa Only terlebih dahulu dari halaman jadwal resmi kami."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate("/jadwal-bus?tab=visa_only")}
+              className="w-full bg-brand-primary hover:bg-[#72112e] text-white py-3.5 rounded-2xl font-bold text-sm transition-all shadow-md active:scale-95 cursor-pointer"
+            >
+              Lihat Pilihan Jadwal & Layanan
+            </button>
+          </div>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  return <VisaRegistrationForm key={selected.id} selected={selected} />;
+}
+
+// ── FORM LOGIC & UI BODY ────────────────────────────────────────────────────
+function VisaRegistrationForm({ selected }: { selected: Paket }) {
+  const navigate = useNavigate();
+  const [pkg, setPkg] = useState<Paket | null>(null);
+  const [catalogError, setCatalogError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  // Stepper state
+  const [step, setStep] = useState(1);
+  const [draft, setDraft] = useState(() => emptyDraft(selected.id));
+  const [agreed, setAgreed] = useState(true);
+  const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [pending, setPending] = useState(false);
+  const [completed, setCompleted] = useState<VisaOnlyRegistrationResult | null>(() =>
+    completedVisaOnlyRegistration(selected.id)
+  );
+  const [uncertain, setUncertain] = useState(false);
+  const saving = useRef(false);
+  const active = useRef(true);
+  const errorSummary = useRef<HTMLDivElement>(null);
+
+  // Status pengecekan paspor di database & autofill
+  const [isCheckingPassport, setIsCheckingPassport] = useState(false);
+  const [passportLookupStatus, setPassportLookupStatus] = useState<
+    "idle" | "found" | "not_found"
+  >("idle");
+  const [passportLookupMsg, setPassportLookupMsg] = useState<string>("");
+  const lastCheckedPassportRef = useRef<string>("");
+
+  // Duplicate data modal state
+  const [duplicateModalOpen, setDuplicateModalOpen] = useState(false);
+  const [duplicateMsg, setDuplicateMsg] = useState("");
+  const [duplicateField, setDuplicateField] = useState("");
+
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+
+  // Fetch detail paket & variants
+  useEffect(() => {
+    const controller = new AbortController();
+    setCatalogError("");
+    setPkg(null);
+
+    publicApi
+      .get(`/v1/paket/${selected.id}/`, { signal: controller.signal })
+      .then((response) => {
+        if (controller.signal.aborted) return;
+        const data = response.data?.data ?? response.data;
+        if (data?.id !== selected.id || !Array.isArray(data.variants)) {
+          throw Error("Katalog tidak valid.");
+        }
+        setPkg(data);
+        const available = (data.variants as VisaOnlyVariant[]).filter(
+          (item) => item.variant_type === "visa_only" && item.is_active
+        );
+        setDraft((current) => ({
+          ...current,
+          variant: available.some((item) => item.id === current.variant)
+            ? current.variant
+            : (available[0]?.id ?? 0),
+        }));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setCatalogError("Gagal memuat program Visa Only. Silakan coba lagi.");
+        }
+      });
+
+    return () => controller.abort();
+  }, [selected.id, attempt]);
+
+  const variants =
+    (pkg?.variants as VisaOnlyVariant[] | undefined)?.filter(
+      (item) => item.variant_type === "visa_only" && item.is_active
+    ) ?? [];
+  const variant = variants.find((item) => item.id === draft.variant) ?? null;
+
+  // Kalkulasi Quote Biaya
+  let quote: ReturnType<typeof visaOnlyQuote> | null = null;
+  let quoteError = "";
+  try {
+    quote = visaOnlyQuote(
+      variant,
+      draft.currency,
+      draft.include_hotel_aziziyyah
+    );
+  } catch (e) {
+    quoteError = Object.values(catalogFormErrors(e)).join(" ");
+  }
+
+  let hotelRate: string | null = null;
+  try {
+    hotelRate = visaOnlyQuote(variant, draft.currency, true).hotel;
+  } catch {
+    // Abaikan jika hotel belum tersedia
+  }
+
+  // Update Field Handler
+  const change = <K extends keyof VisaOnlyDraft>(
+    key: K,
+    value: VisaOnlyDraft[K]
+  ) => {
+    setDraft((current) => ({ ...current, [key]: value }));
+    const errorKey =
+      key === "flight_local_departure" ? "visa_flight_departure_at" : key;
+    setErrors((current) => {
+      const next = { ...current };
+      delete next[errorKey];
+      return next;
+    });
+  };
+
+  const showErrors = (next: Record<string, string>) => {
+    setErrors(next);
+    const first = Object.keys(next).find((key) => key !== "form");
+    if (first) setStep(fieldStep(first));
+    requestAnimationFrame(() => errorSummary.current?.focus());
+  };
+
+  // Upload berkas handler
+  async function chooseFile(
+    name: "passport_photo" | "flight_ticket",
+    file: File
+  ) {
+    if (saving.current) return;
+    try {
+      await validateVisaFile(file, name);
+      if (active.current && !saving.current) change(name, file);
+    } catch (failure) {
+      if (active.current) {
+        setErrors((current) => ({ ...current, ...catalogFormErrors(failure) }));
+      }
+    }
+  }
+
+  // ── PASSPORT LOOKUP DI DATABASE (AUTOFILL IDENTITAS) ───────────────────────
+  const handleCheckPassport = async (passportNo?: string) => {
+    const rawNo = passportNo !== undefined ? passportNo : draft.passport_number;
+    const cleanNo = rawNo.trim().toUpperCase();
+
+    if (!cleanNo || cleanNo.length < 5) {
+      setPassportLookupStatus("idle");
+      setPassportLookupMsg("");
+      return;
+    }
+
+    if (
+      lastCheckedPassportRef.current === cleanNo &&
+      passportLookupStatus === "found"
+    ) {
+      return;
+    }
+
+    lastCheckedPassportRef.current = cleanNo;
+    setIsCheckingPassport(true);
+    setPassportLookupStatus("idle");
+    setPassportLookupMsg("");
+
+    try {
+      let foundData: any = null;
+      try {
+        const resDetail = await publicApi.post("/v1/guest/jamaah-detail/", {
+          passport_number: cleanNo,
+        });
+        if (resDetail.data?.data) {
+          foundData = resDetail.data.data;
+        }
+      } catch {
+        // Fallback coba endpoint list publik jika tersedia
+        try {
+          const resPublic = await publicApi.get("/v1/jamaah/");
+          const list =
+            resPublic.data?.results ?? resPublic.data?.data ?? resPublic.data;
+          if (Array.isArray(list)) {
+            const match = list.find(
+              (item: any) =>
+                (item.passport_number || item.no_passport || "")
+                  .trim()
+                  .toUpperCase() === cleanNo
+            );
+            if (match) foundData = match;
+          }
+        } catch {
+          // Ignore
+        }
+      }
+
+      if (foundData) {
+        // Autofill data identitas ke draft formulir
+        setDraft((prev) => ({
+          ...prev,
+          full_name: foundData.full_name || prev.full_name,
+          phone: foundData.phone || prev.phone,
+          email: foundData.email || prev.email,
+          gender:
+            foundData.gender === "L" || foundData.gender === "male"
+              ? "male"
+              : foundData.gender === "P" || foundData.gender === "female"
+              ? "female"
+              : prev.gender,
+          date_of_birth: foundData.date_of_birth || prev.date_of_birth,
+          place_of_birth: foundData.place_of_birth || prev.place_of_birth,
+          passport_expiry_date:
+            foundData.passport_expiry_date || prev.passport_expiry_date,
+        }));
+
+        setPassportLookupStatus("found");
+        setPassportLookupMsg(
+          "Data identitas ditemukan! Formulir telah diisi otomatis dari database."
+        );
+        toast.success("Data paspor ditemukan! Formulir data diri terisi otomatis.");
+      } else {
+        setPassportLookupStatus("not_found");
+        setPassportLookupMsg(
+          "Data paspor belum terdaftar. Silakan lengkapi formulir identitas di bawah."
+        );
+      }
+    } catch {
+      setPassportLookupStatus("not_found");
+      setPassportLookupMsg(
+        "Data paspor belum terdaftar. Silakan lengkapi formulir identitas di bawah."
+      );
+    } finally {
+      setIsCheckingPassport(false);
+    }
+  };
+
+  // ── SUBMISSION HANDLER ────────────────────────────────────────────────────
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (saving.current || !pkg || uncertain) return;
+    saving.current = true;
+    setPending(true);
+    setErrors({});
+
+    const version = useBookingStore.getState().bookingVersion;
+    const current = () =>
+      active.current && version === useBookingStore.getState().bookingVersion;
+
+    try {
+      if (!agreed) {
+        showErrors({ form: "Setujui syarat dan ketentuan terlebih dahulu." });
+        return;
+      }
+
+      let request;
+      try {
+        request = await prepareVisaOnlyRegistration(draft, pkg, variant);
+      } catch (failure) {
+        const all = catalogFormErrors(failure);
+        const relevant = Object.fromEntries(
+          Object.entries(all).filter(([key]) => fieldStep(key) <= step)
+        );
+        if (Object.keys(relevant).length) {
+          showErrors(relevant);
+          return;
+        }
+        if (step === 3) {
+          showErrors(all);
+          return;
+        }
+      }
+
+      if (!current()) return;
+
+      // Navigasi tahapan berikutnya
+      if (step < 3) {
+        setStep(step + 1);
+        window.scrollTo({ top: 350, behavior: "smooth" });
+        return;
+      }
+
+      if (!request) return;
+
+      // Eksekusi Pendaftaran ke Server
+      const result = await registerVisaOnly(request);
+      if (result && active.current) {
+        setCompleted(result);
+        toast.success("Pendaftaran Visa Only berhasil disimpan!");
+        navigate(result.paymentPath);
+      }
+    } catch (failure: any) {
+      if (current()) {
+        const errorData = failure?.response?.data;
+        const msg =
+          errorData?.message ||
+          errorData?.detail ||
+          (failure instanceof Error ? failure.message : "");
+
+        // Deteksi jika terjadi duplikasi NIK atau Paspor
+        if (
+          typeof msg === "string" &&
+          (msg.toLowerCase().includes("sudah terdaftar") ||
+            msg.toLowerCase().includes("duplicate") ||
+            msg.toLowerCase().includes("already registered"))
+        ) {
+          const field = msg.toLowerCase().includes("nik")
+            ? "NIK"
+            : msg.toLowerCase().includes("paspor")
+            ? "Nomor Paspor"
+            : "Data Identitas";
+          setDuplicateField(field);
+          setDuplicateMsg(msg);
+          setDuplicateModalOpen(true);
+          return;
+        }
+
+        const next = catalogFormErrors(failure);
+        if (
+          failure instanceof Error &&
+          failure.message.startsWith("Respons pendaftaran tidak lengkap")
+        ) {
+          setUncertain(true);
+        }
+        showErrors(next);
+      }
+    } finally {
+      saving.current = false;
+      if (active.current) setPending(false);
+    }
+  }
+
+  return (
+    <div className="min-h-[100dvh] bg-brand-bg text-slate-800 flex flex-col font-sans overflow-x-hidden selection:bg-brand-primary selection:text-white">
+      {/* ── 1. NAVBAR RESMI ── */}
+      <Navbar activeKey="jadwal-bus" />
+
+      {/* ── 2. HERO SECTION ELEGAN (KONSISTEN DENGAN REGISTER & LANDING PAGE) ── */}
+      <section className="relative w-full min-h-[560px] sm:min-h-[620px] lg:min-h-[660px] flex items-center justify-center overflow-hidden pt-24 sm:pt-28 lg:pt-32 pb-16 sm:pb-20 lg:pb-24">
+        {/* Background Image & Warm Sunset Atmosphere */}
+        <div className="absolute inset-0 z-0">
+          <img
+            src="/assets/Background_SectionHero_MenuLayanan.jpeg"
+            alt="Doha Skyline Sunset"
+            className="w-full h-full object-cover object-[center_35%] pointer-events-none select-none"
+            fetchPriority="high"
+          />
+
+          {/* Top Navbar Dark Gradient Transition */}
+          <div className="absolute top-0 left-0 right-0 w-full pointer-events-none select-none z-[1]">
+            <img
+              src="/assets/TopBackgroundNavbar_heroSection.png"
+              alt="Top Navbar Shadow"
+              className="w-full h-32 sm:h-44 md:h-56 lg:h-64 object-fill object-top select-none pointer-events-none opacity-85 mix-blend-multiply"
             />
-          ))}
+          </div>
+
+          {/* Subtle dimming overlay & brand tint */}
+          <div className="absolute inset-0 bg-black/35 pointer-events-none z-[2]" />
+          <div className="absolute inset-0 bg-brand-primary/20 mix-blend-multiply pointer-events-none z-[3]" />
+
+          {/* Soft Bottom Transition Fade ke bg-brand-bg */}
+          <div className="absolute bottom-0 left-0 right-0 h-32 sm:h-44 bg-gradient-to-t from-brand-bg via-brand-bg/85 via-40% to-transparent pointer-events-none z-[4]" />
         </div>
 
-        {/* STEP 1: PILIH PAKET & VERIFIKASI KTP */}
-        {currentStep === 1 && <RegistrationCurrency variant={selectedVariant} value={currency} onChange={setCurrency} disabled={isLoading} />}
-        {currentStep === 1 && (
-          <div className="space-y-6 animate-in fade-in duration-300">
-            <div className="space-y-2">
-              <h2 className="text-2xl font-black text-gray-900">Verifikasi NIK & KTP</h2>
-              <p className="text-xs text-gray-400 font-medium leading-relaxed">
-                Silakan verifikasi data Anda untuk paket pilihan Anda.
+        {/* Hero Content Container (Standard width 1280px) */}
+        <div className="max-w-[1280px] w-full mx-auto px-5 sm:px-8 lg:px-12 relative z-10 py-4 sm:py-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            {/* Kolom Kiri: Badge, Heading, Subtitle */}
+            <div className="lg:col-span-7 text-left space-y-4">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-[11px] sm:text-xs font-semibold tracking-wider uppercase shadow-sm">
+                <div className="w-4 h-4 rounded-full bg-white/25 flex items-center justify-center text-white">
+                  <Check size={11} strokeWidth={3} />
+                </div>
+                <span>PORTAL REGISTRASI RESMI • E-VISA TRANSIT</span>
+              </div>
+
+              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[54px] font-serif font-bold text-white tracking-tight leading-[1.14] drop-shadow-[0_2px_12px_rgba(0,0,0,0.55)]">
+                Pendaftaran Visa Only
+              </h1>
+
+              <p className="text-white/90 text-sm sm:text-base leading-relaxed max-w-xl font-normal drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">
+                Layanan pengurusan e-visa transit Qatar mandiri yang legal, cepat, dan transparan bersama MisyKat Group.
               </p>
             </div>
 
-            {selectedPaket && (
-              <div className="bg-[#FDFBF7] border border-[#F5F1EB] rounded-3xl p-5 space-y-3 overflow-hidden">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs text-gray-500 font-semibold">Layanan Visa</span>
-                  <span className="text-sm font-black text-[#8A1538]">{selectedPaket.name}</span>
-                </div>
-                <div className="flex justify-between items-center border-t border-gray-100 pt-3">
-                  <span className="text-xs text-gray-500 font-semibold">{selectedVariant ? "Harga Paket" : "Mulai Dari"}</span>
-                  <span className="text-sm font-black text-[#8A1538]">{catalogPriceText(selectedVariant ?? selectedPaket, selectedVariant ? 'price' : 'visa_price')}</span>
-                </div>
-                {selectedPaket.description && (
-                  <div className="border-t border-gray-100 pt-4 overflow-hidden">
-                    <span className="text-xs text-gray-500 font-semibold block mb-2">Deskripsi Layanan</span>
-                    <p className="text-sm text-gray-700 leading-relaxed font-normal break-words whitespace-pre-wrap w-full max-w-full overflow-hidden">{selectedPaket.description}</p>
+            {/* Kolom Kanan: Card Paket Terpilih */}
+            <div className="lg:col-span-5 flex justify-center lg:justify-end">
+              <div className="w-full max-w-[440px] sm:max-w-[460px] bg-brand-primary border border-white/15 rounded-[28px] p-6 sm:p-7 shadow-[0_20px_50px_rgba(0,0,0,0.45)] text-white backdrop-blur-md relative overflow-hidden">
+                {/* Header Card */}
+                <div className="flex items-center justify-between gap-3">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold tracking-wider text-white uppercase">
+                    <Ticket size={13} className="text-white/80" />
+                    <span>LAYANAN TERPILIH</span>
                   </div>
-                )}
-                {selectedPaket.terms_and_conditions && (
-                  <div className="border-t border-gray-100 pt-4 overflow-hidden w-full max-w-full">
-                    <span className="text-xs text-gray-500 font-semibold block mb-2">Syarat & Ketentuan</span>
-                    <div className="text-sm text-gray-700 leading-relaxed font-normal whitespace-normal break-words w-full max-w-full [&>p]:mb-2 [&>ul]:list-disc [&>ul]:ml-4 [&>ol]:list-decimal [&>ol]:ml-4 [&_*]:whitespace-normal [&_*]:break-words [&_*]:max-w-full" dangerouslySetInnerHTML={{ __html: selectedPaket.terms_and_conditions }} />
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Pilihan Program Card */}
-            {selectedPaket?.variants && selectedPaket.variants.length > 0 && (
-              <div className="space-y-3 mt-2">
-                <p className="text-sm font-bold text-gray-900 uppercase tracking-wider">Pilih Program</p>
-                <div className="space-y-3">
-                  {selectedPaket.variants.map((v: any) => (
-                    <div
-                      key={v.id}
-                      onClick={() => !isLoading && setSelectedVariant(v)}
-                      className={`relative overflow-hidden rounded-[20px] border-2 ${selectedVariant?.id === v.id ? 'border-[#8A1538] bg-white ring-4 ring-[#8A1538]/10' : 'border-gray-200 bg-white hover:border-[#8A1538]/40'} p-5 cursor-pointer transition-all shadow-sm`}
-                    >
-                      <div className="flex justify-between items-start mb-3">
-                        <div>
-                          <span className="inline-block px-2 py-1 bg-gray-100 text-gray-600 text-[10px] font-bold uppercase tracking-wider rounded-md mb-2">{v.variant_type === 'visa_only' ? 'Visa Only' : 'Full Package'}</span>
-                          <h4 className="text-lg font-extrabold text-gray-900 leading-tight">{v.name}</h4>
-                        </div>
-                        <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${selectedVariant?.id === v.id ? 'border-[#8A1538] bg-[#8A1538]' : 'border-gray-300'}`}>
-                          {selectedVariant?.id === v.id && <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>}
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col md:flex-row justify-between gap-4 mt-4 pt-4 border-t border-dashed border-gray-200">
-                        <div className="flex-1">
-                          {v.benefits && (
-                            <ul className="text-sm text-gray-800 space-y-3 font-medium">
-                              {(Array.isArray(v.benefits) ? v.benefits : (v.benefits ? String(v.benefits).split('\n') : [])).filter(Boolean).map((benefit: string, idx: number) => {
-                                const cleanText = benefit.replace(/^[\s\-\*\•]+/, '').trim();
-                                if (!cleanText) return null;
-                                return (
-                                  <li key={idx} className="flex items-start gap-3">
-                                    {cleanText.toLowerCase().includes('tidak') || cleanText.toLowerCase().includes('tanpa') ? (
-                                      <div className="mt-0.5 bg-gray-100 rounded-full p-0.5">
-                                        <svg className="w-3.5 h-3.5 text-gray-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>
-                                      </div>
-                                    ) : (
-                                      <div className="mt-0.5 bg-green-50 rounded-full p-0.5">
-                                        <svg className="w-3.5 h-3.5 text-green-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
-                                      </div>
-                                    )}
-                                    <span className="leading-snug">{renderBenefitText(cleanText)}</span>
-                                  </li>
-                                );
-                              })}
-                            </ul>
-                          )}
-                        </div>
-                        <div className="text-left md:text-right flex-shrink-0 bg-gray-50 md:bg-transparent p-3 md:p-0 rounded-xl">
-                          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Total Harga</p>
-                          <div className="flex flex-col md:items-end gap-1">
-                            <p className="text-xl font-black text-[#8A1538]">{catalogPriceText(v, 'price')}</p>
-                          </div>
-                          <p className="text-xs text-green-600 font-bold mt-1">Wajib lunas, tanpa DP</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Checkbox Persetujuan Syarat & Ketentuan */}
-            <div className="flex items-start gap-3 p-5 bg-[#8A1538]/5 border border-[#8A1538]/10 rounded-[28px] mt-4">
-              <input
-                type="checkbox"
-                id="terms_agree"
-                checked={agreedToTerms}
-                onChange={(e) => setAgreedToTerms(e.target.checked)}
-                className="mt-1 w-4 h-4 text-[#8A1538] border-gray-200 rounded focus:ring-[#8A1538] cursor-pointer"
-              />
-              <label htmlFor="terms_agree" className="text-xs text-gray-700 font-bold leading-relaxed cursor-pointer select-none">
-                Saya telah membaca, memahami, dan menyetujui semua <span className="text-[#8A1538]">Syarat & Ketentuan</span> yang berlaku untuk pendaftaran ini.
-              </label>
-            </div>
-
-            {agreedToTerms ? (
-              <div className="space-y-6 pt-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                {/* Input NIK */}
-                <div className="space-y-2">
-                  <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Nomor KTP (NIK)</label>
-                  <div className="relative group">
-                    <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-500 group-focus-within:text-[#8A1538] transition-colors">
-                      <IdCard size={18} />
-                    </div>
-                    <input
-                      type="text"
-                      maxLength={16}
-                      placeholder="Masukkan 16 digit NIK Anda"
-                      value={nik}
-                      onChange={(e) => setNik(e.target.value.replace(/\D/g, ""))}
-                      className="w-full bg-white rounded-[24px] py-4 pl-14 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538] transition-all"
-                    />
-                  </div>
-                </div>
-
-                {/* Upload KTP */}
-                <div className="space-y-2">
-                  <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1 flex items-center gap-2">
-                    Foto KTP
-                  </label>
-                  <div
-                    className={`relative h-56 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${
-                      ktpPhoto ? "border-[#8A1538]/30 bg-amber-50/20 text-[#8A1538]" : "border-gray-300 bg-gray-50 hover:bg-gray-100/50"
-                    }`}
-                    onClick={() => document.getElementById("ktp_photo_upload")?.click()}
+                  <button
+                    type="button"
+                    onClick={() => navigate("/jadwal-bus?tab=visa_only")}
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-medium text-white transition-all active:scale-95 cursor-pointer"
                   >
-                    {ktpPhoto ? (
-                      <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
-                        <div className="w-14 h-14 rounded-full bg-[#8A1538] text-white flex items-center justify-center mb-3 shadow-lg shadow-rose-900/20">
-                          <CheckCircle2 size={26} />
-                        </div>
-                        <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{ktpPhoto.name}</span>
-                        <button
-                          type="button"
-                          className="mt-2 px-3.5 py-1.5 bg-[#8A1538] text-white rounded-xl text-[10px] font-bold uppercase min-h-0 border-none hover:bg-[#72112e] transition-all active:scale-95"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setKtpPhoto(null);
-                            setNik("");
-                          }}
-                        >
-                          Ganti Foto
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col items-center text-center px-6">
-                        <div className="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#8A1538] mb-3">
-                          <Camera size={24} />
-                        </div>
-                        <span className="text-[13px] font-black text-gray-900">Ambil atau Unggah Foto KTP</span>
-                        <span className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-wider">Format JPG, PNG, WEBP</span>
-                      </div>
-                    )}
-                    <input
-                      id="ktp_photo_upload"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/jpg"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file && validateImage(file)) {
-                           setKtpPhoto(file);
-                           // Auto-generate 16-digit unique dummy NIK for backend
-                           const ts = Date.now().toString();
-                           const rand = Math.floor(100 + Math.random() * 900).toString();
-                           setNik((ts + rand).slice(0, 16));
-                        }
-                      }}
-                    />
+                    <span>Ganti Layanan</span>
+                    <ChevronDown size={14} />
+                  </button>
+                </div>
+
+                {/* Package Name & Sub-Badge */}
+                <div className="mt-5">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                      {selected.name}
+                    </h2>
+                    <span className="px-2.5 py-0.5 rounded-full bg-brand-gradient-down/90 border border-white/15 text-[10px] font-semibold text-white/95 uppercase">
+                      Visa Only
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-[13px] text-white/70 mt-1.5 leading-relaxed font-light">
+                    {variant?.name || "Program E-Visa Transit Qatar"}
+                    {variant?.duration_days ? ` (${variant.duration_days} Hari)` : ""}
+                  </p>
+                </div>
+
+                {/* Box Detail Fitur */}
+                <div className="bg-[#380018]/90 border border-white/10 rounded-2xl p-4 mt-5 space-y-2.5 text-xs sm:text-[13px]">
+                  <div className="flex items-center gap-2.5 text-white/90">
+                    <ShieldCheck size={15} className="text-brand-gold shrink-0" />
+                    <span className="font-medium">All-in Tanpa DP • Wajib Lunas</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 text-white/90">
+                    <Clock size={15} className="text-brand-gold shrink-0" />
+                    <span className="font-medium">
+                      Pengajuan minimal 120 jam sebelum keberangkatan
+                    </span>
+                  </div>
+                </div>
+
+                {/* Footer Card: Estimasi Tarif */}
+                <div className="border-t border-white/10 mt-5 pt-4 flex items-end justify-between">
+                  <div>
+                    <p className="text-[10px] font-bold text-white/50 uppercase tracking-widest">
+                      TARIF RESMI
+                    </p>
+                    <p className="text-xs text-white/80 font-medium mt-0.5">
+                      {draft.currency ? `Mata uang: ${draft.currency}` : "Pilih mata uang"}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-2xl sm:text-[28px] font-bold text-brand-gold font-serif">
+                      {quote
+                        ? formatMoney(quote.total, draft.currency || null)
+                        : variant
+                        ? catalogPriceText(
+                            variant as unknown as Record<string, unknown>,
+                            "price"
+                          )
+                        : "—"}
+                    </span>
+                    <span className="text-xs text-white/70 font-normal ml-1.5">
+                      / pengajuan
+                    </span>
                   </div>
                 </div>
               </div>
-            ) : (
-              <div className="p-6 text-center border border-dashed border-gray-200 rounded-[28px] bg-gray-50/50">
-                <ShieldCheck className="mx-auto text-gray-400 mb-2" size={32} />
-                <p className="text-xs font-bold text-gray-500">Persetujuan Diperlukan</p>
-                <p className="text-[11px] text-gray-400 mt-1">Harap centang persetujuan Syarat & Ketentuan di atas untuk mengisi formulir pendaftaran.</p>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* STEP 2: DATA DIRI & PASPOR */}
-        {currentStep === 2 && (
-          <div className="space-y-6 animate-in fade-in duration-300">
-            <div className="space-y-2">
-              <h2 className="text-2xl font-black text-gray-900">Data Diri & Paspor</h2>
-              <p className="text-xs text-gray-400 font-medium">Lengkapi biodata dan paspor Anda sesuai dokumen resmi.</p>
             </div>
-
-            {/* Nama Lengkap */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Nama Lengkap (Sesuai Paspor)</label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-500">
-                  <User size={18} />
-                </div>
-                <input
-                  type="text"
-                  placeholder="Masukkan nama lengkap Anda"
-                  value={formData.full_name}
-                  onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                  className="w-full bg-white rounded-[24px] py-4 pl-14 pr-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
-                />
-              </div>
-            </div>
-
-            {/* Gender */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Jenis Kelamin</label>
-              <div className="grid grid-cols-2 gap-4">
-                <button
-                  type="button"
-                  onClick={() => setFormData({ ...formData, gender: "male" })}
-                  className={`py-4 rounded-[20px] font-bold text-sm border transition-all ${
-                    formData.gender === "male"
-                      ? "bg-[#8A1538] text-white border-[#8A1538] shadow-lg shadow-rose-900/15"
-                      : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
-                  }`}
-                >
-                  Laki-laki
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFormData({ ...formData, gender: "female" })}
-                  className={`py-4 rounded-[20px] font-bold text-sm border transition-all ${
-                    formData.gender === "female"
-                      ? "bg-[#8A1538] text-white border-[#8A1538] shadow-lg shadow-rose-900/15"
-                      : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
-                  }`}
-                >
-                  Perempuan
-                </button>
-              </div>
-            </div>
-
-            {/* Lahir */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Tempat Lahir</label>
-                <input
-                  type="text"
-                  placeholder="Kota Lahir"
-                  value={formData.place_of_birth}
-                  onChange={(e) => setFormData({ ...formData, place_of_birth: e.target.value })}
-                  className="w-full bg-white rounded-[24px] py-4 px-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Tanggal Lahir</label>
-                <input
-                  type="date"
-                  value={formData.date_of_birth}
-                  onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
-                  className="w-full bg-white rounded-[24px] py-4 px-6 text-sm font-bold text-gray-900 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
-                />
-              </div>
-            </div>
-
-            {/* Kontak */}
-            <div className="grid grid-cols-1 gap-4">
-              <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">No. WhatsApp</label>
-                <InternationalPhoneInput
-                  value={formData.phone}
-                  onChange={(val) => setFormData({ ...formData, phone: val })}
-                />
-              </div>
-            </div>
-
-            {/* Nomor Paspor */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Nomor Paspor</label>
-              <input
-                type="text"
-                placeholder="A1234567"
-                value={formData.passport_number}
-                onChange={(e) => setFormData({ ...formData, passport_number: e.target.value })}
-                className="w-full bg-white rounded-[24px] py-4 px-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
-              />
-            </div>
-
-            {/* Instagram */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Instagram (Username - Opsional)</label>
-              <input
-                type="text"
-                placeholder="@username"
-                value={formData.social_media_link}
-                onChange={(e) => setFormData({ ...formData, social_media_link: e.target.value })}
-                className="w-full bg-white rounded-[24px] py-4 px-6 text-sm font-bold text-gray-900 placeholder:text-gray-450 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
-              />
-            </div>
-
-            {/* Kontak Darurat */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Kontak Darurat (WhatsApp) *</label>
-                <InternationalPhoneInput
-                  value={formData.emergency_contact_indonesia}
-                  onChange={(val) => setFormData({ ...formData, emergency_contact_indonesia: val })}
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-600 uppercase tracking-widest ml-1">Hubungan Keluarga *</label>
-                <input
-                  type="text"
-                  placeholder="Contoh: Ibu, Kakak, Suami"
-                  value={formData.emergency_relation}
-                  onChange={(e) => setFormData({ ...formData, emergency_relation: e.target.value })}
-                  className="w-full bg-white rounded-[24px] py-4 px-6 text-sm font-bold text-gray-900 placeholder:text-gray-455 border border-gray-300 focus:outline-none focus:border-[#8A1538]"
-                />
-              </div>
-            </div>
-
-
-
-            {/* Upload Paspor & Endorse */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Foto Halaman Depan Paspor *</label>
-                <div
-                  className={`relative h-56 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${
-                    passportPhoto ? "border-[#8A1538]/30 bg-amber-50/20 text-[#8A1538]" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"
-                  }`}
-                  onClick={() => document.getElementById("passport_photo_upload")?.click()}
-                >
-                  {passportPhoto ? (
-                    <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
-                      <div className="w-14 h-14 rounded-full bg-[#8A1538] text-white flex items-center justify-center mb-3 shadow-lg shadow-rose-900/20">
-                        <CheckCircle2 size={26} />
-                      </div>
-                      <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{passportPhoto.name}</span>
-                      <button
-                        type="button"
-                        className="mt-2 px-3.5 py-1.5 bg-[#8A1538] text-white rounded-xl text-[10px] font-bold uppercase min-h-0 border-none hover:bg-[#72112e] transition-all active:scale-95"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setPassportPhoto(null);
-                        }}
-                      >
-                        Ganti Foto
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center text-center px-6">
-                      <div className="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#8A1538] mb-3">
-                        <Camera size={24} />
-                      </div>
-                      <span className="text-[13px] font-black text-gray-900">Ambil/Unggah Paspor</span>
-                      <span className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-wider">Format JPG, PNG, WEBP</span>
-                    </div>
-                  )}
-                  <input
-                    id="passport_photo_upload"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/jpg"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file && validateImage(file)) setPassportPhoto(file);
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Halaman Endorse Paspor (Opsional)</label>
-                <div
-                  className={`relative h-56 rounded-[40px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${
-                    passportPhotoEndorse ? "border-[#8A1538]/30 bg-amber-50/20 text-[#8A1538]" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"
-                  }`}
-                  onClick={() => document.getElementById("passport_endorse_upload")?.click()}
-                >
-                  {passportPhotoEndorse ? (
-                    <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
-                      <div className="w-14 h-14 rounded-full bg-[#8A1538] text-white flex items-center justify-center mb-3 shadow-lg shadow-rose-900/20">
-                        <CheckCircle2 size={26} />
-                      </div>
-                      <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{passportPhotoEndorse.name}</span>
-                      <button
-                        type="button"
-                        className="mt-2 px-3.5 py-1.5 bg-[#8A1538] text-white rounded-xl text-[10px] font-bold uppercase min-h-0 border-none hover:bg-[#72112e] transition-all active:scale-95"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setPassportPhotoEndorse(null);
-                        }}
-                      >
-                        Ganti Foto
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center text-center px-6">
-                      <div className="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-gray-400 mb-3">
-                        <Camera size={24} />
-                      </div>
-                      <span className="text-[13px] font-black text-gray-900">Unggah Halaman Endorse</span>
-                      <span className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-wider">Format JPG, PNG, WEBP</span>
-                    </div>
-                  )}
-                  <input
-                    id="passport_endorse_upload"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/jpg"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file && validateImage(file)) setPassportPhotoEndorse(file);
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Upload Tiket PP */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">Upload Tiket PP (PDF Only) *</label>
-              <div
-                className={`relative h-44 rounded-[32px] border-2 border-dashed flex flex-col items-center justify-center transition-all overflow-hidden cursor-pointer ${
-                  flightTicket ? "border-[#8A1538]/30 bg-amber-50/20 text-[#8A1538]" : "border-gray-100 bg-gray-50 hover:bg-gray-100/50"
-                }`}
-                onClick={() => document.getElementById("flight_ticket_upload")?.click()}
-              >
-                {flightTicket ? (
-                  <div className="flex flex-col items-center animate-in zoom-in-95 duration-300">
-                    <div className="w-12 h-12 rounded-full bg-[#8A1538] text-white flex items-center justify-center mb-3 shadow-lg shadow-rose-900/20">
-                      <CheckCircle2 size={22} />
-                    </div>
-                    <span className="text-[12px] font-black text-emerald-800 px-8 text-center line-clamp-1">{flightTicket.name}</span>
-                    <button
-                      type="button"
-                      className="mt-2 px-3.5 py-1.5 bg-[#8A1538] text-white rounded-xl text-[10px] font-bold uppercase min-h-0 border-none hover:bg-[#72112e] transition-all active:scale-95"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setFlightTicket(null);
-                      }}
-                    >
-                      Ganti Tiket
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center text-center px-6">
-                    <div className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center text-gray-400 mb-3">
-                      <Upload size={20} />
-                    </div>
-                    <span className="text-[13px] font-black text-gray-900">Unggah Tiket PP (PDF)</span>
-                    <span className="text-[10px] text-gray-400 font-bold mt-1 uppercase tracking-wider">Format PDF (Maks 10MB)</span>
-                  </div>
-                )}
-                <input
-                  id="flight_ticket_upload"
-                  type="file"
-                  accept="application/pdf"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      if (file.type !== "application/pdf") {
-                        setError("Tiket PP harus berformat PDF.");
-                        return;
-                      }
-                      if (file.size > 10 * 1024 * 1024) {
-                        setError("Ukuran file maksimal adalah 10MB.");
-                        return;
-                      }
-                      setFlightTicket(file);
-                      setError(null);
-                    }
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Action Buttons */}
-        {error && (
-          <div className="bg-rose-50 text-rose-600 text-[11px] font-bold p-4 rounded-2xl flex items-center gap-2 border border-rose-100 mt-4">
-            <AlertCircle size={14} /> {error}
-          </div>
-        )}
-
-        <button
-          onClick={async () => {
-            setError(null);
-            if (currentStep === 1) {
-              const err = validateStep1();
-              if (err) { setError(err); return; }
-
-              try {
-                const checkResult = await preCheck({
-                  package_id: selectedPaket!.id,
-                  ktp_number: nik,
-                });
-                if (checkResult) {
-                  setCurrentStep(2);
-                  window.scrollTo(0, 0);
-                }
-              } catch (err: any) {
-                const parsed = parseRegistrationError(err);
-                if (parsed.isBlacklist) {
-                  setBlacklistMsg(parsed.message);
-                  setBlacklistModalOpen(true);
-                } else if (parsed.isDuplicate) {
-                  setDuplicateMsg(parsed.message);
-                  setDuplicateField(parsed.duplicateField || "NIK / No. KTP");
-                  setDuplicateModalOpen(true);
-                  setError(parsed.message);
-                } else {
-                  setError(parsed.message);
-                }
-              }
-            } else if (currentStep === 2) {
-              const err = validateStep2();
-              if (err) { setError(err); return; }
-              
-              await handleRegister();
-            }
-          }}
-          disabled={isLoading || (currentStep === 1 && !agreedToTerms) || (currentStep === 2 && formData.date_of_birth ? calculateAge(formData.date_of_birth) > 50 : false)}
-          className="w-full bg-[#8A1538] hover:bg-[#7a1a36] text-white py-5 rounded-[24px] font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 active:scale-[0.98] transition-all shadow-xl shadow-rose-900/10 disabled:bg-gray-200 disabled:shadow-none mt-6"
-        >
-          {isLoading ? (
-            <Loader2 className="animate-spin" />
-          ) : currentStep === 2 ? (
-            <>Selesaikan Pendaftaran <CheckCircle2 size={18} /></>
-          ) : (
-            <>Lanjutkan <ChevronRight size={18} /></>
-          )}
-        </button>
-      </div>
-    </div>
-
-    {/* --- FOOTER --- */}
-    <Footer className="mt-16" />
-
-    <Dialog open={blacklistModalOpen} onOpenChange={setBlacklistModalOpen}>
-      <DialogContent className="sm:max-w-md rounded-[32px] p-6">
-        <DialogHeader className="flex flex-col items-center text-center space-y-3">
-          <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center text-red-600 animate-bounce">
-            <ShieldAlert size={36} />
-          </div>
-          <DialogTitle className="text-xl font-bold text-gray-900">Pendaftaran Ditolak</DialogTitle>
-          <DialogDescription className="text-sm text-gray-600 font-medium leading-relaxed px-2">
-            {blacklistMsg || "Identitas Anda (NIK/Paspor) terdaftar dalam sistem blacklist kami. Anda tidak dapat melakukan pendaftaran paket."}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="mt-4 flex flex-col space-y-3">
-          <p className="text-xs text-gray-400 text-center">
-            Jika Anda merasa ini keliru, silakan hubungi admin kami untuk proses klarifikasi atau pembukaan blokir.
-          </p>
-          <div
-            role="button"
-            onClick={() => setBlacklistModalOpen(false)}
-            className="w-full py-3.5 bg-[#8A1538] hover:bg-[#72112e] text-white rounded-[16px] font-bold text-center transition-colors cursor-pointer text-sm"
-          >
-            Saya Mengerti
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+      </section>
 
-    <DuplicateDataModal
-      open={duplicateModalOpen}
-      onOpenChange={setDuplicateModalOpen}
-      message={duplicateMsg}
-      duplicateField={duplicateField}
-      jamaahName={formData.full_name}
-    />
-    </>
+      {/* ── 3. FLOATING STEPPER BAR (KONSISTEN & RESPONSIVE) ── */}
+      <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 lg:px-12 -mt-8 sm:-mt-10 relative z-20">
+        <div className="bg-white rounded-2xl sm:rounded-full shadow-[0_12px_36px_rgba(0,0,0,0.06)] border border-gray-100 py-3.5 sm:py-5 px-3 sm:px-10 lg:px-14">
+          {/* Desktop & Tablet Stepper */}
+          <div className="hidden sm:flex items-center justify-between">
+            {/* Step 1 */}
+            <div
+              onClick={() => {
+                setStep(1);
+                window.scrollTo({ top: 350, behavior: "smooth" });
+              }}
+              className="flex items-center gap-3 sm:gap-3.5 shrink-0 cursor-pointer hover:opacity-85 transition-opacity"
+            >
+              <div
+                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 transition-all ${
+                  step >= 1
+                    ? "bg-brand-primary text-white shadow-sm"
+                    : "bg-gray-100 text-gray-400"
+                }`}
+              >
+                {step > 1 ? <Check size={16} strokeWidth={3} /> : "1"}
+              </div>
+              <div className="text-left">
+                <p className="text-xs sm:text-sm font-bold text-gray-900 leading-tight">
+                  1. Paket & NIK
+                </p>
+                <p
+                  className={`text-[11px] font-bold leading-tight mt-0.5 ${
+                    step === 1 ? "text-[#B85D00]" : "text-emerald-700"
+                  }`}
+                >
+                  {step === 1 ? "Sedang Diisi" : "Selesai"}
+                </p>
+              </div>
+            </div>
+
+            {/* Connector Line 1 */}
+            <div className="flex-1 mx-4 sm:mx-8 lg:mx-12 h-[2px] rounded-full bg-gray-200 overflow-hidden">
+              <div
+                className={`h-full transition-all duration-300 ${
+                  step >= 2 ? "bg-brand-primary w-full" : "w-0"
+                }`}
+              />
+            </div>
+
+            {/* Step 2 */}
+            <div
+              onClick={() => {
+                if (step > 2) {
+                  setStep(2);
+                  window.scrollTo({ top: 350, behavior: "smooth" });
+                }
+              }}
+              className="flex items-center gap-3 sm:gap-3.5 shrink-0 cursor-pointer hover:opacity-85 transition-opacity"
+            >
+              <div
+                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 transition-all ${
+                  step >= 2
+                    ? "bg-brand-primary text-white shadow-sm"
+                    : "bg-gray-100 text-gray-500"
+                }`}
+              >
+                {step > 2 ? <Check size={16} strokeWidth={3} /> : "2"}
+              </div>
+              <div className="text-left">
+                <p
+                  className={`text-xs sm:text-sm font-bold leading-tight ${
+                    step >= 2 ? "text-gray-900" : "text-gray-600"
+                  }`}
+                >
+                  2. Data Diri & Paspor
+                </p>
+                <p
+                  className={`text-[11px] leading-tight mt-0.5 ${
+                    step === 2
+                      ? "text-[#B85D00] font-bold"
+                      : step > 2
+                      ? "text-emerald-700 font-bold"
+                      : "text-gray-400 font-medium"
+                  }`}
+                >
+                  {step === 2 ? "Sedang Diisi" : step > 2 ? "Selesai" : "Selanjutnya"}
+                </p>
+              </div>
+            </div>
+
+            {/* Connector Line 2 */}
+            <div className="flex-1 mx-4 sm:mx-8 lg:mx-12 h-[2px] rounded-full bg-gray-200 overflow-hidden">
+              <div
+                className={`h-full transition-all duration-300 ${
+                  step >= 3 ? "bg-brand-primary w-full" : "w-0"
+                }`}
+              />
+            </div>
+
+            {/* Step 3 */}
+            <div
+              className="flex items-center gap-3 sm:gap-3.5 shrink-0 cursor-pointer hover:opacity-85 transition-opacity"
+            >
+              <div
+                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 transition-all ${
+                  step >= 3
+                    ? "bg-brand-primary text-white shadow-sm"
+                    : "bg-gray-100 text-gray-500"
+                }`}
+              >
+                3
+              </div>
+              <div className="text-left">
+                <p
+                  className={`text-xs sm:text-sm font-bold leading-tight ${
+                    step >= 3 ? "text-gray-900" : "text-gray-600"
+                  }`}
+                >
+                  3. Jadwal & Tiket
+                </p>
+                <p
+                  className={`text-[11px] leading-tight mt-0.5 ${
+                    step === 3 ? "text-[#B85D00] font-bold" : "text-gray-400 font-medium"
+                  }`}
+                >
+                  {step === 3 ? "Sedang Diisi" : "Selanjutnya"}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Stepper (Pills row) */}
+          <div className="flex sm:hidden items-center justify-between gap-1">
+            {[
+              { num: 1, label: "Paket & NIK" },
+              { num: 2, label: "Paspor" },
+              { num: 3, label: "Jadwal" },
+            ].map((s) => (
+              <div
+                key={s.num}
+                onClick={() => {
+                  if (s.num <= step) setStep(s.num);
+                }}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-bold transition-all ${
+                  step === s.num
+                    ? "bg-brand-primary text-white"
+                    : step > s.num
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "text-gray-400"
+                }`}
+              >
+                <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[10px]">
+                  {step > s.num ? "✓" : s.num}
+                </span>
+                <span className="truncate">{s.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ── 4. MAIN FORM LAYOUT ──────────────────────────────────────────────── */}
+      <main className="max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-20 mt-8 sm:mt-10 pb-20">
+        {/* State: Selesai / Registrasi Berhasil */}
+        {completed ? (
+          <div className="max-w-2xl mx-auto bg-white border border-gray-200/80 rounded-3xl p-6 sm:p-10 shadow-xl text-center space-y-6">
+            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-sm">
+              <CheckCircle2 size={36} />
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-gray-900">
+                Pendaftaran Berhasil Diterima!
+              </h2>
+              <p className="text-sm text-gray-600 max-w-md mx-auto">
+                Data permohonan visa Anda telah tercatat pada sistem. Silakan lanjutkan ke tahap pembayaran untuk penerbitan e-visa.
+              </p>
+            </div>
+
+            <div className="bg-brand-bg rounded-2xl p-5 border border-gray-200/60 max-w-md mx-auto text-left space-y-3">
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-gray-500 font-medium">Nomor Invoice:</span>
+                <span className="font-mono font-bold text-gray-900">
+                  {completed.registration.data.invoice.invoice_number}
+                </span>
+              </div>
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-gray-500 font-medium">Total Tagihan:</span>
+                <span className="text-base font-bold text-brand-primary font-serif">
+                  {formatMoney(
+                    completed.registration.data.invoice.total_amount,
+                    completed.registration.data.invoice.currency
+                  )}
+                </span>
+              </div>
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-gray-500 font-medium">Status:</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase">
+                  Menunggu Pembayaran
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigate(completed.paymentPath)}
+              className="w-full max-w-md mx-auto bg-brand-primary hover:bg-[#72112e] text-white py-4 rounded-2xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-brand-primary/25 transition-all active:scale-95 cursor-pointer"
+            >
+              <span>Lanjut ke Pembayaran</span>
+              <ArrowRight size={18} />
+            </button>
+          </div>
+        ) : catalogError ? (
+          <div className="max-w-xl mx-auto bg-white border border-rose-100 rounded-3xl p-8 shadow-lg text-center space-y-5">
+            <div className="w-14 h-14 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+              <AlertCircle size={28} />
+            </div>
+            <p className="text-sm font-semibold text-gray-800">{catalogError}</p>
+            <button
+              type="button"
+              onClick={() => setAttempt(attempt + 1)}
+              className="px-6 py-3 bg-brand-primary text-white rounded-2xl font-bold text-sm hover:bg-[#72112e] transition-all cursor-pointer"
+            >
+              Coba Muat Ulang
+            </button>
+          </div>
+        ) : !pkg ? (
+          <div className="flex items-center justify-center py-20 text-gray-600 gap-2 font-medium">
+            <Loader2 className="animate-spin text-brand-primary" size={24} />
+            <span>Memuat rincian paket Visa Only...</span>
+          </div>
+        ) : (
+          <form noValidate onSubmit={submit} className="space-y-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              {/* KOLOM KIRI (FORM FIELDS): 8 KOLOM */}
+              <div className="lg:col-span-8 space-y-6">
+                {/* ── STEP 1: PAKET & IDENTITAS (NIK) ────────────────────────── */}
+                {step === 1 && (
+                  <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200/80 shadow-sm space-y-7">
+                    <div className="border-b border-gray-100 pb-5">
+                      <div className="flex items-center gap-2 text-brand-primary font-bold text-xs uppercase tracking-wider mb-1">
+                        <Ticket size={16} />
+                        <span>Tahap 1 dari 3</span>
+                      </div>
+                      <h2 className="text-2xl font-serif font-bold text-gray-900">
+                        Pilihan Program & NIK
+                      </h2>
+                      <p className="text-xs sm:text-sm text-gray-500 mt-1">
+                        Tentukan program visa, mata uang tagihan, dan identitas NIK Anda.
+                      </p>
+                    </div>
+
+                    {/* Varian Visa Selection */}
+                    <FormField
+                      name="variant"
+                      label="Pilih Program Visa Only"
+                      required
+                      errors={errors}
+                    >
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                        {variants.map((item) => {
+                          const isSelected = draft.variant === item.id;
+                          return (
+                            <label
+                              key={item.id}
+                              className={`flex flex-col justify-between p-5 rounded-2xl border-2 transition-all cursor-pointer relative ${
+                                isSelected
+                                  ? "border-brand-primary bg-brand-primary/[0.03] ring-4 ring-brand-primary/10 shadow-xs"
+                                  : "border-gray-200 bg-white hover:border-gray-300"
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <span className="font-bold text-sm text-gray-900 leading-snug">
+                                  {item.name}
+                                </span>
+                                <input
+                                  type="radio"
+                                  aria-label={item.name}
+                                  name="variant"
+                                  value={item.id}
+                                  checked={isSelected}
+                                  onChange={() => {
+                                    change("variant", item.id);
+                                    change("currency", "");
+                                  }}
+                                  className="accent-brand-primary mt-1 w-4 h-4 cursor-pointer"
+                                />
+                              </div>
+
+                              <div className="mt-3 space-y-2">
+                                <span className="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">
+                                  {item.duration_days
+                                    ? `Masa Tinggal: ${item.duration_days} Hari`
+                                    : "Durasi Standar"}
+                                </span>
+
+                                <div className="pt-1">
+                                  <span className="text-base font-serif font-bold text-brand-primary block">
+                                    {catalogPriceText(
+                                      item as unknown as Record<string, unknown>,
+                                      "price"
+                                    )}
+                                  </span>
+                                </div>
+
+                                {item.benefits && item.benefits.length > 0 && (
+                                  <ul className="text-[11px] text-gray-500 space-y-1 pt-1 border-t border-gray-100">
+                                    {item.benefits.map((b, i) => (
+                                      <li key={i} className="flex items-center gap-1.5">
+                                        <Check size={11} className="text-emerald-600 shrink-0" />
+                                        <span>{b}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </div>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </FormField>
+
+                    {/* Mata Uang Tagihan (Currency Selector) */}
+                    <FormField
+                      name="currency"
+                      label="Mata Uang Tagihan"
+                      required
+                      errors={errors}
+                      helperText="Pilih mata uang untuk penerbitan invoice resmi Anda."
+                    >
+                      <div className="grid grid-cols-2 gap-3 pt-1">
+                        {(["SAR", "IDR"] as const).map((curr) => {
+                          const isSelected = draft.currency === curr;
+                          return (
+                            <button
+                              key={curr}
+                              type="button"
+                              onClick={() => change("currency", curr)}
+                              className={`p-4 rounded-2xl border-2 font-bold text-sm text-left flex items-center justify-between transition-all cursor-pointer ${
+                                isSelected
+                                  ? "border-brand-primary bg-brand-primary/[0.03] text-brand-primary ring-2 ring-brand-primary/10"
+                                  : "border-gray-200 bg-white text-gray-700 hover:border-gray-300"
+                              }`}
+                            >
+                              <div>
+                                <span className="block font-black text-base">{curr}</span>
+                                <span className="text-[11px] font-medium text-gray-500">
+                                  {curr === "SAR" ? "Riyal Arab Saudi" : "Rupiah Indonesia"}
+                                </span>
+                              </div>
+                              <div
+                                className={`w-5 h-5 rounded-full border flex items-center justify-center ${
+                                  isSelected
+                                    ? "border-brand-primary bg-brand-primary text-white"
+                                    : "border-gray-300"
+                                }`}
+                              >
+                                {isSelected && <Check size={12} strokeWidth={3} />}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </FormField>
+
+                    {/* Add-on: Hotel Aziziyyah */}
+                    <div className="pt-1">
+                      <label
+                        className={`flex items-start gap-4 p-5 rounded-2xl border-2 transition-all cursor-pointer ${
+                          draft.include_hotel_aziziyyah
+                            ? "border-brand-primary bg-brand-primary/[0.03] ring-2 ring-brand-primary/10"
+                            : "border-gray-200 bg-white hover:border-gray-300"
+                        }`}
+                      >
+                        <input
+                          id="include_hotel_aziziyyah"
+                          type="checkbox"
+                          className="mt-1 w-4 h-4 accent-brand-primary cursor-pointer shrink-0"
+                          checked={draft.include_hotel_aziziyyah}
+                          onChange={(e) => change("include_hotel_aziziyyah", e.target.checked)}
+                        />
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <Building2 size={16} className="text-brand-primary shrink-0" />
+                            <span className="font-bold text-sm text-gray-900">
+                              Tambahkan Akomodasi Hotel Aziziyyah (Transit Makkah)
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-500">
+                            Fasilitas penginapan nyaman di Aziziyyah sebelum keberangkatan ke Doha.
+                          </p>
+                          <p className="text-xs font-bold text-brand-primary pt-1">
+                            {hotelRate
+                              ? `+ ${formatMoney(hotelRate, draft.currency || null)}`
+                              : "Tarif mengikuti mata uang tagihan pilihan."}
+                          </p>
+                        </div>
+                      </label>
+                    </div>
+
+                    {/* Input NIK KTP */}
+                    <FormField
+                      name="ktp_number"
+                      label="Nomor KTP (NIK)"
+                      required
+                      errors={errors}
+                      icon={<IdCard size={14} />}
+                      helperText="Masukkan 16 digit NIK sesuai e-KTP Republik Indonesia."
+                    >
+                      <input
+                        id="ktp_number"
+                        type="text"
+                        maxLength={16}
+                        inputMode="numeric"
+                        placeholder="Contoh: 3201234567890001"
+                        value={draft.ktp_number}
+                        onChange={(e) =>
+                          change("ktp_number", e.target.value.replace(/\D/g, ""))
+                        }
+                        className="w-full bg-white rounded-2xl py-3.5 px-4 text-sm font-semibold text-gray-900 border border-gray-200 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all placeholder:text-gray-400"
+                      />
+                    </FormField>
+
+                    {/* Persetujuan Syarat & Ketentuan */}
+                    <div className="bg-brand-bg rounded-2xl p-4.5 border border-gray-200/80 space-y-2">
+                      <label className="flex items-start gap-3 cursor-pointer text-xs font-semibold text-gray-700 leading-relaxed">
+                        <input
+                          type="checkbox"
+                          checked={agreed}
+                          onChange={(e) => setAgreed(e.target.checked)}
+                          className="mt-0.5 w-4 h-4 accent-brand-primary cursor-pointer shrink-0"
+                        />
+                        <span>
+                          Saya menyatakan data yang diisi benar dan menyetujui{" "}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setIsTermsModalOpen(true);
+                            }}
+                            className="text-brand-primary underline font-bold hover:text-[#72112e]"
+                          >
+                            Syarat & Ketentuan Layanan Visa
+                          </button>{" "}
+                          yang berlaku di Exit by MisyKat.
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                )}
+
+                {/* ── STEP 2: DATA DIRI & PASPOR ─────────────────────────────── */}
+                {step === 2 && (
+                  <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200/80 shadow-sm space-y-7">
+                    <div className="border-b border-gray-100 pb-5">
+                      <div className="flex items-center gap-2 text-brand-primary font-bold text-xs uppercase tracking-wider mb-1">
+                        <User size={16} />
+                        <span>Tahap 2 dari 3</span>
+                      </div>
+                      <h2 className="text-2xl font-serif font-bold text-gray-900">
+                        Data Diri & Dokumen Paspor
+                      </h2>
+                      <p className="text-xs sm:text-sm text-gray-500 mt-1">
+                        Masukkan nomor paspor untuk pengecekan data otomatis dari database.
+                      </p>
+                    </div>
+
+                    {/* ── CEK NOMOR PASPOR DI DATABASE TERLEBIH DAHULU ── */}
+                    <div className="bg-brand-primary/[0.03] border-2 border-brand-primary/20 rounded-2xl p-4 sm:p-5 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <label
+                          htmlFor="passport_number"
+                          className="text-xs font-black text-brand-primary uppercase tracking-wider flex items-center gap-1.5"
+                        >
+                          <Camera size={14} />
+                          <span>Nomor Paspor (Kunci Pengecekan Database) *</span>
+                        </label>
+                        <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                          Prioritas Utama
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <div className="relative flex-1">
+                          <input
+                            id="passport_number"
+                            type="text"
+                            maxLength={20}
+                            placeholder="Contoh: A12345678"
+                            value={draft.passport_number}
+                            onChange={(e) => {
+                              const val = e.target.value.toUpperCase();
+                              change("passport_number", val);
+                              if (val.length < 5) {
+                                setPassportLookupStatus("idle");
+                                setPassportLookupMsg("");
+                              }
+                            }}
+                            onBlur={() => handleCheckPassport()}
+                            className="w-full bg-white rounded-xl py-3 px-4 text-sm font-bold text-gray-900 border border-gray-200 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all uppercase placeholder:normal-case placeholder:text-gray-400"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          disabled={isCheckingPassport || !draft.passport_number.trim()}
+                          onClick={() => handleCheckPassport()}
+                          className="px-5 py-3 rounded-xl bg-brand-primary hover:bg-[#72112e] text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-xs shrink-0"
+                        >
+                          {isCheckingPassport ? (
+                            <>
+                              <Loader2 size={14} className="animate-spin" />
+                              <span>Memeriksa...</span>
+                            </>
+                          ) : (
+                            <>
+                              <ShieldCheck size={14} />
+                              <span>Cek Database</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      {/* Status Pengecekan Paspor */}
+                      {passportLookupStatus === "found" && (
+                        <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                          <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+                          <span>{passportLookupMsg}</span>
+                        </div>
+                      )}
+                      {passportLookupStatus === "not_found" && (
+                        <div className="flex items-center gap-2 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                          <Info size={16} className="text-amber-600 shrink-0" />
+                          <span>{passportLookupMsg}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Nama Lengkap */}
+                    <FormField
+                      name="full_name"
+                      label="Nama Lengkap (Sesuai Paspor)"
+                      required
+                      errors={errors}
+                      icon={<User size={14} />}
+                      helperText="Gunakan ejaan persis seperti yang tercetak pada paspor Anda."
+                    >
+                      <input
+                        id="full_name"
+                        type="text"
+                        placeholder="Contoh: MUHAMMAD ABDULLAH"
+                        value={draft.full_name}
+                        onChange={(e) => change("full_name", e.target.value.toUpperCase())}
+                        className="w-full bg-white rounded-2xl py-3.5 px-4 text-sm font-semibold text-gray-900 border border-gray-200 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all uppercase placeholder:normal-case placeholder:text-gray-400"
+                      />
+                    </FormField>
+
+                    {/* Jenis Kelamin */}
+                    <FormField
+                      name="gender"
+                      label="Jenis Kelamin"
+                      required
+                      errors={errors}
+                    >
+                      <div className="grid grid-cols-2 gap-3 pt-1">
+                        {[
+                          { val: "male", label: "Laki-laki" },
+                          { val: "female", label: "Perempuan" },
+                        ].map((g) => {
+                          const isSelected = draft.gender === g.val;
+                          return (
+                            <button
+                              key={g.val}
+                              type="button"
+                              onClick={() => change("gender", g.val as any)}
+                              className={`p-4 rounded-2xl border-2 font-bold text-sm flex items-center justify-between transition-all cursor-pointer ${
+                                isSelected
+                                  ? "border-brand-primary bg-brand-primary/[0.03] text-brand-primary ring-2 ring-brand-primary/10"
+                                  : "border-gray-200 bg-white text-gray-700 hover:border-gray-300"
+                              }`}
+                            >
+                              <span>{g.label}</span>
+                              <div
+                                className={`w-5 h-5 rounded-full border flex items-center justify-center ${
+                                  isSelected
+                                    ? "border-brand-primary bg-brand-primary text-white"
+                                    : "border-gray-300"
+                                }`}
+                              >
+                                {isSelected && <Check size={12} strokeWidth={3} />}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </FormField>
+
+                    {/* Tempat & Tanggal Lahir */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <FormField
+                        name="place_of_birth"
+                        label="Tempat Lahir"
+                        required
+                        errors={errors}
+                        icon={<MapPin size={14} />}
+                      >
+                        <input
+                          id="place_of_birth"
+                          type="text"
+                          placeholder="Kota kelahiran"
+                          value={draft.place_of_birth}
+                          onChange={(e) => change("place_of_birth", e.target.value)}
+                          className="w-full bg-white rounded-2xl py-3.5 px-4 text-sm font-semibold text-gray-900 border border-gray-200 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all"
+                        />
+                      </FormField>
+
+                      <FormField
+                        name="date_of_birth"
+                        label="Tanggal Lahir"
+                        required
+                        errors={errors}
+                        icon={<Calendar size={14} />}
+                        helperText="Batas usia maksimal pendaftaran 50 tahun."
+                      >
+                        <input
+                          id="date_of_birth"
+                          type="date"
+                          value={draft.date_of_birth}
+                          onChange={(e) => change("date_of_birth", e.target.value)}
+                          className="w-full bg-white rounded-2xl py-3.5 px-4 text-sm font-semibold text-gray-900 border border-gray-200 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all"
+                        />
+                      </FormField>
+                    </div>
+
+                    {/* No. WhatsApp & Email */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <FormField
+                        name="phone"
+                        label="No. WhatsApp Aktif"
+                        required
+                        errors={errors}
+                        icon={<Phone size={14} />}
+                        helperText="Update e-visa akan dikirimkan via WhatsApp."
+                      >
+                        <InternationalPhoneInput
+                          id="phone"
+                          aria-invalid={!!errors.phone}
+                          aria-describedby={errors.phone ? "phone-error" : undefined}
+                          value={draft.phone}
+                          onChange={(value) => change("phone", value)}
+                        />
+                      </FormField>
+
+                      <FormField
+                        name="email"
+                        label="Alamat Email (Opsional)"
+                        errors={errors}
+                        icon={<Mail size={14} />}
+                        helperText="Salinan dokumen e-visa dikirim ke email ini."
+                      >
+                        <input
+                          id="email"
+                          type="email"
+                          placeholder="nama@email.com"
+                          value={draft.email}
+                          onChange={(e) => change("email", e.target.value)}
+                          className="w-full bg-white rounded-2xl py-3.5 px-4 text-sm font-semibold text-gray-900 border border-gray-200 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all placeholder:text-gray-400"
+                        />
+                      </FormField>
+                    </div>
+
+                    {/* Tanggal Kedaluwarsa Paspor */}
+                    <FormField
+                      name="passport_expiry_date"
+                      label="Tanggal Kedaluwarsa Paspor"
+                      required
+                      errors={errors}
+                      icon={<Calendar size={14} />}
+                      helperText="Paspor harus aktif minimal saat tanggal penerbangan."
+                    >
+                      <input
+                        id="passport_expiry_date"
+                        type="date"
+                        value={draft.passport_expiry_date}
+                        onChange={(e) => change("passport_expiry_date", e.target.value)}
+                        className="w-full bg-white rounded-2xl py-3.5 px-4 text-sm font-semibold text-gray-900 border border-gray-200 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all"
+                      />
+                    </FormField>
+
+                    {/* Upload Foto Paspor */}
+                    <DocumentUpload
+                      name="passport_photo"
+                      file={draft.passport_photo}
+                      disabled={pending}
+                      onFile={(file) => void chooseFile("passport_photo", file)}
+                      errors={errors}
+                    />
+                  </div>
+                )}
+
+                {/* ── STEP 3: JADWAL & TIKET PENERBANGAN ──────────────────────── */}
+                {step === 3 && (
+                  <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200/80 shadow-sm space-y-7">
+                    <div className="border-b border-gray-100 pb-5">
+                      <div className="flex items-center gap-2 text-brand-primary font-bold text-xs uppercase tracking-wider mb-1">
+                        <Plane size={16} />
+                        <span>Tahap 3 dari 3</span>
+                      </div>
+                      <h2 className="text-2xl font-serif font-bold text-gray-900">
+                        Jadwal & Tiket Penerbangan
+                      </h2>
+                      <p className="text-xs sm:text-sm text-gray-500 mt-1">
+                        Pastikan waktu pengajuan visa minimal 120 jam sebelum jam keberangkatan.
+                      </p>
+                    </div>
+
+                    {/* Alert Peringatan 120 Jam */}
+                    <div className="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4.5 flex items-start gap-3 text-xs text-amber-900 leading-relaxed">
+                      <Clock size={18} className="text-amber-700 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-bold">Ketentuan Durasi Pengajuan Visa Transit Qatar</p>
+                        <p className="mt-0.5 text-amber-800">
+                          Sistem imigrasi memerlukan pengajuan minimal 120 jam penuh sebelum waktu keberangkatan pesawat Anda.
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Zona Waktu Penerbangan */}
+                    <FormField
+                      name="flight_timezone"
+                      label="Zona Waktu Penerbangan (IANA)"
+                      required
+                      errors={errors}
+                      icon={<Clock size={14} />}
+                      helperText="Pilih zona waktu sesuai titik keberangkatan pesawat Anda."
+                    >
+                      <div className="space-y-2">
+                        <input
+                          id="flight_timezone"
+                          type="text"
+                          value={draft.flight_timezone}
+                          onChange={(e) => change("flight_timezone", e.target.value)}
+                          className="w-full bg-white rounded-2xl py-3.5 px-4 text-sm font-semibold text-gray-900 border border-gray-200 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all font-mono"
+                        />
+                        {/* Quick select pills */}
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {[
+                            { label: "Saudi (Asia/Riyadh)", val: "Asia/Riyadh" },
+                            { label: "WIB (Asia/Jakarta)", val: "Asia/Jakarta" },
+                            { label: "WITA (Asia/Makassar)", val: "Asia/Makassar" },
+                            { label: "WIT (Asia/Jayapura)", val: "Asia/Jayapura" },
+                          ].map((tz) => (
+                            <button
+                              key={tz.val}
+                              type="button"
+                              onClick={() => change("flight_timezone", tz.val)}
+                              className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+                                draft.flight_timezone === tz.val
+                                  ? "bg-brand-primary text-white"
+                                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                              }`}
+                            >
+                              {tz.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </FormField>
+
+                    {/* Tanggal Pengajuan & Tanggal/Jam Keberangkatan */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <FormField
+                        name="visa_application_date"
+                        label="Tanggal Pengajuan Visa"
+                        required
+                        errors={errors}
+                        icon={<Calendar size={14} />}
+                      >
+                        <input
+                          id="visa_application_date"
+                          type="date"
+                          value={draft.visa_application_date}
+                          onChange={(e) => change("visa_application_date", e.target.value)}
+                          className="w-full bg-white rounded-2xl py-3.5 px-4 text-sm font-semibold text-gray-900 border border-gray-200 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all"
+                        />
+                      </FormField>
+
+                      <FormField
+                        name="visa_flight_departure_at"
+                        label="Jadwal Keberangkatan Pesawat"
+                        required
+                        errors={errors}
+                        icon={<Plane size={14} />}
+                        helperText="Tanggal & jam lokal keberangkatan."
+                      >
+                        <input
+                          id="flight_local_departure"
+                          type="datetime-local"
+                          value={draft.flight_local_departure}
+                          onChange={(e) => change("flight_local_departure", e.target.value)}
+                          className="w-full bg-white rounded-2xl py-3.5 px-4 text-sm font-semibold text-gray-900 border border-gray-200 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all"
+                        />
+                      </FormField>
+                    </div>
+
+                    {/* Nomor Penerbangan */}
+                    <FormField
+                      name="flight_number"
+                      label="Nomor Penerbangan"
+                      required
+                      errors={errors}
+                      icon={<Plane size={14} />}
+                      helperText="Contoh: QR959, GA980, SV816"
+                    >
+                      <input
+                        id="flight_number"
+                        type="text"
+                        maxLength={30}
+                        placeholder="Contoh: QR959"
+                        value={draft.flight_number}
+                        onChange={(e) => change("flight_number", e.target.value.toUpperCase())}
+                        className="w-full bg-white rounded-2xl py-3.5 px-4 text-sm font-semibold text-gray-900 border border-gray-200 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all uppercase placeholder:normal-case placeholder:text-gray-400"
+                      />
+                    </FormField>
+
+                    {/* Asal & Tujuan Penerbangan */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <FormField
+                        name="flight_origin"
+                        label="Bandara / Kota Asal"
+                        required
+                        errors={errors}
+                        icon={<MapPin size={14} />}
+                      >
+                        <input
+                          id="flight_origin"
+                          type="text"
+                          maxLength={100}
+                          placeholder="Contoh: CGK — Jakarta"
+                          value={draft.flight_origin}
+                          onChange={(e) => change("flight_origin", e.target.value)}
+                          className="w-full bg-white rounded-2xl py-3.5 px-4 text-sm font-semibold text-gray-900 border border-gray-200 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all"
+                        />
+                      </FormField>
+
+                      <FormField
+                        name="flight_destination"
+                        label="Bandara / Kota Tujuan"
+                        required
+                        errors={errors}
+                        icon={<MapPin size={14} />}
+                      >
+                        <input
+                          id="flight_destination"
+                          type="text"
+                          maxLength={100}
+                          placeholder="Contoh: JED — Jeddah"
+                          value={draft.flight_destination}
+                          onChange={(e) => change("flight_destination", e.target.value)}
+                          className="w-full bg-white rounded-2xl py-3.5 px-4 text-sm font-semibold text-gray-900 border border-gray-200 focus:outline-none focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all"
+                        />
+                      </FormField>
+                    </div>
+
+                    {/* Upload Tiket Pesawat PDF */}
+                    <DocumentUpload
+                      name="flight_ticket"
+                      file={draft.flight_ticket}
+                      disabled={pending}
+                      onFile={(file) => void chooseFile("flight_ticket", file)}
+                      errors={errors}
+                    />
+
+                    {/* Card Review Ringkasan Calon Jamaah */}
+                    <div className="bg-brand-bg rounded-2xl p-5 border border-gray-200/80 space-y-3">
+                      <div className="flex items-center gap-2 text-brand-primary font-bold text-xs uppercase tracking-wider">
+                        <Sparkles size={14} />
+                        <span>Ringkasan Permohonan Visa</span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-gray-700">
+                        <div>
+                          <span className="text-gray-400 block">Nama Jamaah:</span>
+                          <span className="font-bold text-gray-900">
+                            {draft.full_name || "—"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-gray-400 block">Nomor Paspor:</span>
+                          <span className="font-bold text-gray-900 font-mono">
+                            {draft.passport_number || "—"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-gray-400 block">Rute Penerbangan:</span>
+                          <span className="font-semibold text-gray-800">
+                            {(draft.flight_origin || "Asal") + " → " + (draft.flight_destination || "Tujuan")}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-gray-400 block">Nomor Penerbangan:</span>
+                          <span className="font-semibold text-gray-800">
+                            {draft.flight_number || "—"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ── ERROR SUMMARY NOTIFICATION CARD ───────────────────────── */}
+                {Object.keys(errors).length > 0 && (
+                  <div
+                    ref={errorSummary}
+                    tabIndex={-1}
+                    role="alert"
+                    className="bg-rose-50 border border-rose-200 rounded-2xl p-5 text-xs text-rose-800 focus:outline-none space-y-2.5 shadow-xs"
+                  >
+                    <div className="flex items-center gap-2 font-bold text-sm text-rose-900">
+                      <AlertCircle size={18} className="text-rose-600 shrink-0" />
+                      <span>Mohon Periksa Isian Formulir</span>
+                    </div>
+                    <ul className="list-disc pl-5 space-y-1 font-medium">
+                      {Object.entries(errors).map(([key, msg]) => (
+                        <li key={key}>
+                          {labels[key] ? (
+                            <button
+                              type="button"
+                              className="text-left underline font-bold hover:text-rose-950"
+                              onClick={() => {
+                                setStep(fieldStep(key));
+                                requestAnimationFrame(() =>
+                                  document.getElementById(key)?.focus()
+                                );
+                              }}
+                            >
+                              {labels[key]}
+                            </button>
+                          ) : null}
+                          {labels[key] ? ": " : ""}
+                          {msg}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* ── NAVIGATION ACTION BUTTONS ──────────────────────────────── */}
+                <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
+                  {step > 1 && (
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => {
+                        setStep(step - 1);
+                        window.scrollTo({ top: 350, behavior: "smooth" });
+                      }}
+                      className="w-full sm:w-auto px-6 py-4 rounded-2xl bg-white border border-gray-200 hover:bg-gray-50 font-bold text-sm text-gray-700 flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs order-2 sm:order-1"
+                    >
+                      <ChevronLeft size={16} />
+                      <span>Kembali</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={
+                      pending ||
+                      uncertain ||
+                      (step === 1 && (!agreed || !quote)) ||
+                      (step === 3 && !quote)
+                    }
+                    className="w-full sm:flex-1 bg-brand-primary hover:bg-[#72112e] text-white py-4 rounded-2xl font-bold text-sm sm:text-base flex items-center justify-center gap-2.5 transition-all shadow-lg shadow-brand-primary/20 active:scale-[0.99] disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none cursor-pointer order-1 sm:order-2"
+                  >
+                    {pending ? (
+                      <>
+                        <Loader2 className="animate-spin" size={18} />
+                        <span>Memproses Pendaftaran...</span>
+                      </>
+                    ) : step === 3 ? (
+                      <>
+                        <span>Selesaikan & Terbitkan Invoice</span>
+                        <CheckCircle2 size={18} />
+                      </>
+                    ) : (
+                      <>
+                        <span>Lanjutkan ke Tahap {step + 1}</span>
+                        <ChevronRight size={18} />
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* KOLOM KANAN (STICKY SUMMARY CARD): 4 KOLOM */}
+              <div className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
+                {/* Ringkasan Biaya Box */}
+                <div className="bg-white rounded-3xl p-6 border border-gray-200/80 shadow-sm space-y-5">
+                  <div className="border-b border-gray-100 pb-4">
+                    <span className="text-[10px] font-bold text-brand-primary uppercase tracking-widest">
+                      RINCIAN BIAYA
+                    </span>
+                    <h3 className="text-lg font-serif font-bold text-gray-900 mt-0.5">
+                      Estimasi Tagihan
+                    </h3>
+                  </div>
+
+                  {quote ? (
+                    <div className="space-y-3.5 text-xs">
+                      <div className="flex justify-between items-center text-gray-600">
+                        <span>Program Visa Only ({variant?.name})</span>
+                        <span className="font-bold text-gray-900 font-mono">
+                          {formatMoney(quote.base, draft.currency || null)}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between items-center text-gray-600">
+                        <span>Akomodasi Hotel Aziziyyah</span>
+                        <span className="font-bold text-gray-900 font-mono">
+                          {draft.include_hotel_aziziyyah
+                            ? formatMoney(quote.hotel, draft.currency || null)
+                            : "Tidak Dipilih"}
+                        </span>
+                      </div>
+
+                      <div className="border-t border-gray-100 pt-3 flex justify-between items-end">
+                        <div>
+                          <span className="text-gray-500 font-medium block">
+                            Estimasi Total:
+                          </span>
+                          <span className="text-[10px] text-gray-400 font-medium">
+                            {draft.currency ? `Mata uang: ${draft.currency}` : "Mata uang belum dipilih"}
+                          </span>
+                        </div>
+                        <span className="text-xl sm:text-2xl font-serif font-bold text-brand-primary">
+                          {formatMoney(quote.total, draft.currency || null)}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-3.5 rounded-xl bg-amber-50 text-amber-800 text-xs font-medium space-y-1">
+                      <p className="font-bold">Pilih Varian & Mata Uang</p>
+                      <p>{quoteError || "Silakan lengkapi varian program dan mata uang tagihan untuk melihat tarif."}</p>
+                    </div>
+                  )}
+
+                  <div className="border-t border-gray-100 pt-4 space-y-2 text-[11px] text-gray-500 leading-relaxed">
+                    <div className="flex items-center gap-1.5 text-emerald-700 font-semibold">
+                      <ShieldCheck size={14} className="shrink-0" />
+                      <span>Tarif resmi tanpa biaya tersembunyi</span>
+                    </div>
+                    <p>
+                      Pembayaran wajib lunas tanpa sistem DP. Nilai tagihan final diterbitkan resmi melalui invoice sistem.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Bantuan CS & Hotline */}
+                <div className="bg-brand-bg rounded-2xl p-5 border border-gray-200/60 text-xs space-y-2">
+                  <div className="flex items-center gap-2 font-bold text-gray-800">
+                    <HelpCircle size={15} className="text-brand-primary" />
+                    <span>Butuh Bantuan Registrasi?</span>
+                  </div>
+                  <p className="text-gray-500 leading-relaxed">
+                    Tim customer support kami siap membantu pengecekan masa aktif paspor dan syarat transit Anda 24/7.
+                  </p>
+                  <div className="pt-1">
+                    <a
+                      href="https://wa.me/628131937564"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-brand-primary font-bold hover:underline"
+                    >
+                      <Phone size={13} />
+                      <span>Hubungi Tim Konsultasi</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        )}
+      </main>
+
+      {/* ── 5. MODAL SYARAT & KETENTUAN ──────────────────────────────────────── */}
+      <Dialog open={isTermsModalOpen} onOpenChange={setIsTermsModalOpen}>
+        <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto rounded-3xl p-6 sm:p-8">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-serif font-bold text-gray-900">
+              Syarat & Ketentuan Layanan Visa Only
+            </DialogTitle>
+            <DialogDescription className="text-xs text-gray-500">
+              Harap membaca dengan seksama sebelum melakukan pendaftaran.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 text-xs sm:text-sm text-gray-700 leading-relaxed pt-2">
+            <div className="space-y-1">
+              <h4 className="font-bold text-gray-900">1. Ketentuan Umum</h4>
+              <p>
+                Layanan Visa Only diperuntukkan bagi jamaah mandiri yang membutuhkan e-visa transit Qatar dengan kepastian jadwal penerbangan resmi.
+              </p>
+            </div>
+            <div className="space-y-1">
+              <h4 className="font-bold text-gray-900">2. Waktu Pengajuan Minimal 120 Jam</h4>
+              <p>
+                Seluruh berkas dan pendaftaran harus sudah disubmit dan lunas minimal 120 jam penuh sebelum waktu keberangkatan pesawat.
+              </p>
+            </div>
+            <div className="space-y-1">
+              <h4 className="font-bold text-gray-900">3. Validitas Dokumen Paspor</h4>
+              <p>
+                Masa berlaku paspor pemohon wajib aktif dan sah minimal hingga tanggal penerbangan yang diajukan.
+              </p>
+            </div>
+            <div className="space-y-1">
+              <h4 className="font-bold text-gray-900">4. Pembayaran Lunas</h4>
+              <p>
+                Paket Visa Only tidak memberlakukan sistem DP (Down Payment). Seluruh tagihan wajib dilunasi setelah invoice diterbitkan.
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-gray-100 flex justify-end">
+            <button
+              type="button"
+              onClick={() => setIsTermsModalOpen(false)}
+              className="px-6 py-2.5 rounded-xl bg-brand-primary text-white font-bold text-xs hover:bg-[#72112e] transition-all cursor-pointer"
+            >
+              Saya Mengerti
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── 6. MODAL DATA DUPLIKAT ───────────────────────────────────────────── */}
+      <DuplicateDataModal
+        open={duplicateModalOpen}
+        onOpenChange={setDuplicateModalOpen}
+        duplicateField={duplicateField}
+        message={duplicateMsg}
+        jamaahName={draft.full_name}
+      />
+
+      {/* ── 7. FOOTER RESMI ─────────────────────────────────────────────────── */}
+      <Footer className="mt-auto" />
+    </div>
   );
-};
-
-export default VisaRegistrationPage;
+}

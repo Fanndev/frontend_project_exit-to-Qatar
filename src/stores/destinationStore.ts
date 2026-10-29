@@ -4,6 +4,9 @@ import type { DestinationStore, DestinationPayload } from "../types/destination"
 import { toast } from "react-toastify";
 import { handleApiError } from "../utils/handleError";
 
+let listRequest = 0;
+let detailRequest = 0;
+
 const useDestinationStore = create<DestinationStore>((set, get) => ({
   isLoading: false,
   isError: false,
@@ -11,41 +14,34 @@ const useDestinationStore = create<DestinationStore>((set, get) => ({
   selectedDestination: null,
 
   getAllData: async () => {
+    const request = ++listRequest;
+    set({ isLoading: true, isError: false, destinations: [] });
     try {
-      const current = get().destinations;
-      if (current.length === 0) {
-        set({ isLoading: true, isError: false });
-      }
-
       const response = await publicApi.get("/v1/informasi-terkini/");
-
+      if (request !== listRequest) return;
       const payload = response.data?.results ?? response.data?.data ?? response.data;
       if (response.data?.status === false || !Array.isArray(payload)) {
         throw new Error("Format daftar informasi tidak valid.");
       }
-
-      set({
-        isLoading: false,
-        destinations: payload,
-      });
+      set({ isLoading: false, isError: false, destinations: payload });
     } catch {
-      if (get().destinations.length === 0) {
-        set({ isError: true, isLoading: false, destinations: [] });
-      } else {
-        set({ isLoading: false });
-      }
+      if (request === listRequest) set({ isError: true, isLoading: false, destinations: [] });
     }
   },
 
   getDetailData: async (id) => {
+    const request = ++detailRequest;
+    set({ isLoading: true, isError: false, selectedDestination: null });
     try {
-      set({ isLoading: true, isError: false });
-
       const response = await publicApi.get(`/v1/informasi-terkini/${id}/`);
-
-      set({ isLoading: false, selectedDestination: response.data });
+      if (request !== detailRequest) return;
+      const payload = response.data?.data ?? response.data;
+      if (response.data?.status === false || !payload || payload.id !== Number(id) || typeof payload.title !== "string") {
+        throw new Error("Format detail informasi tidak valid.");
+      }
+      set({ isLoading: false, isError: false, selectedDestination: payload });
     } catch {
-      set({ isError: true, isLoading: false });
+      if (request === detailRequest) set({ isError: true, isLoading: false, selectedDestination: null });
     }
   },
 
