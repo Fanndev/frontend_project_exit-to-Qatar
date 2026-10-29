@@ -107,20 +107,18 @@ function StatusPill({ type, value, displayValue }: { type: "jamaah" | "payment" 
 
 function SectionTitle({ children }: { children: React.ReactNode; }) {
   return (
-    <div className="flex items-center gap-2 mb-4">
-      <div className="h-4 w-1 rounded-full bg-[#7a1f1f]" />
-      <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">{children}</h2>
+    <div className="mb-3">
+      <h2 className="customer-detail-section-title text-sm font-semibold text-slate-800">{children}</h2>
     </div>
   );
 }
 
 // ─── Info row inside a card
 
-function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode; }) {
+function InfoRow({ label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode; }) {
   return (
-    <div className="customer-detail-info-row py-3 border-b border-slate-100 last:border-0">
-      <div className="flex items-start gap-2 text-slate-600 text-sm">
-        <span className="text-[#7a1f1f] shrink-0">{icon}</span>
+    <div className="customer-detail-info-row py-2.5 border-b border-slate-100 last:border-0">
+      <div className="text-slate-600 text-sm">
         {label}
       </div>
       <div className="customer-detail-value font-semibold text-gray-900 text-sm">{value || "—"}</div>
@@ -337,8 +335,9 @@ export default function CustomerDetail() {
         <div className="customer-detail-actions mb-6">
           <Button
             size="sm"
+            variant="outline"
             onClick={() => navigate("/admin/customers")}
-            className="flex items-center gap-1.5 bg-slate-600 hover:bg-slate-700 text-white font-bold transition-all px-3 py-1.5 rounded-xl shadow-sm border border-transparent"
+            className="customer-detail-back gap-1.5 px-3"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali ke Daftar Jamaah
@@ -455,14 +454,14 @@ export default function CustomerDetail() {
         ) : !customer ? (
           <div className="flex items-center justify-center h-64 text-slate-600 text-sm">Data tidak ditemukan.</div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-4">
 
             {/* ── Hero Card ── */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="bg-gradient-to-r from-[#7a1f1f] to-[#9b2c2c] px-6 py-6">
+              <div className="bg-[#7a1f1f] p-5">
                 <div className="customer-detail-hero">
                   {/* Avatar */}
-                  <div className="h-16 w-16 rounded-2xl bg-white/20 flex items-center justify-center text-white text-2xl font-bold shrink-0 border-2 border-white/30">
+                  <div className="h-12 w-12 rounded-full bg-white/15 flex items-center justify-center text-white text-xl font-semibold shrink-0">
                     {avatarLetter}
                   </div>
                   <div className="min-w-0">
@@ -626,10 +625,10 @@ export default function CustomerDetail() {
               )}
             </div>
 
-            {/* ── Two-column grid ── */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 items-start gap-6">
+            {/* Cards flow down each column, without reserving empty grid rows. */}
+            <div className="customer-detail-data-grid">
 
-              {/* Left: Personal Info */}
+              {/* Personal info */}
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                 <SectionTitle>Data Pribadi</SectionTitle>
                 <InfoRow icon={<User className="w-4 h-4" />} label="Nama Lengkap" value={customer.full_name} />
@@ -644,8 +643,6 @@ export default function CustomerDetail() {
                 )}
               </div>
 
-              {/* Right: Passport, Visa & Document Status */}
-              <div className="space-y-4">
                  {/* Passport Info */}
                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                    <SectionTitle>Data Paspor</SectionTitle>
@@ -772,12 +769,6 @@ export default function CustomerDetail() {
                     ) : null}
                   </div>
                 </div>
-              </div>
-            </div>
-
-            {/* ── Package & Bus row ── */}
-            <div className="grid grid-cols-1 md:grid-cols-2 items-start gap-6">
-
               {/* Package */}
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                 <SectionTitle>Paket Perjalanan</SectionTitle>
@@ -846,8 +837,7 @@ export default function CustomerDetail() {
                       )}
                     </>
                   ) : (
-                    <div className="flex flex-col items-center justify-center py-8 text-slate-600">
-                      <Bus className="w-8 h-8 opacity-30 mb-2" />
+                    <div className="py-3 text-slate-600">
                       <p className="text-sm">Belum di-assign ke bus</p>
                     </div>
                   )}
@@ -1074,16 +1064,17 @@ export default function CustomerDetail() {
              </div>
 
             {/* ── Footer ── */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200">
               <Button
-                className="flex-1 gap-2 bg-slate-600 hover:bg-slate-700 text-white font-bold transition-all shadow-sm"
+                variant="outline"
+                className="customer-detail-back gap-2 px-3"
                 onClick={() => navigate("/admin/customers")}
               >
                 <ArrowLeft className="w-4 h-4" />
                 Kembali ke Daftar Jamaah
               </Button>
               <Button
-                className="flex-1 gap-2 bg-[#7a1f1f] hover:bg-[#651818] text-white"
+                className="gap-2 bg-[#7a1f1f] hover:bg-[#651818] text-white"
                 onClick={() => navigate(`/admin/customers/form?id=${id}`)}
               >
                 <Pencil className="w-4 h-4" />

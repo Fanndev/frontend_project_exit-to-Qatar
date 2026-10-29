@@ -140,8 +140,7 @@ for (const role of ['admin', 'staff']) for (const width of [360, 768, 1024, 1440
         assert.equal(await valueNode.evaluate(el => getComputedStyle(el).textOverflow), 'clip');
       }
       if (width >= 1024) {
-        const card = f.page.getByRole('heading', { name: 'Data Pribadi', exact: true }).locator('..').locator('..');
-        assert.ok(['start', 'flex-start'].includes(await card.evaluate(el => getComputedStyle(el.parentElement).alignItems)));
+        assert.equal(await f.page.locator('.customer-detail-data-grid').evaluate(el => getComputedStyle(el).columnCount), '2');
       }
       assert.equal(await f.page.getByText('Menunggu Persetujuan', { exact: true }).count(), 1);
       assert.ok(await f.page.getByText('Lunas', { exact: true }).count() >= 1);
@@ -296,4 +295,34 @@ test('admin surfaces stay readable when a global dark theme is inherited', async
   await assertContrast(f.page.locator('.customer-detail'));
   await f.page.getByRole('button', { name: 'Verifikasi Lunas', exact: true }).click();
   await assertContrast(f.page.getByRole('dialog'));
+});
+
+test('1480px owner reproduction: cards fill the space below personal data and both back buttons use burgundy outlines', async t => {
+  const f = await open(t, { width: 1480, customer: { full_name: 'Jamaah Fixture', email: 'fixture@example.invalid', package: { name: 'Paket Fixture', package_stage: 'departure_preparation' }, invoice: { invoice_number: 'INV-FIXTURE', status: 'fully_paid' } } });
+  await f.page.setViewportSize({ width: 1480, height: 715 });
+  const columns = await f.page.locator('.customer-detail-data-grid').evaluate(el => {
+    const groups = new Map();
+    for (const card of el.children) {
+      const rect = card.getBoundingClientRect(), column = Math.round(rect.left);
+      if (!groups.has(column)) groups.set(column, []);
+      groups.get(column).push({ top: rect.top, bottom: rect.bottom, title: card.querySelector('h2')?.textContent });
+    }
+    return [...groups.values()].map(cards => cards.sort((a, b) => a.top - b.top));
+  });
+  assert.equal(columns.length, 2);
+  for (const cards of columns) {
+    assert.ok(cards.length >= 2);
+    for (let i = 1; i < cards.length; i++) assert.ok(cards[i].top - cards[i - 1].bottom <= 24, JSON.stringify(cards));
+  }
+  const personalColumn = columns.find(cards => cards.some(card => card.title === 'Data Pribadi'));
+  assert.equal(personalColumn[0].title, 'Data Pribadi');
+  assert.ok(personalColumn.length > 1, 'Another card must occupy the space below personal data');
+  const backs = f.page.getByRole('button', { name: 'Kembali ke Daftar Jamaah', exact: true });
+  assert.equal(await backs.count(), 2);
+  for (const button of await backs.all()) {
+    const appearance = await button.evaluate(el => { const s = getComputedStyle(el); return { color: s.color, background: s.backgroundColor, border: s.borderTopColor, shadow: s.boxShadow }; });
+    assert.deepEqual(appearance, { color: 'rgb(122, 31, 31)', background: 'rgb(255, 255, 255)', border: 'rgb(122, 31, 31)', shadow: 'none' });
+  }
+  await assertLayout(f.page);
+  await assertContrast(f.page.locator('.customer-detail'));
 });

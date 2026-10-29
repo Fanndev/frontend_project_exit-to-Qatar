@@ -13,6 +13,44 @@
   justify-content: space-between;
 }
 
+.customer-detail .customer-detail-back {
+  border: 1px solid #7a1f1f;
+  background: #ffffff;
+  color: #7a1f1f;
+  box-shadow: none;
+}
+
+.customer-detail .customer-detail-back:hover {
+  background: #fff1f2;
+  color: #651818;
+}
+
+.customer-detail .customer-detail-section-title {
+  font-family: inherit;
+  letter-spacing: normal;
+}
+
+.customer-detail-data-grid {
+  column-gap: 1rem;
+}
+
+.customer-detail-data-grid > * {
+  display: inline-block;
+  vertical-align: top;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 1rem;
+  break-inside: avoid;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  box-shadow: none;
+}
+
+/* Data cards use borders for grouping rather than repeated shadows. */
+.customer-detail .shadow-sm {
+  box-shadow: none;
+}
+
 .customer-detail-hero {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -133,5 +171,11 @@
 
   .customer-detail-value {
     text-align: right;
+  }
+}
+
+@media (min-width: 1024px) {
+  .customer-detail-data-grid {
+    column-count: 2;
   }
 }
