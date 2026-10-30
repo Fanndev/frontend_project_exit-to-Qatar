@@ -1,26 +1,88 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Button } from "../../../../components/ui/button";
-import { useStaffAccount } from "../../../../hooks/useStaffAccount";
-import AdminLayout from "../../../../layouts/AdminLayout";
-import { useAuthStore } from "../../../../stores/authStore";
+import { MyForm, type FormFieldConfig } from "../../../../components/MyForm";
 import useStaffStore from "../../../../stores/staffStore";
-import { parseAccountId } from "../../../../utils/staffAccountFlow";
-import AccountForm from "./AccountForm";
+import { useShallow } from "zustand/shallow";
+import { Button } from "../../../../components/ui/button";
+import { ChevronLeft } from "lucide-react";
+
+const StaffFormField: FormFieldConfig[] = [
+  {
+    name: "username",
+    label: "Username Staff",
+    type: "text",
+    placeholder: "Masukkan username...",
+    required: true,
+  },
+  {
+    name: "email",
+    label: "Email Staff",
+    type: "email",
+    placeholder: "Masukkan email...",
+  },
+  {
+    name: "password",
+    label: "Password Staff",
+    type: "password",
+    placeholder: "Masukkan password...",
+  },
+  {
+    name: "is_active",
+    label: "Keaktifan",
+    type: "boolean",
+    placeholder: "Keaktifan Staff",
+  },
+];
 
 export default function StaffForm() {
-  const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const edit = params.has("id");
-  const id = parseAccountId(params.get("id"));
-  const loaded = useStaffAccount(id);
-  const role = useAuthStore(state => state.role);
-  const token = useAuthStore(state => state.accessToken);
-  const saving = useStaffStore(state => state.isSaving);
-  const error = edit && id === null ? "Akun tidak ditemukan. ID akun tidak valid." : loaded.result && !loaded.result.ok ? loaded.result.message : null;
+  const { isLoading, staffs, createData, updateData } = useStaffStore(
+    useShallow((state) => ({
+      isLoading: state.isLoading,
+      staffs: state.staffs,
+      createData: state.createData,
+      updateData: state.updateData,
+    })),
+  );
 
-  return <AdminLayout><section className="mx-auto max-w-2xl space-y-5 py-6">
-    <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="font-sans text-2xl font-bold text-slate-900">{edit ? "Edit Akun" : "Tambah Akun"}</h1><Button variant="outline" disabled={saving} onClick={() => navigate("/admin/staffs")}>Kembali ke Daftar Akun</Button></div>
-    {error ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800"><p className="font-semibold">{loaded.result && !loaded.result.ok && loaded.result.status === 403 ? "Akses ditolak" : "Akun tidak dapat dimuat"}</p><p className="mt-2">{error}</p>{id !== null && <Button variant="outline" className="mt-4" onClick={loaded.retry}>Coba Lagi</Button>}</div> : edit && loaded.loading ? <p role="status" className="rounded-xl border bg-white p-8 text-center text-sm text-slate-500">Memuat data akun…</p> : !edit || loaded.result?.ok ?
-      <AccountForm key={token + ":" + role + ":" + (id ?? "new")} account={loaded.result?.ok ? loaded.result.account : undefined} /> : null}
-  </section></AdminLayout>;
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const id = searchParams.get("id");
+
+  // Cari staff yang cocok langsung saat render, bukan di useEffect
+  const staff: any = staffs.find((item) => String(item.id) === id);
+
+  const handleCreate = async (data: any) => {
+    await createData(data);
+    navigate(-1);
+  };
+
+  const handleUpdate = async (data: any) => {
+    await updateData({ ...data, id });
+    navigate(-1);
+  };
+
+  return (
+    <div className="max-w-md mx-auto flex flex-col items-center justify-center h-screen gap-3 p-5 ">
+      <div className="flex justify-start gap-2 items-center w-full">
+        <Button onClick={() => navigate(-1)}>
+          <ChevronLeft /> Kembali
+        </Button>
+        <h2>{id ? "Ubah Data Staff" : "Tambah Data Staff"}</h2>
+      </div>
+
+      {id ? (
+        <MyForm
+          isLoading={isLoading}
+          fields={StaffFormField}
+          onSubmit={handleUpdate}
+          initialData={staff}
+        />
+      ) : (
+        <MyForm
+          isLoading={isLoading}
+          fields={StaffFormField}
+          onSubmit={handleCreate}
+        />
+      )}
+    </div>
+  );
 }

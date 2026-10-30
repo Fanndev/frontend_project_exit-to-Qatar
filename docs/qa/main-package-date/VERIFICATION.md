@@ -2,7 +2,7 @@
 
 Tanggal verifikasi: 30 Oktober 2026.
 
-## Baseline dan cakupan verifikasi awal
+## Baseline dan cakupan
 
 - FE: `main` lokal, `b0076cf`.
 - BE: `main` lokal, `1f96fc5`.
@@ -10,7 +10,7 @@ Tanggal verifikasi: 30 Oktober 2026.
   `origin/main` berada 37 commit di depan FE lokal dan 175 commit di depan BE
   lokal. Perbaikan ini sengaja memakai checkout main lama yang diminta.
 - Perubahan aplikasi hanya pada `src/components/GregorianDatePicker.tsx`.
-- Pada tahap verifikasi awal, belum commit, push, atau deploy ke produksi.
+- Pada verifikasi awal, belum commit, push, atau deploy ke produksi.
 
 ## Penyebab dan perbaikan
 
@@ -61,21 +61,23 @@ docker compose -f .qa_runtime/main-hotfix/compose.yml up -d --wait
 API lokal: `http://127.0.0.1:8000`. FE lokal memakai proxy `/api` ke API tersebut.
 Data lokal uji tidak berasal dari database produksi.
 
-## Integrasi dengan main terbaru
+## Pemulihan kompatibilitas dengan BE main lama
 
-Setelah hotfix disimpan pada commit `3dce7fd`, hasil pull `origin/main`
-(`9105d81`) digabungkan ke main lokal. Konflik `.gitignore` telah diselesaikan
-dengan mempertahankan aturan remote dan pengecualian cache lokal.
+Hotfix disimpan pada `3dce7fd`. Merge `2f208dd` kemudian membawa pembaruan
+`origin/main` termasuk kontrak autentikasi baru: role pada respons login dan
+endpoint `/accounts/me/`. BE main lama tidak menyediakan kontrak tersebut.
 
-Verifikasi ulang pada hasil gabungan:
+Atas permintaan pemulihan, merge `2f208dd` dibatalkan dengan parent pertama
+(`git revert -m 1`), sehingga aplikasi kembali persis ke `3dce7fd`:
+baseline FE lama `b0076cf` ditambah perbaikan tanggal dan regression harness.
+Riwayat main tidak ditulis ulang. Perubahan autentikasi dan dashboard dari
+merge tersebut tidak termasuk dalam versi pemulihan.
 
-- Build FE: PASS; ESLint komponen tanggal dan harness: PASS.
-- Regression harness tanggal: 10/10 PASS.
-- Semua `tests/*.test.mjs`: 70/70 PASS.
-- `test:admin-navigation`: FAIL pada nama menu Staff, `Laporan Tim` dibanding
-  `Tugas & Laporan Tim`. Kegagalan yang sama direproduksi dari arsip bersih
-  `origin/main` pada `9105d81`; file navigasi dan tesnya identik dengan remote.
-  Tidak ada perubahan navigasi dalam hotfix ini.
+Verifikasi versi pemulihan: build FE dan lint komponen/harness PASS,
+10/10 skenario tanggal PASS. Login browser ke BE main lama berhasil;
+halaman paket tetap dapat dibuka setelah reload, dan tanggal paket uji
+tetap `2026-11-20`. Sumber aplikasi dan dependency manifests identik
+dengan `3dce7fd`.
 
 ## Bukti
 

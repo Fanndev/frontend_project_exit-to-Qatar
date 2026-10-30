@@ -78,7 +78,6 @@
   --sidebar-accent-foreground:  var(--qatar-gold-light);
   --sidebar-border:             rgba(255,255,255,0.1);
   --sidebar-ring:               var(--qatar-gold);
-  --admin-sidebar-surface:      linear-gradient(160deg, #5C0F26 0%, #790D36 52%, #420817 100%);
 
   /* ── Radius ── */
   --radius:    0.5rem;
@@ -132,7 +131,6 @@
   --sidebar-accent-foreground:  var(--qatar-gold-light);
   --sidebar-border:             rgba(255,255,255,0.08);
   --sidebar-ring:               var(--qatar-gold);
-  --admin-sidebar-surface:      linear-gradient(160deg, #3D0A18 0%, #5C0F26 52%, #2A0711 100%);
 }
 
 /* ── Tailwind theme bridge ── */
@@ -607,11 +605,6 @@
    ============================================================ */
 
 @layer components {
-
-  .admin-sidebar[data-sidebar="sidebar"],
-  .admin-sidebar [data-sidebar="sidebar"] {
-    background: var(--admin-sidebar-surface);
-  }
 
   /* ── Container / Section ── */
   .container {

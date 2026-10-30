@@ -1,8 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
 import AdminLayout from "../../../../layouts/AdminLayout";
-import { DemoTeamTaskPage } from "../../../../features/admin-dashboard/DemoTeamTaskPage";
-import { getDashboardPreview } from "../../../../features/admin-dashboard/dashboardPreview";
-import { useSearchParams } from "react-router-dom";
 import api from "../../../../services/axios";
 import {
   AreaChart, Area,
@@ -205,11 +202,6 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function AdminReportsPage() {
-  const [params] = useSearchParams();
-  return getDashboardPreview() || params.get("view") === "team" ? <DemoTeamTaskPage /> : <ExistingAdminReportsPage />;
-}
-
-function ExistingAdminReportsPage() {
   const [revenueTab, setRevenueTab] = useState<"daily" | "weekly" | "monthly">("monthly");
   const [refreshing, setRefreshing] = useState(false);
   const [evaluationOpen, setEvaluationOpen] = useState(false);

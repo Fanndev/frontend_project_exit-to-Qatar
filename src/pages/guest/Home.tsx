@@ -14,8 +14,6 @@ import {
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 import useDestinationStore from "../../stores/destinationStore";
-import { feedbackPreviewEnabled } from '../../features/feedback/feedbackTransport';
-import { PublicTestimonials } from '../../features/feedback/PublicTestimonials';
 
 const renderIcon = (name: string) => {
   const props = { className: "text-[#8A1538] stroke-[1.8]", size: 24 };
@@ -497,7 +495,6 @@ const Home: React.FC = () => {
       </section>
 
       {/* --- TESTIMONIALS (Clean Design) --- */}
-      {feedbackPreviewEnabled() ? <PublicTestimonials /> : <>
       <section className="py-16 lg:py-24 bg-[#FDFBF7]">
         <div className="max-w-[1280px] mx-auto px-6 lg:px-8">
           <h4 className="text-[#D4AF37] font-bold tracking-widest text-[12px] lg:text-[14px] uppercase mb-2 text-center lg:text-left">
@@ -564,7 +561,6 @@ const Home: React.FC = () => {
       </section>
 
       {/* --- CALL TO ACTION FOOTER --- */}
-      </>}
       <section className="bg-[#8A1538] py-20 lg:py-32 relative overflow-hidden flex items-center justify-center">
         <div className="absolute inset-0 z-0 flex items-center justify-center opacity-10">
           <img

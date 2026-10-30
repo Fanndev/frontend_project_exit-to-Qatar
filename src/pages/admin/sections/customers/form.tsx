@@ -185,10 +185,10 @@ export default function CustomerForm() {
 
   return (
     <AdminLayout>
-      <div className="container mx-auto py-1 max-w-4xl">
+      <div className="container mx-auto py-8 max-w-4xl">
 
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div className="flex items-center justify-between gap-4 mb-6">
           <button
             onClick={() => navigate(-1)}
             className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors"
