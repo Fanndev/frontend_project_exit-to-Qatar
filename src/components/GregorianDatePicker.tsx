@@ -1,4 +1,4 @@
-import React from "react";
+import { useState } from "react";
 
 interface GregorianDatePickerProps {
   value: string; // Format: YYYY-MM-DD
@@ -13,8 +13,18 @@ export default function GregorianDatePicker({
   className = "",
   borderColorClass = "border-slate-200 focus-within:border-[#8A1538]",
 }: GregorianDatePickerProps) {
-  // value is YYYY-MM-DD
-  const [year, month, day] = value ? value.split("-") : ["", "", ""];
+  // Keep incomplete selections locally; the parent only receives a full ISO
+  // date or an empty value. Deriving each select from value loses partial input.
+  const [parts, setParts] = useState(() => value ? value.split("-") : ["", "", ""]);
+  const [lastValue, setLastValue] = useState(value);
+
+  // Synchronize externally loaded/cleared dates without erasing our own partial
+  // selections when onChange emits an empty value.
+  if (value !== lastValue) {
+    setLastValue(value);
+    setParts(value ? value.split("-") : ["", "", ""]);
+  }
+  const [year, month, day] = parts;
 
   const days = Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, "0"));
   const months = [
@@ -37,11 +47,12 @@ export default function GregorianDatePicker({
   const years = Array.from({ length: 5 }, (_, i) => String(currentYear - 1 + i));
 
   const handleSelectChange = (newDay: string, newMonth: string, newYear: string) => {
-    if (newDay && newMonth && newYear) {
-      onChange(`${newYear}-${newMonth}-${newDay}`);
-    } else {
-      onChange("");
-    }
+    const nextValue = newDay && newMonth && newYear
+      ? `${newYear}-${newMonth}-${newDay}`
+      : "";
+    setParts([newYear, newMonth, newDay]);
+    setLastValue(nextValue);
+    onChange(nextValue);
   };
 
   return (
