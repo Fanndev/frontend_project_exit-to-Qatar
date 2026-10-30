@@ -2,7 +2,7 @@
 
 Tanggal verifikasi: 30 Oktober 2026.
 
-## Baseline dan cakupan
+## Baseline dan cakupan verifikasi awal
 
 - FE: `main` lokal, `b0076cf`.
 - BE: `main` lokal, `1f96fc5`.
@@ -10,7 +10,7 @@ Tanggal verifikasi: 30 Oktober 2026.
   `origin/main` berada 37 commit di depan FE lokal dan 175 commit di depan BE
   lokal. Perbaikan ini sengaja memakai checkout main lama yang diminta.
 - Perubahan aplikasi hanya pada `src/components/GregorianDatePicker.tsx`.
-- Belum commit, push, atau deploy ke produksi.
+- Pada tahap verifikasi awal, belum commit, push, atau deploy ke produksi.
 
 ## Penyebab dan perbaikan
 
@@ -60,6 +60,22 @@ docker compose -f .qa_runtime/main-hotfix/compose.yml up -d --wait
 
 API lokal: `http://127.0.0.1:8000`. FE lokal memakai proxy `/api` ke API tersebut.
 Data lokal uji tidak berasal dari database produksi.
+
+## Integrasi dengan main terbaru
+
+Setelah hotfix disimpan pada commit `3dce7fd`, hasil pull `origin/main`
+(`9105d81`) digabungkan ke main lokal. Konflik `.gitignore` telah diselesaikan
+dengan mempertahankan aturan remote dan pengecualian cache lokal.
+
+Verifikasi ulang pada hasil gabungan:
+
+- Build FE: PASS; ESLint komponen tanggal dan harness: PASS.
+- Regression harness tanggal: 10/10 PASS.
+- Semua `tests/*.test.mjs`: 70/70 PASS.
+- `test:admin-navigation`: FAIL pada nama menu Staff, `Laporan Tim` dibanding
+  `Tugas & Laporan Tim`. Kegagalan yang sama direproduksi dari arsip bersih
+  `origin/main` pada `9105d81`; file navigasi dan tesnya identik dengan remote.
+  Tidak ada perubahan navigasi dalam hotfix ini.
 
 ## Bukti
 

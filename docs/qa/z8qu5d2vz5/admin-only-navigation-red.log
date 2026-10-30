@@ -1,0 +1,31 @@
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Only Super Admin may see account management
++ actual - expected
+
++ {
++   href: '/admin/staffs',
++   icon: 'staff',
++   label: 'Staff & Akses',
++   roles: [
++     'super_admin',
++     'staff'
++   ]
++ }
+- undefined
+    at file:///C:/Users/Administrator/.codex/worktrees/qa-account-access/frontend_project_exit-to-Qatar/scripts/test-admin-navigation.mjs:45:8 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: {
+    label: 'Staff & Akses',
+    icon: 'staff',
+    href: '/admin/staffs',
+    roles: [ 'super_admin', 'staff' ]
+  },
+  expected: undefined,
+  operator: 'strictEqual'
+}
+
+Node.js v20.20.2

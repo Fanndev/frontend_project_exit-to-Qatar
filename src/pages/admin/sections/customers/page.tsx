@@ -1,6 +1,8 @@
 import React from "react";
 import axios from "axios";
 import AdminLayout from "../../../../layouts/AdminLayout";
+import { DemoJamaahPage } from "../../../../features/admin-dashboard/DemoJamaahPage";
+import { getDashboardPreview } from "../../../../features/admin-dashboard/dashboardPreview";
 import { CustomSelect } from "../../../../components/ui/custom-select";
 import {
   Dialog,
@@ -3385,6 +3387,10 @@ function ActionReasonModal({
 // ─── Main Page ───────────────────────────────────────────────────────────────
 
 export default function AdminCustomerPage() {
+  return getDashboardPreview() ? <DemoJamaahPage /> : <ExistingAdminCustomerPage />;
+}
+
+function ExistingAdminCustomerPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -3403,6 +3409,7 @@ export default function AdminCustomerPage() {
   const initialBusNumber = queryParams.get("busNumber") || "";
   const initialPackageId = queryParams.get("package") || "";
   const initialPackageName = queryParams.get("packageName") || "";
+  const initialSearch = queryParams.get("search") || "";
   const initialVerified = (queryParams.get("verified") as "pending" | "verified" | "cancelled") || 
     (queryParams.get("bus") ? "verified" : (queryParams.get("status") === "cancelled" ? "cancelled" : (queryParams.get("status") === "verified" ? "verified" : "pending")));
 
@@ -3417,7 +3424,7 @@ export default function AdminCustomerPage() {
     seatNumber?: string;
     timestamp: number;
   } | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [filterStatus, setFilterStatus] = useState("");
   const [filterPassport, setFilterPassport] = useState("");
   const [filterVisa, setFilterVisa] = useState("");
@@ -3616,33 +3623,26 @@ export default function AdminCustomerPage() {
     []
   );
 
-  // Keep a stable ref to current secondary filter values
-  const currentFiltersRef = useRef({
-    filterStatus, filterPassport, filterVisa, filterPayment,
-    filterGender, filterPaketPayment, filterPaketCheckIn,
-    filterPaketId, filterPaketName, filterCheckIn, filterOrdering, searchQuery, filterBusId, filterCanEdit
-  });
+  const currentFilters = useCallback(() => ({
+    status: filterStatus, passport: filterPassport, visa: filterVisa,
+    payment: filterPayment, gender: filterGender,
+    paketPayment: filterPaketPayment, paketCheckIn: filterPaketCheckIn,
+    paketId: filterPaketId, packageName: filterPaketName, checkIn: filterCheckIn,
+    ordering: filterOrdering, search: searchQuery, busId: filterBusId, canEdit: filterCanEdit,
+  }), [filterStatus, filterPassport, filterVisa, filterPayment, filterGender, filterPaketPayment, filterPaketCheckIn, filterPaketId, filterPaketName, filterCheckIn, filterOrdering, searchQuery, filterBusId, filterCanEdit]);
+
+  // Keep the mapped request options stable for navigation and primary tab changes.
+  const currentFiltersRef = useRef(currentFilters());
   useEffect(() => {
-    currentFiltersRef.current = {
-      filterStatus, filterPassport, filterVisa, filterPayment,
-      filterGender, filterPaketPayment, filterPaketCheckIn,
-      filterPaketId, filterPaketName, filterCheckIn, filterOrdering, searchQuery, filterBusId, filterCanEdit
-    };
-  });
+    currentFiltersRef.current = currentFilters();
+  }, [currentFilters]);
 
   // Re-fetch whenever primary tab states change
   useEffect(() => {
-    const f = currentFiltersRef.current;
     fetchData({
       service: activeService,
       verified: verificationStatus,
-      status: f.filterStatus, passport: f.filterPassport, visa: f.filterVisa,
-      payment: f.filterPayment, gender: f.filterGender,
-      paketPayment: f.filterPaketPayment, paketCheckIn: f.filterPaketCheckIn,
-      paketId: f.filterPaketId, packageName: f.filterPaketName,
-      checkIn: f.filterCheckIn,
-      ordering: f.filterOrdering, search: f.searchQuery, busId: f.filterBusId,
-      canEdit: f.filterCanEdit,
+      ...currentFiltersRef.current,
     });
   }, [activeService, verificationStatus, fetchData]);
 
@@ -3659,18 +3659,23 @@ export default function AdminCustomerPage() {
     [activeService, verificationStatus, fetchData]
   );
 
-  const currentFilters = useCallback(() => ({
-    status: filterStatus, passport: filterPassport, visa: filterVisa,
-    payment: filterPayment, gender: filterGender,
-    paketPayment: filterPaketPayment, paketCheckIn: filterPaketCheckIn,
-    paketId: filterPaketId, packageName: filterPaketName, checkIn: filterCheckIn,
-    ordering: filterOrdering, search: searchQuery, busId: filterBusId, canEdit: filterCanEdit,
-  }), [filterStatus, filterPassport, filterVisa, filterPayment, filterGender, filterPaketPayment, filterPaketCheckIn, filterPaketId, filterPaketName, filterCheckIn, filterOrdering, searchQuery, filterBusId, filterCanEdit]);
-
   const debouncedApplyFilters = useMemo(
     () => debounce((opts: Parameters<typeof applyFilters>[0]) => applyFilters(opts), 500),
     [applyFilters]
   );
+
+  // The workspace search routes here with a URL query so the result remains shareable.
+  useEffect(() => {
+    if (!queryParams.has("search")) return;
+
+    setSearchQuery(initialSearch);
+    fetchData({
+      service: activeService,
+      verified: verificationStatus,
+      ...currentFiltersRef.current,
+      search: initialSearch,
+    });
+  }, [activeService, fetchData, initialSearch, queryParams, verificationStatus]);
 
    const handleResetAll = () => {
     setFilterStatus(""); setFilterPassport(""); setFilterVisa(""); setFilterPayment("");
@@ -4671,12 +4676,12 @@ export default function AdminCustomerPage() {
   return (
     <>
       <AdminLayout>
-        <div className="container mx-auto py-10">
-          <h1>
-            Data{" "}
-            {location.pathname.split("/")[2].charAt(0).toUpperCase() +
-              location.pathname.split("/")[2].slice(1)}
-          </h1>
+        <div className="container mx-auto py-1">
+          <header className="mb-5">
+            <p className="mb-1 text-xs font-medium text-muted-foreground">Operasional / Jamaah</p>
+            <h1 className="font-bold text-foreground">Data Jamaah</h1>
+            <p className="mt-2 text-sm text-muted-foreground">Kelola pendaftaran, dokumen, dan kesiapan perjalanan jamaah.</p>
+          </header>
 
           {/* ── Active Package Banner ── */}
           {selectedPackageDetails && (
@@ -4877,7 +4882,7 @@ export default function AdminCustomerPage() {
           })()}
 
           {/* ─── Toolbar row ─── */}
-          <div className="flex flex-col md:flex-row justify-between gap-3 py-3">
+          <div className="flex flex-col md:flex-row justify-between gap-3 rounded-xl border border-border bg-white p-3">
             {/* Search */}
             <div className="relative flex-1 max-w-xl">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />

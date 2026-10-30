@@ -1,0 +1,3 @@
+4:41:22 AM [vite] (client) Re-optimizing dependencies because vite config has changed
+PASS: create roles, required/omitted password, direct URL/reload, confirmation/cancel, retained field errors/403/last-admin, ignored role, duplicate submit, Staff payload/guard, keyboard/mobile, own downgrade/deactivation.
+Browser evidence: docs/qa/staff-account-flow

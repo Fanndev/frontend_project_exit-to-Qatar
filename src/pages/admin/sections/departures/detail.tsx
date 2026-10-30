@@ -90,6 +90,9 @@ export default function DepartureDetail() {
   const [totalJamaah, setTotalJamaah] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [exporting, setExporting] = useState(false);
+  const [passportExportOpen, setPassportExportOpen] = useState(false);
+  const [passportVariantId, setPassportVariantId] = useState("");
+  const [exportingPassports, setExportingPassports] = useState(false);
   const [selectedBusId, setSelectedBusId] = useState("");
   const [selectedReadiness, setSelectedReadiness] = useState("");
   const [selectedCheckInStatus, setSelectedCheckInStatus] = useState("");
@@ -304,6 +307,57 @@ export default function DepartureDetail() {
     }
   };
 
+  const handleExportPassports = async () => {
+    if (!id || !passportVariantId || exportingPassports) return;
+    const variant = packageData?.variants?.find((item: any) => String(item.id) === passportVariantId);
+    if (!variant) {
+      toast.error("Pilih variant paket yang tersedia terlebih dahulu.");
+      return;
+    }
+    setExportingPassports(true);
+    try {
+      const response = await api.get("/v1/jamaah/export-passports-pdf/", {
+        params: { package_id: id, variant_id: passportVariantId },
+        responseType: "blob",
+        timeout: 300000,
+      });
+      const downloadUrl = window.URL.createObjectURL(response.data);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = `Paspor_${packageData.name}_${variant.name}.pdf`.replace(/[\\/:*?"<>|]/g, "_");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(downloadUrl), 1000);
+      const missingCount = Number(response.headers["x-passport-missing-count"] || 0);
+      if (missingCount > 0) {
+        toast.warn(`PDF diunduh. ${missingCount} scan paspor tidak tersedia atau rusak; keterangannya dicantumkan dalam PDF.`);
+      } else {
+        toast.success(`PDF paspor variant ${variant.name} berhasil diunduh.`);
+      }
+      setPassportExportOpen(false);
+    } catch (error: any) {
+      let message = "Gagal mengunduh PDF paspor. Silakan coba lagi.";
+      const status = error.response?.status;
+      if (status >= 500) {
+        message = `Server gagal menyiapkan PDF paspor (HTTP ${status}). Hubungi pengelola backend dengan kode ini.`;
+      } else if (error.code === "ECONNABORTED") {
+        message = "Waktu menunggu PDF paspor habis. Hubungi pengelola backend untuk memeriksa proses ekspor.";
+      }
+      if (error.response?.data instanceof Blob) {
+        try {
+          const body = JSON.parse(await error.response.data.text());
+          message = body.detail || body.message || message;
+        } catch {
+          // Keep the HTTP status message for non-JSON error responses.
+        }
+      }
+      toast.error(message);
+    } finally {
+      setExportingPassports(false);
+    }
+  };
+
   // Handle Search Debounce
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -359,7 +413,9 @@ export default function DepartureDetail() {
         return (
           <div>
             <div className="font-semibold text-gray-900 text-sm">{item.full_name}</div>
-            <div className="text-xs text-gray-500 font-medium mt-0.5">{variantName}</div>
+            <span className="inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200 max-w-full" title={String(variantName)}>
+              📦 {variantName}
+            </span>
           </div>
         );
       },
@@ -863,7 +919,7 @@ export default function DepartureDetail() {
                 <p className="text-xs text-slate-500 font-normal">Saring dan temukan data jamaah secara cepat dan akurat</p>
               </div>
             </div>
-            <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+            <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
               {isAnyFilterActive && (
                 <button
                   type="button"
@@ -874,6 +930,18 @@ export default function DepartureDetail() {
                   <span>Reset Filter</span>
                 </button>
               )}
+              <Button
+                onClick={() => {
+                  const variants = packageData.variants || [];
+                  setPassportVariantId(variants.length === 1 ? String(variants[0].id) : "");
+                  setPassportExportOpen(true);
+                }}
+                disabled={exportingPassports}
+                className="flex items-center justify-center gap-2 bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-xs h-9 px-4 rounded-xl font-bold shadow-xs"
+              >
+                <Download className="w-4 h-4" />
+                {exportingPassports ? "Menyiapkan Paspor..." : "Download Paspor PDF"}
+              </Button>
               <Button
                 onClick={handleExportPDF}
                 disabled={exporting}
@@ -1023,6 +1091,43 @@ export default function DepartureDetail() {
       </div>
 
       {/* ── Modal Preview Paspor Jamaah ── */}
+      <Dialog open={passportExportOpen} onOpenChange={(open) => { if (!exportingPassports) setPassportExportOpen(open); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Download Paspor per Variant Paket</DialogTitle>
+            <DialogDescription>
+              Semua paspor jamaah terverifikasi pada variant pilihan akan digabungkan menjadi satu PDF, termasuk halaman endorsement jika tersedia.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <label htmlFor="passport-export-variant" className="text-sm font-semibold text-slate-700">Variant paket</label>
+            <select
+              id="passport-export-variant"
+              value={passportVariantId}
+              onChange={(event) => setPassportVariantId(event.target.value)}
+              disabled={exportingPassports}
+              className="w-full rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-sm text-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-300"
+            >
+              <option value="">Pilih variant paket...</option>
+              {(packageData.variants || []).map((variant: any) => (
+                <option key={variant.id} value={String(variant.id)}>{variant.name}</option>
+              ))}
+            </select>
+            {!(packageData.variants?.length) && (
+              <p className="text-sm text-amber-700">Paket ini belum memiliki variant yang dapat dipilih.</p>
+            )}
+            <p className="text-xs text-slate-500">Download mencakup seluruh jamaah pada variant ini, tanpa mengikuti filter atau halaman tabel yang sedang dibuka.</p>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" disabled={exportingPassports} onClick={() => setPassportExportOpen(false)}>Batal</Button>
+            <Button onClick={handleExportPassports} disabled={!passportVariantId || exportingPassports} className="bg-violet-700 hover:bg-violet-800 text-white">
+              <Download className="mr-2 h-4 w-4" />
+              {exportingPassports ? "Menyiapkan PDF..." : "Download PDF Paspor"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={isPassportModalOpen} onOpenChange={setIsPassportModalOpen}>
         <DialogContent className="max-w-md md:max-w-xl max-h-[90vh] overflow-y-auto bg-white rounded-3xl p-6 border border-slate-100 shadow-2xl">
           <DialogHeader className="border-b border-slate-100 pb-4">

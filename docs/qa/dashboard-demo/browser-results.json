@@ -1,0 +1,87 @@
+{
+  "results": [
+    {
+      "role": "admin",
+      "status": "PASS",
+      "assertions": "summary/monitoring/countdown/services/tasks/read-only/refresh/responsive/finance"
+    },
+    {
+      "role": "staff",
+      "status": "PASS",
+      "assertions": "summary/monitoring/countdown/services/tasks/read-only/refresh/responsive/finance"
+    }
+  ],
+  "requests": [
+    {
+      "role": "admin",
+      "url": "http://127.0.0.1:5201/api/v1/accounts/me/",
+      "method": "GET"
+    },
+    {
+      "role": "admin",
+      "url": "http://127.0.0.1:5201/api/v1/accounts/me/",
+      "method": "GET"
+    },
+    {
+      "role": "admin",
+      "url": "http://127.0.0.1:5201/api/v1/accounts/me/",
+      "method": "GET"
+    },
+    {
+      "role": "admin",
+      "url": "http://127.0.0.1:5201/api/v1/admin/reports/dashboard/",
+      "method": "GET"
+    },
+    {
+      "role": "admin",
+      "url": "http://127.0.0.1:5201/api/v1/admin/reports/revenue/?period=monthly",
+      "method": "GET"
+    },
+    {
+      "role": "admin",
+      "url": "http://127.0.0.1:5201/api/v1/admin/reports/packages/performance/?limit=100",
+      "method": "GET"
+    },
+    {
+      "role": "admin",
+      "url": "http://127.0.0.1:5201/api/v1/admin/reports/dashboard/",
+      "method": "GET"
+    },
+    {
+      "role": "admin",
+      "url": "http://127.0.0.1:5201/api/v1/admin/reports/revenue/?period=monthly",
+      "method": "GET"
+    },
+    {
+      "role": "admin",
+      "url": "http://127.0.0.1:5201/api/v1/admin/reports/packages/performance/?limit=100",
+      "method": "GET"
+    },
+    {
+      "role": "staff",
+      "url": "http://127.0.0.1:5202/api/v1/accounts/me/",
+      "method": "GET"
+    },
+    {
+      "role": "staff",
+      "url": "http://127.0.0.1:5202/api/v1/accounts/me/",
+      "method": "GET"
+    },
+    {
+      "role": "staff",
+      "url": "http://127.0.0.1:5202/api/v1/accounts/me/",
+      "method": "GET"
+    },
+    {
+      "role": "staff",
+      "url": "http://127.0.0.1:5202/api/v1/admin/reports/dashboard/",
+      "method": "GET"
+    },
+    {
+      "role": "staff",
+      "url": "http://127.0.0.1:5202/api/v1/admin/reports/dashboard/",
+      "method": "GET"
+    }
+  ],
+  "errors": []
+}
