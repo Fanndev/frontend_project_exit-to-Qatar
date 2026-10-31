@@ -277,7 +277,7 @@ const Home: React.FC = () => {
                 Pilih Pelayanan
               </Link>
               <Link
-                to="/login"
+                to="/admin/login"
                 className="font-bold px-6 sm:px-8 py-3 sm:py-3.5 rounded-full text-sm sm:text-[15px] text-white bg-white/15 hover:bg-white/25 backdrop-blur-2xl border border-white/25 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] hover:scale-[1.03] active:scale-[0.98] transition-all duration-200 inline-flex items-center justify-center select-none"
               >
                 Profile Admin
@@ -351,13 +351,24 @@ const Home: React.FC = () => {
                 <span className="font-serif font-bold">Misykat</span>{" "}
                 <span className="font-serif italic font-bold">Group</span>
               </h2>
-              <div className="space-y-4 text-gray-700/90 text-xs sm:text-[13.5px] leading-relaxed">
+              <div className="space-y-3.5 text-gray-700/90 text-xs sm:text-[13.5px] leading-relaxed">
                 <p className="text-justify sm:text-left">
-                  MISYKAT GROUP adalah perusahaan yang hadir untuk memberikan solusi perjalanan dan layanan visa bagi jamaah dengan pelayanan yang profesional, terorganisir, dan terpercaya. Kami menggabungkan pengalaman operasional, pendampingan jamaah, serta sistem pelayanan yang terintegrasi untuk memberikan perjalanan yang lebih mudah dan nyaman.
+                  <strong>MISYKAT GROUP</strong> hadir memberikan solusi terpadu perjalanan lintas batas dan pengurusan visa yang profesional, terorganisir, dan terpercaya. Melalui layanan utama <strong>Exit Qatar by Misykat</strong>, kami memfasilitasi kebutuhan pembaruan visa jamaah dan ekspatriat dengan transportasi bus eksekutif, akomodasi nyaman di Doha, serta asistensi dokumen resmi.
                 </p>
                 <p className="text-justify sm:text-left">
-                  Melalui berbagai layanan seperti Exit Qatar, Visa Only, Re-Activation Visa, dan Paket LA Grup, Misykat Group berkomitmen membantu setiap jamaah mendapatkan solusi perjalanan yang sesuai dengan kebutuhan mereka. Dengan dukungan tim yang berpengalaman dan pelayanan yang responsif, kami terus berkembang untuk memberikan pengalaman perjalanan yang aman, nyaman, dan berkesan.
+                  Didukung tim lapangan berpengalaman dan sistem manifest real-time, kami siap mendampingi perjalanan Anda dari keberangkatan hingga proses re-entry ke Arab Saudi dengan aman, efisien, dan lancar.
                 </p>
+              </div>
+
+              {/* Tombol ke Profil Lengkap Tentang Kami */}
+              <div className="pt-6">
+                <Link
+                  to="/tentang-kami"
+                  className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl !bg-brand-primary hover:!bg-[#72112e] !text-white text-xs sm:text-sm font-bold shadow-xs hover:shadow-md transition-all duration-200 group active:scale-[0.98] cursor-pointer"
+                >
+                  <span>Lihat Profil Lengkap</span>
+                  <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
+                </Link>
               </div>
             </div>
 

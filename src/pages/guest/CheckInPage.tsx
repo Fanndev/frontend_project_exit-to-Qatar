@@ -1,11 +1,14 @@
-import React from "react";
+import React, {useRef, useState} from "react";
+import {QRCodeSVG} from "qrcode.react";
+import {ticketAvailability} from "../../utils/guestTicket";
+import {downloadTicketImage} from "../../utils/ticketGenerator";
 import { useNavigate } from "react-router-dom";
-import { 
-  ChevronLeft, 
-  QrCode, 
-  MapPin, 
-  Bus, 
-  User, 
+import {
+  ChevronLeft,
+  QrCode,
+  MapPin,
+  Bus,
+  User,
   Calendar,
   Download,
   Share2,
@@ -33,6 +36,9 @@ const formatDate = (dateString: string) => {
 const CheckInPage: React.FC = () => {
   const { currentJamaah, selectedPaket, currentInvoice } = useBookingStore();
   const navigate = useNavigate();
+  const [ticketMessage, setTicketMessage] = useState('');
+  const [saving, setSaving] = useState(false);
+  const busy = useRef(false);
 
   if (!currentJamaah || !selectedPaket) {
     return (
@@ -40,7 +46,7 @@ const CheckInPage: React.FC = () => {
         <QrCode size={64} className="text-gray-200 mb-4" />
         <h2 className="text-xl font-bold mb-2">Tiket Tidak Ditemukan</h2>
         <p className="text-gray-500 mb-8">Silakan selesaikan pendaftaran dan pembayaran terlebih dahulu.</p>
-        <button 
+        <button
           onClick={() => navigate("/jadwal-bus")}
           className="bg-[#8B1E3F] text-white px-8 py-4 rounded-2xl font-bold"
         >
@@ -51,26 +57,49 @@ const CheckInPage: React.FC = () => {
   }
 
   // ✅ QR Token hanya valid jika disetujui (approved) oleh admin DAN invoice fully_paid
-  const invoiceStatus = currentInvoice?.status || currentJamaah.invoice?.status || (currentJamaah as any).payment_status;
-  const isFullyPaid = invoiceStatus === "fully_paid";
-  const isApprovedStatus = currentJamaah.status && ["registered", "active", "departed", "returned"].includes(currentJamaah.status.toLowerCase());
-  const hasValidQrToken = currentJamaah.qr_token && currentJamaah.qr_token !== "PENDING" && isApprovedStatus && isFullyPaid;
+  const availability = ticketAvailability(currentJamaah, selectedPaket.id, currentInvoice);
+  const hasValidQrToken = availability.eligible;
   // Deteksi has_visa_only dari paket — sembunyikan info bus/kursi jika iya
-  const isVisaOnly = (selectedPaket as any).has_visa_only === true;
+  const isVisaOnly = currentJamaah.service_type === 'visa_only' || currentJamaah.service_type === 'reactivation_visa';
+
+  const saveTicket = async () => {
+    if (!hasValidQrToken || busy.current) return;
+    busy.current = true; setSaving(true); setTicketMessage('');
+    try {
+      await downloadTicketImage('guest-eticket-qr', {
+        fullName: currentJamaah.full_name, packageName: selectedPaket.name,
+        passportNumber: currentJamaah.passport_number ?? '—',
+        busNumber: currentJamaah.bus?.bus_number, seatNumber: currentJamaah.seat_number,
+      });
+      setTicketMessage('Tiket berhasil disiapkan untuk diunduh.');
+    } catch { setTicketMessage('Tiket belum dapat diunduh. Silakan coba lagi.'); }
+    finally { busy.current = false; setSaving(false); }
+  };
+  const shareTicket = async () => {
+    if (!hasValidQrToken) return;
+    const text = `E-Ticket ExitByMisykat\nNama: ${currentJamaah.full_name}\nPaket: ${selectedPaket.name}\nTanggal: ${formatDate(selectedPaket.departure_date)}`;
+    try {
+      if (navigator.share) await navigator.share({title:'Informasi E-Ticket ExitByMisykat', text});
+      else { await navigator.clipboard.writeText(text); setTicketMessage('Informasi tiket disalin. File QR dapat diunduh melalui Simpan Tiket.'); }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) setTicketMessage('Informasi tiket belum dapat dibagikan. Silakan unduh tiket terlebih dahulu.');
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#8B1E3F] pb-20">
       {/* Header */}
       <div className="px-6 pt-12 pb-6 flex items-center justify-between">
-        <span
-          role="button"
+        <button
+          type="button"
+          aria-label="Kembali ke beranda"
           onClick={() => navigate("/")}
           className="p-2 -ml-2 text-white/80 hover:bg-white/10 rounded-full transition-colors cursor-pointer flex items-center justify-center"
         >
           <ChevronLeft size={24} />
-        </span>
+        </button>
         <h1 className="text-xl font-bold text-white">E-Ticket & Check-in</h1>
-        <button className="p-2 text-white/80">
+        <button type="button" aria-label="Bagikan informasi tiket" onClick={() => void shareTicket()} disabled={!hasValidQrToken} className="p-2 text-white/80 disabled:opacity-40">
           <Share2 size={20} />
         </button>
       </div>
@@ -86,7 +115,7 @@ const CheckInPage: React.FC = () => {
                 <h2 className="text-xl font-bold text-[#111]">{currentJamaah.full_name}</h2>
               </div>
               <div className="bg-emerald-50 text-emerald-600 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider">
-                Confirmed
+                {availability.label}
               </div>
             </div>
 
@@ -142,14 +171,10 @@ const CheckInPage: React.FC = () => {
             {hasValidQrToken ? (
               <div className="bg-gray-50 p-6 rounded-[32px] inline-block shadow-inner">
                  <div className="w-48 h-48 bg-white flex items-center justify-center rounded-2xl border-2 border-gray-100 overflow-hidden">
-                   <img 
-                     src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${currentJamaah.qr_token}`}
-                     alt="Ticket QR"
-                     className="w-full h-full p-2"
-                   />
+                   <QRCodeSVG id="guest-eticket-qr" value={currentJamaah.qr_token!} size={180} level="H" includeMargin aria-label="QR check-in tiket" />
                  </div>
                  <p className="mt-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">
-                   Token: {currentJamaah.qr_token}
+                   QR khusus untuk verifikasi petugas
                  </p>
               </div>
             ) : (
@@ -183,11 +208,13 @@ const CheckInPage: React.FC = () => {
 
         {/* Action Buttons */}
         <div className="flex gap-4">
-          <button className="flex-1 bg-white/10 hover:bg-white/20 text-white font-bold py-5 rounded-[24px] flex items-center justify-center gap-3 transition-all backdrop-blur-sm border border-white/10">
+          <button type="button" onClick={() => void saveTicket()} disabled={!hasValidQrToken || saving} className="flex-1 bg-white/10 hover:bg-white/20 text-white font-bold py-5 rounded-[24px] flex items-center justify-center gap-3 transition-all backdrop-blur-sm border border-white/10 disabled:opacity-40">
             <Download size={20} />
-            Simpan Tiket
+            {saving ? 'Menyiapkan Tiket...' : 'Simpan Tiket'}
           </button>
         </div>
+
+        {ticketMessage && <p role="status" className="text-sm text-white text-center">{ticketMessage}</p>}
 
         {/* Information Box */}
         <div className="bg-blue-500/10 border border-blue-500/20 p-5 rounded-[24px] flex gap-4">

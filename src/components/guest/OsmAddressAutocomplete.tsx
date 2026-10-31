@@ -205,7 +205,7 @@ export const OsmAddressAutocomplete: React.FC<OsmAddressAutocompleteProps> = ({
           placeholder={placeholder}
           value={inputValue}
           onChange={handleInputChange}
-          className="w-full bg-transparent border-none outline-none font-bold text-gray-900 placeholder:text-gray-450 text-[14px]"
+          className="w-full !bg-transparent !border-0 !outline-none font-bold text-gray-900 placeholder:text-gray-450 text-[14px] !p-0 !min-h-0 !shadow-none focus:!ring-0"
         />
         {loadingSuggestions ? (
           <Loader2 size={16} className="animate-spin text-[#8A1538] shrink-0" />

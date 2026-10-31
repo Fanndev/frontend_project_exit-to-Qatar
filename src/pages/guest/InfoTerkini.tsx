@@ -11,7 +11,7 @@ import {
   Sparkles,
   Check,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../../components/guest/Navbar";
 import Footer from "../../components/guest/Footer";
 import useDestinationStore from "../../stores/destinationStore";
@@ -114,7 +114,7 @@ const InfoTerkini: React.FC = () => {
                   placeholder="Cari destinasi, museum, masjid, atau tips re-entry..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-transparent border-none py-2 px-3 text-xs sm:text-sm text-gray-800 placeholder:text-gray-400 outline-none font-medium"
+                  className="w-full !bg-transparent !border-0 py-2 px-3 text-xs sm:text-sm text-gray-800 placeholder:text-gray-400 !outline-none font-medium !min-h-0 !shadow-none focus:!ring-0"
                 />
                 {searchQuery && (
                   <button
@@ -205,9 +205,9 @@ const InfoTerkini: React.FC = () => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             {filteredDestinations.map((dest) => (
-              <div
+              <Link
                 key={dest.id}
-                onClick={() => handleCardClick(dest)}
+                to={`/infoterkini/${dest.id}`}
                 className="group bg-white rounded-2xl overflow-hidden border border-gray-200/80 shadow-xs hover:shadow-xl hover:border-brand-primary/20 transition-all duration-300 cursor-pointer flex flex-col h-full hover:-translate-y-1"
               >
                 {/* Image & Badge Container */}
@@ -252,7 +252,7 @@ const InfoTerkini: React.FC = () => {
                     </span>
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         )}
@@ -393,7 +393,7 @@ const InfoTerkini: React.FC = () => {
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
               <a
-                href="https://wa.me/966500000000"
+                href="/kontak"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full sm:w-auto px-6 py-3.5 bg-brand-gold hover:brightness-110 active:scale-95 text-gray-950 font-bold text-xs sm:text-sm rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"

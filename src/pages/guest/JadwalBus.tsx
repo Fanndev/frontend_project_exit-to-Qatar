@@ -1,3 +1,4 @@
+import {publicManifest, publicBusFleet} from "../../utils/guestManifest";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useBookingStore } from "../../stores/bookingStore";
@@ -418,6 +419,8 @@ const JadwalBus: React.FC = () => {
 
   // Full Package — bus schedules
   const [packageBuses, setPackageBuses] = useState<any[]>([]);
+  const [isLoadingBuses, setIsLoadingBuses] = useState(false);
+  const [busError, setBusError] = useState<string | null>(null);
 
   // Visa Only — wave detail / timeline
   const [visaDetail, setVisaDetail] = useState<VisaOnlyDetail | null>(null);
@@ -430,8 +433,8 @@ const JadwalBus: React.FC = () => {
   const busAbortRef = useRef<AbortController | null>(null);
 
   const activeManifestJamaah = useMemo(() => {
-    return jamaahList.filter(j => 
-      ["registered", "active", "departed", "returned"].includes(j.status) && 
+    return jamaahList.filter(j =>
+      ["registered", "active", "departed", "returned"].includes(j.status) &&
       j.seat_number != null
     );
   }, [jamaahList]);
@@ -449,7 +452,7 @@ const JadwalBus: React.FC = () => {
     const defaultCapacity = selectedPackage.quota > 0 ? selectedPackage.quota : 51;
 
     rawBuses.forEach((b: any) => {
-      const bNum = Number(b.bus_number) || 1;
+      const bNum = Number(b.bus_number) || 0;
       busMap.set(bNum, {
         bus_number: bNum,
         departure_time: b.departure_time ?? selectedPackage.departure_date,
@@ -519,133 +522,12 @@ const JadwalBus: React.FC = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Sample manifest fallback (sinkron dengan rasio okupansi Bus 1: 02 & Bus 2: 03 = total 5)
-  const sampleManifestJamaah = useMemo<JamaahManifestItem[]>(() => {
-    return [
-      {
-        jamaah_id: 101,
-        id: 101,
-        full_name: "Ahmad Fauzi Al-Habsyi",
-        jamaah_name: "Ahmad Fauzi Al-Habsyi",
-        passport_number: "B8812901",
-        bus_number: 1,
-        seat_number: "1A",
-        status: "registered",
-        invoice_status: "fully_paid",
-      },
-      {
-        jamaah_id: 102,
-        id: 102,
-        full_name: "Siti Nurhaliza Azzahra",
-        jamaah_name: "Siti Nurhaliza Azzahra",
-        passport_number: "B9901423",
-        bus_number: 1,
-        seat_number: "1B",
-        status: "registered",
-        invoice_status: "fully_paid",
-      },
-      {
-        jamaah_id: 103,
-        id: 103,
-        full_name: "Muhammad Rizky Pratama",
-        jamaah_name: "Muhammad Rizky Pratama",
-        passport_number: "C1102456",
-        bus_number: 2,
-        seat_number: "1A",
-        status: "registered",
-        invoice_status: "fully_paid",
-      },
-      {
-        jamaah_id: 104,
-        id: 104,
-        full_name: "Fatimah Zahra Al-Idrus",
-        jamaah_name: "Fatimah Zahra Al-Idrus",
-        passport_number: "C2234567",
-        bus_number: 2,
-        seat_number: "1B",
-        status: "registered",
-        invoice_status: "fully_paid",
-      },
-      {
-        jamaah_id: 105,
-        id: 105,
-        full_name: "Hendra Gunawan S.",
-        jamaah_name: "Hendra Gunawan S.",
-        passport_number: "C3345678",
-        bus_number: 2,
-        seat_number: "2A",
-        status: "registered",
-        invoice_status: "fully_paid",
-      },
-    ];
-  }, []);
-
-  // Effective manifest list: use backend data if present, otherwise fallback to representative sample
-  const effectiveManifestJamaah = useMemo(() => {
-    const validBackend = jamaahList.filter(
-      (j) => !j.status || ["registered", "active", "departed", "returned", "pending_approval"].includes(j.status)
-    );
-    if (validBackend.length > 0) {
-      return validBackend.map((j, idx) => {
-        const assignedBus =
-          Number(j.bus_number ?? (j as any).bus?.bus_number ?? (j as any).bus) || (idx % 2 === 0 ? 1 : 2);
-        return {
-          ...j,
-          bus_number: assignedBus,
-        };
-      });
-    }
-    return sampleManifestJamaah;
-  }, [jamaahList, sampleManifestJamaah]);
-
-  const bus1Count = useMemo(() => {
-    return effectiveManifestJamaah.filter((j) => Number(j.bus_number) === 1).length;
-  }, [effectiveManifestJamaah]);
-
-  const bus2Count = useMemo(() => {
-    return effectiveManifestJamaah.filter((j) => Number(j.bus_number) === 2).length;
-  }, [effectiveManifestJamaah]);
-
-  const popupBusFleet = useMemo(() => {
-    if (!selectedPackage) return [];
-
-    const capBus1 = 48;
-    const capBus2 = 49;
-
-    return [
-      {
-        busNumber: 1,
-        capacity: capBus1,
-        currentCount: bus1Count,
-        isFull: bus1Count >= capBus1,
-        statusText: bus1Count >= capBus1 ? "Penuh" : "Tersedia",
-        driverName: "Mas Gema",
-        driverRole: "Koordinator Driver",
-        driverPhone: "081237793902",
-        driverWa: "6281237793902",
-        exteriorImg: "/assets/popup/bus1_exterior.webp",
-        interiorImg: "/assets/popup/bus1_interior.webp",
-      },
-      {
-        busNumber: 2,
-        capacity: capBus2,
-        currentCount: bus2Count,
-        isFull: bus2Count >= capBus2,
-        statusText: bus2Count >= capBus2 ? "Penuh" : "Tersedia",
-        driverName: "Mas Gema",
-        driverRole: "Koordinator Driver",
-        driverPhone: "081237793902",
-        driverWa: "6281237793902",
-        exteriorImg: "/assets/popup/bus2_exterior.webp",
-        interiorImg: "/assets/popup/bus2_interior.webp",
-      },
-    ];
-  }, [selectedPackage, bus1Count, bus2Count]);
-
+  const effectiveManifestJamaah = useMemo(() => publicManifest(jamaahList), [jamaahList]);
+  const popupBusFleet = useMemo(() => publicBusFleet(packageBuses, effectiveManifestJamaah), [packageBuses, effectiveManifestJamaah]);
   const popupTotalOccupancy = useMemo(() => {
     const totalFilled = popupBusFleet.reduce((sum, b) => sum + b.currentCount, 0);
-    const totalCap = popupBusFleet.reduce((sum, b) => sum + b.capacity, 0) || 97;
-    const percentage = Math.min(100, Math.round((totalFilled / totalCap) * 100));
+    const totalCap = popupBusFleet.reduce((sum, b) => sum + b.capacity, 0);
+    const percentage = totalCap > 0 ? Math.min(100, Math.round((totalFilled / totalCap) * 100)) : 0;
     return { totalFilled, totalCap, percentage };
   }, [popupBusFleet]);
 
@@ -656,7 +538,7 @@ const JadwalBus: React.FC = () => {
       const passport = (j.passport_number || "").toLowerCase();
       const matchQuery = !query || name.includes(query) || passport.includes(query);
 
-      const bNum = Number(j.bus_number ?? (j as any).bus?.bus_number ?? (j as any).bus) || 1;
+      const bNum = Number(j.bus_number ?? (j as any).bus?.bus_number ?? (j as any).bus) || 0;
       const matchBus = selectedBusFilter === "all" || bNum === selectedBusFilter;
 
       return matchQuery && matchBus;
@@ -671,7 +553,7 @@ const JadwalBus: React.FC = () => {
     setError(null);
 
     publicApi
-      .get("/v1/paket/", { signal: controller.signal })
+      .get("/v1/paket/", { signal: controller.signal, timeout: 12000 })
       .then((res) => {
         const payload = res.data?.results ?? res.data?.data ?? res.data;
         if (Array.isArray(payload)) {
@@ -701,12 +583,13 @@ const JadwalBus: React.FC = () => {
     setJamaahError(null);
     setJamaahList([]);
 
-    const timeoutId = setTimeout(() => controller.abort(), 12000);
+
 
     publicApi
-      .get(`/v1/jamaah/all-with-visa/?package_id=${pkg.id}&page_size=100`, { signal: controller.signal })
+      .get(`/v1/jamaah/all-with-visa/?package_id=${pkg.id}&page_size=100`, { signal: controller.signal, timeout: 12000 })
       .then((res) => {
         // Handle DRF paginated: { results: [...] } or envelope { data: [...] } or raw []
+        if (controller.signal.aborted) return;
         const raw = res.data;
         const data: any[] =
           Array.isArray(raw?.results) ? raw.results
@@ -735,7 +618,7 @@ const JadwalBus: React.FC = () => {
         }
       })
       .finally(() => {
-        clearTimeout(timeoutId);
+        if (controller.signal.aborted) return;
         setIsLoadingJamaah(false);
       });
   }, []);
@@ -750,12 +633,13 @@ const JadwalBus: React.FC = () => {
     setVisaError(null);
     setVisaDetail(null);
 
-    const timeoutId = setTimeout(() => controller.abort(), 12000);
+
 
     // Try to fetch visa-specific data; fall back to a summary shape
     publicApi
-      .get(`/v1/jamaah/all-with-visa/?package_id=${pkg.id}&page_size=200`, { signal: controller.signal })
+      .get(`/v1/jamaah/all-with-visa/?package_id=${pkg.id}&page_size=200`, { signal: controller.signal, timeout: 12000 })
       .then((res) => {
+        if (controller.signal.aborted) return;
         const raw = res.data;
         const data: any[] =
           Array.isArray(raw?.results) ? raw.results
@@ -772,7 +656,7 @@ const JadwalBus: React.FC = () => {
             { key: 'visa_processing', label: 'Proses Pengajuan Visa' },
             { key: 'visa_issued', label: 'Visa Telah Terbit' },
           ];
-          
+
           let maxIndex = 0;
           data.forEach((j: any) => {
             const idx = visaStages.findIndex(s => s.key === j.visa_status);
@@ -780,7 +664,7 @@ const JadwalBus: React.FC = () => {
               maxIndex = idx;
             }
           });
-          
+
           const currentStage = visaStages[maxIndex]?.key || "form_filled";
           const currentIndex = visaStages.findIndex(s => s.key === currentStage);
           const timeline: VisaTimelineItem[] = visaStages.map((stage, index) => {
@@ -817,7 +701,7 @@ const JadwalBus: React.FC = () => {
         }
       })
       .finally(() => {
-        clearTimeout(timeoutId);
+        if (controller.signal.aborted) return;
         setIsLoadingVisa(false);
       });
   }, []);
@@ -825,27 +709,18 @@ const JadwalBus: React.FC = () => {
   // ── Fetch Package Buses (Full Package) ──────────────────────────────────────
   const fetchPackageBuses = useCallback((pkg: TravelPackageBackend) => {
     busAbortRef.current?.abort();
-    const controller = new AbortController();
-    busAbortRef.current = controller;
-
-    publicApi
-      .get(`/v1/bus/?package=${pkg.id}`, { signal: controller.signal })
-      .then((res) => {
-        const raw = res.data;
-        const data: any[] =
-          Array.isArray(raw?.results) ? raw.results
-          : Array.isArray(raw?.data) ? raw.data
-          : Array.isArray(raw) ? raw
-          : [];
-        setPackageBuses(data);
-      })
-      .catch((err) => {
-        if (err.name !== "CanceledError" && err.name !== "AbortError") {
-          console.warn("Gagal memuat jadwal armada bus:", err);
-        }
-      });
+    const controller=new AbortController();
+    busAbortRef.current=controller;
+    setIsLoadingBuses(true);setBusError(null);
+    publicApi.get(`/v1/bus/?package=${pkg.id}`,{signal:controller.signal,timeout:12000}).then(res=>{
+      if(controller.signal.aborted)return;
+      const rows=res.data?.results ?? res.data?.data ?? res.data;
+      if(!Array.isArray(rows))throw Error('Data armada tidak valid.');
+      setPackageBuses(rows);
+    }).catch(()=>{
+      if(!controller.signal.aborted){setPackageBuses([]);setBusError('Armada belum dapat dimuat. Tutup dan buka kembali detail paket untuk mencoba lagi.');}
+    }).finally(()=>{if(!controller.signal.aborted)setIsLoadingBuses(false);});
   }, []);
-
   // ── Handle Card Click ───────────────────────────────────────────────────────
   const handleCardClick = (item: TravelPackageBackend) => {
     setSelectedPackage(item);
@@ -1106,20 +981,21 @@ const JadwalBus: React.FC = () => {
           <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 pt-5 sm:pt-6">
             {/* Search Bar with Brand Outline (Rounded Full) */}
             <div className="relative flex-1 w-full">
-              <div className="flex items-center w-full rounded-full bg-white px-4 sm:px-5 py-2.5 sm:py-3 transition-all">
+              <div className="flex items-center w-full rounded-full bg-white border border-slate-300 focus-within:border-brand-primary focus-within:ring-2 focus-within:ring-brand-primary/15 px-4 sm:px-5 py-2 sm:py-2.5 transition-all shadow-xs">
                 <Search size={18} className="text-brand-primary shrink-0 mr-3" />
                 <input
                   type="text"
                   placeholder="Cari Ketersediaan"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-transparent text-xs sm:text-sm text-gray-800 placeholder:text-gray-400 outline-none font-normal"
+                  className="w-full !bg-transparent !border-0 !outline-none text-xs sm:text-sm text-gray-800 placeholder:text-gray-400 font-normal !p-0 !min-h-0 !shadow-none focus:!ring-0"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
-                    className="text-gray-400 hover:text-gray-600 cursor-pointer ml-2 shrink-0"
+                    className="!bg-transparent !border-0 !p-0 !min-h-0 text-gray-400 hover:text-gray-600 cursor-pointer ml-2 shrink-0 transition-colors"
+                    aria-label="Hapus pencarian"
                   >
                     <X size={15} />
                   </button>
@@ -1240,6 +1116,10 @@ const JadwalBus: React.FC = () => {
                   return (
                     <div
                       key={item.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Lihat detail ${item.name}`}
+                      onKeyDown={event => {if(event.key==='Enter'||event.key===' '){event.preventDefault();handleCardClick(item);}}}
                       onClick={() => handleCardClick(item)}
                       className={`bg-white rounded-2xl p-5 sm:p-6 border transition-all duration-300 cursor-pointer flex flex-col justify-between group relative ${
                         isVisaOnly
@@ -1462,12 +1342,13 @@ const JadwalBus: React.FC = () => {
                   <div className="self-start sm:self-auto bg-white border border-[#EBDCC8] rounded-xl px-3.5 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2 shadow-sm shrink-0">
                     <Clock className="w-4 h-4 text-brand-primary shrink-0" />
                     <span className="text-xs font-bold text-gray-800 tracking-wide">
-                      WAKTU BERANGKAT: <span className="font-extrabold text-brand-primary">14.00 WAS</span>
+                      JAM BERANGKAT: <span className="font-extrabold text-brand-primary">Konfirmasi admin</span>
                     </span>
                   </div>
                 </div>
 
                 {/* 2. Route Origin & Destination Cards */}
+                <p className="text-[11px] text-gray-500">Rute layanan umum. Titik kumpul aktual dikonfirmasi oleh petugas.</p>
                 <div className="relative">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
                     {/* Origin Card */}
@@ -1545,6 +1426,9 @@ const JadwalBus: React.FC = () => {
                     </div>
 
                     {/* 2 Bus Cards Grid */}
+                    {isLoadingBuses && <p role="status" className="text-xs text-gray-500">Memuat armada dari server…</p>}
+                    {busError && <p role="alert" className="text-xs text-rose-700">{busError}</p>}
+                    {!isLoadingBuses && !busError && !popupBusFleet.length && <p className="text-xs text-gray-500">Data armada belum tersedia untuk paket ini.</p>}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {popupBusFleet.map((bus) => (
                         <div
@@ -1568,7 +1452,7 @@ const JadwalBus: React.FC = () => {
                                   {bus.statusText}
                                 </span>
                                 <span className="text-xs font-black text-gray-900">
-                                  {String(bus.currentCount).padStart(2, "0")} / {String(bus.capacity).padStart(2, "0")}
+                                  {String(bus.currentCount).padStart(2, "0")} / {bus.capacity > 0 ? String(bus.capacity).padStart(2, "0") : '—'}
                                 </span>
                               </div>
                             </div>
@@ -1578,20 +1462,21 @@ const JadwalBus: React.FC = () => {
                               <div className="rounded-xl overflow-hidden aspect-[4/3] bg-gray-100 border border-gray-100">
                                 <img
                                   src={bus.exteriorImg}
-                                  alt={`Bus ${bus.busNumber} Eksterior`}
+                                  alt={`Ilustrasi layanan perjalanan Bus ${bus.busNumber}`}
                                   className="w-full h-full object-cover"
                                 />
                               </div>
                               <div className="rounded-xl overflow-hidden aspect-[4/3] bg-gray-100 border border-gray-100">
                                 <img
                                   src={bus.interiorImg}
-                                  alt={`Bus ${bus.busNumber} Interior`}
+                                  alt={`Ilustrasi layanan perjalanan Bus ${bus.busNumber}`}
                                   className="w-full h-full object-cover"
                                 />
                               </div>
                             </div>
                           </div>
 
+                          <p className="mb-2 text-[10px] text-gray-400">Foto ilustrasi layanan. Armada aktual dikonfirmasi petugas.</p>
                           {/* Koordinator Driver & WhatsApp Button */}
                           <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 min-w-0">
@@ -1609,7 +1494,7 @@ const JadwalBus: React.FC = () => {
                             </div>
 
                             <a
-                              href={`https://wa.me/${bus.driverWa}?text=Halo%20${encodeURIComponent(bus.driverName)},%20saya%20ingin%20bertanya%20mengenai%20Bus%20${bus.busNumber}%20keberangkatan%20${encodeURIComponent(formatIndoDate(selectedPackage.departure_date))}`}
+                              href="/kontak"
                               target="_blank"
                               rel="noopener noreferrer"
                               className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors shrink-0"
@@ -1656,9 +1541,6 @@ const JadwalBus: React.FC = () => {
                           >
                             <Filter className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white shrink-0 fill-white/20" />
                             <span>{selectedBusFilter === "all" ? "Filter" : `Bus ${selectedBusFilter}`}</span>
-                            {selectedBusFilter !== "all" && (
-                              <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-                            )}
                           </button>
 
                           {/* Filter Dropdown Popover */}
@@ -1690,53 +1572,7 @@ const JadwalBus: React.FC = () => {
                                   {effectiveManifestJamaah.length}
                                 </span>
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedBusFilter(1);
-                                  setIsFilterDropdownOpen(false);
-                                }}
-                                className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-between mt-1 cursor-pointer ${
-                                  selectedBusFilter === 1
-                                    ? "bg-brand-primary text-white shadow-xs"
-                                    : "bg-white hover:bg-gray-100 text-gray-800"
-                                }`}
-                              >
-                                <span>Bus 1</span>
-                                <span
-                                  className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                                    selectedBusFilter === 1
-                                      ? "bg-white/20 text-white"
-                                      : "bg-blue-50 text-blue-700"
-                                  }`}
-                                >
-                                  {bus1Count}
-                                </span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedBusFilter(2);
-                                  setIsFilterDropdownOpen(false);
-                                }}
-                                className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-between mt-1 cursor-pointer ${
-                                  selectedBusFilter === 2
-                                    ? "bg-brand-primary text-white shadow-xs"
-                                    : "bg-white hover:bg-gray-100 text-gray-800"
-                                }`}
-                              >
-                                <span>Bus 2</span>
-                                <span
-                                  className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                                    selectedBusFilter === 2
-                                      ? "bg-white/20 text-white"
-                                      : "bg-purple-50 text-purple-700"
-                                  }`}
-                                >
-                                  {bus2Count}
-                                </span>
-                              </button>
-                            </div>
+                              {popupBusFleet.map(bus => <button key={bus.busNumber} type="button" onClick={() => {setSelectedBusFilter(bus.busNumber);setIsFilterDropdownOpen(false);}} className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-between mt-1 cursor-pointer ${selectedBusFilter===bus.busNumber?'bg-brand-primary text-white':'bg-white hover:bg-gray-100 text-gray-800'}`}><span>Bus {bus.busNumber}</span><span>{effectiveManifestJamaah.filter(j=>Number(j.bus_number)===bus.busNumber).length}</span></button>)}                            </div>
                           )}
                         </div>
                       </div>
@@ -1790,14 +1626,14 @@ const JadwalBus: React.FC = () => {
                             const displayName =
                               jamaah.full_name ||
                               jamaah.jamaah_name ||
-                              (jamaah.passport_number ? `Jamaah (${jamaah.passport_number})` : "Jamaah");
+                              (jamaah.passport_number ? `Jamaah (••••${jamaah.passport_number.slice(-3)})` : "Jamaah");
                             const busNum =
                               Number(
                                 jamaah.bus_number ??
                                   (typeof (jamaah as any).bus === "object"
                                     ? (jamaah as any).bus?.bus_number
                                     : (jamaah as any).bus)
-                              ) || 1;
+                              ) || 0;
 
                             return (
                               <div
@@ -1820,15 +1656,15 @@ const JadwalBus: React.FC = () => {
                                             : "bg-purple-50 text-purple-700 border border-purple-200"
                                         }`}
                                       >
-                                        Bus {busNum}
+                                        {busNum > 0 ? `Bus ${busNum}` : "Bus belum ditetapkan"}
                                       </span>
                                     </div>
                                     <p className="text-[11px] text-gray-400 mt-0.5 leading-tight flex items-center gap-2 flex-wrap">
-                                      <span>Kursi {jamaah.seat_number || "1A"}</span>
+                                      <span>Kursi {jamaah.seat_number ?? "Belum ditetapkan"}</span>
                                       {jamaah.passport_number && (
                                         <>
                                           <span>•</span>
-                                          <span>Paspor: {jamaah.passport_number}</span>
+                                          <span>Paspor: ••••{jamaah.passport_number.slice(-3)}</span>
                                         </>
                                       )}
                                     </p>
@@ -1852,7 +1688,7 @@ const JadwalBus: React.FC = () => {
                 <div className="bg-[#FAF9F6] border border-[#EBE3D5]/80 rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 text-gray-500">
                   <Info className="w-4 h-4 text-gray-400 shrink-0" />
                   <p className="text-[11px] sm:text-xs leading-relaxed text-gray-500">
-                    Data manifest penumpang terproteksi & terverifikasi sesuai standar privasi Misykat Group.
+                    Data penumpang mengikuti pembaruan admin. Hubungi layanan jika ada data yang perlu dikoreksi.
                   </p>
                 </div>
               </div>

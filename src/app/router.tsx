@@ -86,7 +86,7 @@ export default function Router() {
             <Route path="/daftar-visa" element={<VisaRegistrationPage />} />
             <Route path="/visa-payment/:id" element={<VisaPaymentPage />} />
             <Route path="/package-payment/:invoice" element={<PackagePaymentPage />} />
-            <Route path="/testc" element={<MyPage />} />
+            {import.meta.env.DEV && <Route path="/testc" element={<MyPage />} />}
             <Route path="/admin">
               <Route path="login" element={<AdminLoginPage />} />
               <Route element={<AdminRouteGuard />}>

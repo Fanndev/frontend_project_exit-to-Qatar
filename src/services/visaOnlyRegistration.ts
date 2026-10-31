@@ -1,6 +1,8 @@
 import { publicApi } from "./axios";
 import { useBookingStore } from "../stores/bookingStore";
 import { moneyMinor } from "../utils/guestPayment";
+import { availableVisaOnlyPackage } from "../utils/visaOnlyRegistration";
+import type { Paket } from "../types/paket";
 import type {
   VisaOnlyRegistrationRequest,
   VisaOnlyRegistrationResponse,
@@ -9,6 +11,38 @@ import type {
 export interface VisaOnlyRegistrationResult {
   registration: VisaOnlyRegistrationResponse;
   paymentPath: string;
+}
+
+export async function loadVisaOnlyPackages(
+  signal: AbortSignal,
+): Promise<Paket[]> {
+  const packages: Paket[] = [];
+  let more = true;
+  for (let page = 1; more; page++) {
+    const response = await publicApi.get("/v1/paket/", {
+      signal,
+      params: {
+        package_type: "visa_only",
+        is_active: true,
+        page,
+        page_size: 100,
+      },
+    });
+    const body = response.data;
+    const rows = Array.isArray(body) ? body : (body?.results ?? body?.data);
+    if (!Array.isArray(rows))
+      throw Error("Respons katalog Visa Only tidak valid.");
+    packages.push(
+      ...rows.filter(
+        (item: Paket) =>
+          item.package_type === "visa_only" && availableVisaOnlyPackage(item),
+      ),
+    );
+    more = !!(body?.pagination?.next ?? body?.next);
+    if (more && !rows.length)
+      throw Error("Halaman katalog Visa Only tidak valid.");
+  }
+  return packages;
 }
 let pending = false;
 let completed: {

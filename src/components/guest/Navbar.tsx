@@ -11,10 +11,12 @@ import { prefetchRoute } from "../../app/pages";
 
 interface NavbarProps {
   activeKey?: "beranda" | "jadwal-bus" | "info terkini" | "calculator" | "kontak";
+  forceSolid?: boolean;
 }
 
-const Navbar: React.FC<NavbarProps> = ({ activeKey = "beranda" }) => {
+const Navbar: React.FC<NavbarProps> = ({ activeKey = "beranda", forceSolid = false }) => {
   const [isScrolled, setIsScrolled] = useState(false);
+  const effectiveScrolled = forceSolid || isScrolled;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -29,7 +31,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeKey = "beranda" }) => {
       {/* --- HEADER NAVIGATION (SHARED) --- */}
       <nav
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ease-in-out ${
-          isScrolled 
+          effectiveScrolled 
             ? "bg-white/90 backdrop-blur-md shadow-md py-3 lg:py-4" 
             : "bg-transparent py-4 lg:py-6"
         }`}
@@ -45,7 +47,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeKey = "beranda" }) => {
             >
               <img
                 src={
-                  isScrolled
+                  effectiveScrolled
                     ? "/images/Logo_Website-ExitByMisykat-Dark.png"
                     : "/images/Logo_Website-ExitByMisykat-Light.png"
                 }
@@ -61,7 +63,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeKey = "beranda" }) => {
               to="/"
               onMouseEnter={() => prefetchRoute("/")}
               onTouchStart={() => prefetchRoute("/")}
-              className={`group relative text-[15px] whitespace-nowrap py-1 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] hover:!no-underline ${isScrolled
+              className={`group relative text-[15px] whitespace-nowrap py-1 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] hover:!no-underline ${effectiveScrolled
                 ? (activeKey === "beranda" ? "text-brand-primary font-bold" : "text-gray-700 hover:text-brand-primary font-medium")
                 : (activeKey === "beranda" ? "text-brand-gold font-bold" : "text-white/80 hover:text-brand-gold font-medium")
                 }`}
@@ -75,7 +77,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeKey = "beranda" }) => {
               to="/jadwal-bus"
               onMouseEnter={() => prefetchRoute("/jadwal-bus")}
               onTouchStart={() => prefetchRoute("/jadwal-bus")}
-              className={`group relative text-[15px] whitespace-nowrap py-1 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] hover:!no-underline ${isScrolled
+              className={`group relative text-[15px] whitespace-nowrap py-1 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] hover:!no-underline ${effectiveScrolled
                 ? (activeKey === "jadwal-bus" ? "text-brand-primary font-bold" : "text-gray-700 hover:text-brand-primary font-medium")
                 : (activeKey === "jadwal-bus" ? "text-brand-gold font-bold" : "text-white/80 hover:text-brand-gold font-medium")
                 }`}
@@ -89,7 +91,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeKey = "beranda" }) => {
               to="/calculator"
               onMouseEnter={() => prefetchRoute("/calculator")}
               onTouchStart={() => prefetchRoute("/calculator")}
-              className={`group relative text-[15px] whitespace-nowrap py-1 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] hover:!no-underline ${isScrolled
+              className={`group relative text-[15px] whitespace-nowrap py-1 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] hover:!no-underline ${effectiveScrolled
                 ? (activeKey === "calculator" ? "text-brand-primary font-bold" : "text-gray-700 hover:text-brand-primary font-medium")
                 : (activeKey === "calculator" ? "text-brand-gold font-bold" : "text-white/80 hover:text-brand-gold font-medium")
                 }`}
@@ -103,7 +105,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeKey = "beranda" }) => {
               to="/infoterkini"
               onMouseEnter={() => prefetchRoute("/infoterkini")}
               onTouchStart={() => prefetchRoute("/infoterkini")}
-              className={`group relative text-[15px] whitespace-nowrap py-1 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] hover:!no-underline ${isScrolled
+              className={`group relative text-[15px] whitespace-nowrap py-1 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] hover:!no-underline ${effectiveScrolled
                 ? (activeKey === "info terkini" ? "text-brand-primary font-bold" : "text-gray-700 hover:text-brand-primary font-medium")
                 : (activeKey === "info terkini" ? "text-brand-gold font-bold" : "text-white/80 hover:text-brand-gold font-medium")
                 }`}
@@ -117,7 +119,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeKey = "beranda" }) => {
               to="/kontak"
               onMouseEnter={() => prefetchRoute("/kontak")}
               onTouchStart={() => prefetchRoute("/kontak")}
-              className={`group relative text-[15px] whitespace-nowrap py-1 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] hover:!no-underline ${isScrolled
+              className={`group relative text-[15px] whitespace-nowrap py-1 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] hover:!no-underline ${effectiveScrolled
                 ? (activeKey === "kontak" ? "text-brand-primary font-bold" : "text-gray-700 hover:text-brand-primary font-medium")
                 : (activeKey === "kontak" ? "text-brand-gold font-bold" : "text-white/80 hover:text-brand-gold font-medium")
                 }`}

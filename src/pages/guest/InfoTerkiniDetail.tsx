@@ -81,8 +81,7 @@ const InfoTerkiniDetail: React.FC = () => {
 
           <div className="max-w-3xl mx-auto space-y-3.5 sm:space-y-4">
             {/* Tag Badge Pill: DESTINASI QATAR */}
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-gold text-gray-950 text-[11px] sm:text-xs font-bold tracking-widest uppercase shadow-md backdrop-blur-xs">
-              <span className="w-2 h-2 rounded-full bg-gray-950" />
+            <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-brand-gold text-gray-950 text-[11px] sm:text-xs font-bold tracking-widest uppercase shadow-md backdrop-blur-xs">
               <span>{destinationData?.categoryBadge || "INFORMASI"}</span>
             </div>
 
@@ -145,7 +144,6 @@ const InfoTerkiniDetail: React.FC = () => {
           {/* SECTION 1: DAYA TARIK */}
           <div className="space-y-3">
             <h3 className="text-sm sm:text-base font-serif font-bold text-brand-primary uppercase tracking-wider flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-brand-primary shrink-0" />
               <span>DAYA TARIK</span>
             </h3>
             <div
@@ -157,7 +155,6 @@ const InfoTerkiniDetail: React.FC = () => {
           {/* SECTION 2: YANG BISA DILIHAT (Container Background Brand BG #FFFCF5) */}
           <div className="bg-brand-bg rounded-2xl p-5 sm:p-6 border border-brand-primary/15 space-y-4">
             <h3 className="text-sm sm:text-base font-serif font-bold text-brand-primary uppercase tracking-wider flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-brand-primary shrink-0" />
               <span>YANG BISA DILIHAT</span>
             </h3>
 
@@ -181,7 +178,6 @@ const InfoTerkiniDetail: React.FC = () => {
           {/* SECTION 3: CARA KE SANA (Numbered Steps) */}
           <div className="space-y-4">
             <h3 className="text-sm sm:text-base font-serif font-bold text-brand-primary uppercase tracking-wider flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-brand-primary shrink-0" />
               <span>CARA KE SANA</span>
             </h3>
 

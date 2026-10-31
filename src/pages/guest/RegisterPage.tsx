@@ -1702,11 +1702,13 @@ const RegisterPage: React.FC = () => {
                     </div>
                     <textarea
                       rows={3}
+                      disabled
                       placeholder="Contoh: Membawa lansia dengan kursi roda lipat, kebutuhan menu bebas garam, atau konfirmasi koper ekstra..."
                       className="w-full bg-white border border-gray-200 rounded-xl p-4 outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all text-sm font-medium text-gray-900 placeholder:text-gray-400 resize-none"
                       value={specialNotes}
                       onChange={(e) => setSpecialNotes(e.target.value)}
                     />
+                    <p className="text-xs text-slate-500">Untuk menyampaikan catatan khusus, silakan hubungi admin melalui halaman <a href="/kontak" className="text-brand-primary underline">Kontak</a>.</p>
                   </div>
                 </div>
               </div>
@@ -1926,7 +1928,7 @@ const RegisterPage: React.FC = () => {
                 </div>
 
                 <a
-                  href="https://wa.me/628111999999?text=Halo%20Admin%20Misykat,%20saya%20butuh%20bantuan%20pengisian%20formulir%20Exit%20Qatar"
+                  href="/kontak"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-9 h-9 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shrink-0 transition-transform active:scale-95 shadow-md shadow-emerald-600/20"

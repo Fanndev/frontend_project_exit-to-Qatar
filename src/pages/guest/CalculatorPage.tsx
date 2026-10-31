@@ -1,19 +1,20 @@
+import GuestTrackerOverview from "../../components/guest/GuestTrackerOverview";
+import type { TrackerTiming } from "../../utils/guestTracker";
 import PrivateRegistrationDocuments from "../../components/guest/PrivateRegistrationDocuments";
 import { requestIssuedTravelDocument, saveDocumentBlob } from "../../services/registrationDocuments";
 import React, { useState, useEffect, useRef } from "react";
 import {
   Calendar,
   Timer,
+  Clock,
   AlertCircle,
   ShieldCheck,
   HelpCircle,
   Search,
   FileText,
   CheckCircle2,
-  ArrowLeft,
   ArrowRight,
   User,
-  Compass,
   CreditCard,
   Bus,
   Loader2,
@@ -23,13 +24,13 @@ import {
   Download,
   X,
   Ticket,
-  Stamp,
   Lock,
   RefreshCw,
   Headphones,
   Bookmark,
   Camera,
   MessageCircle,
+  MapPin,
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 import Footer from "../../components/guest/Footer";
@@ -56,7 +57,7 @@ interface PackageCountdownData {
   status_text: string;
 }
 
-interface GuestJamaahDetail {
+interface GuestJamaahDetail extends TrackerTiming {
   currency: StoredCurrency;
   id: number;
   full_name: string;
@@ -208,7 +209,7 @@ const CalculatorPage: React.FC = () => {
 
   // Manual local calculation logic
   useEffect(() => {
-    if (!departureDate) {
+    if (!departureDate || !Number.isInteger(durationDays) || durationDays < 1 || durationDays > 365) {
       setExpiryDate("");
       setDaysRemaining(null);
       setStatus(null);
@@ -424,7 +425,9 @@ const CalculatorPage: React.FC = () => {
           void fetchPaymentHistories(passport, controller.signal);
         }
         // Muat data checklist kesiapan keberangkatan
-        void fetchChecklistData(passport, controller.signal);
+        if (!data.departure_completed_at && data.package_stage !== 'journey_completed' && data.departure_information_stage !== 'journey_completed') {
+          void fetchChecklistData(passport, controller.signal);
+        }
       } else {
         setTrackerError(response.data?.message || "Gagal memuat data tracker.");
       }
@@ -545,32 +548,35 @@ const CalculatorPage: React.FC = () => {
   // Render Results Helper to avoid nested JSX ternaries
   const renderResults = () => {
     if (activeTab === "manual") {
-      if (!departureDate) {
+      if (!departureDate || !Number.isInteger(durationDays) || durationDays < 1 || durationDays > 365) {
         return (
           <div className="text-center p-8 space-y-4">
-            <div className="w-16 h-16 bg-gray-50 border border-gray-100 rounded-full flex items-center justify-center mx-auto text-gray-400">
+            <div className="w-16 h-16 bg-brand-primary/5 border border-brand-primary/10 rounded-full flex items-center justify-center mx-auto text-brand-primary/60">
               <HelpCircle size={28} strokeWidth={1.5} />
             </div>
             <div className="space-y-1.5">
-              <h3 className="text-base font-bold text-gray-900">Hasil Menunggu</h3>
-              <p className="text-xs text-gray-400 font-light max-w-xs mx-auto leading-relaxed">
-                Silakan isi Tanggal Keberangkatan di kolom kiri untuk melihat hitung mundur visa Anda.
+              <h3 className="font-serif text-lg font-bold text-slate-900">Hasil Menunggu Input</h3>
+              <p className="text-xs text-slate-500 font-normal max-w-xs mx-auto leading-relaxed">
+                Lengkapi tanggal keberangkatan dan durasi 1–365 hari untuk melihat estimasi masa aktif visa.
               </p>
             </div>
           </div>
         );
       }
 
+      const safeDaysRemaining = daysRemaining !== null ? (daysRemaining < 0 ? 0 : daysRemaining) : 0;
+
       return (
-        <div className="w-full text-center space-y-8 animate-in fade-in zoom-in-95 duration-300">
-          <div className="relative w-40 h-40 mx-auto flex items-center justify-center">
-            <svg className="w-full h-full transform -rotate-90">
-              <circle cx="80" cy="80" r={radius} className="stroke-gray-100" strokeWidth={strokeWidth} fill="transparent" />
+        <div className="w-full text-center space-y-6 sm:space-y-8 animate-in fade-in zoom-in-95 duration-300">
+          {/* Circular Progress Gauge */}
+          <div className="relative w-44 h-44 mx-auto flex items-center justify-center">
+            <svg className="w-full h-full transform -rotate-90" viewBox="0 0 160 160">
+              <circle cx="80" cy="80" r={radius} className="stroke-slate-100" strokeWidth={strokeWidth} fill="transparent" />
               <circle
                 cx="80"
                 cy="80"
                 r={radius}
-                stroke={currentConfig?.ringColor || "#4D0021"}
+                stroke={currentConfig?.ringColor || "#BD0050"}
                 strokeWidth={strokeWidth}
                 fill="transparent"
                 strokeDasharray={circumference}
@@ -579,18 +585,22 @@ const CalculatorPage: React.FC = () => {
                 strokeLinecap="round"
               />
             </svg>
-            <div className="absolute flex flex-col items-center justify-center">
-              <span className="text-3xl font-black font-serif text-gray-900 tracking-tight leading-none">
-                {daysRemaining !== null ? (daysRemaining < 0 ? 0 : daysRemaining) : 0}
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+              <span className="text-4xl sm:text-5xl font-black font-serif text-slate-900 tracking-tight leading-none">
+                {safeDaysRemaining}
               </span>
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider mt-1">Hari Tersisa</span>
+              <span className="text-[11px] font-bold text-brand-primary uppercase tracking-widest mt-1.5">
+                Hari Tersisa
+              </span>
             </div>
           </div>
 
           <div className="space-y-4">
-            <div className="flex flex-col items-center gap-2">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Tanggal Expiry (Batas Akhir)</span>
-              <span className="text-2xl font-bold font-serif text-gray-900">
+            <div className="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-4 sm:p-5 flex flex-col items-center gap-1.5 shadow-2xs">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                Estimasi Batas Akhir Visa (Expiry)
+              </span>
+              <span className="text-lg sm:text-xl font-bold font-serif text-slate-900">
                 {expiryDate ? new Date(expiryDate).toLocaleDateString('id-ID', {
                   weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
                 }) : "-"}
@@ -598,12 +608,12 @@ const CalculatorPage: React.FC = () => {
             </div>
 
             {currentConfig && (
-              <div className={`mx-auto max-w-sm rounded-2xl p-4 border ${currentConfig.bgColor} ${currentConfig.borderColor} ${currentConfig.textColor} transition-all`}>
-                <div className="flex items-center justify-center gap-2 mb-1">
+              <div className={`mx-auto max-w-md rounded-2xl p-4 sm:p-5 border text-left ${currentConfig.bgColor} ${currentConfig.borderColor} ${currentConfig.textColor} transition-all shadow-2xs`}>
+                <div className="flex items-center gap-2 mb-1.5">
                   <AlertCircle size={16} className={currentConfig.iconColor} />
                   <span className="text-xs font-bold uppercase tracking-wider">{currentConfig.label}</span>
                 </div>
-                <p className="text-[11px] font-light leading-relaxed">{currentConfig.description}</p>
+                <p className="text-xs font-normal leading-relaxed text-slate-700">{currentConfig.description}</p>
               </div>
             )}
           </div>
@@ -615,7 +625,7 @@ const CalculatorPage: React.FC = () => {
         return (
           <div className="text-center p-8 space-y-3">
             <div className="w-10 h-10 border-4 border-brand-primary border-t-transparent rounded-full animate-spin mx-auto"></div>
-            <p className="text-xs text-gray-400">Menghitung mundur keberangkatan...</p>
+            <p className="text-xs text-slate-500 font-medium">Menghitung mundur keberangkatan bus...</p>
           </div>
         );
       }
@@ -632,13 +642,13 @@ const CalculatorPage: React.FC = () => {
       if (!packageCountdown) {
         return (
           <div className="text-center p-8 space-y-4">
-            <div className="w-16 h-16 bg-gray-50 border border-gray-100 rounded-full flex items-center justify-center mx-auto text-gray-400">
-              <HelpCircle size={28} strokeWidth={1.5} />
+            <div className="w-16 h-16 bg-brand-primary/5 border border-brand-primary/10 rounded-full flex items-center justify-center mx-auto text-brand-primary/60">
+              <Bus size={28} strokeWidth={1.5} />
             </div>
             <div className="space-y-1.5">
-              <h3 className="text-base font-bold text-gray-900">Pilih Paket</h3>
-              <p className="text-xs text-gray-400 font-light max-w-xs mx-auto leading-relaxed">
-                Silakan pilih salah satu paket keberangkatan aktif di kolom kiri.
+              <h3 className="font-serif text-lg font-bold text-slate-900">Pilih Paket Keberangkatan</h3>
+              <p className="text-xs text-slate-500 font-normal max-w-xs mx-auto leading-relaxed">
+                Silakan pilih salah satu paket keberangkatan aktif di kolom kiri untuk melihat jadwal dan hitung mundur resmi.
               </p>
             </div>
           </div>
@@ -647,35 +657,49 @@ const CalculatorPage: React.FC = () => {
 
       const depDate = new Date(`${packageCountdown.departure_date}T00:00:00`);
       const displayRemaining = Math.abs(packageCountdown.days_remaining);
-      const packageConfig = {
-        ...packageStatusConfig.waiting,
-        label: packageCountdown.status_text,
-        description: packageCountdown.status === "departed"
-          ? "Jadwal keberangkatan ini telah berlalu. Masa aktif visa mengikuti data masing-masing jamaah."
-          : "Hitung mundur mengikuti tanggal keberangkatan yang tercatat pada sistem.",
-      };
+      const isDeparted = packageCountdown.status === "departed";
+      const ringColor = isDeparted ? "#730031" : "#BD0050";
       const strokeOffset = 0;
 
       return (
-        <div className="w-full text-center space-y-8 animate-in fade-in zoom-in-95 duration-300">
-          <div className="space-y-1 bg-gray-50 rounded-2xl p-4 border border-gray-100/50">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">
-              Paket Keberangkatan
-            </span>
-            <div className="text-base font-bold text-gray-900">{packageCountdown.package_name}</div>
-            <div className="text-xs text-gray-500">
-              🛫 Tanggal Keberangkatan: {depDate.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+        <div className="w-full text-center space-y-6 sm:space-y-7 animate-in fade-in zoom-in-95 duration-300">
+          {/* Header Card Info */}
+          <div className="w-full bg-slate-50/80 border border-slate-200/80 rounded-2xl p-4 sm:p-5 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-brand-primary/10 text-brand-primary text-[10px] font-bold uppercase tracking-wider">
+                <Bus size={12} />
+                <span>Paket Keberangkatan Resmi</span>
+              </div>
+              <h3 className="font-serif font-bold text-base sm:text-lg text-slate-900">
+                {packageCountdown.package_name}
+              </h3>
+              <div className="flex items-center gap-2 text-xs text-slate-600">
+                <Calendar size={13} className="text-brand-primary shrink-0" />
+                <span>
+                  Jadwal: {depDate.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                </span>
+              </div>
+            </div>
+            <div className="shrink-0">
+              <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ${
+                isDeparted
+                  ? "bg-amber-50 text-amber-800 border-amber-200/80"
+                  : "bg-emerald-50 text-emerald-800 border-emerald-200/80"
+              }`}>
+                {isDeparted ? "Jadwal Lewat" : "Terjadwal"}
+              </span>
             </div>
           </div>
 
-          <div className="relative w-40 h-40 mx-auto flex items-center justify-center">
-            <svg className="w-full h-full transform -rotate-90">
-              <circle cx="80" cy="80" r={radius} className="stroke-gray-100" strokeWidth={strokeWidth} fill="transparent" />
+          {/* SVG Circular Progress Gauge */}
+          <div className="relative w-44 h-44 mx-auto flex items-center justify-center">
+            <svg className="w-full h-full transform -rotate-90" viewBox="0 0 160 160">
+              <circle cx="80" cy="80" r={radius} className="stroke-slate-100" strokeWidth={strokeWidth} fill="transparent" />
               <circle
                 cx="80"
                 cy="80"
                 r={radius}
-                stroke={packageConfig.ringColor}
+                stroke={ringColor}
                 strokeWidth={strokeWidth}
                 fill="transparent"
                 strokeDasharray={circumference}
@@ -684,30 +708,44 @@ const CalculatorPage: React.FC = () => {
                 strokeLinecap="round"
               />
             </svg>
-            <div className="absolute flex flex-col items-center justify-center">
-              <span className="text-3xl font-black text-gray-900 tracking-tight leading-none">
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+              <span className="text-4xl sm:text-5xl font-black font-serif text-slate-900 tracking-tight leading-none">
                 {displayRemaining}
               </span>
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider mt-1">{packageCountdown.status === "departed" ? "Hari Sejak Berangkat" : "Hari Menuju Berangkat"}</span>
+              <span className="text-[11px] font-bold text-brand-primary uppercase tracking-widest mt-1.5">
+                {isDeparted ? "Hari Lewat" : "Hari Lagi"}
+              </span>
             </div>
           </div>
 
+          {/* Explanation & Status Card */}
           <div className="space-y-4">
-            <div className="flex flex-col items-center gap-1.5">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Tanggal Keberangkatan</span>
-              <span className="text-base font-bold text-gray-900">
-                {depDate.toLocaleDateString('id-ID', {
-                  weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
-                })}
-              </span>
-            </div>
+            <p className="text-xs text-slate-500 font-medium max-w-sm mx-auto">
+              {isDeparted
+                ? `Tanggal keberangkatan yang tercatat telah berlalu ${displayRemaining} hari. Konfirmasikan progres aktual kepada tim layanan.`
+                : `Hitung mundur menuju waktu keberangkatan rombongan bus menuju perbatasan Qatar.`}
+            </p>
 
-            <div className={`mx-auto max-w-sm rounded-2xl p-4 border ${packageConfig.bgColor} ${packageConfig.borderColor} ${packageConfig.textColor} transition-all`}>
-              <div className="flex items-center justify-center gap-2 mb-1">
-                <AlertCircle size={16} className={packageConfig.iconColor} />
-                <span className="text-xs font-bold uppercase tracking-wider">{packageConfig.label}</span>
+            <div className={`mx-auto w-full max-w-md rounded-2xl p-4 sm:p-5 border text-left transition-all shadow-2xs ${
+              isDeparted
+                ? "bg-amber-50/70 border-amber-200/80 text-amber-950"
+                : "bg-brand-primary/5 border-brand-primary/20 text-slate-900"
+            }`}>
+              <div className="flex items-center gap-2 mb-1.5">
+                {isDeparted ? (
+                  <AlertCircle size={16} className="text-amber-700 shrink-0" />
+                ) : (
+                  <Clock size={16} className="text-brand-primary shrink-0" />
+                )}
+                <span className="text-xs font-bold uppercase tracking-wider">
+                  {isDeparted ? "Jadwal Keberangkatan Telah Lewat" : "Persiapan Menuju Keberangkatan"}
+                </span>
               </div>
-              <p className="text-[11px] font-light leading-relaxed">{packageConfig.description}</p>
+              <p className="text-xs text-slate-600 leading-relaxed font-normal">
+                {isDeparted
+                  ? "Gunakan tab Cek Pendaftaran & Visa untuk melihat progres aktual dan masa tinggal sesuai data pendaftaran Anda."
+                  : "Jadwal bus telah terdaftar pada sistem MisyKat. Pastikan seluruh dokumen paspor dan administrasi Anda telah lengkap sebelum hari H."}
+              </p>
             </div>
           </div>
         </div>
@@ -715,7 +753,9 @@ const CalculatorPage: React.FC = () => {
     }
   };
 
-
+  const completedTrip = trackerData?.type === 'full_package' && Boolean(
+    trackerData.departure_completed_at || trackerData.package_stage === 'journey_completed' || trackerData.departure_information_stage === 'journey_completed'
+  );
 
   return (
     <div className="min-h-[100dvh] bg-brand-bg font-sans overflow-x-hidden selection:bg-brand-primary selection:text-white pb-24 lg:pb-16">
@@ -723,7 +763,7 @@ const CalculatorPage: React.FC = () => {
       <Navbar activeKey="calculator" />
 
       {/* ─── 1. HERO HEADER (KONSISTEN DENGAN LANDING & DESIGN REFERENCE) ─── */}
-      <section className="relative w-full min-h-[580px] sm:min-h-[660px] lg:min-h-[720px] xl:min-h-[760px] flex items-center justify-center overflow-hidden pt-28 sm:pt-32 lg:pt-36 pb-20 sm:pb-24 lg:pb-32">
+      <section className="relative w-full min-h-[460px] sm:min-h-[540px] md:min-h-[600px] lg:min-h-[680px] flex items-center justify-center overflow-hidden pt-24 sm:pt-28 lg:pt-32 pb-16 sm:pb-20 lg:pb-28">
         {/* Background Image & Atmospheric Warm Sunset Layers */}
         <div className="absolute inset-0 z-0">
           <img
@@ -760,7 +800,7 @@ const CalculatorPage: React.FC = () => {
 
             {/* Main Headline */}
             <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[52px] font-serif font-bold text-white tracking-tight leading-[1.15] drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]">
-              Lacak Pembayaran & Cek Status Visa
+              Lacak Pembayaran & Cek<br className="hidden sm:inline" /> Status Visa
             </h1>
 
             {/* Subtitle */}
@@ -776,17 +816,17 @@ const CalculatorPage: React.FC = () => {
 
         {/* TAB SWITCHER CAPSULE */}
         <div className="flex justify-center -mt-7 sm:-mt-8 mb-8 relative z-30 px-2">
-          <div className="!bg-white border border-slate-100 rounded-full p-1.5 shadow-[0_10px_30px_-5px_rgba(0,0,0,0.08)] flex items-center gap-1 max-w-full overflow-x-auto">
+          <div className="!bg-white border border-slate-200/90 rounded-2xl sm:rounded-full p-1.5 shadow-xs flex items-center gap-1 max-w-full overflow-x-auto no-scrollbar">
             <button
               type="button"
               onClick={() => {
                 setActiveTab("tracker");
                 resetTracker();
               }}
-              className={`px-4 sm:px-5 py-2.5 rounded-full text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+              className={`px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-full text-xs font-semibold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                 activeTab === "tracker"
-                  ? "!bg-brand-primary !text-white shadow-sm"
-                  : "!bg-transparent !text-slate-600 hover:!text-brand-primary hover:!bg-slate-50"
+                  ? "!bg-brand-primary !text-white shadow-xs"
+                  : "!bg-transparent !text-slate-600 hover:!text-slate-900 hover:!bg-slate-50"
               }`}
             >
               <Ticket size={14} className={activeTab === "tracker" ? "text-white" : "text-slate-400"} />
@@ -800,10 +840,10 @@ const CalculatorPage: React.FC = () => {
                 setActiveTab("manual");
                 resetManual();
               }}
-              className={`px-4 sm:px-5 py-2.5 rounded-full text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+              className={`px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-full text-xs font-semibold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                 activeTab === "manual"
-                  ? "!bg-brand-primary !text-white shadow-sm"
-                  : "!bg-transparent !text-slate-600 hover:!text-brand-primary hover:!bg-slate-50"
+                  ? "!bg-brand-primary !text-white shadow-xs"
+                  : "!bg-transparent !text-slate-600 hover:!text-slate-900 hover:!bg-slate-50"
               }`}
             >
               <Calendar size={14} className={activeTab === "manual" ? "text-white" : "text-slate-400"} />
@@ -814,17 +854,14 @@ const CalculatorPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab("package")}
-              className={`px-4 sm:px-5 py-2.5 rounded-full text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+              className={`px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-full text-xs font-semibold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                 activeTab === "package"
-                  ? "!bg-brand-primary !text-white shadow-sm"
-                  : "!bg-transparent !text-slate-600 hover:!text-brand-primary hover:!bg-slate-50"
+                  ? "!bg-brand-primary !text-white shadow-xs"
+                  : "!bg-transparent !text-slate-600 hover:!text-slate-900 hover:!bg-slate-50"
               }`}
             >
               <Bus size={14} className={activeTab === "package" ? "text-white" : "text-slate-400"} />
               <span>Keberangkatan Paket</span>
-              <span className="text-[9px] font-black uppercase tracking-wider text-slate-500 !bg-slate-100 border border-slate-200/80 px-1.5 py-0.5 rounded-full ml-0.5">
-                SEGERA
-              </span>
               {activeTab === "package"}
             </button>
           </div>
@@ -837,16 +874,16 @@ const CalculatorPage: React.FC = () => {
             {!trackerData && !isLoadingTracker && (
               <>
                 {/* 1. Main Tracker Search Card */}
-                <div className="bg-white border border-slate-100 rounded-3xl p-6 sm:p-10 lg:p-12 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.06)] text-center animate-in fade-in slide-in-from-bottom-4 duration-300">
+                <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-10 lg:p-12 shadow-xs text-center animate-in fade-in slide-in-from-bottom-4 duration-300">
                   <form onSubmit={handleCheckVisa} className="space-y-6">
-                    <div className="space-y-3">
-                      <div className="w-14 h-14 bg-brand-primary/5 rounded-2xl flex items-center justify-center mx-auto text-brand-primary mb-4 shadow-xs">
+                    <div className="space-y-2.5">
+                      <div className="w-13 h-13 sm:w-14 sm:h-14 bg-[#F6EFF1] text-brand-primary rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-2xs border border-brand-primary/10">
                         <Ticket size={24} className="rotate-[-6deg]" />
                       </div>
                       <h2 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
                         Cek Pendaftaran & Status Visa
                       </h2>
-                      <p className="text-xs sm:text-sm text-slate-500 max-w-lg mx-auto font-light leading-relaxed">
+                      <p className="text-xs sm:text-sm text-slate-500 max-w-lg mx-auto font-normal leading-relaxed">
                         Masukkan nomor paspor resmi Anda untuk memeriksa rekapitulasi status pembayaran, validitas e-visa transit Qatar, dan manifes bus Anda.
                       </p>
                     </div>
@@ -861,7 +898,7 @@ const CalculatorPage: React.FC = () => {
                         <input
                           type="text"
                           placeholder="Masukkan nomor paspor terdaftar"
-                          className="w-full bg-white border border-slate-200 rounded-2xl py-3.5 pl-11 pr-4 outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 text-sm font-semibold tracking-wider text-slate-800 placeholder:text-slate-400 uppercase transition-all shadow-sm"
+                          className="w-full bg-white border border-slate-300 rounded-xl py-3.5 pl-11 pr-4 outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 text-sm font-semibold tracking-wider text-slate-800 placeholder:text-slate-400 uppercase transition-all shadow-2xs"
                           value={trackerPassportNumber}
                           onChange={(e) => {
                             resetTracker();
@@ -871,17 +908,45 @@ const CalculatorPage: React.FC = () => {
                         />
                       </div>
 
-                      {/* Petunjuk pencarian */}
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-500 pt-1">
-                        <div className="flex items-center gap-1.5">
+                      {/* Petunjuk pencarian & Quick test chips */}
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 text-xs text-slate-500 pt-1">
+                        <div className="flex items-center gap-1.5 text-slate-500">
                           <span className="text-slate-400 font-bold">ⓘ</span>
                           <span>Gunakan nomor paspor terdaftar.</span>
                         </div>
 
+                        {/* Quick test chips per reference mockup */}
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                          <span className="text-slate-400 font-medium">Coba:</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              resetTracker();
+                              setTrackerPassportNumber("DEMO010002");
+                              void handleCheckVisa(undefined, "DEMO010002");
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition-colors border border-slate-200/80 cursor-pointer"
+                          >
+                            <span className="font-semibold text-slate-900">DEMO010002</span>
+                            <span className="text-[10px] text-emerald-700 font-semibold">(Lunas)</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              resetTracker();
+                              setTrackerPassportNumber("DEMO010001");
+                              void handleCheckVisa(undefined, "DEMO010001");
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition-colors border border-slate-200/80 cursor-pointer"
+                          >
+                            <span className="font-semibold text-slate-900">DEMO010001</span>
+                            <span className="text-[10px] text-amber-700 font-semibold">(Menunggu)</span>
+                          </button>
+                        </div>
                       </div>
 
                       {trackerError && (
-                        <div className="bg-rose-50 border border-rose-100 rounded-xl p-3.5 flex gap-3 text-rose-600 animate-in fade-in duration-200">
+                        <div className="bg-rose-50 border border-rose-200 rounded-xl p-3.5 flex gap-3 text-rose-700 animate-in fade-in duration-200">
                           <AlertCircle size={18} className="shrink-0 mt-0.5" />
                           <p className="text-xs font-semibold leading-relaxed">{trackerError}</p>
                         </div>
@@ -890,7 +955,7 @@ const CalculatorPage: React.FC = () => {
                       <button
                         type="submit"
                         disabled={isLoadingTracker}
-                        className="w-full !bg-brand-primary hover:brightness-110 active:scale-[0.99] !text-white font-bold py-3.5 sm:py-4 px-6 rounded-2xl shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed text-sm tracking-wide mt-2 cursor-pointer"
+                        className="w-full !bg-brand-primary hover:!bg-[#72112e] active:scale-[0.99] !text-white font-bold py-3.5 sm:py-4 px-6 rounded-xl shadow-xs transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed text-sm tracking-wide mt-2 cursor-pointer"
                       >
                         <Search size={18} strokeWidth={2.5} />
                         <span>{isLoadingTracker ? "Mencari Data..." : "Cek Detail Jamaah"}</span>
@@ -902,56 +967,54 @@ const CalculatorPage: React.FC = () => {
                 {/* 2. 3 Trust / Feature Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {/* Card 1: Data Terenkripsi 256-bit */}
-                  <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 text-left flex flex-col justify-between">
+                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 text-left flex flex-col justify-between">
                     <div className="flex items-center justify-between">
-                      <div className="w-10 h-10 rounded-xl bg-brand-primary/5 text-brand-primary flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-xl bg-[#F6EFF1] text-brand-primary flex items-center justify-center border border-brand-primary/10">
                         <Lock size={18} />
                       </div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-100/80 px-2.5 py-0.5 rounded-full border border-slate-200/60">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-md border border-slate-200/80">
                         PROTECTED
                       </span>
                     </div>
                     <div className="mt-4">
                       <h3 className="font-bold text-slate-900 text-sm mb-1.5">Data Terenkripsi 256-bit</h3>
-                      <p className="text-xs text-slate-500 font-light leading-relaxed">
+                      <p className="text-xs text-slate-600 font-normal leading-relaxed">
                         Privasi identitas dan paspor jamaah terjamin aman dengan standar proteksi bank.
                       </p>
                     </div>
                   </div>
 
                   {/* Card 2: Sinkronisasi Real-Time */}
-                  <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 text-left flex flex-col justify-between">
+                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 text-left flex flex-col justify-between">
                     <div className="flex items-center justify-between">
-                      <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-200/60">
                         <RefreshCw size={18} />
                       </div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200/80 flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-200/80">
                         LIVE SYNC
                       </span>
                     </div>
                     <div className="mt-4">
                       <h3 className="font-bold text-slate-900 text-sm mb-1.5">Sinkronisasi Real-Time</h3>
-                      <p className="text-xs text-slate-500 font-light leading-relaxed">
+                      <p className="text-xs text-slate-600 font-normal leading-relaxed">
                         Terhubung langsung dengan manifes armada bus & imigrasi Arab Saudi - Qatar.
                       </p>
                     </div>
                   </div>
 
                   {/* Card 3: Bantuan Kendala 24 Jam */}
-                  <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 text-left flex flex-col justify-between">
+                  <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 text-left flex flex-col justify-between">
                     <div className="flex items-center justify-between">
-                      <div className="w-10 h-10 rounded-xl bg-brand-primary/5 text-brand-primary flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-200/60">
                         <Headphones size={18} />
                       </div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/80 flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200/80">
                         ONLINE 24/7
                       </span>
                     </div>
                     <div className="mt-4">
                       <h3 className="font-bold text-slate-900 text-sm mb-1.5">Bantuan Kendala 24 Jam</h3>
-                      <p className="text-xs text-slate-500 font-light leading-relaxed">
+                      <p className="text-xs text-slate-600 font-normal leading-relaxed">
                         Tim support siap membantu via WhatsApp operasional jika ada kendala paspor.
                       </p>
                     </div>
@@ -959,9 +1022,9 @@ const CalculatorPage: React.FC = () => {
                 </div>
 
                 {/* 3. Panduan Informasi Resmi & Ketentuan Exit Qatar Card */}
-                <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 sm:p-8">
+                <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-8">
                   {/* Eyebrow */}
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-[10px] font-bold uppercase tracking-wider mb-3">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-amber-50 border border-amber-200/80 text-amber-800 text-[10px] font-bold uppercase tracking-wider mb-3">
                     <span>ⓘ</span>
                     <span>PANDUAN INFORMASI RESMI</span>
                   </div>
@@ -972,14 +1035,14 @@ const CalculatorPage: React.FC = () => {
                       <h2 className="font-serif text-xl sm:text-2xl font-bold text-slate-900 mb-1">
                         Panduan Informasi Resmi & Ketentuan Exit Qatar
                       </h2>
-                      <p className="text-xs text-slate-500 font-light">
+                      <p className="text-xs text-slate-600 font-normal">
                         Ketahui syarat mutlak dokumen dan jadwal sebelum keberangkatan rombongan bus.
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => navigate('/infoterkini')}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold !text-slate-700 !bg-white hover:!bg-slate-50 transition-colors shrink-0 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold !text-slate-700 !bg-white hover:!bg-slate-50 transition-colors shrink-0 cursor-pointer shadow-2xs"
                     >
                       <span>Baca FAQ Selengkapnya</span>
                       <ArrowRight size={14} />
@@ -989,34 +1052,34 @@ const CalculatorPage: React.FC = () => {
                   {/* 3 Step Cards */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {/* Step 1 */}
-                    <div className="bg-slate-50/70 rounded-2xl border border-slate-100 p-4 sm:p-5 flex flex-col justify-between">
+                    <div className="bg-slate-50/70 rounded-xl border border-slate-200/70 p-4 sm:p-5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center justify-between mb-3">
-                          <span className="text-[10px] font-black uppercase tracking-wider text-brand-primary bg-brand-primary/10 px-2 py-0.5 rounded-md">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-brand-primary bg-brand-primary/10 px-2 py-0.5 rounded-md">
                             LANGKAH 01
                           </span>
-                          <div className="w-7 h-7 rounded-lg bg-brand-primary/10 text-brand-primary flex items-center justify-center">
+                          <div className="w-7 h-7 rounded-lg bg-rose-100/60 text-brand-primary flex items-center justify-center">
                             <Bookmark size={14} />
                           </div>
                         </div>
                         <h4 className="font-bold text-slate-900 text-xs sm:text-base mb-1.5 leading-snug">
                           Masa Berlaku Paspor Minimal 6 Bulan
                         </h4>
-                        <p className="text-[11px] sm:text-xs text-slate-500 font-light leading-relaxed mb-4">
+                        <p className="text-[11px] sm:text-xs text-slate-600 font-normal leading-relaxed mb-4">
                           Pastikan paspor Anda masih memiliki masa berlaku minimal 6 bulan saat hari keberangkatan menuju perbatasan Salwa - Abu Samra.
                         </p>
                       </div>
-                      <div className="border-t border-slate-200/60 pt-2.5 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600">
+                      <div className="border-t border-slate-200/80 pt-2.5 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
                         <CheckCircle2 size={13} />
                         <span>Wajib Paspor Asli</span>
                       </div>
                     </div>
 
                     {/* Step 2 */}
-                    <div className="bg-slate-50/70 rounded-2xl border border-slate-100 p-4 sm:p-5 flex flex-col justify-between">
+                    <div className="bg-slate-50/70 rounded-xl border border-slate-200/70 p-4 sm:p-5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center justify-between mb-3">
-                          <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 bg-amber-100/70 px-2 py-0.5 rounded-md">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100/70 px-2 py-0.5 rounded-md">
                             LANGKAH 02
                           </span>
                           <div className="w-7 h-7 rounded-lg bg-amber-100/60 text-amber-700 flex items-center justify-center">
@@ -1026,21 +1089,21 @@ const CalculatorPage: React.FC = () => {
                         <h4 className="font-bold text-slate-900 text-xs sm:text-base mb-1.5 leading-snug">
                           Penerbitan E-Visa Qatar H-3
                         </h4>
-                        <p className="text-[11px] sm:text-xs text-slate-500 font-light leading-relaxed mb-4">
+                        <p className="text-[11px] sm:text-xs text-slate-600 font-normal leading-relaxed mb-4">
                           Bagi paket Bus + Visa, e-visa akan diterbitkan tim MisyKat H-3 sebelum jadwal perjalanan dan otomatis tersinkron di sistem ini.
                         </p>
                       </div>
-                      <div className="border-t border-slate-200/60 pt-2.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                      <div className="border-t border-slate-200/80 pt-2.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
                         <RefreshCw size={13} />
                         <span>Otomatis via Sistem</span>
                       </div>
                     </div>
 
                     {/* Step 3 */}
-                    <div className="bg-slate-50/70 rounded-2xl border border-slate-100 p-4 sm:p-5 flex flex-col justify-between">
+                    <div className="bg-slate-50/70 rounded-xl border border-slate-200/70 p-4 sm:p-5 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center justify-between mb-3">
-                          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-100/70 px-2 py-0.5 rounded-md">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100/70 px-2 py-0.5 rounded-md">
                             LANGKAH 03
                           </span>
                           <div className="w-7 h-7 rounded-lg bg-emerald-100/60 text-emerald-700 flex items-center justify-center">
@@ -1050,11 +1113,11 @@ const CalculatorPage: React.FC = () => {
                         <h4 className="font-bold text-slate-900 text-xs sm:text-base mb-1.5 leading-snug">
                           Verifikasi Manifes di Basecamp Mekkah
                         </h4>
-                        <p className="text-[11px] sm:text-xs text-slate-500 font-light leading-relaxed mb-4">
+                        <p className="text-[11px] sm:text-xs text-slate-600 font-normal leading-relaxed mb-4">
                           Tunjukkan hasil tangkapan layar status terverifikasi ini kepada kru bus MisyKat di basecamp titik kumpul saat boarding.
                         </p>
                       </div>
-                      <div className="border-t border-slate-200/60 pt-2.5 flex items-center gap-1.5 text-[11px] font-semibold text-brand-primary">
+                      <div className="border-t border-slate-200/80 pt-2.5 flex items-center gap-1.5 text-[11px] font-semibold text-brand-primary">
                         <Ticket size={13} />
                         <span>Boarding Pass Resmi</span>
                       </div>
@@ -1079,325 +1142,73 @@ const CalculatorPage: React.FC = () => {
 
             {/* SUCCESS STATE - DETAIL JAMAAH */}
             {trackerData && !isLoadingTracker && (
-              <div className="bg-white border border-slate-100 rounded-3xl p-6 lg:p-10 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.06)]">
+              <div className="bg-white border border-slate-100 rounded-3xl p-4 sm:p-6 lg:p-8 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.06)]">
               <div className="space-y-8 animate-in fade-in zoom-in-95 duration-300">
-                {/* ── Countdown Banner ── */}
-                {(() => {
-                  // CASE 1: Sudah berangkat — tampilkan countdown masa aktif visa
-                  if (trackerData.visa_expiry_date) {
-                    const isExpired = trackerData.visa_days_remaining !== undefined && trackerData.visa_days_remaining !== null && trackerData.visa_days_remaining <= 0;
-                    const isWarning = !isExpired && trackerData.visa_days_remaining !== null && trackerData.visa_days_remaining !== undefined && trackerData.visa_days_remaining <= 15;
-                    const colorSet = isExpired
-                      ? { wrap: "bg-rose-50 border-rose-100 text-rose-800", icon: "bg-rose-100/80 text-rose-600" }
-                      : isWarning
-                        ? { wrap: "bg-amber-50 border-amber-100 text-amber-800", icon: "bg-amber-100/80 text-amber-600" }
-                        : { wrap: "bg-emerald-50 border-emerald-100 text-emerald-800", icon: "bg-emerald-100/80 text-emerald-600" };
-                    return (
-                      <div className={`rounded-3xl p-5 border flex flex-col md:flex-row items-center justify-between gap-4 mb-2 shadow-sm ${colorSet.wrap}`}>
-                        <div className="flex items-center gap-3.5">
-                          <div className={`p-3 rounded-2xl shrink-0 ${colorSet.icon}`}><Timer size={24} /></div>
-                          <div>
-                            <h4 className="text-sm font-black uppercase tracking-wider">Countdown Masa Aktif Visa</h4>
-                            <p className="text-xs font-semibold opacity-85 mt-0.5">
-                              {isExpired
-                                ? `Visa Anda telah kedaluwarsa pada ${new Date(trackerData.visa_expiry_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`
-                                : `Berlaku hingga ${new Date(trackerData.visa_expiry_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`
-                              }
-                            </p>
-                          </div>
-                        </div>
-                        <div className="text-center md:text-right">
-                          {isExpired ? (
-                            <span className="inline-flex px-4 py-2 bg-rose-600 text-white rounded-2xl text-xs font-black uppercase tracking-wider shadow-sm">Kedaluwarsa (Overstay!)</span>
-                          ) : (
-                            <div className="flex flex-col items-center md:items-end">
-                              <span className="text-3xl font-black tracking-tight">{trackerData.visa_days_remaining}</span>
-                              <span className="text-[10px] font-bold uppercase tracking-wider">Hari Tersisa</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  }
-
-                  // CASE 2: Belum berangkat tapi ada departure_date — countdown menuju keberangkatan
-                  if (trackerData.departure_date) {
-                    const deptDate = new Date(trackerData.departure_date);
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0);
-                    const daysToDepart = Math.round((deptDate.getTime() - today.getTime()) / 86400000);
-                    const isDetrimentalSoon = daysToDepart <= 7 && daysToDepart > 0;
-                    const colorSet = daysToDepart <= 0
-                      ? { wrap: "bg-rose-50 border-rose-100 text-rose-800", icon: "bg-rose-100/80 text-rose-600" }
-                      : isDetrimentalSoon
-                        ? { wrap: "bg-amber-50 border-amber-100 text-amber-800", icon: "bg-amber-100/80 text-amber-600" }
-                        : { wrap: "bg-sky-50 border-sky-100 text-sky-800", icon: "bg-sky-100/80 text-sky-600" };
-                    return (
-                      <div className={`rounded-3xl p-5 border flex flex-col md:flex-row items-center justify-between gap-4 mb-2 shadow-sm ${colorSet.wrap}`}>
-                        <div className="flex items-center gap-3.5">
-                          <div className={`p-3 rounded-2xl shrink-0 ${colorSet.icon}`}>
-                            <Calendar size={24} />
-                          </div>
-                          <div>
-                            <h4 className="text-sm font-black uppercase tracking-wider">
-                              {daysToDepart <= 0 ? "Jadwal Keberangkatan Telah Tiba" : "Countdown Keberangkatan"}
-                            </h4>
-                            <p className="text-xs font-semibold opacity-85 mt-0.5">
-                              Tanggal keberangkatan: {deptDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
-                            </p>
-                            <p className="text-[10px] opacity-70 mt-1">
-                              Masa aktif visa akan ditampilkan setelah tanggal resminya tersedia pada sistem.
-                            </p>
-                          </div>
-                        </div>
-                        <div className="text-center md:text-right">
-                          {daysToDepart <= 0 ? (
-                            <span className="inline-flex px-4 py-2 bg-sky-600 text-white rounded-2xl text-xs font-black uppercase tracking-wider shadow-sm">Hari Keberangkatan!</span>
-                          ) : (
-                            <div className="flex flex-col items-center md:items-end">
-                              <span className="text-3xl font-black tracking-tight">{daysToDepart}</span>
-                              <span className="text-[10px] font-bold uppercase tracking-wider">Hari Lagi</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  }
-
-                  // CASE 3: Tidak ada tanggal — tidak tampilkan banner
-                  return null;
-                })()}
-
-                {/* Profile Header */}
-                <div className="relative border-b border-gray-100 pb-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                      Detail Jamaah
-                    </span>
-                    <h3 className="text-2xl font-extrabold text-gray-900 tracking-tight flex items-center gap-2">
-                      <User size={20} className="text-brand-primary/70" />
-                      {trackerData.full_name}
-                    </h3>
-                    <p className="text-sm font-medium text-gray-500 flex items-center gap-1.5">
-                      <Compass size={16} className="text-gray-400" />
-                      {trackerData.package_name || "Paket Tidak Terdaftar"}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-col md:items-end gap-2">
-                    {trackerData.type === 'full_package' && (
-                      <span className="bg-brand-primary/10 text-brand-primary px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider text-center">
-                        {trackerData.status_display}
-                      </span>
-                    )}
-                    {trackerData.type === 'visa_only' && (
-                      <span className="bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider text-center">
-                        {trackerData.visa_status?.replace(/_/g, ' ') || 'PROSES'}
-                      </span>
-                    )}
-                    <div className="flex items-center gap-2 mt-1 flex-wrap">
-                      {trackerData.can_edit_data && (
-                        <button
-                          onClick={() => setShowEditModal(true)}
-                          className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-xs text-amber-700 transition-all font-semibold"
-                        >
-                          <User size={14} /> Ubah Data
-                        </button>
-                      )}
-                      {/* Quick access: photo update button (if allowed by admin) */}
-                      {trackerData.can_edit_data && (
-                        <button
-                          onClick={() => { setEditPassportPhoto(null); setEditKtpPhoto(null); setShowPhotoModal(true); }}
-                          className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs text-blue-700 transition-all font-semibold"
-                          title="Perbarui foto paspor atau KTP yang buram"
-                        >
-                          <Upload size={14} /> Perbarui Foto
-                        </button>
-                      )}
-                      <button
-                        onClick={() => setTrackerData(null)}
-                        className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs text-rose-700 transition-all font-semibold"
-                      >
-                        <ArrowLeft size={14} /> Kembali
-                      </button>
-                    </div>
-                    {!trackerData.can_edit_data && (
-                      <div className="mt-4 bg-amber-50 border border-amber-200/60 rounded-2xl p-4 text-amber-700 text-xs font-semibold text-center leading-relaxed">
-                        Akses ubah data ditutup. Silakan hubungi admin untuk mengizinkan perubahan data.
-                      </div>
-                    )}
-                  </div>
-                </div>
-
+                <GuestTrackerOverview
+                  key={`${trackerData.id}:${trackerData.server_time ?? ''}`}
+                  data={trackerData}
+                  passport={trackerPassportNumber}
+                  onRefresh={() => void handleCheckVisa()}
+                  onBack={resetTracker}
+                  onEdit={() => setShowEditModal(true)}
+                  onPhotos={() => { setEditPassportPhoto(null); setEditKtpPhoto(null); setShowPhotoModal(true); }}
+                />
                 <PrivateRegistrationDocuments jamaahId={trackerData.id} serviceType={trackerData.type || trackerData.service_type}/>
+
                 {/* --- Dokumen Perjalanan yang diterbitkan admin --- */}
                 {(trackerData.has_visa_document || trackerData.has_ticket_document) && (
-                  <div className="bg-gray-50 border border-gray-100 rounded-3xl p-5 flex flex-col gap-3 shadow-sm">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">
-                      Dokumen Perjalanan yang Diterbitkan Admin
-                    </span>
+                  <div className="bg-white border border-slate-200/90 rounded-2xl p-6 flex flex-col gap-3 shadow-xs">
+                    <div className="flex items-center gap-2 mb-1">
+                      <FileText size={16} className="text-brand-primary" />
+                      <span className="text-xs font-bold text-slate-700 uppercase tracking-widest">
+                        Dokumen Perjalanan Resmi (Diterbitkan Admin)
+                      </span>
+                    </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {trackerData.has_visa_document && (
-                        <button 
+                        <button
+                          type="button"
                           onClick={() => handleDownloadDoc("visa")}
                           disabled={isDownloadingDoc === "visa"}
-                          className={`flex items-center justify-center gap-2 p-3 bg-white border rounded-xl text-xs font-bold transition-all shadow-sm ${
+                          className={`!min-h-0 flex items-center justify-center gap-2.5 p-4 rounded-2xl text-xs font-bold transition-all shadow-2xs border cursor-pointer ${
                             downloadedDoc === "visa"
-                              ? "border-emerald-300 text-emerald-600 bg-emerald-50"
+                              ? "!border-emerald-300 !text-emerald-700 !bg-emerald-50"
                               : isDownloadingDoc === "visa"
-                                ? "border-gray-200 text-gray-400 cursor-wait"
-                                : "border-slate-200 text-slate-700 hover:border-brand-primary hover:text-brand-primary"
+                                ? "!border-slate-200 !text-slate-400 !bg-slate-50 cursor-wait"
+                                : "!border-slate-200 !bg-white !text-slate-800 hover:!border-brand-primary hover:!text-brand-primary hover:!bg-amber-50/20"
                           }`}
                         >
                           {isDownloadingDoc === "visa" ? (
-                            <><Loader2 size={16} className="animate-spin" /> Mengunduh Visa...</>
+                            <><Loader2 size={16} className="animate-spin text-brand-primary" /> Mengunduh Visa...</>
                           ) : downloadedDoc === "visa" ? (
-                            <><CheckCircle size={16} /> Berhasil Diunduh!</>
+                            <><CheckCircle size={16} className="text-emerald-600" /> Berhasil Diunduh!</>
                           ) : (
-                            <><FileText size={16} /> Unduh Dokumen Visa Terbit</>
+                            <><FileText size={16} className="text-brand-primary" /> Unduh Dokumen Visa Terbit</>
                           )}
                         </button>
                       )}
                       {trackerData.has_ticket_document && (
-                        <button 
+                        <button
+                          type="button"
                           onClick={() => handleDownloadDoc("ticket")}
                           disabled={isDownloadingDoc === "ticket"}
-                          className={`flex items-center justify-center gap-2 p-3 bg-white border rounded-xl text-xs font-bold transition-all shadow-sm ${
+                          className={`!min-h-0 flex items-center justify-center gap-2.5 p-4 rounded-2xl text-xs font-bold transition-all shadow-2xs border cursor-pointer ${
                             downloadedDoc === "ticket"
-                              ? "border-emerald-300 text-emerald-600 bg-emerald-50"
+                              ? "!border-emerald-300 !text-emerald-700 !bg-emerald-50"
                               : isDownloadingDoc === "ticket"
-                                ? "border-gray-200 text-gray-400 cursor-wait"
-                                : "border-slate-200 text-slate-700 hover:border-brand-primary hover:text-brand-primary"
+                                ? "!border-slate-200 !text-slate-400 !bg-slate-50 cursor-wait"
+                                : "!border-slate-200 !bg-white !text-slate-800 hover:!border-brand-primary hover:!text-brand-primary hover:!bg-amber-50/20"
                           }`}
                         >
                           {isDownloadingDoc === "ticket" ? (
-                            <><Loader2 size={16} className="animate-spin" /> Mengunduh Tiket...</>
+                            <><Loader2 size={16} className="animate-spin text-brand-primary" /> Mengunduh Tiket...</>
                           ) : downloadedDoc === "ticket" ? (
-                            <><CheckCircle size={16} /> Berhasil Diunduh!</>
+                            <><CheckCircle size={16} className="text-emerald-600" /> Berhasil Diunduh!</>
                           ) : (
-                            <><Ticket size={16} /> Unduh Tiket Perjalanan Terbit</>
+                            <><Ticket size={16} className="text-brand-primary" /> Unduh Tiket Perjalanan Terbit</>
                           )}
                         </button>
                       )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Package Stage Progress (Only for Full Package) */}
-                {trackerData.type === 'full_package' && (
-                  <div className="bg-gray-50 border border-gray-100 rounded-3xl p-6 shadow-sm">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-4">
-                      Tahapan & Progres Keberangkatan Paket
-                    </span>
-                    <div className="relative flex flex-col md:flex-row justify-between items-center gap-6 md:gap-2">
-                      {[
-                        { key: 'preparation', label: 'Persiapan' },
-                        { key: 'data_verification', label: 'Verifikasi Data' },
-                        { key: 'departure_preparation', label: 'Persiapan Keberangkatan' },
-                        { key: 'in_journey', label: 'Dalam Perjalanan' },
-                        { key: 'journey_completed', label: 'Selesai' }
-                      ].map((step, idx, arr) => {
-                        const stagesOrder = ['preparation', 'data_verification', 'departure_preparation', 'in_journey', 'journey_completed', 'visa_counting'];
-                        const currentIdx = stagesOrder.indexOf(trackerData.package_stage || 'preparation');
-                        const stepIdx = stagesOrder.indexOf(step.key);
-                        const isCompleted = currentIdx >= stepIdx;
-                        const isActive = currentIdx === stepIdx;
-
-                        return (
-                          <React.Fragment key={step.key}>
-                            <div className="flex flex-col items-center flex-1 text-center relative z-10">
-                              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all ${isCompleted
-                                ? "!bg-brand-primary text-white"
-                                : "bg-gray-200 text-gray-400"
-                                } ${isActive ? "ring-4 ring-brand-primary/20 scale-110" : ""}`}>
-                                {isCompleted ? "✓" : idx + 1}
-                              </div>
-                              <span className={`text-[11px] font-bold mt-2 transition-all ${isCompleted ? "text-gray-900" : "text-gray-400"
-                                } ${isActive ? "text-brand-primary" : ""}`}>
-                                {step.label}
-                              </span>
-                            </div>
-                            {idx < arr.length - 1 && (
-                              <div className="hidden md:block flex-1 h-0.5 relative -top-3">
-                                <div className={`h-full w-full transition-all ${currentIdx > stepIdx ? "bg-brand-primary" : "bg-gray-200"
-                                  }`} />
-                              </div>
-                            )}
-                          </React.Fragment>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Visa Stage Progress (Only for Visa Only) - Vertical Stepper */}
-                {trackerData.type === 'visa_only' && (
-                  <div className="bg-white border border-gray-100 rounded-3xl p-6 lg:p-8 shadow-sm">
-                    <span className="text-xs lg:text-sm font-bold text-gray-400 uppercase tracking-widest block mb-6">
-                      Tahapan & Progres Pembuatan Visa
-                    </span>
-                    <div className="relative pl-8 border-l-2 border-gray-100 ml-4 space-y-6">
-                      {[
-                        { key: 'form_filled', label: 'Formulir Diisi', desc: 'Data pendaftaran Anda telah berhasil disimpan di sistem.', color: 'from-purple-500 to-indigo-500', activeBg: 'bg-purple-50 text-purple-700 ring-purple-100', dotBg: 'bg-purple-500' },
-                        { key: 'payment_confirmed', label: 'Pembayaran Dikonfirmasi', desc: 'Pembayaran uang muka (DP) atau pelunasan telah diverifikasi oleh admin.', color: 'from-blue-500 to-sky-500', activeBg: 'bg-blue-50 text-blue-700 ring-blue-100', dotBg: 'bg-blue-500' },
-                        { key: 'doc_verified', label: 'Dokumen Diverifikasi', desc: 'Berkas paspor, KTP, dan dokumen perjalanan lainnya telah lengkap.', color: 'from-amber-500 to-yellow-500', activeBg: 'bg-amber-50 text-amber-700 ring-amber-100', dotBg: 'bg-amber-500' },
-                        { key: 'data_inputted', label: 'Data Diinput', desc: 'Berkas Anda sedang didaftarkan ke portal resmi pengajuan visa.', color: 'from-indigo-500 to-violet-500', activeBg: 'bg-indigo-50 text-indigo-700 ring-indigo-100', dotBg: 'bg-indigo-500' },
-                        { key: 'visa_processing', label: 'Proses Visa', desc: 'Pengajuan visa sedang diproses oleh pihak otoritas terkait.', color: 'from-rose-500 to-pink-500', activeBg: 'bg-rose-50 text-rose-700 ring-rose-100', dotBg: 'bg-rose-500' },
-                        { key: 'visa_issued', label: 'Visa Terbit', desc: 'Visa Anda telah berhasil diterbitkan! Silakan ambil berkas atau pantau langkah selanjutnya.', color: 'from-emerald-500 to-green-500', activeBg: 'bg-emerald-50 text-emerald-700 ring-emerald-100', dotBg: 'bg-emerald-500' }
-                      ].map((step, idx) => {
-                        const stagesOrder = ['form_filled', 'payment_confirmed', 'doc_verified', 'data_inputted', 'visa_processing', 'visa_issued'];
-                        const currentIdx = stagesOrder.indexOf(trackerData.visa_status || 'form_filled');
-                        const stepIdx = stagesOrder.indexOf(step.key);
-                        
-                        const isCompleted = currentIdx > stepIdx;
-                        const isActive = currentIdx === stepIdx;
-                        const isUpcoming = currentIdx < stepIdx;
-
-                        return (
-                          <div key={step.key} className="relative flex gap-4 items-start">
-                            {/* Marker Icon */}
-                            <div className="absolute -left-[45px] top-1 z-10 flex items-center justify-center">
-                              {isCompleted && (
-                                <div className={`w-6 h-6 rounded-full bg-gradient-to-br ${step.color} text-white flex items-center justify-center text-xs font-bold shadow-md`}>
-                                  ✓
-                                </div>
-                              )}
-                              {isActive && (
-                                <div className={`w-6 h-6 rounded-full bg-white border-2 border-current flex items-center justify-center text-xs font-black animate-pulse ${step.activeBg} shadow-md ring-4`}>
-                                  ●
-                                </div>
-                              )}
-                              {isUpcoming && (
-                                <div className="w-5 h-5 rounded-full bg-white border border-gray-200 flex items-center justify-center ml-[2px]">
-                                  <div className="w-1.5 h-1.5 rounded-full bg-gray-200" />
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Content Card */}
-                            <div className={`flex-1 p-4 rounded-2xl border transition-all ${isActive 
-                              ? `bg-white border-gray-200 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] translate-x-1` 
-                              : isCompleted 
-                                ? 'bg-gray-50/50 border-gray-100 opacity-90' 
-                                : 'bg-white border-gray-50 opacity-40'
-                            }`}>
-                              <div className="flex items-center justify-between mb-1">
-                                <h4 className={`text-sm lg:text-base font-black transition-all ${isActive ? 'text-gray-900' : isCompleted ? 'text-gray-700' : 'text-gray-400'}`}>
-                                  {step.label}
-                                </h4>
-                                {isActive && (
-                                  <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] lg:text-xs font-black uppercase tracking-wider ${step.activeBg}`}>
-                                    Aktif
-                                  </span>
-                                )}
-                              </div>
-                              <p className={`text-xs lg:text-sm leading-relaxed ${isActive ? 'text-gray-600 font-medium' : 'text-gray-400'}`}>
-                                {step.desc}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })}
                     </div>
                   </div>
                 )}
@@ -1408,7 +1219,7 @@ const CalculatorPage: React.FC = () => {
                     <Loader2 size={14} className="animate-spin" /> Memuat data checklist keberangkatan...
                   </div>
                 )}
-                {!isLoadingChecklist && checklistData && (
+                {!completedTrip && !isLoadingChecklist && checklistData && (
                   <DepartureChecklistPanel
                     data={checklistData}
                     onChecklistUpdated={(updated) =>
@@ -1416,42 +1227,106 @@ const CalculatorPage: React.FC = () => {
                     }
                   />
                 )}
-                {trackerData.type === 'full_package' && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
-                    {/* Info Pembayaran & Keberangkatan */}
-                    <div className="space-y-4">
-                      {/* Invoice Status */}
-                      <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100 flex items-start gap-3">
-                        <div className="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center shrink-0">
-                          <CreditCard size={20} />
-                        </div>
-                        <div className="w-full">
-                          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-0.5">
-                            Status Pembayaran
-                          </span>
-                          <div className="flex items-center justify-between mt-1">
-                            {(() => {
-                              const info = trackerData.invoice_status ? INVOICE_STATUS_MAP[trackerData.invoice_status] : null;
-                              if (info) {
-                                return (
-                                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${info.bg} ${info.color}`}>
-                                    {info.label}
-                                  </span>
-                                );
-                              }
-                              return <span className="text-sm font-semibold text-gray-700">-</span>;
-                            })()}
+                {trackerData.type === 'full_package' && (() => {
+                  const rawCurrency = trackerData.currency === "SAR" ? "SAR" : "IDR";
+                  const totalAmt = parseFloat(String(trackerData.total_amount || 0));
+                  const remAmt = parseFloat(String(trackerData.remaining_amount ?? trackerData.total_amount ?? 0));
+                  const paidDiff = moneyDifference(trackerData.total_amount, trackerData.remaining_amount);
+                  const paidAmt = paidDiff !== null ? paidDiff : Math.max(0, totalAmt - remAmt);
+                  const percentPaid = totalAmt > 0 ? Math.min(100, Math.max(0, Math.round(((totalAmt - remAmt) / totalAmt) * 100))) : 0;
+                  const invoiceInfo = trackerData.invoice_status ? INVOICE_STATUS_MAP[trackerData.invoice_status] : null;
+
+                  const formatClean = (val: number | string | null | undefined, cur?: string | null) => {
+                    const c = (cur || rawCurrency) === "SAR" ? "SAR" : "Rp";
+                    const num = typeof val === "number" ? val : parseFloat(String(val || 0));
+                    if (isNaN(num)) return "—";
+                    return `${c} ${new Intl.NumberFormat("id-ID").format(num)}`;
+                  };
+
+                  return (
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6 items-stretch">
+
+                      {/* ════════════════════════════════════════════════════════════
+                          KOLOM 1: STATUS TAGIHAN & KEUANGAN
+                      ════════════════════════════════════════════════════════════ */}
+                      <div className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+                        <div className="space-y-5">
+                          {/* Header Invoice */}
+                          <div className="flex items-start justify-between border-b border-slate-100 pb-4 gap-3">
+                            <div className="flex items-center gap-3">
+                              <div className="w-11 h-11 bg-brand-primary/10 text-brand-primary border border-brand-primary/20 rounded-xl flex items-center justify-center shrink-0 shadow-2xs">
+                                <CreditCard size={20} />
+                              </div>
+                              <div>
+                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
+                                  INVOICE &amp; KEUANGAN
+                                </span>
+                                <h4 className="font-serif text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                                  Tagihan Layanan Perjalanan
+                                </h4>
+                              </div>
+                            </div>
+
+                            {invoiceInfo ? (
+                              <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 ${invoiceInfo.bg} ${invoiceInfo.color} border border-current/20 shadow-2xs`}>
+                                {invoiceInfo.label}
+                              </span>
+                            ) : (
+                              <span className="text-xs font-semibold text-slate-400 whitespace-nowrap">-</span>
+                            )}
                           </div>
 
-                          {/* Tombol Bayar Sisa jika belum lunas & invoice ada */}
-                          {trackerData.invoice_status !== 'fully_paid' && trackerData.invoice_number && (
-                            <div className="mt-3">
-                              {trackerData.pending_payment_method === 'bayar_di_tempat' || trackerData.pending_payment_method === 'cash' ? (
-                                <div className="text-xs text-amber-700 bg-amber-50 p-3 rounded-lg border border-amber-200">
-                                  Menunggu verifikasi pembayaran <b>{trackerData.pending_payment_method === 'cash' ? 'Cash di Kantor' : 'Bayar di Tempat'}</b>.
+                          {/* Progress Pelunasan */}
+                          <div className="space-y-2">
+                            <div className="flex justify-between items-center text-xs">
+                              <span className="font-semibold text-slate-600">Progres Pelunasan Tagihan</span>
+                              <span className="font-bold text-brand-primary font-mono text-xs sm:text-sm">
+                                {percentPaid}% Terbayar
+                              </span>
+                            </div>
+                            <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                              <div
+                                className="bg-gradient-to-r from-brand-primary via-[#BD0050] to-emerald-600 h-2 rounded-full transition-all duration-500"
+                                style={{ width: `${percentPaid}%` }}
+                              />
+                            </div>
+                          </div>
+
+                          {/* Tabel Rincian Biaya (Bersih, Rapi, Non-Breaking) */}
+                          <div className="border border-slate-100 rounded-xl divide-y divide-slate-100 overflow-hidden bg-slate-50/40">
+                            <div className="flex items-center justify-between px-4 py-3 text-xs sm:text-sm">
+                              <span className="text-slate-500">Total Tagihan Paket</span>
+                              <span className="font-semibold text-slate-900 font-mono whitespace-nowrap">
+                                {formatClean(trackerData.total_amount)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between px-4 py-3 text-xs sm:text-sm">
+                              <span className="text-slate-500">Telah Dibayarkan (DP/Cicilan)</span>
+                              <span className="font-bold text-emerald-600 font-mono whitespace-nowrap">
+                                {formatClean(paidAmt)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between px-4 py-3.5 bg-brand-primary/[0.03]">
+                              <div className="pr-2">
+                                <span className="text-xs font-bold text-slate-800 block">Sisa Tagihan Pelunasan</span>
+                                <span className="text-[10px] text-slate-400 block">Wajib dilunasi sebelum jadwal keberangkatan</span>
+                              </div>
+                              <span className="text-base sm:text-lg font-black font-mono text-brand-primary whitespace-nowrap shrink-0">
+                                {formatClean(trackerData.remaining_amount)}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Action Button Bayar Sisa Tagihan */}
+                          {trackerData.invoice_status !== 'fully_paid' && trackerData.remaining_amount && Number(trackerData.remaining_amount) > 0 && (
+                            <div>
+                              {trackerData.status === 'unverified' || trackerData.status === 'pending_approval' ? (
+                                <div className="text-center py-2.5 px-3 bg-amber-50/90 border border-amber-200/90 rounded-xl text-amber-800 text-xs font-medium">
+                                  Menunggu persetujuan data dari admin sebelum pelunasan dibuka.
                                 </div>
                               ) : (
                                 <button
+                                  type="button"
                                   onClick={() => {
                                     if (booking.currentInvoice?.invoice_number === trackerData.invoice_number && booking.currentJamaah?.id === trackerData.id && booking.registrationToken) {
                                       navigate('/package-payment/' + encodeURIComponent(trackerData.invoice_number!));
@@ -1459,186 +1334,209 @@ const CalculatorPage: React.FC = () => {
                                       toast.info('Sesi pemilik invoice tidak tersedia. Hubungi operator untuk melanjutkan pembayaran.');
                                     }
                                   }}
-                                  className="inline-flex items-center justify-center w-full py-2 px-4 border border-transparent rounded-lg shadow-sm text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+                                  className="inline-flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-bold text-white bg-brand-primary hover:bg-[#730031] shadow-xs hover:shadow transition-all cursor-pointer active:scale-[0.98]"
                                 >
-                                  Bayar Sisa Tagihan
+                                  <CreditCard size={16} />
+                                  <span>Bayar Sisa Tagihan Sekarang</span>
                                 </button>
                               )}
                             </div>
                           )}
                         </div>
-                      </div>
 
-                      {/* Rincian Tagihan */}
-                      {trackerData.total_amount && (
-                        <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100 space-y-2 text-xs">
-                          <span className="font-bold text-gray-400 uppercase tracking-widest block mb-2 text-[10px]">Rincian Tagihan</span>
-                          <div className="flex justify-between">
-                            <span className="text-gray-500">Total Tagihan</span>
-                            <span className="font-semibold text-gray-900">{formatMoney(trackerData.total_amount, readCurrency(trackerData.currency))}</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-gray-500">Sudah Dibayar</span>
-                            <span className="font-semibold text-emerald-600">
-                              {formatMoney(moneyDifference(trackerData.total_amount, trackerData.remaining_amount), readCurrency(trackerData.currency))}
-                            </span>
-                          </div>
-                          <div className="flex justify-between pt-2 border-t border-gray-200 mt-2">
-                            <span className="font-bold text-gray-900">Sisa Tagihan</span>
-                            <span className="font-black text-brand-primary">{formatMoney(trackerData.remaining_amount, readCurrency(trackerData.currency))}</span>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Alokasi Bus & Kursi (Only for Full Package) */}
-                      {trackerData.type === 'full_package' && (
-                        <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100 flex items-center gap-3">
-                          <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center shrink-0">
-                            <Bus size={20} />
-                          </div>
-                          <div>
-                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-0.5">
-                              Alokasi Bus & Kursi
-                            </span>
-                            <span className="text-sm font-bold text-gray-800">
-                              {trackerData.bus_number && trackerData.seat_number
-                                ? `Bus ${trackerData.bus_number} — Kursi ${trackerData.seat_number}`
-                                : "Belum dialokasikan"}
-                            </span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Right Column Content */}
-                    <div className="bg-gray-50 border border-gray-100 rounded-2xl p-5 flex flex-col items-center justify-center text-center">
-                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-3">
-                        QR Code Check-in
-                      </span>
-
-                      {trackerData.is_checked_in ? (
-                        <div className="flex flex-col items-center gap-2">
-                          <CheckCircle2 size={48} className="text-emerald-500" />
-                          <span className="text-emerald-700 font-bold text-sm">Sudah Check-in</span>
-                          {trackerData.check_in_time && (
-                            <span className="text-xs text-emerald-600 font-medium">
-                              {new Date(trackerData.check_in_time).toLocaleString('id-ID')}
-                            </span>
+                        {/* Riwayat Pembayaran & Cicilan (Lapang, Teks Wrap Terkontrol) */}
+                        <div className="border-t border-slate-100 pt-4 mt-5 space-y-2.5">
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
+                            Riwayat Pembayaran &amp; Cicilan
+                          </span>
+                          {isLoadingHistories ? (
+                            <div className="flex items-center gap-2 text-xs text-slate-400 py-2">
+                              <Loader2 size={14} className="animate-spin text-brand-primary" /> Memuat riwayat pembayaran...
+                            </div>
+                          ) : paymentHistories && paymentHistories.length > 0 ? (
+                            <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                              {paymentHistories
+                                .filter(h => h.payment_type === 'installment' || h.payment_type === 'dp')
+                                .map((h: any, idx: number) => (
+                                  <div key={idx} className="flex items-center justify-between gap-3 bg-slate-50/70 rounded-xl px-3.5 py-2.5 border border-slate-100">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <div className={`w-2 h-2 rounded-full shrink-0 ${h.status === 'success' ? 'bg-emerald-500' : h.status === 'pending' ? 'bg-amber-400' : 'bg-red-400'}`} />
+                                      <div className="min-w-0">
+                                        <p className="text-xs font-bold text-slate-800 truncate">
+                                          {h.payment_type === 'dp' ? 'Pembayaran Uang Muka (DP)' : 'Cicilan Tagihan'}
+                                        </p>
+                                        <p className="text-[11px] text-slate-400">
+                                          {new Date(h.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <span className={`text-xs font-bold font-mono whitespace-nowrap shrink-0 text-right ${h.status === 'success' ? 'text-emerald-600' : 'text-amber-600'}`}>
+                                      {formatClean(h.amount, h.currency)}
+                                    </span>
+                                  </div>
+                                ))}
+                            </div>
+                          ) : (
+                            <div className="text-xs text-slate-400 italic py-1">
+                              Belum ada rincian cicilan tambahan tercatat.
+                            </div>
                           )}
                         </div>
-                      ) : (
-                        Boolean(trackerData.qr_token) &&
-                        trackerData.status !== "pending_approval" &&
-                        trackerData.status !== "unverified" &&
-                        trackerData.status !== "cancelled" &&
-                        trackerData.status !== "rejected" &&
-                        trackerData.status !== "blacklist" &&
-                        trackerData.invoice_status === "fully_paid"
-                      ) ? (
-                        <div className="flex flex-col items-center gap-3">
-                          <div className="bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
-                            <QRCodeSVG
-                              id="guest-qr-code"
-                              value={trackerData.qr_token!}
-                              size={140}
-                              level="H"
-                              includeMargin
-                            />
-                          </div>
-                          <span className="text-xs text-gray-500 leading-relaxed px-4">
-                            Tunjukkan QR ini kepada petugas saat check-in. (Berlaku 7 Hari)
-                          </span>
-                          <button
-                            onClick={handleDownloadQR}
-                            disabled={isDownloadingQR}
-                            className={`mt-2 inline-flex items-center gap-1.5 px-4 py-2 text-white text-xs font-bold rounded-xl shadow-md transition-all cursor-pointer ${
-                              downloadedQR
-                                ? "!bg-emerald-600 hover:!bg-emerald-700"
-                                : isDownloadingQR
-                                  ? "!bg-gray-400 cursor-wait"
-                                  : "!bg-brand-primary hover:brightness-110 active:scale-95"
-                            }`}
-                          >
-                            {isDownloadingQR ? (
-                              <><Loader2 size={14} className="animate-spin" /> Menyiapkan Tiket...</>
-                            ) : downloadedQR ? (
-                              <><CheckCircle size={14} /> Berhasil Diunduh!</>
+                      </div>
+
+                      {/* ════════════════════════════════════════════════════════════
+                          KOLOM 2: ALOKASI BUS & BOARDING PASS
+                      ════════════════════════════════════════════════════════════ */}
+                      <div className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+                        <div className="space-y-5">
+                          {/* Header: Bus & Kursi */}
+                          <div className="flex items-start justify-between border-b border-slate-100 pb-4 gap-3">
+                            <div className="flex items-center gap-3">
+                              <div className="w-11 h-11 bg-brand-primary/10 text-brand-primary border border-brand-primary/20 rounded-xl flex items-center justify-center shrink-0 shadow-2xs">
+                                <Bus size={20} />
+                              </div>
+                              <div>
+                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
+                                  LOGISTIK &amp; ARMADA
+                                </span>
+                                <h4 className="font-serif text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                                  Alokasi Bus &amp; Boarding Pass
+                                </h4>
+                              </div>
+                            </div>
+
+                            {trackerData.bus_number && trackerData.seat_number ? (
+                              <span className="text-xs font-bold whitespace-nowrap shrink-0 bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full border border-emerald-200/80 shadow-2xs">
+                                Kursi Terkonfirmasi
+                              </span>
                             ) : (
-                              <><Download size={14} /> Download Kartu QR</>
+                              <span className="text-xs font-semibold text-slate-400 whitespace-nowrap">Dalam Proses</span>
                             )}
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="flex flex-col items-center gap-2 py-4">
-                          <AlertCircle size={36} className="text-amber-500" />
-                          <span className="text-amber-700 font-bold text-sm">QR Belum Tersedia</span>
-                          <span className="text-xs text-amber-600 leading-relaxed px-2">
-                            {trackerData.status === "pending_approval" || trackerData.status === "unverified"
-                              ? "Pendaftaran Anda masih dalam antrean verifikasi & persetujuan admin."
-                              : "Barcode QR absensi hanya aktif setelah disetujui admin dan pembayaran lunas."}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
+                          </div>
 
-                {/* --- Progress Pelunasan & Riwayat Cicilan --- */}
-                {trackerData.type === 'full_package' && readCurrency(trackerData.currency) && moneyDifference(trackerData.total_amount, trackerData.remaining_amount) !== null && (
-                  <div className="border-t border-gray-100 pt-6 mt-6 space-y-4">
-                    {/* Progress Bar Pelunasan */}
-                    <div>
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Progress Pelunasan</span>
-                        <span className="text-xs font-bold text-brand-primary">
-                          {Math.round(((parseFloat(String(trackerData.total_amount)) - parseFloat(String(trackerData.remaining_amount || 0))) / parseFloat(String(trackerData.total_amount))) * 100)}%
-                        </span>
-                      </div>
-                      <div className="w-full bg-gray-100 rounded-full h-2.5">
-                        <div
-                          className="bg-gradient-to-r from-brand-primary to-brand-gold h-2.5 rounded-full transition-all duration-500"
-                          style={{
-                            width: `${Math.min(100, Math.round(((parseFloat(String(trackerData.total_amount)) - parseFloat(String(trackerData.remaining_amount || 0))) / parseFloat(String(trackerData.total_amount))) * 100))}%`
-                          }}
-                        />
-                      </div>
-                      <div className="flex justify-between mt-1.5 text-[10px] text-gray-400">
-                        <span>Terbayar: {formatMoney(moneyDifference(trackerData.total_amount, trackerData.remaining_amount), readCurrency(trackerData.currency))}</span>
-                        <span>Sisa: {formatMoney(trackerData.remaining_amount, readCurrency(trackerData.currency))}</span>
-                      </div>
-                    </div>
-
-                    {/* Riwayat Cicilan */}
-                    {isLoadingHistories ? (
-                      <div className="flex items-center gap-2 text-sm text-gray-400 py-2">
-                        <Loader2 size={14} className="animate-spin" /> Memuat riwayat pembayaran...
-                      </div>
-                    ) : paymentHistories.length > 0 && (
-                      <div>
-                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-2">Riwayat Cicilan</span>
-                        <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
-                          {paymentHistories
-                            .filter(h => h.payment_type === 'installment' || h.payment_type === 'dp')
-                            .map((h: any, idx: number) => (
-                              <div key={idx} className="flex items-center justify-between bg-gray-50 rounded-xl px-3 py-2 border border-gray-100">
-                                <div className="flex items-center gap-2">
-                                  <div className={`w-2 h-2 rounded-full ${h.status === 'success' ? 'bg-emerald-500' : h.status === 'pending' ? 'bg-amber-400' : 'bg-red-400'}`} />
-                                  <span className="text-xs font-semibold text-gray-700">
-                                    {h.payment_type === 'dp' ? 'DP' : 'Cicilan'}
-                                  </span>
-                                  <span className="text-[10px] text-gray-400">{new Date(h.created_at).toLocaleDateString('id-ID')}</span>
-                                </div>
-                                <span className={`text-xs font-bold ${h.status === 'success' ? 'text-emerald-600' : 'text-amber-600'}`}>
-                                  {formatMoney(h.amount, readCurrency(h.currency))}
+                          {/* Visual Card Alokasi Kursi & Bus */}
+                          <div className="bg-slate-50/70 rounded-xl p-4 border border-slate-100 space-y-3">
+                            <div className="grid grid-cols-2 gap-3">
+                              <div className="bg-white p-3 rounded-lg border border-slate-200/70 shadow-2xs text-center">
+                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Armada Bus</span>
+                                <span className="font-serif text-base font-bold text-slate-900 block mt-0.5">
+                                  {trackerData.bus_number ? `Bus ${String(trackerData.bus_number).replace(/^Bus\s*/i, '')}` : '—'}
                                 </span>
                               </div>
-                            ))}
+                              <div className="bg-white p-3 rounded-lg border border-slate-200/70 shadow-2xs text-center">
+                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Nomor Kursi</span>
+                                <span className="font-serif text-base font-bold text-brand-primary block mt-0.5">
+                                  {trackerData.seat_number ? `Kursi No. ${trackerData.seat_number}` : '—'}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5 px-0.5">
+                              <span>Rute: Makkah ➔ Abu Samra ➔ Doha</span>
+                              <span className="font-medium text-slate-700">Bus Full AC &amp; Bagasi</span>
+                            </div>
+                          </div>
+
+                          {/* Boarding QR / Status Display (Elegansi E-Ticket) */}
+                          <div className="flex-1 flex flex-col items-center justify-center text-center py-2">
+                            {completedTrip ? (
+                              <div className="space-y-2.5 py-4 max-w-xs">
+                                <div className="w-12 h-12 bg-emerald-50 border border-emerald-200 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-2xs">
+                                  <CheckCircle2 size={24} />
+                                </div>
+                                <h5 className="font-serif text-base font-bold text-slate-900">Perjalanan Telah Selesai</h5>
+                                <p className="text-xs leading-relaxed text-slate-500 font-normal">
+                                  Sesi keberangkatan bus telah ditutup untuk jadwal ini. Berkas perjalanan Anda tersimpan di sistem.
+                                </p>
+                              </div>
+                            ) : trackerData.is_checked_in ? (
+                              <div className="flex flex-col items-center gap-2 py-4">
+                                <div className="w-14 h-14 bg-emerald-50 border border-emerald-200 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-2xs">
+                                  <CheckCircle2 size={28} />
+                                </div>
+                                <h5 className="font-serif text-base font-bold text-emerald-800">Sudah Melakukan Check-in</h5>
+                                {trackerData.check_in_time && (
+                                  <span className="text-xs text-emerald-700 font-medium bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+                                    Diverifikasi: {new Date(trackerData.check_in_time).toLocaleString('id-ID')}
+                                  </span>
+                                )}
+                              </div>
+                            ) : (
+                              Boolean(trackerData.qr_token) &&
+                              trackerData.status !== "pending_approval" &&
+                              trackerData.status !== "unverified" &&
+                              trackerData.status !== "cancelled" &&
+                              trackerData.status !== "rejected" &&
+                              trackerData.status !== "blacklist" &&
+                              trackerData.invoice_status === "fully_paid"
+                            ) ? (
+                              <div className="flex flex-col items-center gap-3">
+                                <div className="bg-white p-3 rounded-2xl border border-amber-200/80 shadow-xs">
+                                  <QRCodeSVG
+                                    id="guest-qr-code"
+                                    value={trackerData.qr_token!}
+                                    size={140}
+                                    level="H"
+                                    includeMargin
+                                  />
+                                </div>
+                                <p className="text-xs text-slate-500 leading-relaxed px-4 max-w-xs">
+                                  Tunjukkan QR Code ini kepada kru bus MisyKat saat proses boarding di titik kumpul.
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={handleDownloadQR}
+                                  disabled={isDownloadingQR}
+                                  className={`inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer ${
+                                    downloadedQR
+                                      ? "bg-emerald-600 text-white"
+                                      : isDownloadingQR
+                                        ? "bg-slate-200 text-slate-400 cursor-wait"
+                                        : "bg-brand-primary hover:bg-[#730031] text-white active:scale-[0.98]"
+                                  }`}
+                                >
+                                  {isDownloadingQR ? (
+                                    <><Loader2 size={14} className="animate-spin text-amber-200" /> Menyiapkan Tiket...</>
+                                  ) : downloadedQR ? (
+                                    <><CheckCircle size={14} /> Berhasil Diunduh!</>
+                                  ) : (
+                                    <><Download size={14} /> Download Tiket QR</>
+                                  )}
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-5 flex flex-col items-center gap-2.5 max-w-sm w-full">
+                                <div className="w-12 h-12 bg-brand-primary/10 border border-brand-primary/20 text-brand-primary rounded-full flex items-center justify-center shadow-2xs">
+                                  <Ticket size={22} />
+                                </div>
+                                <div className="space-y-1">
+                                  <h5 className="font-serif text-base font-bold text-slate-900">E-Ticket &amp; QR Boarding</h5>
+                                  <p className="text-xs text-slate-500 font-normal leading-relaxed">
+                                    {trackerData.status === "pending_approval" || trackerData.status === "unverified"
+                                      ? "Pendaftaran Anda masih dalam antrean verifikasi & persetujuan admin."
+                                      : "Barcode QR boarding pass akan otomatis aktif dan dapat diunduh setelah sisa tagihan dilunasi."}
+                                  </p>
+                                </div>
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-primary bg-brand-primary/5 px-3 py-1 rounded-full border border-brand-primary/15 whitespace-nowrap">
+                                  Menunggu Pelunasan (Sisa: {formatClean(trackerData.remaining_amount)})
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Titik Kumpul & Petunjuk Keberangkatan */}
+                        <div className="border-t border-slate-100 pt-3.5 mt-5 flex items-center justify-between text-xs text-slate-600 bg-slate-50/60 px-4 py-3 rounded-xl border border-slate-100">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <MapPin size={15} className="text-brand-primary shrink-0" />
+                            <span className="truncate">Titik Kumpul: <strong className="text-slate-900">Aziziyah, Makkah</strong></span>
+                          </div>
+                          <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap shrink-0">Stand by H-3 Jam</span>
                         </div>
                       </div>
-                    )}
-                  </div>
-                )}
 
+                    </div>
+                  );
+                })()}
 
                 </div>
               </div>
@@ -1646,12 +1544,12 @@ const CalculatorPage: React.FC = () => {
           </div>
         )}
 
-        {/* TAB 2 & TAB 3 LAYOUT */}
+
         {activeTab !== "tracker" && (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
 
             {/* LEFT COLUMN: Input Form */}
-            <div className="md:col-span-5 bg-white border border-slate-100 rounded-3xl p-6 lg:p-8 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.06)] space-y-6">
+            <div className="md:col-span-5 bg-white border border-slate-200/90 rounded-2xl p-6 lg:p-8 shadow-xs space-y-6">
 
               {activeTab === "manual" ? (
                 <>
@@ -1661,13 +1559,14 @@ const CalculatorPage: React.FC = () => {
 
                   <div className="space-y-4">
                     <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
+                      <label htmlFor="manual-departure-date" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
                         Tanggal Keberangkatan
                       </label>
                       <div className="relative">
                         <Calendar size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                         <input
                           type="date"
+                          id="manual-departure-date"
                           className="w-full bg-white border border-slate-200 rounded-2xl py-3.5 pl-12 pr-4 outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15 text-sm font-semibold text-slate-800 transition-all cursor-pointer shadow-xs"
                           value={departureDate}
                           onChange={(e) => setDepartureDate(e.target.value)}
@@ -1676,11 +1575,13 @@ const CalculatorPage: React.FC = () => {
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
+                      <label htmlFor="manual-duration-days" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
                         Durasi Masa Aktif (Hari)
                       </label>
                       <input
                         type="number"
+                        id="manual-duration-days"
+                        aria-invalid={!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 365}
                         placeholder={defaultDuration.toString()}
                         min="1"
                         max="365"
@@ -1688,6 +1589,7 @@ const CalculatorPage: React.FC = () => {
                         value={durationDays}
                         onChange={(e) => setDurationDays(Number(e.target.value))}
                       />
+                      {(!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 365) && <p role="alert" className="text-xs text-rose-700">Masukkan durasi 1–365 hari dalam bilangan bulat.</p>}
                     </div>
                   </div>
 
@@ -1731,6 +1633,33 @@ const CalculatorPage: React.FC = () => {
                     </div>
                   </div>
 
+{selectedPackageId && (
+                    <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3 animate-in fade-in duration-200">
+                      <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                        Informasi Operasional Rombongan
+                      </div>
+                      <div className="space-y-2 text-xs">
+                        <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
+                          <span className="text-slate-500">Rute Perjalanan</span>
+                          <span className="font-semibold text-slate-900">Saudi ➔ Abu Samra ➔ Doha</span>
+                        </div>
+                        <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
+                          <span className="text-slate-500">Titik Kumpul</span>
+                          <span className="font-semibold text-slate-900">Aziziyah, Makkah</span>
+                        </div>
+                        <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
+                          <span className="text-slate-500">Armada Transportasi</span>
+                          <span className="font-semibold text-slate-900">Bus Eksekutif Full AC</span>
+                        </div>
+                        <div className="flex justify-between items-center py-1">
+                          <span className="text-slate-500">Handling Lapangan</span>
+                          <span className="font-semibold text-slate-900">Muthawwif &amp; Imigrasi</span>
+                        </div>
+                      </div>
+                      <p className="mt-2 text-[11px] text-slate-500">Informasi rute ini merupakan gambaran layanan umum. Konfirmasikan titik kumpul dan armada untuk jadwal Anda kepada petugas.</p>
+                    </div>
+                  )}
+
                   <div className="bg-amber-50/80 rounded-2xl p-4 flex gap-3 border border-amber-200/60">
                     <ShieldCheck size={20} className="text-amber-700 shrink-0 mt-0.5" />
                     <p className="text-[11px] text-amber-900/80 font-medium leading-relaxed">
@@ -1742,7 +1671,7 @@ const CalculatorPage: React.FC = () => {
             </div>
 
             {/* RIGHT COLUMN: Results Display */}
-            <div className="md:col-span-7 bg-white border border-slate-100 rounded-3xl p-6 lg:p-8 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.06)] flex flex-col items-center justify-center min-h-[380px] relative overflow-hidden">
+            <div className="md:col-span-7 bg-white border border-slate-200/90 rounded-2xl p-6 lg:p-8 shadow-xs flex flex-col items-center justify-center min-h-[380px] relative overflow-hidden">
               {renderResults()}
             </div>
 
@@ -1753,7 +1682,7 @@ const CalculatorPage: React.FC = () => {
 
       {/* ─── 6. CALL TO ACTION CONTAINER (KONSISTEN DENGAN BRAND THEME) ──────── */}
       <section className="max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-        <div className="relative rounded-3xl bg-brand-primary p-8 sm:p-12 lg:p-14 text-center text-white overflow-hidden shadow-2xl">
+        <div className="relative rounded-2xl sm:rounded-3xl bg-brand-primary p-8 sm:p-12 lg:p-14 text-center text-white overflow-hidden shadow-xl border border-white/10">
           {/* Subtle Brand Radial Glow */}
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#730031_0%,transparent_75%)] opacity-80 pointer-events-none" />
 
@@ -1777,7 +1706,7 @@ const CalculatorPage: React.FC = () => {
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
               <a
-                href="https://wa.me/966500000000"
+                href="/kontak"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full sm:w-auto px-6 py-3.5 !bg-brand-gold hover:brightness-110 active:scale-95 !text-slate-950 font-bold text-xs sm:text-sm rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"

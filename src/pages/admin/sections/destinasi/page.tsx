@@ -35,12 +35,10 @@ import api from "../../../../services/axios";
 function ActiveBadge({ active }: { active: boolean }) {
   return active ? (
     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap">
-      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
       Aktif
     </span>
   ) : (
     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700 border border-red-300 whitespace-nowrap">
-      <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
       Tidak Aktif
     </span>
   );

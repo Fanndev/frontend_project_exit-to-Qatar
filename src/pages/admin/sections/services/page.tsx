@@ -542,7 +542,7 @@ export default function AdminServicePage() {
           return (
             <div className="flex flex-col gap-1.5">
               <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-100">
-                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                
                 Visa Only
               </span>
             </div>
@@ -552,7 +552,7 @@ export default function AdminServicePage() {
           return (
             <div className="flex flex-col gap-1.5">
               <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100">
-                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                
                 Reactivation Visa
               </span>
             </div>
@@ -562,7 +562,7 @@ export default function AdminServicePage() {
           return (
             <div className="flex flex-col gap-1.5">
               <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-100">
-                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                
                 Paket LA (Ditunda)
               </span>
             </div>
@@ -571,7 +571,7 @@ export default function AdminServicePage() {
         return (
           <div className="flex flex-col gap-1.5">
             <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100">
-              <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              
               Full Paket
             </span>
           </div>

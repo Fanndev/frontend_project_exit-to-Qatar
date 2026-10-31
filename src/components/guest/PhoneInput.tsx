@@ -182,7 +182,7 @@ export const InternationalPhoneInput: React.FC<InternationalPhoneInputProps> = (
               placeholder="Cari negara..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-transparent border-none outline-none font-bold text-[12px] text-gray-900 placeholder:text-gray-400"
+              className="w-full !bg-transparent !border-0 !outline-none font-bold text-[12px] text-gray-900 placeholder:text-gray-400 !p-0 !min-h-0 !shadow-none focus:!ring-0"
               autoFocus
             />
           </div>

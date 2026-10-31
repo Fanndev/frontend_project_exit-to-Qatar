@@ -5,7 +5,7 @@ const require = createRequire(import.meta.url);
 const { build } = createRequire(require.resolve("vite/package.json"))(
   "esbuild",
 );
-const rt = { calls: [], post: null };
+const rt = { calls: [], post: null, get: null };
 globalThis.visaOnlyTest = rt;
 const result = await build({
   stdin: {
@@ -29,7 +29,7 @@ const result = await build({
         );
         b.onLoad({ filter: /.*/, namespace: "http" }, (a) => ({
           contents: a.path.includes("axios")
-            ? `export const publicApi={post:(...args)=>{globalThis.visaOnlyTest.calls.push(args);return globalThis.visaOnlyTest.post(...args)}};export default publicApi;`
+            ? `export const publicApi={get:(...args)=>{globalThis.visaOnlyTest.calls.push(args);return globalThis.visaOnlyTest.get(...args)},post:(...args)=>{globalThis.visaOnlyTest.calls.push(args);return globalThis.visaOnlyTest.post(...args)}};export default publicApi;`
             : a.path.includes("handleError")
               ? "export const handleApiError=()=>{};"
               : "export const toast={success:()=>{}};",
@@ -121,6 +121,57 @@ beforeEach(() => {
   rt.calls = [];
   rt.post = async () => ({ status: 201, data: response() });
 });
+test("direct Visa Only entry reads every catalog page and never falls back to a closed or wrong-service package", async () => {
+  rt.get = async (_url, config) => ({
+    data:
+      config.params.page === 1
+        ? {
+            data: [
+              { ...pkg, package_type: "full_package", has_visa_only: true },
+              { ...pkg, id: 7, package_type: "visa_only", is_open: false },
+            ],
+            pagination: { next: "http://backend/api/v1/paket/?page=2" },
+          }
+        : {
+            data: [{ ...pkg, package_type: "visa_only" }],
+            pagination: { next: null },
+          },
+  });
+  assert.equal(typeof mod.loadVisaOnlyPackages, "function");
+  const choices = await mod.loadVisaOnlyPackages(new AbortController().signal);
+  assert.deepEqual(
+    choices.map((item) => item.id),
+    [6],
+  );
+  assert.equal(rt.calls.length, 2);
+  assert.ok(
+    rt.calls.every(
+      ([url, config]) =>
+        url === "/v1/paket/" && config.params.package_type === "visa_only",
+    ),
+  );
+});
+test("passport autofill preserves manual edits and ignores an identity for a different passport", () => {
+  const original = { ...draft(), full_name: "", email: "" };
+  const edited = { ...original, full_name: "MANUAL NAME" };
+  const found = {
+    passport_number: "QA001",
+    full_name: "OLD NAME",
+    email: "prior@example.test",
+  };
+  assert.equal(typeof mod.mergeVisaPassportIdentity, "function");
+  const merged = mod.mergeVisaPassportIdentity(edited, original, found);
+  assert.equal(merged.full_name, "MANUAL NAME");
+  assert.equal(merged.email, "prior@example.test");
+  assert.deepEqual(
+    mod.mergeVisaPassportIdentity(
+      { ...edited, passport_number: "OTHER" },
+      original,
+      found,
+    ),
+    { ...edited, passport_number: "OTHER" },
+  );
+});
 test("flight local time is resolved in the chosen IANA zone, including half-hour offsets and DST", () => {
   assert.equal(
     iso("2026-11-04T17:16", "Asia/Jakarta"),
@@ -176,6 +227,28 @@ test("schedule enforces full 120 hours, application date and the submission cloc
     (e) => !!e.fieldErrors?.visa_application_date,
   );
 });
+
+test("schedule reports all missing fields together instead of hiding the application-date error behind departure", async () => {
+  await assert.rejects(
+    prepare(
+      {
+        ...draft(),
+        visa_application_date: "",
+        flight_local_departure: "",
+        flight_timezone: "",
+      },
+      pkg,
+      variant,
+      now,
+    ),
+    (error) =>
+      [
+        "visa_application_date",
+        "visa_flight_departure_at",
+        "flight_timezone",
+      ].every((field) => !!error.fieldErrors?.[field]),
+  );
+});
 test("quote uses exact currency tariffs and refuses absent hotel/base tariffs and inactive/wrong variants", async () => {
   assert.deepEqual(quote(variant, "SAR", true), {
     base: "500.10",
@@ -223,6 +296,36 @@ test("required identity, dates and documents are rejected before any request", a
   ])
     await assert.rejects(prepare({ ...draft(), ...patch }, pkg, variant, now));
   assert.equal(rt.calls.length, 0);
+});
+
+test("Visa Only rejects stale packages from other services, archives and closed registration", async () => {
+  for (const patch of [
+    { package_type: "full_package", has_visa_only: true },
+    { package_type: "reactivation_visa" },
+    { is_archived: true },
+    { is_registration_closed: true },
+    { package_stage: "departed" },
+  ]) {
+    await assert.rejects(
+      prepare(draft(), { ...pkg, ...patch }, variant, now),
+      (error) => !!error.fieldErrors?.package,
+    );
+  }
+  assert.equal(rt.calls.length, 0);
+});
+
+test("identity limits match backend and whitespace cannot become an empty passport payload", async () => {
+  for (const [field, value] of [
+    ["passport_number", " \t \n"],
+    ["passport_number", "X".repeat(21)],
+    ["place_of_birth", "X".repeat(101)],
+    ["full_name", "X".repeat(256)],
+  ]) {
+    await assert.rejects(
+      prepare({ ...draft(), [field]: value }, pkg, variant, now),
+      (error) => !!error.fieldErrors?.[field],
+    );
+  }
 });
 test("Visa Only posts an explicit multipart allowlist and keeps server invoice/token for payment", async () => {
   const request = await prepare(

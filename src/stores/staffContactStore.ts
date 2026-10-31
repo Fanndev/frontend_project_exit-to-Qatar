@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { StaffContactStore } from "../types/staffContact";
-import api from "../services/axios";
+import api, { publicApi } from "../services/axios";
 import { toast } from "react-toastify";
 import { handleApiError } from "../utils/handleError";
 
@@ -11,11 +11,12 @@ const useStaffContactStore = create<StaffContactStore>((set, get) => ({
   getAllContacts: async () => {
     try {
       set({ isLoading: true });
-      const response = await api.get("/v1/accounts/contacts/");
+      const response = await publicApi.get("/v1/accounts/contacts/");
       const payload = response.data?.results ?? response.data?.data ?? response.data;
-      set({ isLoading: false, contacts: Array.isArray(payload) ? payload : [] });
+      if (!Array.isArray(payload)) throw new Error("Daftar kontak tidak valid.");
+      set({ isLoading: false, isError: false, contacts: payload });
     } catch (e) {
-      set({ isError: true, isLoading: false });
+      set({ isError: true, isLoading: false, contacts: [] });
     }
   },
   createContact: async (data) => {

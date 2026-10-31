@@ -280,8 +280,8 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari opsi..."
               className="
-                flex-1 text-sm bg-transparent outline-none
-                text-slate-800 placeholder:text-slate-400
+                flex-1 text-sm !bg-transparent !border-0 !outline-none
+                text-slate-800 placeholder:text-slate-400 !p-0 !min-h-0 !shadow-none focus:!ring-0
               "
             />
             {search && (

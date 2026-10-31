@@ -126,6 +126,88 @@ export function visaOnlyQuote(
     total: `${total / 100n}.${String(total % 100n).padStart(2, "0")}`,
   };
 }
+
+export interface VisaOnlyPackageAvailability {
+  id: number;
+  is_active: boolean;
+  is_open?: boolean;
+  package_type?: string;
+  package_stage?: string;
+  is_archived?: boolean;
+  is_registration_closed?: boolean;
+}
+
+export function availableVisaOnlyPackage(pkg: VisaOnlyPackageAvailability) {
+  return (
+    pkg.id > 0 &&
+    pkg.is_active &&
+    pkg.is_open !== false &&
+    !pkg.is_archived &&
+    !pkg.is_registration_closed &&
+    (!pkg.package_type || pkg.package_type === "visa_only") &&
+    (!pkg.package_stage || pkg.package_stage === "preparation")
+  );
+}
+
+export const visaOnlyFieldStep = (key: string) =>
+  [
+    "package",
+    "variant",
+    "currency",
+    "ktp_number",
+    "include_hotel_aziziyyah",
+  ].includes(key)
+    ? 1
+    : [
+          "full_name",
+          "gender",
+          "phone",
+          "email",
+          "place_of_birth",
+          "date_of_birth",
+          "passport_number",
+          "passport_expiry_date",
+          "passport_photo",
+        ].includes(key)
+      ? 2
+      : 3;
+
+export function mergeVisaPassportIdentity(
+  current: VisaOnlyDraft,
+  snapshot: VisaOnlyDraft,
+  found: Record<string, unknown>,
+): VisaOnlyDraft {
+  const passport = (value: string) => value.replace(/\s+/g, "").toUpperCase();
+  if (
+    passport(current.passport_number) !== passport(snapshot.passport_number) ||
+    typeof found.passport_number !== "string" ||
+    passport(found.passport_number) !== passport(snapshot.passport_number)
+  )
+    return current;
+  const next = { ...current };
+  for (const field of [
+    "full_name",
+    "phone",
+    "email",
+    "date_of_birth",
+    "place_of_birth",
+    "passport_expiry_date",
+  ] as const) {
+    const value = found[field];
+    if (
+      !current[field] &&
+      current[field] === snapshot[field] &&
+      typeof value === "string"
+    )
+      next[field] = value;
+  }
+  if (!current.gender && current.gender === snapshot.gender) {
+    if (found.gender === "male" || found.gender === "L") next.gender = "male";
+    if (found.gender === "female" || found.gender === "P")
+      next.gender = "female";
+  }
+  return next;
+}
 export async function validateVisaFile(
   file: File | null,
   field: "passport_photo" | "flight_ticket",
@@ -171,12 +253,12 @@ export async function validateVisaFile(
 }
 export async function prepareVisaOnlyRegistration(
   draft: VisaOnlyDraft,
-  pkg: { id: number; is_active: boolean; is_open?: boolean },
+  pkg: VisaOnlyPackageAvailability,
   variant: VisaOnlyVariant | null,
   now = new Date(),
 ): Promise<VisaOnlyRegistrationRequest> {
   const errors: Record<string, string> = {};
-  if (!pkg.is_active || pkg.is_open === false || pkg.id !== draft.package)
+  if (!availableVisaOnlyPackage(pkg) || pkg.id !== draft.package)
     errors.package = "Pendaftaran paket tidak tersedia.";
   if (
     !variant ||
@@ -198,6 +280,16 @@ export async function prepareVisaOnlyRegistration(
     "flight_destination",
   ] as const)
     if (!draft[key].trim()) errors[key] = "Wajib diisi.";
+  const limits = {
+    full_name: 200,
+    phone: 20,
+    email: 254,
+    passport_number: 20,
+    place_of_birth: 100,
+  } as const;
+  for (const key of Object.keys(limits) as (keyof typeof limits)[])
+    if (draft[key].trim().length > limits[key])
+      errors[key] = `Maksimal ${limits[key]} karakter.`;
   if (!/^\d{16}$/.test(draft.ktp_number))
     errors.ktp_number = "NIK harus 16 digit sesuai KTP.";
   if (!["male", "female"].includes(draft.gender))
@@ -233,6 +325,15 @@ export async function prepareVisaOnlyRegistration(
   )
     errors.passport_expiry_date =
       "Paspor harus masih berlaku pada tanggal penerbangan.";
+  if (
+    !validDate(draft.visa_application_date) ||
+    draft.visa_application_date < today
+  )
+    errors.visa_application_date =
+      "Tanggal pengajuan tidak boleh sebelum tanggal submit di zona waktu penerbangan.";
+  if (!draft.flight_local_departure)
+    errors.visa_flight_departure_at =
+      "Tanggal dan jam keberangkatan wajib diisi.";
   let departure = "";
   try {
     departure = flightDepartureISO(

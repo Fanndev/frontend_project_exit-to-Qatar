@@ -450,9 +450,10 @@
     letter-spacing: 0.02em;
   }
 
-  input,
-  textarea,
-  select {
+  /* Default form styles apply only when elements are NOT stripped/styled with utility classes */
+  input:where(:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-none"]):not([type="checkbox"]):not([type="radio"]):not([type="range"])),
+  textarea:where(:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-none"])),
+  select:where(:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-none"])) {
     width: 100%;
     /* min 44px height for touch targets */
     min-height: 44px;
@@ -461,12 +462,29 @@
     border-radius: var(--radius);
     background-color: var(--card);
     color: var(--foreground);
-    font-family: 'Tajawal', sans-serif;
-    font-size: 1rem;             /* prevents iOS zoom on focus (≥16px) */
+    font-family: inherit;
+    font-size: 1rem;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
     outline: none;
     appearance: none;
     -webkit-appearance: none;
+  }
+
+  /* Reset for inputs/textareas inside combined search bars, pills, or with transparent/borderless utility classes */
+  input.border-none,
+  input.border-0,
+  input[class*="border-none"],
+  input[class*="border-0"],
+  input[class*="bg-transparent"],
+  textarea.border-none,
+  textarea.border-0,
+  textarea[class*="border-none"],
+  textarea[class*="border-0"],
+  textarea[class*="bg-transparent"] {
+    border: 0 !important;
+    background-color: transparent !important;
+    min-height: unset;
+    box-shadow: none !important;
   }
 
   input:focus,
@@ -533,7 +551,7 @@
     letter-spacing: 0.05em;
   }
 
-  /* ── Buttons (touch-optimized) ── */
+  /* ── Buttons (touch-optimized base resets) ── */
   button,
   [type="button"],
   [type="submit"],
@@ -542,42 +560,39 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    /* min 44px for touch */
+    font-family: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    outline: none;
+    white-space: nowrap;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Primary button styling applies to legacy/explicit primary buttons, not naked reset buttons */
+  button:where(.btn-primary, .button-primary, [data-button-primary]) {
     min-height: 44px;
     padding: 0 1.25rem;
     background-color: var(--primary);
     color: var(--primary-foreground);
     border: 2px solid transparent;
     border-radius: var(--radius);
-    font-family: 'Tajawal', sans-serif;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    cursor: pointer;
     transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
-    letter-spacing: 0.02em;
-    text-decoration: none;
-    outline: none;
-    white-space: nowrap;
-    /* Prevent double-tap zoom on mobile */
-    touch-action: manipulation;
-    user-select: none;
-    -webkit-user-select: none;
   }
 
-  /* Hover only on non-touch devices */
   @media (hover: hover) {
-    button:hover,
-    [type="button"]:hover,
-    [type="submit"]:hover {
+    button:where(.btn-primary, .button-primary, [data-button-primary]):hover {
       background-color: var(--qatar-maroon-deep);
       box-shadow: 0 4px 16px rgba(141, 27, 61, 0.35);
       transform: translateY(-1px);
     }
   }
 
-  button:active,
-  [type="button"]:active,
-  [type="submit"]:active {
+  button:where(.btn-primary, .button-primary, [data-button-primary]):active {
     transform: scale(0.97);
     box-shadow: none;
     background-color: var(--qatar-maroon-deep);
@@ -593,11 +608,7 @@
   button:disabled,
   [type="button"]:disabled,
   [type="submit"]:disabled {
-    opacity: 0.45;
     cursor: not-allowed;
-    transform: none;
-    box-shadow: none;
-    pointer-events: none;
   }
 
   /* ── Scrollbar ── */
