@@ -1,8 +1,8 @@
 import React from "react";
 export interface ColumnConfig<T> {
-  key: keyof T | "actions" | "checkbox";
+  key: keyof T | "actions" | "checkbox" | string;
   label: string | React.ReactNode;
-  render?: (item: T) => React.ReactNode; // Untuk kustomisasi UI di dalam cell
+  render?: (item: T, index?: number) => React.ReactNode; // Untuk kustomisasi UI di dalam cell
 }
 
 export interface DynamicTableProps<T> {
@@ -31,4 +31,3 @@ export interface BulkAction<T> {
   variant?: "default" | "outline" | "secondary";
   icon?: React.ReactNode;
 }
-

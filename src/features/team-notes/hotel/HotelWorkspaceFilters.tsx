@@ -48,7 +48,7 @@ export function HotelWorkspaceFilters({
   return (
     <section
       aria-label="Filter Data Hotel"
-      className="admin-panel min-w-0 space-y-4 p-4"
+      className="rounded-2xl border border-slate-200/70 bg-white/95 min-w-0 space-y-4 p-5 shadow-xs"
     >
       <form
         className="flex flex-wrap items-end gap-2"
@@ -67,7 +67,7 @@ export function HotelWorkspaceFilters({
             maxLength={150}
           />
         </div>
-        <Button type="submit" variant="outline" className="min-h-11">
+        <Button type="submit" variant="outline" className="min-h-[42px] px-5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold shadow-2xs">
           Cari
         </Button>
       </form>
@@ -141,7 +141,7 @@ export function HotelWorkspaceFilters({
           <Button
             type="button"
             variant="ghost"
-            className="min-h-11"
+            className="min-h-[42px] px-5 rounded-xl border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold shadow-2xs"
             onClick={() => {
               setSearch("");
               reset();

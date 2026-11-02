@@ -50,9 +50,8 @@ export function HotelWorkspace() {
         >
           Data Hotel
         </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Operasional kamar bersama. Sewa kamar dan hak stay setiap penghuni
-          dipantau terpisah; laporan tersimpan tidak diubah.
+        <p className="mt-1 text-xs text-slate-500 font-medium">
+          Monitoring operasional kamar bersama dan status masa stay penghuni secara real-time.
         </p>
       </header>
       {account.error ? (
@@ -310,7 +309,11 @@ function HotelWorkspaceBody() {
                 <Button
                   key={view}
                   variant={mode === view ? "default" : "outline"}
-                  className="min-h-11"
+                  className={`min-h-[40px] px-4 rounded-xl text-xs font-bold transition-all shadow-2xs cursor-pointer ${
+                    mode === view
+                      ? "bg-[#7a1f1f] text-white hover:bg-[#631818]"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
                   aria-pressed={mode === view}
                   onClick={() => apply({}, view)}
                 >
@@ -318,7 +321,7 @@ function HotelWorkspaceBody() {
                 </Button>
               ))}
             </div>
-            <Button variant="outline" className="min-h-11" onClick={refresh}>
+            <Button variant="outline" className="min-h-[40px] px-4 rounded-xl border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs shadow-2xs" onClick={refresh}>
               <RefreshCw className="size-4" aria-hidden="true" />
               Segarkan Hotel
             </Button>
@@ -354,29 +357,25 @@ function HotelWorkspaceBody() {
                 {!!current.data.summary.data
                   .expired_rentals_with_recorded_stays && (
                   <div
-                    className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-rose-200/80 bg-rose-50/70 p-4 text-sm text-rose-800 shadow-2xs"
                     role="note"
                   >
-                    <p className="font-semibold">
-                      Perhatian tertinggi:{" "}
-                      {
-                        current.data.summary.data
-                          .expired_rentals_with_recorded_stays
-                      }{" "}
-                      periode sewa berakhir masih memiliki catatan penghuni.
-                    </p>
-                    <p>
-                      Kamar tidak otomatis dianggap kosong. Tinjau penempatan
-                      dan sisa stay individual.
-                    </p>
+                    <div>
+                      <p className="font-bold text-rose-900">
+                        {current.data.summary.data.expired_rentals_with_recorded_stays} kamar sewa berakhir masih tercatat berpenghuni.
+                      </p>
+                      <p className="text-xs text-rose-700/90 mt-0.5">
+                        Tinjau penempatan kamar untuk memastikan kepulangan atau pemindahan penghuni.
+                      </p>
+                    </div>
                     <Button
                       variant="outline"
-                      className="min-h-11"
+                      className="min-h-[36px] rounded-xl border-rose-300 bg-white hover:bg-rose-100 text-rose-800 font-semibold text-xs shadow-2xs self-start sm:self-auto cursor-pointer"
                       onClick={() =>
                         apply({ rental_condition: "expired" }, "rentals")
                       }
                     >
-                      Lihat semua sewa berakhir
+                      Lihat Semua Sewa Berakhir
                     </Button>
                   </div>
                 )}
@@ -403,7 +402,7 @@ function HotelWorkspaceBody() {
                 ) : (
                   <>
                     {desktop ? (
-                      <div className="admin-panel min-w-0">
+                      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs min-w-0">
                         <table className="w-full table-fixed text-left text-sm">
                           <thead>
                             <tr>
@@ -416,7 +415,7 @@ function HotelWorkspaceBody() {
                               ].map((label, i) => (
                                 <th
                                   key={label}
-                                  className={`p-3 ${i === 0 ? "w-[27%]" : i === 4 ? "w-32" : ""}`}
+                                  className={`p-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80 border-b border-slate-200/70 ${i === 0 ? "w-[27%]" : i === 4 ? "w-32" : ""}`}
                                 >
                                   {label}
                                 </th>
@@ -427,7 +426,7 @@ function HotelWorkspaceBody() {
                             {current.data.list.items.map((row) => {
                               const content = rowContent(row);
                               return (
-                                <tr key={row.id} className="border-t align-top">
+                                <tr key={row.id} className="border-b border-slate-100/80 align-top hover:bg-slate-50/60 transition-colors">
                                   <td className="p-3">{content.identity}</td>
                                   <td className="p-3">{content.occupancy}</td>
                                   <td className="p-3">{content.rental}</td>
@@ -446,7 +445,7 @@ function HotelWorkspaceBody() {
                           return (
                             <article
                               key={row.id}
-                              className="admin-panel min-w-0 space-y-3 p-4"
+                              className="rounded-2xl border border-slate-200/80 bg-white min-w-0 space-y-3 p-4 shadow-xs hover:shadow-sm transition-all"
                             >
                               {content.identity}
                               <div className="grid min-w-0 gap-3 sm:grid-cols-2">
@@ -569,7 +568,7 @@ function HotelRentalDetail({
         rental &&
         current.data && (
           <>
-            <header className="admin-panel min-w-0 space-y-3 p-4">
+            <header className="rounded-2xl border border-slate-200/80 bg-white min-w-0 space-y-3 p-4 shadow-xs hover:shadow-sm transition-all">
               <p className="text-xl [overflow-wrap:anywhere]">
                 {rental.hotel} / {rental.number}
               </p>
@@ -592,7 +591,7 @@ function HotelRentalDetail({
                 {current.data.stays.items.map((stay) => (
                   <article
                     key={stay.id}
-                    className="admin-panel min-w-0 space-y-3 p-4"
+                    className="rounded-2xl border border-slate-200/80 bg-white min-w-0 space-y-3 p-4 shadow-xs hover:shadow-sm transition-all"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 space-y-2">

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Settings, Save, MessageSquare, Info, Send, Coins, ArrowRightLeft, Sparkles } from "lucide-react";
+import { Settings, Save, MessageSquare, Info, Send, Coins, ArrowRightLeft, Sparkles, KeyRound, Lock, Eye, EyeOff, CheckCircle2 } from "lucide-react";
 import { toast } from "react-toastify";
 import api from "../../../../services/axios";
 import { useSettingsStore } from "../../../../stores/settingsStore";
@@ -34,7 +34,44 @@ const DEFAULT_WA_STAGE_VISA_COUNTING = "Assalamu'alaikum, *{{name}}*! 🕌\n\n�
 
 const SettingsPage = () => {
   const { settings, fetchSettings, updateSettings, isLoading } = useSettingsStore();
-  const [activeTab, setActiveTab] = useState<"system" | "whatsapp">("system");
+  const [activeTab, setActiveTab] = useState<"system" | "whatsapp" | "password">("system");
+  const [passwordForm, setPasswordForm] = useState({
+    old_password: "",
+    new_password: "",
+    confirm_password: "",
+  });
+  const [showOldPassword, setShowOldPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passwordForm.old_password || !passwordForm.new_password) {
+      toast.error("Password lama dan password baru wajib diisi.");
+      return;
+    }
+    if (passwordForm.new_password !== passwordForm.confirm_password) {
+      toast.error("Konfirmasi password baru tidak cocok.");
+      return;
+    }
+    if (passwordForm.new_password.length < 8) {
+      toast.error("Password baru minimal 8 karakter.");
+      return;
+    }
+
+    setIsChangingPassword(true);
+    try {
+      const res = await api.post("/v1/accounts/change-password/", passwordForm);
+      toast.success(res.data?.message || "Password berhasil diubah!");
+      setPasswordForm({ old_password: "", new_password: "", confirm_password: "" });
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail || "Gagal mengubah password.";
+      toast.error(String(detail));
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
   const [isPreparationModalOpen, setIsPreparationModalOpen] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -142,12 +179,12 @@ const SettingsPage = () => {
         </div>
 
         <div className="flex border-b border-gray-200">
-          {(["system", "whatsapp"] as const).map((tab) => (
+          {(["system", "whatsapp", "password"] as const).map((tab) => (
             <div key={tab} role="button" onClick={() => setActiveTab(tab)}
               className={`flex items-center gap-2 py-3 px-6 font-bold text-sm border-b-2 transition-all cursor-pointer bg-transparent ${
                 activeTab === tab ? "border-[#8B1E3F] text-[#8B1E3F]" : "border-transparent text-gray-500 hover:text-gray-700"
               }`}>
-              {tab === "system" ? <><Settings size={18} /> Pengaturan Sistem &amp; Kurs</> : <><MessageSquare size={18} /> Template WhatsApp</>}
+              {tab === "system" ? <><Settings size={18} /> Pengaturan Sistem &amp; Kurs</> : tab === "whatsapp" ? <><MessageSquare size={18} /> Template WhatsApp</> : <><KeyRound size={18} /> Ubah Password</>}
             </div>
           ))}
         </div>
@@ -497,12 +534,137 @@ const SettingsPage = () => {
             </div>
           )}
 
-          <div className="mt-8 pt-6 border-t flex justify-end">
-            <Button onClick={handleSave} disabled={isLoading} className="bg-[#8B1E3F] hover:bg-rose-900 text-white rounded-xl px-6 py-2.5 font-bold flex items-center gap-2">
-              {isLoading ? <span className="animate-spin text-lg">↻</span> : <Save size={18} />}
-              Simpan Pengaturan
-            </Button>
-          </div>
+
+          {activeTab === "password" && (
+            <div className="max-w-xl mx-auto py-4">
+              <div className="bg-gradient-to-br from-slate-50 to-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs">
+                <div className="flex items-center gap-3.5 pb-5 mb-6 border-b border-slate-100">
+                  <div className="w-12 h-12 rounded-2xl bg-[#8B1E3F]/10 flex items-center justify-center text-[#8B1E3F] shrink-0 shadow-xs">
+                    <KeyRound className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-800">Ubah Password Akun</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Perbarui kata sandi untuk mengamankan akses akun Anda ke dashboard Exit to Qatar.
+                    </p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleChangePassword} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                      Password Lama <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showOldPassword ? "text" : "password"}
+                        value={passwordForm.old_password}
+                        onChange={(e) => setPasswordForm({ ...passwordForm, old_password: e.target.value })}
+                        className="w-full pl-3.5 pr-10 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-[#8B1E3F] focus:ring-2 focus:ring-[#8B1E3F]/15 transition-all shadow-xs"
+                        placeholder="Masukkan password saat ini..."
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowOldPassword(!showOldPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
+                        tabIndex={-1}
+                      >
+                        {showOldPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                      Password Baru <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showNewPassword ? "text" : "password"}
+                        value={passwordForm.new_password}
+                        onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
+                        className="w-full pl-3.5 pr-10 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-[#8B1E3F] focus:ring-2 focus:ring-[#8B1E3F]/15 transition-all shadow-xs"
+                        placeholder="Minimal 8 karakter..."
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
+                        tabIndex={-1}
+                      >
+                        {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                      Konfirmasi Password Baru <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showConfirmPassword ? "text" : "password"}
+                        value={passwordForm.confirm_password}
+                        onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
+                        className="w-full pl-3.5 pr-10 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-[#8B1E3F] focus:ring-2 focus:ring-[#8B1E3F]/15 transition-all shadow-xs"
+                        placeholder="Ulangi password baru..."
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
+                        tabIndex={-1}
+                      >
+                        {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-3 bg-amber-50/70 rounded-xl border border-amber-200/60 text-xs text-amber-800 space-y-1">
+                    <p className="font-semibold flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 text-amber-700" /> Tips Keamanan:
+                    </p>
+                    <ul className="list-disc list-inside space-y-0.5 text-amber-700/90 pl-1">
+                      <li>Gunakan minimal 8 karakter dengan kombinasi angka dan huruf.</li>
+                      <li>Hindari menggunakan tanggal lahir atau kata yang mudah ditebak.</li>
+                    </ul>
+                  </div>
+
+                  <div className="pt-3">
+                    <button
+                      type="submit"
+                      disabled={isChangingPassword}
+                      className="w-full py-2.5 px-4 bg-[#8B1E3F] hover:bg-rose-900 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-60 cursor-pointer"
+                    >
+                      {isChangingPassword ? (
+                        <>
+                          <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                          <span>Menyimpan Password...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="w-4 h-4" />
+                          <span>Perbarui Password</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {activeTab !== "password" && (
+            <div className="mt-8 pt-6 border-t flex justify-end">
+              <Button onClick={handleSave} disabled={isLoading} className="bg-[#8B1E3F] hover:bg-rose-900 text-white rounded-xl px-6 py-2.5 font-bold flex items-center gap-2">
+                {isLoading ? <span className="animate-spin text-lg">↻</span> : <Save size={18} />}
+                Simpan Pengaturan
+              </Button>
+            </div>
+          )}
         </div>
       </div>
 

@@ -226,7 +226,7 @@ export function HotelEditor({
               tabIndex={-1}
               role="alert"
               aria-label="Periksa isian Hotel"
-              className="space-y-2 rounded-xl border border-destructive bg-background p-4 outline-offset-4"
+              className="space-y-2 rounded-2xl border border-rose-200 bg-rose-50/70 p-4 text-rose-800"
             >
               <h3 className="font-semibold">Periksa isian Hotel</h3>
               <ul className="space-y-2 text-sm">
@@ -258,10 +258,7 @@ export function HotelEditor({
                   </li>
                 ))}
               </ul>
-              <p className="text-xs">
-                Isian tidak dihapus. Jika koneksi terputus, coba lagi dengan
-                isian yang sama agar tidak membuat data ganda.
-              </p>
+
             </div>
           )}
           <fieldset
@@ -307,7 +304,7 @@ export function HotelEditor({
               <Plus aria-hidden="true" className="size-4" />
               Tambah Kamar
             </Button>
-            <section className="admin-panel grid gap-4 p-4 sm:grid-cols-2">
+            <section className="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-xs grid gap-4 sm:grid-cols-2">
               <EditorInput
                 path="report_date"
                 label="Tanggal laporan *"
@@ -326,7 +323,7 @@ export function HotelEditor({
               />
             </section>
           </fieldset>
-          <footer className="flex flex-wrap justify-between gap-3 rounded-xl border bg-background p-4">
+          <footer className="flex flex-wrap justify-between items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4">
             <Button
               type="button"
               variant="outline"

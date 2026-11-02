@@ -26,7 +26,7 @@ export function HotelReportForm({
     });
   return (
     <FormSection
-      title="Penempatan Hotel · input manual"
+      title="Laporan Penempatan Hotel"
       path="report_data.rooms"
       errors={errors}
     >
@@ -42,10 +42,7 @@ export function HotelReportForm({
           <option key={hotel}>{hotel}</option>
         ))}
       </EditorSelect>
-      <p className="text-sm text-muted-foreground">
-        Kasur dan orang diisi terpisah. Nama manual mengikuti jumlah orang; nama
-        yang sama tidak dihapus otomatis.
-      </p>
+
       {draft.rooms.map((room, index) => {
         const path = `report_data.rooms.${index}`,
           label = index + 1;
@@ -54,7 +51,7 @@ export function HotelReportForm({
             key={index}
             id={path}
             tabIndex={-1}
-            className="min-w-0 space-y-4 rounded-xl border border-border p-4"
+            className="min-w-0 space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-5 shadow-2xs"
           >
             <legend className="px-1 text-sm font-semibold">
               Kamar {label}

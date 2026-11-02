@@ -179,7 +179,7 @@ export function MyTable<T extends { id: string | number }>({
                 </TableCell>
               </TableRow>
             ) : (
-              data.map((item) => (
+              data.map((item, index) => (
                 <TableRow
                   key={item.id}
                   onClick={() => onRowClick?.(item)}
@@ -203,7 +203,7 @@ export function MyTable<T extends { id: string | number }>({
                   {columns.map((col) => (
                     <TableCell key={String(col.key)} className="text-sm font-medium text-slate-700">
                       {col.render
-                        ? col.render(item)
+                        ? col.render(item, index)
                         : (item[col.key as keyof T] as React.ReactNode)}
                     </TableCell>
                   ))}
@@ -221,7 +221,7 @@ export function MyTable<T extends { id: string | number }>({
         ) : data.length === 0 ? (
           <MobileEmpty>Tidak ada data.</MobileEmpty>
         ) : (
-          data.map((item) => {
+          data.map((item, index) => {
             const isSelected = selectedIds.includes(item.id);
             const titleCol = dataCols[0];
             const subtitleCol = dataCols[1];
@@ -258,13 +258,13 @@ export function MyTable<T extends { id: string | number }>({
                   <div className="flex-1 min-w-0">
                     <div className="font-bold text-[15px] text-slate-800 leading-snug line-clamp-2">
                       {titleCol?.render
-                        ? titleCol.render(item)
+                        ? titleCol.render(item, index)
                         : (item[titleCol?.key as keyof T] as React.ReactNode)}
                     </div>
                     {subtitleCol && (
                       <div className="text-xs font-semibold text-slate-500 mt-1 line-clamp-1">
                         {subtitleCol.render
-                          ? subtitleCol.render(item)
+                          ? subtitleCol.render(item, index)
                           : (item[
                               subtitleCol.key as keyof T
                             ] as React.ReactNode)}
@@ -293,7 +293,7 @@ export function MyTable<T extends { id: string | number }>({
                           </p>
                           <div className="text-xs font-semibold text-slate-700 min-w-0 overflow-hidden">
                             {col.render
-                              ? col.render(item)
+                              ? col.render(item, index)
                               : (item[col.key as keyof T] as React.ReactNode)}
                           </div>
                         </div>
@@ -331,3 +331,5 @@ function MobileEmpty({ children }: { children: React.ReactNode }) {
 }
 
 export default MyTable;
+
+

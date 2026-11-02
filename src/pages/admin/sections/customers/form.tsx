@@ -78,6 +78,12 @@ export default function CustomerForm() {
     seat_number: "",
     status: "",
     can_edit_data: false,
+    flight_number: "",
+    flight_origin: "CGK",
+    flight_destination: "JED",
+    visa_flight_departure_at: "",
+    booked_duration_days: "30",
+    include_hotel_aziziyyah: false,
   });
 
   const [passportPhotoFile, setPassportPhotoFile] = useState<File | null>(null);
@@ -131,6 +137,12 @@ export default function CustomerForm() {
           seat_number: raw.seat_number ? String(raw.seat_number) : "",
           status: raw.status ?? "",
           can_edit_data: raw.can_edit_data ?? false,
+          flight_number: raw.flight_number ?? "",
+          flight_origin: raw.flight_origin ?? "CGK",
+          flight_destination: raw.flight_destination ?? "JED",
+          visa_flight_departure_at: raw.visa_flight_departure_at ? String(raw.visa_flight_departure_at).slice(0, 16) : "",
+          booked_duration_days: raw.booked_duration_days ? String(raw.booked_duration_days) : "30",
+          include_hotel_aziziyyah: !!raw.include_hotel_aziziyyah,
         });
         if (raw.passport_photo) setExistingPassportUrl(raw.passport_photo);
         if (raw.ktp_photo) setExistingKtpUrl(raw.ktp_photo);
@@ -441,6 +453,70 @@ export default function CustomerForm() {
                 value={formData.emergency_contact_indonesia}
                 onChange={e => set("emergency_contact_indonesia", e.target.value.replace(/\D/g, ""))}
               />
+            </FormField>
+          </FormSection>
+
+          {/* Section: Penerbangan & Pengurusan Visa */}
+          <FormSection title="Jadwal Penerbangan & Layanan Visa" icon={<Globe className="w-4 h-4" />}>
+            <FormField label="Tanggal & Jam Penerbangan">
+              <input
+                type="datetime-local"
+                className={inputCls}
+                value={formData.visa_flight_departure_at}
+                onChange={e => set("visa_flight_departure_at", e.target.value)}
+              />
+            </FormField>
+            <FormField label="Nomor Penerbangan (Flight Number)">
+              <input
+                type="text"
+                className={inputCls}
+                placeholder="Contoh: GA123 / SV819"
+                value={formData.flight_number}
+                onChange={e => set("flight_number", e.target.value.toUpperCase())}
+              />
+            </FormField>
+            <FormField label="Rute Asal (Origin)">
+              <input
+                type="text"
+                className={inputCls}
+                placeholder="CGK"
+                value={formData.flight_origin}
+                onChange={e => set("flight_origin", e.target.value.toUpperCase())}
+              />
+            </FormField>
+            <FormField label="Rute Tujuan (Destination)">
+              <input
+                type="text"
+                className={inputCls}
+                placeholder="JED"
+                value={formData.flight_destination}
+                onChange={e => set("flight_destination", e.target.value.toUpperCase())}
+              />
+            </FormField>
+            <FormField label="Durasi Varian Visa">
+              <select
+                className={selectCls}
+                value={formData.booked_duration_days}
+                onChange={e => set("booked_duration_days", e.target.value)}
+              >
+                {[9, 12, 16, 30, 60, 90].map(dur => (
+                  <option key={dur} value={String(dur)}>{dur} Hari</option>
+                ))}
+              </select>
+            </FormField>
+            <FormField label="Akomodasi Hotel Aziziyyah">
+              <label className="flex items-start gap-2.5 cursor-pointer mt-2">
+                <input
+                  type="checkbox"
+                  className="w-4 h-4 text-[#7a1f1f] rounded border-gray-300 focus:ring-[#7a1f1f] mt-0.5"
+                  checked={formData.include_hotel_aziziyyah}
+                  onChange={e => setFormData(p => ({ ...p, include_hotel_aziziyyah: e.target.checked }))}
+                />
+                <div>
+                  <span className="text-sm font-semibold text-slate-700 block">Include Hotel Aziziyyah</span>
+                  <span className="text-xs text-slate-400 block">Biaya dinamis menyesuaikan event/musim di Arab Saudi</span>
+                </div>
+              </label>
             </FormField>
           </FormSection>
 

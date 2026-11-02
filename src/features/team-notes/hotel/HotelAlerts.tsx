@@ -21,9 +21,15 @@ export function HotelStatus({
     Icon = status.tone === "neutral" ? Clock3 : AlertTriangle;
   return (
     <span
-      className={`inline-flex max-w-full items-start gap-1.5 rounded-lg border px-2 py-1 text-xs font-medium ${status.tone === "danger" ? "border-red-200 bg-red-50 text-red-800" : status.tone === "warning" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-border bg-muted/30 text-foreground"}`}
+      className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ${
+        status.tone === "danger"
+          ? "border-rose-200/80 bg-rose-50/80 text-rose-700"
+          : status.tone === "warning"
+          ? "border-amber-200/80 bg-amber-50/80 text-amber-700"
+          : "border-slate-200/80 bg-slate-50 text-slate-600"
+      }`}
     >
-      <Icon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+      <Icon className="size-3 shrink-0" aria-hidden="true" />
       <span>
         {status.label} ·{" "}
         {value.days_remaining < 0
@@ -55,21 +61,21 @@ export function HotelAlerts({
           <section
             key={kind}
             aria-label={title}
-            className="admin-panel min-w-0 space-y-3 p-4"
+            className="rounded-2xl border border-slate-200/70 bg-white/95 min-w-0 space-y-2.5 p-5 shadow-xs hover:shadow-sm transition-all"
           >
-            <p className="text-sm font-medium">{title}</p>
-            <p className="text-3xl font-semibold tabular-nums">{count}</p>
-            <p className="text-xs text-muted-foreground">
-              Dari {room ? data.rooms_total : data.stays_total}{" "}
-              {room ? "kamar unik" : "penghuni"} sesuai filter; tidak
-              dijumlahkan dengan jenis perhatian lain.
-            </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{title}</p>
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                Total {room ? data.rooms_total : data.stays_total} {room ? "kamar" : "orang"}
+              </span>
+            </div>
+            <p className="text-2xl font-black text-slate-800 tabular-nums">{count}</p>
+            <div className="flex flex-wrap gap-1.5 pt-1">
               {attentionFilters.map((level) => (
                 <Button
                   key={level}
                   variant="outline"
-                  className="min-h-11 h-auto whitespace-normal px-2 py-2 text-xs"
+                  className="min-h-[34px] h-auto rounded-xl border-slate-200/80 bg-slate-50/70 hover:bg-slate-100 hover:border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 cursor-pointer shadow-2xs"
                   aria-label={`${room ? "Kamar" : "Penghuni"}: ${attentionLabels[level]}`}
                   onClick={() =>
                     apply(
@@ -78,8 +84,10 @@ export function HotelAlerts({
                     )
                   }
                 >
-                  {attentionLabels[level]}{" "}
-                  <span className="tabular-nums">{buckets[level]}</span>
+                  <span>{attentionLabels[level]}</span>
+                  <span className="ml-1.5 px-1.5 py-0.2 rounded-full bg-white text-[10px] font-bold text-slate-600 border border-slate-200 tabular-nums">
+                    {buckets[level]}
+                  </span>
                 </Button>
               ))}
             </div>
