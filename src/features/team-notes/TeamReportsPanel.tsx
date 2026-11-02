@@ -24,6 +24,7 @@ import {
 } from "../../components/ui/dropdown-menu";
 import { ReportEditorPage } from "./report-editor/ReportEditorPage";
 import { TeamReportFilters } from "./TeamReportFilters";
+import { TeamReportToolbar } from "./TeamReportToolbar";
 import { ReportSnapshot } from "./ReportSnapshot";
 import { FieldOneReportList } from "./FieldOneReportList";
 import { SavedFormatReportList } from "./SavedFormatReportList";
@@ -76,6 +77,7 @@ export function TeamReportsPanel() {
   const [accountSearch, setAccountSearch] = useState("");
   const [accountPage, setAccountPage] = useState(1);
   const [accountsRetry, setAccountsRetry] = useState(0);
+  const [showAccountGrid, setShowAccountGrid] = useState(false);
   const accountsKey = JSON.stringify([
     accountSearch,
     accountPage,
@@ -365,7 +367,7 @@ export function TeamReportsPanel() {
     <div className="min-w-0 space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 ref={heading} tabIndex={-1} className="text-xl outline-offset-4">
+          <h2 ref={heading} tabIndex={-1} className="text-xl outline-offset-4 font-bold">
             Laporan Tim
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -374,50 +376,45 @@ export function TeamReportsPanel() {
               : "Laporan kegiatan dan kendala yang Anda tulis."}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            onClick={() => setVersion((n) => n + 1)}
-          >
-            <RefreshCw className="size-4" aria-hidden="true" />
-            Segarkan Laporan
-          </Button>
-          <Button
-            type="button"
-            className="min-h-11"
-            onClick={(event) => navigate(event.currentTarget, undefined, true)}
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            Buat Laporan
-          </Button>
-        </div>
       </header>
-      {role === "admin" && (
-        <AdminAccountCards
-          accounts={currentAccounts?.data?.items || []}
-          selectedAuthorId={filters.author_id}
-          loading={!currentAccounts}
-          error={currentAccounts?.error}
-          onRetry={() => setAccountsRetry((n) => n + 1)}
-          onSelect={handleSelectAccount}
-          search={accountSearch}
-          onSearch={(value) => {
-            setAccountSearch(value);
-            setAccountPage(1);
-          }}
-          page={accountPage}
-          directory={currentAccounts?.data}
-          onPage={setAccountPage}
-        />
-      )}
-      <TeamReportFilters
+
+      {/* ── Toolbar Laporan Tim Sederhana seperti Tipe Paket ── */}
+      <TeamReportToolbar
         filters={filters}
-        apply={apply}
-        reset={() => setParams(resetReportFilters(params))}
-        accountLabel={selectedAccount?.username}
+        totalCount={data?.count}
+        loading={!current}
+        onApply={apply}
+        onReset={() => setParams(resetReportFilters(params))}
+        onRefresh={() => setVersion((n) => n + 1)}
+        onAdd={(el) => navigate(el, undefined, true)}
+        accounts={currentAccounts?.data?.items || []}
+        selectedAccount={selectedAccount}
+        onSelectAccount={handleSelectAccount}
+        showAccountGrid={showAccountGrid}
+        onToggleAccountGrid={() => setShowAccountGrid((v) => !v)}
       />
+
+      {/* ── Direktori Akun Staf (Collapsible / Opsional untuk Admin) ── */}
+      {role === "admin" && showAccountGrid && (
+        <div className="p-4 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-3 animate-in fade-in duration-200">
+          <AdminAccountCards
+            accounts={currentAccounts?.data?.items || []}
+            selectedAuthorId={filters.author_id}
+            loading={!currentAccounts}
+            error={currentAccounts?.error}
+            onRetry={() => setAccountsRetry((n) => n + 1)}
+            onSelect={handleSelectAccount}
+            search={accountSearch}
+            onSearch={(value) => {
+              setAccountSearch(value);
+              setAccountPage(1);
+            }}
+            page={accountPage}
+            directory={currentAccounts?.data}
+            onPage={setAccountPage}
+          />
+        </div>
+      )}
       <ReportExportMenu
         key={`${filterKey}:${role}`}
         filters={filters}
