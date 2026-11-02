@@ -25,6 +25,8 @@ import {
   Plus,
   Trash2,
   FileText,
+  ShieldCheck,
+  RefreshCw,
 } from "lucide-react";
 import useServiceStore from "../../../../stores/serviceStore";
 import { useSettingsStore } from "../../../../stores/settingsStore";
@@ -418,6 +420,25 @@ export default function AdminServicePage() {
     const session = useAuthStore.getState();
     const version = ++saveRequest.current;
     const active = () => version === saveRequest.current && useAuthStore.getState().accessToken === session.accessToken && useAuthStore.getState().role === session.role;
+
+    if (!formData.name.trim()) {
+      toast.error("Nama paket wajib diisi.");
+      return;
+    }
+    if (!formData.group.trim()) {
+      toast.error("Gelombang / grup paket wajib diisi.");
+      return;
+    }
+    if (packageType === "full_package" && !formData.departure_date) {
+      toast.error("Tanggal keberangkatan wajib diisi.");
+      return;
+    }
+    const cleanTerms = (formData.terms_and_conditions || "").replace(/<[^>]*>/g, "").trim();
+    if (!cleanTerms) {
+      toast.error("Syarat dan ketentuan paket wajib diisi.");
+      return;
+    }
+
     savePending.current = true;
     setIsSaving(true);
     setPriceErrors({});
@@ -805,8 +826,10 @@ export default function AdminServicePage() {
                             ? "border-[#8A1538] bg-rose-50/60 shadow-xs ring-1 ring-[#8A1538]/20"
                             : "border-slate-200 hover:border-slate-300 hover:bg-slate-50/70"
                         }`}>
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-base">✈️</span>
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="w-8 h-8 rounded-lg bg-rose-100 text-[#8A1538] flex items-center justify-center shrink-0">
+                              <Bus className="w-4 h-4" />
+                            </div>
                             <input
                               type="radio"
                               name="package_type"
@@ -826,8 +849,10 @@ export default function AdminServicePage() {
                             ? "border-amber-500 bg-amber-50/60 shadow-xs ring-1 ring-amber-500/20"
                             : "border-slate-200 hover:border-slate-300 hover:bg-slate-50/70"
                         }`}>
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-base">📄</span>
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                              <ShieldCheck className="w-4 h-4" />
+                            </div>
                             <input
                               type="radio"
                               name="package_type"
@@ -847,8 +872,10 @@ export default function AdminServicePage() {
                             ? "border-indigo-600 bg-indigo-50/60 shadow-xs ring-1 ring-indigo-600/20"
                             : "border-slate-200 hover:border-slate-300 hover:bg-slate-50/70"
                         }`}>
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-base">🔄</span>
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                              <RefreshCw className="w-4 h-4" />
+                            </div>
                             <input
                               type="radio"
                               name="package_type"
@@ -911,14 +938,9 @@ export default function AdminServicePage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {packageType === 'full_package' && (
                         <div>
-                          <div className="flex items-center justify-between mb-1.5">
-                            <label className="block text-xs font-semibold text-slate-700">Tanggal Keberangkatan <span className="text-red-500">*</span></label>
-                            {formData.departure_date && (
-                              <span className="text-[11px] font-semibold text-[#8A1538] bg-rose-50 px-2 py-0.5 rounded-md border border-rose-100">
-                                {formatDate(formData.departure_date)}
-                              </span>
-                            )}
-                          </div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                            Tanggal Keberangkatan <span className="text-red-500">*</span>
+                          </label>
                           <GregorianDatePicker
                             value={formData.departure_date}
                             onChange={(val) => setFormData(prev => ({ ...prev, departure_date: val }))}
@@ -928,17 +950,10 @@ export default function AdminServicePage() {
                       )}
                       {packageType === 'visa_only' && (
                         <div className="col-span-1 md:col-span-2">
-                          <div className="flex items-center justify-between mb-1.5">
-                            <label className="block text-xs font-semibold text-slate-700">
-                              Batas Daftar / Tanggal Mulai Proses <span className="text-red-500">*</span>
-                              <span className="ml-2 text-[10px] text-amber-600 font-bold">(Pendaftaran otomatis tutup di tanggal ini)</span>
-                            </label>
-                            {formData.departure_date && (
-                              <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
-                                {formatDate(formData.departure_date)}
-                              </span>
-                            )}
-                          </div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                            Batas Daftar / Tanggal Mulai Proses <span className="text-red-500">*</span>
+                            <span className="ml-2 text-[10px] text-amber-600 font-bold">(Pendaftaran otomatis tutup di tanggal ini)</span>
+                          </label>
                           <div className="max-w-md">
                             <GregorianDatePicker
                               value={formData.departure_date}
@@ -951,17 +966,10 @@ export default function AdminServicePage() {
                       )}
                       {packageType === 'reactivation_visa' && (
                         <div className="col-span-1 md:col-span-2">
-                          <div className="flex items-center justify-between mb-1.5">
-                            <label className="block text-xs font-semibold text-slate-700">
-                              Batas Daftar / Tanggal Mulai Proses <span className="text-red-500">*</span>
-                              <span className="ml-2 text-[10px] text-indigo-600 font-bold">(Pendaftaran otomatis tutup di tanggal ini)</span>
-                            </label>
-                            {formData.departure_date && (
-                              <span className="text-[11px] font-semibold text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200">
-                                {formatDate(formData.departure_date)}
-                              </span>
-                            )}
-                          </div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                            Batas Daftar / Tanggal Mulai Proses <span className="text-red-500">*</span>
+                            <span className="ml-2 text-[10px] text-indigo-600 font-bold">(Pendaftaran otomatis tutup di tanggal ini)</span>
+                          </label>
                           <div className="max-w-md">
                             <GregorianDatePicker
                               value={formData.departure_date}
@@ -1024,7 +1032,9 @@ export default function AdminServicePage() {
                     <div className="bg-rose-50/40 p-4.5 rounded-2xl border border-rose-200/80 space-y-4 animate-in fade-in duration-200">
                       <div className="flex items-center justify-between pb-3 border-b border-rose-100">
                         <div className="flex items-center gap-2">
-                          <span className="text-base">✈️</span>
+                          <div className="w-7 h-7 rounded-lg bg-rose-100 text-[#8A1538] flex items-center justify-center shrink-0">
+                            <Bus className="w-4 h-4" />
+                          </div>
                           <h4 className="font-bold text-xs sm:text-sm text-[#8A1538]">Pengaturan & Tarif Full Paket</h4>
                         </div>
                         <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-rose-200 hover:bg-rose-50/50 transition-colors shadow-xs">
@@ -1065,7 +1075,9 @@ export default function AdminServicePage() {
                     <div className="bg-amber-50/40 p-4.5 rounded-2xl border border-amber-200/80 space-y-4 animate-in fade-in duration-200">
                       <div className="flex items-center justify-between pb-3 border-b border-amber-200/60">
                         <div className="flex items-center gap-2">
-                          <span className="text-base">📄</span>
+                          <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                            <ShieldCheck className="w-4 h-4" />
+                          </div>
                           <h4 className="font-bold text-xs sm:text-sm text-amber-800">Pengaturan & Tarif Visa Only</h4>
                         </div>
                         <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-amber-200 hover:bg-amber-50/50 transition-colors shadow-xs">
@@ -1107,7 +1119,9 @@ export default function AdminServicePage() {
                     <div className="bg-indigo-50/40 p-4.5 rounded-2xl border border-indigo-200/80 space-y-4 animate-in fade-in duration-200">
                       <div className="flex items-center justify-between pb-3 border-b border-indigo-200/60">
                         <div className="flex items-center gap-2">
-                          <span className="text-base">🔄</span>
+                          <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                            <RefreshCw className="w-4 h-4" />
+                          </div>
                           <h4 className="font-bold text-xs sm:text-sm text-indigo-900">Pengaturan & Tarif Reactivation Visa</h4>
                         </div>
                         <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-indigo-200 hover:bg-indigo-50/50 transition-colors shadow-xs">

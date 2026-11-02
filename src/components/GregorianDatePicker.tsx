@@ -20,19 +20,19 @@ export default function GregorianDatePicker({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleOpenPicker = () => {
-    const el = inputRef.current as any;
+    const el = inputRef.current;
     if (el) {
       try {
         if (typeof el.showPicker === "function") {
           el.showPicker();
-        } else {
-          el.focus();
+          return;
         }
       } catch {
-        try {
-          el.focus();
-        } catch {}
+        // Fallback to focus if showPicker fails
       }
+      try {
+        el.focus();
+      } catch {}
     }
   };
 
@@ -51,7 +51,8 @@ export default function GregorianDatePicker({
 
   return (
     <div
-      className={`relative flex items-center w-full h-10 bg-white border rounded-xl shadow-xs transition-all group select-none ${borderStyles} ${className}`}
+      onClick={handleOpenPicker}
+      className={`relative flex items-center w-full h-10 bg-white border rounded-xl shadow-xs transition-all group select-none cursor-pointer ${borderStyles} ${className}`}
     >
       {/* Calendar Icon on the left */}
       <div
@@ -81,7 +82,6 @@ export default function GregorianDatePicker({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              e.preventDefault();
               onChange("");
               if (inputRef.current) inputRef.current.value = "";
             }}
@@ -101,7 +101,10 @@ export default function GregorianDatePicker({
         type="date"
         value={value || ""}
         onChange={(e) => onChange(e.target.value)}
-        onClick={handleOpenPicker}
+        onClick={(e) => {
+          e.stopPropagation();
+          handleOpenPicker();
+        }}
         aria-label={placeholder}
         className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-0"
       />
