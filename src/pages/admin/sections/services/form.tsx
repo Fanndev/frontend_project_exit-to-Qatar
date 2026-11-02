@@ -116,6 +116,51 @@ const FullPackageFields: FormFieldConfig[] = [
     label: "Tutup Pendaftaran (Manual)?",
     type: "boolean",
   },
+  {
+    name: "departure_automation_enabled",
+    label: "Otomatisasi Pesan Keberangkatan Terjadwal?",
+    type: "boolean",
+  },
+  {
+    name: "departure_automation_time",
+    label: "Jam Mulai Antrean (Format 24 Jam HH:MM)",
+    type: "text",
+    placeholder: "00:00",
+    validate: (value) => {
+      if (value && !/^([01]\d|2[0-3]):([0-5]\d)$/.test(String(value).trim())) {
+        return "Format jam harus HH:MM (contoh: 00:00 atau 17:00)";
+      }
+      return null;
+    },
+  },
+  {
+    name: "departure_automation_timezone",
+    label: "Zona Waktu Pengiriman",
+    type: "select",
+    options: [
+      { label: "Saudi Arabia (Asia/Riyadh - AST)", value: "Asia/Riyadh" },
+      { label: "WIB - Indonesia Barat (Asia/Jakarta - UTC+7)", value: "Asia/Jakarta" },
+      { label: "WITA - Indonesia Tengah (Asia/Makassar - UTC+8)", value: "Asia/Makassar" },
+      { label: "WIT - Indonesia Timur (Asia/Jayapura - UTC+9)", value: "Asia/Jayapura" },
+    ],
+  },
+  {
+    name: "departure_itinerary",
+    label: "Rincian Itinerary Paket (Hari H)",
+    type: "textarea",
+    placeholder: "Tuliskan rincian perjalanan aktual paket yang sudah dikonfirmasi (tidak boleh ada placeholder {{...}})...",
+    validate: (value) => {
+      if (!value) return null;
+      const str = String(value);
+      if (str.includes("{{") || str.includes("}}")) {
+        return "Rincian itinerary tidak boleh memuat placeholder {{...}}";
+      }
+      if (str.length > 1000) {
+        return "Rincian itinerary maksimal 1000 karakter";
+      }
+      return null;
+    },
+  },
 ];
 
 const VisaOnlyFields: FormFieldConfig[] = [

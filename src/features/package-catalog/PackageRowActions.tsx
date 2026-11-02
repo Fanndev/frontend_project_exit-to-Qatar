@@ -70,6 +70,14 @@ export function PackageStatusBadges({ item }: { item: CatalogPackage }) {
       <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium leading-normal text-slate-800 whitespace-nowrap">
         {stage || item.package_stage || "Tahapan belum tersedia"}
       </span>
+      {sType === "full_package" && item.departure_information_stage_display && (
+        <span
+          className="rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold leading-normal text-sky-800 whitespace-nowrap"
+          title="Tahapan Informasi Keberangkatan (Read-only dari server)"
+        >
+          Info: {item.departure_information_stage_display}
+        </span>
+      )}
       <span
         className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold leading-normal whitespace-nowrap ${
           item.is_active
@@ -346,7 +354,9 @@ export function PackageRowActions({
                   : dialog === "delete"
                     ? "Paket akan dihapus permanen. Tindakan ini tidak bisa dibatalkan; paket dengan riwayat operasional tetap mengikuti perlindungan server."
                     : dialog === "stage"
-                      ? "Perubahan tahapan mengikuti validasi server dan memperbarui status jamaah terkait."
+                      ? stage === "journey_completed"
+                        ? "Menandai Perjalanan Selesai akan mencatat waktu penyelesaian operasional dan memulai hitungan duration of stay 90 hari di server. Ucapan selesai diantrekan satu kali oleh server; tanggal visa resmi tidak diubah."
+                        : "Perubahan tahapan mengikuti validasi server dan memperbarui status jamaah terkait."
                       : item.is_active
                         ? "Jamaah tidak bisa mendaftar ke paket yang tidak aktif."
                         : "Paket akan diaktifkan kembali sesuai validasi server."}
@@ -381,6 +391,14 @@ export function PackageRowActions({
                   </option>
                 ))}
               </select>
+              {stage === "journey_completed" && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50/80 p-3 text-xs text-amber-900 space-y-1 animate-in fade-in duration-150">
+                  <p className="font-bold text-amber-950">Konfirmasi Perjalanan Selesai</p>
+                  <p>
+                    Hitungan operasional duration of stay adalah 90 hari sejak staff menandai Selesai. Tanggal visa resmi jamaah tidak akan diubah.
+                  </p>
+                </div>
+              )}
             </div>
           )}
           {error && (

@@ -22,7 +22,20 @@ import {
   Layers,
   ExternalLink,
   Plus,
+  Clock,
+  CheckCircle2,
+  Radio,
+  MapPin,
+  AlertCircle,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../../../../components/ui/dialog";
 import ManageVariants from "./ManageVariants";
 
 // ─── Sub-components ──────────────────────────────────────────────────────────
@@ -76,6 +89,42 @@ export default function ServiceDetail() {
   }, [id]);
 
 
+
+  const [completingJourney, setCompletingJourney] = useState(false);
+  const [confirmCompleteOpen, setConfirmCompleteOpen] = useState(false);
+
+  const formatTimestamp = (ts: string | null | undefined, tz = "Asia/Riyadh") => {
+    if (!ts) return "Belum tersedia";
+    try {
+      const d = new Date(ts);
+      if (isNaN(d.getTime())) return "Belum tersedia";
+      return (
+        new Intl.DateTimeFormat("id-ID", {
+          dateStyle: "medium",
+          timeStyle: "short",
+          timeZone: tz,
+        }).format(d) + ` (${tz.replace("Asia/", "")})`
+      );
+    } catch {
+      return String(ts);
+    }
+  };
+
+  const handleCompleteJourney = async () => {
+    if (!id || completingJourney) return;
+    setCompletingJourney(true);
+    try {
+      await api.patch(`/v1/paket/${id}/`, { package_stage: "journey_completed" });
+      toast.success("Perjalanan paket berhasil ditandai selesai.");
+      setConfirmCompleteOpen(false);
+      fetchService();
+    } catch (err: any) {
+      const msg = err?.response?.data?.detail || "Gagal menandai perjalanan selesai.";
+      toast.error(typeof msg === "string" ? msg : JSON.stringify(msg));
+    } finally {
+      setCompletingJourney(false);
+    }
+  };
 
   const isPastDeparture = service?.departure_date && new Date(service.departure_date) < new Date();
   const isVisaOnly = service?.package_type ? service.package_type === "visa_only" : service?.has_visa_only === true;
@@ -308,6 +357,123 @@ export default function ServiceDetail() {
               </div>
             </div>
 
+            {/* ── Otomatisasi Keberangkatan & Tahapan Informasi (Full Package Only) ── */}
+            {isFullPackage && (
+              <div>
+                <SectionTitle>Otomatisasi Keberangkatan & Tahapan Informasi</SectionTitle>
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden space-y-4 p-5">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="p-4 rounded-xl border border-sky-100 bg-sky-50/50">
+                      <div className="flex items-center gap-2 text-xs font-bold text-sky-800 uppercase tracking-wider mb-1">
+                        <Radio className="w-3.5 h-3.5" />
+                        Tahap Informasi (Read-only)
+                      </div>
+                      <div className="text-base font-bold text-slate-900">
+                        {service.departure_information_stage_display || "Masa Pendaftaran"}
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-1">
+                        Diperbarui server secara otomatis berdasarkan jadwal H-2 (Hayya), H-1 (Titik Kumpul), dan Hari H (Itinerary).
+                      </div>
+                    </div>
+
+                    <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <Clock className="w-3.5 h-3.5 text-slate-600" />
+                        Jadwal Pengiriman Pesan
+                      </div>
+                      <div className="text-base font-bold text-slate-900">
+                        {service.departure_automation_time || "00:00"}
+                        <span className="text-xs font-semibold text-slate-600 ml-1.5">
+                          ({service.departure_automation_timezone || "Asia/Riyadh"})
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-1">
+                        Status Otomasi:{" "}
+                        <span className={service.departure_automation_enabled ? "text-emerald-700 font-bold" : "text-slate-500 font-semibold"}>
+                          {service.departure_automation_enabled ? "Aktif (Mengirim Terjadwal)" : "Nonaktif (Pesan Dijeda)"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-4 rounded-xl border border-emerald-100 bg-emerald-50/40">
+                      <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 uppercase tracking-wider mb-1">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        Status Penyelesaian
+                      </div>
+                      <div className="text-base font-bold text-slate-900">
+                        {service.package_stage === "journey_completed" ? "Perjalanan Selesai" : "Belum Selesai"}
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-1">
+                        {service.package_stage === "journey_completed" ? (
+                          <span>Selesai: {formatTimestamp(service.departure_completed_at, service.departure_automation_timezone || "Asia/Riyadh")}</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmCompleteOpen(true)}
+                            className="inline-flex items-center gap-1 font-bold text-emerald-700 hover:underline cursor-pointer"
+                          >
+                            Tandai Selesai Sekarang →
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Rincian Itinerary */}
+                  <div className="rounded-xl border border-slate-200 p-4 bg-slate-50/30">
+                    <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                      <span>Rincian Itinerary Paket</span>
+                      <span className="text-[11px] font-normal text-slate-500">
+                        (Maks. 1000 karakter · dikirim pada hari H keberangkatan)
+                      </span>
+                    </div>
+                    {service.departure_itinerary ? (
+                      <p className="text-xs text-slate-700 whitespace-pre-wrap font-sans leading-relaxed">
+                        {service.departure_itinerary}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-slate-400 italic">
+                        Belum ada rincian itinerary yang disimpan. Edit paket untuk mengisi rincian perjalanan agar pesan hari H dapat dikirim.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Data Penyelesaian & Duration of Stay */}
+                  {service.departure_completed_at && (
+                    <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-2 text-xs">
+                      <div className="font-bold text-indigo-950 flex items-center gap-2">
+                        <Clock className="w-4 h-4 text-indigo-700" />
+                        Detail Penyelesaian Operasional & Duration of Stay (90 Hari)
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                        <div>
+                          <span className="text-slate-500 block">Waktu Selesai:</span>
+                          <span className="font-semibold text-slate-800">
+                            {formatTimestamp(service.departure_completed_at, service.departure_automation_timezone || "Asia/Riyadh")}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-500 block">Diselesaikan Oleh:</span>
+                          <span className="font-semibold text-slate-800">
+                            {service.departure_completed_by ? `ID #${service.departure_completed_by}` : "Belum tersedia"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-500 block">Akhir Stay 90 Hari:</span>
+                          <span className="font-semibold text-indigo-900">
+                            {formatTimestamp(service.duration_of_stay_ends_at, service.departure_automation_timezone || "Asia/Riyadh")}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-indigo-800/80 pt-1 border-t border-indigo-100">
+                        Hitungan operasional duration of stay adalah 90 hari sejak staff menekan Selesai sesuai kontrak BE, bukan penetapan ulang masa berlaku visa resmi.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* ── Variants Management ── */}
             <ManageVariants packageId={id!} variants={service.variants || []} onUpdate={fetchService} readOnly={isLA} packageType={service.package_type || (isVisaOnly ? "visa_only" : "full_package")} />
 
@@ -403,6 +569,40 @@ export default function ServiceDetail() {
           </div>
         )}
       </div>
+
+      {/* Dialog Konfirmasi Tandai Selesai */}
+      <Dialog open={confirmCompleteOpen} onOpenChange={(open) => !completingJourney && setConfirmCompleteOpen(open)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Tandai Perjalanan Selesai?</DialogTitle>
+            <DialogDescription className="space-y-2 pt-2 text-left">
+              <span className="block font-semibold text-slate-900">{service?.name}</span>
+              <span className="block text-xs text-slate-600">
+                Menandai Perjalanan Selesai akan mencatat waktu penyelesaian resmi dan memulai hitungan masa operasional duration of stay 90 hari di server.
+              </span>
+              <span className="block text-xs text-slate-600">
+                Ucapan terima kasih selesai perjalanan akan diantrekan satu kali oleh server. Tanggal masa berlaku visa resmi jamaah tidak akan diubah.
+              </span>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              disabled={completingJourney}
+              onClick={() => setConfirmCompleteOpen(false)}
+            >
+              Batal
+            </Button>
+            <Button
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              disabled={completingJourney}
+              onClick={handleCompleteJourney}
+            >
+              {completingJourney ? "Menyimpan..." : "Ya, Tandai Selesai"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AdminLayout>
   );
 }

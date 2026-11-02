@@ -27,6 +27,7 @@ import {
   FileText,
   ShieldCheck,
   RefreshCw,
+  Clock,
 } from "lucide-react";
 import useServiceStore from "../../../../stores/serviceStore";
 import { useSettingsStore } from "../../../../stores/settingsStore";
@@ -38,7 +39,7 @@ import api from "../../../../services/axios";
 import GregorianDatePicker from "../../../../components/GregorianDatePicker";
 import { usePackageCatalog } from "../../../../features/package-catalog/usePackageCatalog";
 import { PackageCatalogToolbar } from "../../../../features/package-catalog/PackageCatalogToolbar";
-import { catalogPriceFields, catalogPricePayload, catalogPriceText, catalogFormErrors, defaultPackageFilters, filterPackages, localDateKey, packageDate, packageServiceType, type CatalogPackage, type PackageFilters } from "../../../../features/package-catalog/packageCatalog";
+import { catalogPriceFields, catalogPricePayload, catalogPriceText, catalogFormErrors, defaultPackageFilters, filterPackages, localDateKey, packageDate, packageServiceType, DEPARTURE_TIMEZONE_OPTIONS, type CatalogPackage, type PackageFilters } from "../../../../features/package-catalog/packageCatalog";
 import { PackageRowActions, PackageStatusBadges } from "../../../../features/package-catalog/PackageRowActions";
 import { useAuthStore } from "../../../../stores/authStore";
 import { handleApiError } from "../../../../utils/handleError";
@@ -347,6 +348,10 @@ export default function AdminServicePage() {
     terms_and_conditions: '',
     registration_start_date: '',
     registration_end_date: '',
+    departure_automation_enabled: false,
+    departure_automation_timezone: 'Asia/Riyadh',
+    departure_automation_time: '00:00',
+    departure_itinerary: '',
   });
 
   // Variant rows state (only for new package creation)
@@ -387,6 +392,10 @@ export default function AdminServicePage() {
         terms_and_conditions: selectedPkgForEdit.terms_and_conditions || '',
         registration_start_date: selectedPkgForEdit.registration_start_date || '',
         registration_end_date: selectedPkgForEdit.registration_end_date || '',
+        departure_automation_enabled: selectedPkgForEdit.departure_automation_enabled ?? false,
+        departure_automation_timezone: selectedPkgForEdit.departure_automation_timezone || 'Asia/Riyadh',
+        departure_automation_time: selectedPkgForEdit.departure_automation_time || '00:00',
+        departure_itinerary: selectedPkgForEdit.departure_itinerary || '',
       });
     } else {
       const defaultType = (['full_package', 'visa_only', 'reactivation_visa'] as const).includes(filters.service as any)
@@ -404,6 +413,10 @@ export default function AdminServicePage() {
         terms_and_conditions: '',
         registration_start_date: '',
         registration_end_date: '',
+        departure_automation_enabled: false,
+        departure_automation_timezone: 'Asia/Riyadh',
+        departure_automation_time: '00:00',
+        departure_itinerary: '',
       });
     }
     setPriceErrors({});
@@ -439,6 +452,17 @@ export default function AdminServicePage() {
       return;
     }
 
+    if (packageType === "full_package" && formData.departure_itinerary) {
+      if (formData.departure_itinerary.includes("{{") || formData.departure_itinerary.includes("}}")) {
+        toast.error("Rincian itinerary paket tidak boleh memuat placeholder {{...}}.");
+        return;
+      }
+      if (formData.departure_itinerary.length > 1000) {
+        toast.error("Rincian itinerary maksimal 1000 karakter.");
+        return;
+      }
+    }
+
     savePending.current = true;
     setIsSaving(true);
     setPriceErrors({});
@@ -470,6 +494,12 @@ export default function AdminServicePage() {
         package_stage: packageType === "reactivation_visa" ? "preparation" : formData.package_stage,
         ...prices,
       };
+      if (packageType === "full_package") {
+        payload.departure_automation_enabled = !!formData.departure_automation_enabled;
+        payload.departure_automation_timezone = formData.departure_automation_timezone || "Asia/Riyadh";
+        payload.departure_automation_time = formData.departure_automation_time || "00:00";
+        payload.departure_itinerary = formData.departure_itinerary || "";
+      }
       if (initialVariants.length) payload.initial_variants = initialVariants;
       const store = useServiceStore.getState();
       const result = selectedPkgForEdit ? await store.updateData({ ...payload, id: selectedPkgForEdit.id }) : await store.createData(payload);
@@ -1065,6 +1095,107 @@ export default function AdminServicePage() {
                         </div>
                         <div>
                           <CatalogPriceInputs packageType={packageType} values={formData} errors={priceErrors} disabled={isSaving} onChange={(name, value) => setFormData(prev => ({ ...prev, [name]: value }))} />
+                        </div>
+
+                        {/* ── Otomatisasi Keberangkatan & Itinerary ── */}
+                        <div className="pt-3 border-t border-rose-200/60 space-y-3.5">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                <Clock className="w-3.5 h-3.5 text-[#8A1538]" />
+                                Otomatisasi Pesan Keberangkatan
+                              </label>
+                              <p className="text-[11px] text-slate-500 mt-0.5">
+                                Mengirim pesan otomatis (H-7 visa, H-2 Hayya, H-1 titik kumpul, Hari H itinerary).
+                              </p>
+                            </div>
+                            <label className="relative inline-flex items-center cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={!!formData.departure_automation_enabled}
+                                onChange={(e) => setFormData(prev => ({ ...prev, departure_automation_enabled: e.target.checked }))}
+                                className="sr-only peer"
+                              />
+                              <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#8A1538]"></div>
+                            </label>
+                          </div>
+
+                          <div className="p-3 bg-white rounded-xl border border-rose-100 text-slate-600 text-[11px] leading-relaxed">
+                            💡 Sakelar nonaktif menjeda pengiriman pesan otomatis terjadwal paket ini. Ucapan Selesai manual dan pesan feedback tetap memiliki alur sendiri.
+                          </div>
+
+                          {/* Jam Pengiriman & Pilihan Zona Waktu Eksplisit */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                Jam Mulai Antrean (Format 24 Jam)
+                              </label>
+                              <input
+                                type="time"
+                                name="departure_automation_time"
+                                value={formData.departure_automation_time || "00:00"}
+                                onChange={handleInputChange}
+                                className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#8A1538] focus:ring-2 focus:ring-[#8A1538]/10 shadow-xs"
+                              />
+                              <span className="text-[10px] text-slate-400 mt-1 block">
+                                Default: 00:00. Jam mulai antrean pengiriman.
+                              </span>
+                            </div>
+
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                Zona Waktu Pengiriman
+                              </label>
+                              <select
+                                name="departure_automation_timezone"
+                                value={formData.departure_automation_timezone || "Asia/Riyadh"}
+                                onChange={handleInputChange}
+                                className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#8A1538] focus:ring-2 focus:ring-[#8A1538]/10 shadow-xs"
+                              >
+                                {DEPARTURE_TIMEZONE_OPTIONS.map((opt) => (
+                                  <option key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                  </option>
+                                ))}
+                              </select>
+                              <span className="text-[10px] text-slate-400 mt-1 block">
+                                Tampil di sebelah jam saat proses antrean server.
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Rincian Itinerary */}
+                          <div>
+                            <div className="flex items-center justify-between mb-1">
+                              <label className="text-xs font-semibold text-slate-700">
+                                Rincian Itinerary Perjalanan Paket
+                              </label>
+                              <span className={`text-[10px] font-semibold ${
+                                (formData.departure_itinerary || "").length > 1000 ? "text-red-600" : "text-slate-400"
+                              }`}>
+                                {(formData.departure_itinerary || "").length}/1000 karakter
+                              </span>
+                            </div>
+                            <textarea
+                              name="departure_itinerary"
+                              value={formData.departure_itinerary || ""}
+                              onChange={handleInputChange}
+                              rows={3}
+                              maxLength={1000}
+                              placeholder="Masukkan rincian rute, waktu, dan kegiatan perjalanan yang sudah dikonfirmasi staff..."
+                              className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#8A1538] focus:ring-2 focus:ring-[#8A1538]/10 shadow-xs resize-y"
+                            />
+                            <div className="flex flex-col gap-1 mt-1 text-[11px] text-slate-500">
+                              <span>
+                                📌 Template pesan merupakan susunan bersama (global); rincian itinerary diisi khusus untuk paket ini. Pesan hari H wajib memuat rincian itinerary yang valid.
+                              </span>
+                              {(formData.departure_itinerary || "").includes("{{") && (
+                                <span className="text-amber-700 font-semibold">
+                                  ⚠️ Rincian itinerary tidak boleh memuat placeholder seperti {"{{...}}"}.
+                                </span>
+                              )}
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>

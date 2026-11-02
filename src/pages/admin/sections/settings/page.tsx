@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Settings, Save, MessageSquare, Info, Send, Coins, ArrowRightLeft, Sparkles, KeyRound, Lock, Eye, EyeOff, CheckCircle2 } from "lucide-react";
+import { Settings, Save, MessageSquare, Info, Send, Coins, ArrowRightLeft, Sparkles, KeyRound, Lock, Eye, EyeOff, CheckCircle2, Clock } from "lucide-react";
 import { toast } from "react-toastify";
 import api from "../../../../services/axios";
 import { useSettingsStore } from "../../../../stores/settingsStore";
@@ -31,6 +31,11 @@ const DEFAULT_WA_STAGE_DEPARTURE_PREPARATION = "Assalamu'alaikum, *{{name}}*! �
 const DEFAULT_WA_STAGE_IN_JOURNEY = "Assalamu'alaikum, *{{name}}*! 🕌\n\n📢 *PEMBARUAN TAHAPAN PAKET PERJALANAN*\n\n• Paket: *{{package_name}}*\n• Tahapan Status: *Dalam Perjalanan*\n\nSelamat menikmati perjalanan Anda! Semoga perjalanan ini lancar, aman, dan diberikan keberkahan oleh Allah SWT. 🤲\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 const DEFAULT_WA_STAGE_JOURNEY_COMPLETED = "Assalamu'alaikum, *{{name}}*! 🕌\n\n📢 *PEMBARUAN TAHAPAN PAKET PERJALANAN*\n\n• Paket: *{{package_name}}*\n• Tahapan Status: *Selesai*\n\nPerjalanan paket ini telah resmi *Selesai*. Terima kasih telah memercayakan perjalanan Anda bersama EXIT BY MISYKAT! 🙏\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 const DEFAULT_WA_STAGE_VISA_COUNTING = "Assalamu'alaikum, *{{name}}*! 🕌\n\n📢 *PEMBARUAN TAHAPAN PAKET PERJALANAN*\n\n• Paket: *{{package_name}}*\n• Tahapan Status: *Hitung Masa Aktif Visa*\n\nMasa aktif visa Anda telah mulai dihitung. Silakan cek detail visa Anda di menu Lacak Visa.\n\nJazakumullah khairan 🙏\nEXIT BY MISYKAT";
+
+const DEFAULT_WA_DEPARTURE_VISA_REMINDER = "Assalamu'alaikum, {{name}}.\n\n*PENGINGAT PEMBUATAN VISA H-7*\nPaket: {{package_name}}\nKeberangkatan: {{departure_date}}\n\nMohon pastikan dokumen pengajuan visa sudah lengkap dan koordinasikan prosesnya dengan staff. Checklist kesiapan dan konfirmasi keberangkatan tetap tersedia melalui Lacak Pendaftaran.\n\nEXIT BY MISYKAT";
+const DEFAULT_WA_DEPARTURE_HAYYA = "Assalamu'alaikum, {{name}}.\n\n*CHECKLIST/VERIFIKASI HAYYA H-2*\nPaket: {{package_name}}\nKeberangkatan: {{departure_date}}\n\nSilakan periksa checklist kesiapan pada Lacak Pendaftaran dan koordinasikan verifikasi Hayya serta kelengkapan dokumen dengan staff.\n\nEXIT BY MISYKAT";
+const DEFAULT_WA_DEPARTURE_MEETING_POINT = "Assalamu'alaikum, {{name}}.\n\n*INFO TITIK KUMPUL H-1*\nPaket: {{package_name}}\nKeberangkatan: {{departure_date}}\n\nTitik kumpul: https://maps.app.goo.gl/cygDdk65iAyzfhJBA?g_st=ic\nKeberangkatan pukul 17.00 waktu Saudi. Mohon hadir paling lambat pukul 16.00 waktu Saudi dan ikuti arahan tim pendamping.\n\nEXIT BY MISYKAT";
+const DEFAULT_WA_DEPARTURE_ITINERARY = "Assalamu'alaikum, {{name}}.\n\n*INFORMASI ITINERARY PERJALANAN*\nPaket: {{package_name}}\nTanggal keberangkatan: {{departure_date}}\n\nBerikut susunan perjalanan untuk paket Anda:\n\n{{itinerary}}\n\nMohon mempersiapkan dokumen perjalanan dan mengikuti waktu serta arahan tim pendamping. Jika ada informasi yang belum jelas, silakan hubungi staff melalui grup WhatsApp keberangkatan.\n\nSemoga perjalanan Anda diberikan kelancaran, keselamatan, dan keberkahan.\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 
 const SettingsPage = () => {
   const { settings, fetchSettings, updateSettings, isLoading } = useSettingsStore();
@@ -106,6 +111,10 @@ const SettingsPage = () => {
     WA_TEMPLATE_STAGE_IN_JOURNEY: DEFAULT_WA_STAGE_IN_JOURNEY,
     WA_TEMPLATE_STAGE_JOURNEY_COMPLETED: DEFAULT_WA_STAGE_JOURNEY_COMPLETED,
     WA_TEMPLATE_STAGE_VISA_COUNTING: DEFAULT_WA_STAGE_VISA_COUNTING,
+    WA_TEMPLATE_DEPARTURE_VISA_REMINDER: DEFAULT_WA_DEPARTURE_VISA_REMINDER,
+    WA_TEMPLATE_DEPARTURE_HAYYA: DEFAULT_WA_DEPARTURE_HAYYA,
+    WA_TEMPLATE_DEPARTURE_MEETING_POINT: DEFAULT_WA_DEPARTURE_MEETING_POINT,
+    WA_TEMPLATE_DEPARTURE_ITINERARY: DEFAULT_WA_DEPARTURE_ITINERARY,
   });
 
   useEffect(() => { fetchSettings(); }, []);
@@ -144,6 +153,10 @@ const SettingsPage = () => {
         WA_TEMPLATE_STAGE_IN_JOURNEY: settings.WA_TEMPLATE_STAGE_IN_JOURNEY || DEFAULT_WA_STAGE_IN_JOURNEY,
         WA_TEMPLATE_STAGE_JOURNEY_COMPLETED: settings.WA_TEMPLATE_STAGE_JOURNEY_COMPLETED || DEFAULT_WA_STAGE_JOURNEY_COMPLETED,
         WA_TEMPLATE_STAGE_VISA_COUNTING: settings.WA_TEMPLATE_STAGE_VISA_COUNTING || DEFAULT_WA_STAGE_VISA_COUNTING,
+        WA_TEMPLATE_DEPARTURE_VISA_REMINDER: settings.WA_TEMPLATE_DEPARTURE_VISA_REMINDER || DEFAULT_WA_DEPARTURE_VISA_REMINDER,
+        WA_TEMPLATE_DEPARTURE_HAYYA: settings.WA_TEMPLATE_DEPARTURE_HAYYA || DEFAULT_WA_DEPARTURE_HAYYA,
+        WA_TEMPLATE_DEPARTURE_MEETING_POINT: settings.WA_TEMPLATE_DEPARTURE_MEETING_POINT || DEFAULT_WA_DEPARTURE_MEETING_POINT,
+        WA_TEMPLATE_DEPARTURE_ITINERARY: settings.WA_TEMPLATE_DEPARTURE_ITINERARY || DEFAULT_WA_DEPARTURE_ITINERARY,
       });
     }
   }, [settings]);
@@ -152,7 +165,20 @@ const SettingsPage = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSave = async () => { await updateSettings(formData); };
+  const handleSave = async () => {
+    // Only send modified keys per spec: "Body POST berupa object key-value. Simpan hanya key yang diubah."
+    const changedKeys: Record<string, string> = {};
+    for (const [key, val] of Object.entries(formData)) {
+      if ((settings[key] ?? "") !== (val ?? "")) {
+        changedKeys[key] = val;
+      }
+    }
+    if (Object.keys(changedKeys).length === 0) {
+      toast.info("Tidak ada perubahan pengaturan untuk disimpan.");
+      return;
+    }
+    await updateSettings(changedKeys);
+  };
 
   const activeSarRate = parseFloat(formData.SAR_EXCHANGE_RATE.replace(/\D/g, "")) || DEFAULT_SAR_RATE;
 
@@ -498,7 +524,80 @@ const SettingsPage = () => {
                 </div>
               </div>
 
-              {/* 5. Tahapan Status Paket */}
+              {/* 5. Otomatisasi Keberangkatan Full Package */}
+              <div className="border-b pb-8">
+                <div className="flex items-center justify-between mb-1">
+                  <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <Clock className="w-5 h-5 text-[#8B1E3F]" />
+                    Template Otomatisasi Keberangkatan Full Package
+                  </h3>
+                  <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-md bg-[#8B1E3F]/10 text-[#8B1E3F]">
+                    Global Template
+                  </span>
+                </div>
+                <p className="text-xs text-gray-500 mb-5">
+                  Template pesan bersama yang dikirim otomatis oleh scheduler server mengikuti jadwal dan zona waktu masing-masing paket. Rincian itinerary diisi staff per paket.
+                </p>
+                <div className="space-y-3">
+                  <TemplateSection
+                    label="Pengingat Pembuatan Visa (H-7)"
+                    description="Dikirim otomatis H-7 sebelum tanggal keberangkatan paket sebagai pengingat dokumen visa."
+                    name="WA_TEMPLATE_DEPARTURE_VISA_REMINDER"
+                    value={formData.WA_TEMPLATE_DEPARTURE_VISA_REMINDER}
+                    onChange={handleChange}
+                    placeholders={["name", "package_name", "departure_date"]}
+                    badge="Jadwal H-7"
+                    badgeColor="bg-sky-100 text-sky-800"
+                    rows={8}
+                  />
+                  <TemplateSection
+                    label="Checklist / Verifikasi Hayya (H-2)"
+                    description="Dikirim otomatis H-2 sebelum keberangkatan untuk mengingatkan checklist kesiapan Hayya dan dokumen."
+                    name="WA_TEMPLATE_DEPARTURE_HAYYA"
+                    value={formData.WA_TEMPLATE_DEPARTURE_HAYYA}
+                    onChange={handleChange}
+                    placeholders={["name", "package_name", "departure_date"]}
+                    badge="Jadwal H-2"
+                    badgeColor="bg-amber-100 text-amber-800"
+                    rows={8}
+                  />
+                  <TemplateSection
+                    label="Info Titik Kumpul (H-1)"
+                    description="Dikirim otomatis H-1 sebelum keberangkatan berisi lokasi titik kumpul dan arahan tim pendamping."
+                    name="WA_TEMPLATE_DEPARTURE_MEETING_POINT"
+                    value={formData.WA_TEMPLATE_DEPARTURE_MEETING_POINT}
+                    onChange={handleChange}
+                    placeholders={["name", "package_name", "departure_date"]}
+                    badge="Jadwal H-1"
+                    badgeColor="bg-blue-100 text-blue-800"
+                    rows={8}
+                  />
+                  <TemplateSection
+                    label="Info Itinerary Perjalanan (Hari H)"
+                    description="Dikirim otomatis pada hari H keberangkatan. Wajib memuat token {{itinerary}} yang akan diisi rincian perjalanan aktual paket."
+                    name="WA_TEMPLATE_DEPARTURE_ITINERARY"
+                    value={formData.WA_TEMPLATE_DEPARTURE_ITINERARY}
+                    onChange={handleChange}
+                    placeholders={["name", "package_name", "departure_date", "itinerary"]}
+                    badge="Jadwal Hari H"
+                    badgeColor="bg-emerald-100 text-emerald-800"
+                    rows={12}
+                  />
+                  <TemplateSection
+                    label="Ucapan Perjalanan Selesai (Manual)"
+                    description="Dikirim sekali ke jamaah saat staff/admin menandai Selesai secara manual. Undangan Pesan & Kesan mengikuti alur feedback 24 jam kemudian."
+                    name="WA_TEMPLATE_STAGE_JOURNEY_COMPLETED"
+                    value={formData.WA_TEMPLATE_STAGE_JOURNEY_COMPLETED}
+                    onChange={handleChange}
+                    placeholders={["name", "package_name"]}
+                    badge="Selesai Manual"
+                    badgeColor="bg-purple-100 text-purple-800"
+                    rows={7}
+                  />
+                </div>
+              </div>
+
+              {/* 6. Tahapan Status Paket */}
               <div>
                 <h3 className="text-lg font-bold text-gray-900 mb-1">Template Tahapan Status Paket</h3>
                 <p className="text-xs text-gray-500 mb-5">Pesan tahapan paket perjalanan ke jamaah. Khusus Tahap 1: Persiapan dikirimkan secara manual per paket.</p>

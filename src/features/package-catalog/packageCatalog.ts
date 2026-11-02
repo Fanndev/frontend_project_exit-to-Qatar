@@ -124,6 +124,21 @@ export function packageServiceType(item: CatalogPackage): PackageServiceType {
   return "full_package";
 }
 
+export const DEPARTURE_TIMEZONE_OPTIONS = [
+  { value: "Asia/Riyadh", label: "Saudi Arabia (Asia/Riyadh - AST)", shortLabel: "Saudi (AST)" },
+  { value: "Asia/Jakarta", label: "WIB - Indonesia Barat (Asia/Jakarta - UTC+7)", shortLabel: "WIB" },
+  { value: "Asia/Makassar", label: "WITA - Indonesia Tengah (Asia/Makassar - UTC+8)", shortLabel: "WITA" },
+  { value: "Asia/Jayapura", label: "WIT - Indonesia Timur (Asia/Jayapura - UTC+9)", shortLabel: "WIT" },
+] as const;
+
+export const DEPARTURE_INFO_STAGES = [
+  { value: "registration", label: "Masa Pendaftaran", color: "bg-slate-50 text-slate-700 border-slate-200" },
+  { value: "hayya_checklist", label: "Checklist/Verifikasi Hayya", color: "bg-amber-50 text-amber-700 border-amber-200" },
+  { value: "meeting_point", label: "Info Titik Kumpul", color: "bg-blue-50 text-blue-700 border-blue-200" },
+  { value: "itinerary", label: "Info Itinerary", color: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+  { value: "journey_completed", label: "Perjalanan Selesai", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+] as const;
+
 // Source: PackageStageTransitionService & backend TravelPackageSerializer validation.
 export function stageOptions(service: PackageServiceType) {
   const common = [

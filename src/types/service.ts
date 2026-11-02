@@ -42,6 +42,15 @@ export interface Service {
   is_registration_closed?: boolean;
   registration_closed_reason?: string;
   is_open?: boolean;
+  departure_automation_enabled?: boolean;
+  departure_automation_timezone?: string;
+  departure_automation_time?: string;
+  departure_itinerary?: string | null;
+  departure_information_stage?: "registration" | "hayya_checklist" | "meeting_point" | "itinerary" | "journey_completed" | null;
+  departure_information_stage_display?: string | null;
+  departure_completed_at?: string | null;
+  departure_completed_by?: number | null;
+  duration_of_stay_ends_at?: string | null;
   created_at: string | Date | undefined;
   updated_at: string | Date | undefined;
   bus_count?: number;
