@@ -21,6 +21,10 @@ import {
   Users,
   MessageSquare,
   Send,
+  Layers,
+  Plus,
+  Trash2,
+  FileText,
 } from "lucide-react";
 import useServiceStore from "../../../../stores/serviceStore";
 import { useSettingsStore } from "../../../../stores/settingsStore";
@@ -516,19 +520,13 @@ export default function AdminServicePage() {
     {
       key: "name", label: "Nama Paket",
       render: (item) => {
-        const sType = packageServiceType(item as CatalogPackage);
-        const isVisaDeadline = sType === "visa_only" || sType === "reactivation_visa";
-        const date = packageDate(item as CatalogPackage);
-        const dStr = date ? formatDate(date) : "Belum ditetapkan";
         return (
-          <div className="max-w-[200px] min-w-[150px]">
-            <div className="font-bold text-gray-900 text-xs leading-tight line-clamp-2">
+          <div className="min-w-[130px] max-w-[200px]">
+            <div className="font-bold text-slate-900 text-xs leading-snug line-clamp-2" title={item.name}>
               {item.name}
             </div>
-            <div className="text-[10px] text-slate-400 mt-1 flex flex-wrap gap-x-1.5 items-center font-medium">
-              <span>{item.group || "Reguler"}</span>
-              <span className="text-gray-300">•</span>
-              <span className="whitespace-nowrap">{isVisaDeadline ? "Batas daftar: " : ""}{dStr}</span>
+            <div className="text-[10px] text-slate-400 mt-0.5 font-medium truncate">
+              {item.group || "Reguler"}
             </div>
           </div>
         );
@@ -540,41 +538,29 @@ export default function AdminServicePage() {
         const sType = packageServiceType(item as CatalogPackage);
         if (sType === "visa_only") {
           return (
-            <div className="flex flex-col gap-1.5">
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-100">
-                
-                Visa Only
-              </span>
-            </div>
+            <span className="inline-flex items-center text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/80 whitespace-nowrap">
+              Visa Only
+            </span>
           );
         }
         if (sType === "reactivation_visa") {
           return (
-            <div className="flex flex-col gap-1.5">
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100">
-                
-                Reactivation Visa
-              </span>
-            </div>
+            <span className="inline-flex items-center text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/80 whitespace-nowrap">
+              Reactivation
+            </span>
           );
         }
         if (sType === "paket_la") {
           return (
-            <div className="flex flex-col gap-1.5">
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-100">
-                
-                Paket LA (Ditunda)
-              </span>
-            </div>
+            <span className="inline-flex items-center text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200/80 whitespace-nowrap">
+              Paket LA
+            </span>
           );
         }
         return (
-          <div className="flex flex-col gap-1.5">
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100">
-              
-              Full Paket
-            </span>
-          </div>
+          <span className="inline-flex items-center text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/80 whitespace-nowrap">
+            Full Paket
+          </span>
         );
       }
     },
@@ -582,21 +568,45 @@ export default function AdminServicePage() {
       key: "price", label: "Harga",
       render: (item) => {
         const prefix = packageServiceType(item as CatalogPackage) === "visa_only" ? "visa_price" : "price";
-        return <div className="space-y-1 text-sm font-semibold text-gray-800">
-          <div>{catalogPriceText(item, prefix)}</div>
-          {item.package_type === "full_package" && (item.dp_sar || item.dp_idr) && <div className="text-xs text-muted-foreground">DP: {catalogPriceText(item, "dp")}</div>}
-          {["visa_only", "reactivation_visa"].includes(item.package_type) && <div className="text-xs text-muted-foreground">Wajib lunas</div>}
-        </div>;
+        const priceText = catalogPriceText(item, prefix);
+        const isNotSet = priceText === "Tarif SAR/IDR belum tersedia";
+        return (
+          <div className="space-y-0.5 min-w-[100px] max-w-[150px]">
+            {isNotSet ? (
+              <span className="text-xs text-slate-400 italic font-normal">Belum diatur</span>
+            ) : (
+              <div className="text-xs font-bold text-slate-900 leading-tight">
+                {priceText.includes(" • ") ? (
+                  priceText.split(" • ").map((p, idx) => (
+                    <div key={idx} className="whitespace-nowrap">{p}</div>
+                  ))
+                ) : (
+                  <span className="whitespace-nowrap">{priceText}</span>
+                )}
+              </div>
+            )}
+            {item.package_type === "full_package" && (item.dp_sar || item.dp_idr) && (
+              <div className="text-[10px] text-slate-500 font-medium whitespace-nowrap">
+                DP: {catalogPriceText(item, "dp")}
+              </div>
+            )}
+            {["visa_only", "reactivation_visa"].includes(item.package_type) && (
+              <div className="text-[10px] text-slate-400">Wajib lunas</div>
+            )}
+          </div>
+        );
       },
     },
     {
       key: "departure_date", label: ["visa_only", "reactivation_visa"].includes(filters.service) ? "Batas Pendaftaran" : "Keberangkatan",
       render: (item) => {
         const date = packageDate(item as CatalogPackage);
-        return <div className={`flex items-center gap-1.5 text-sm font-medium ${date && date < today ? "text-muted-foreground" : "text-foreground"}`}>
-          <CalendarDays aria-hidden="true" className="size-3.5 shrink-0" />
-          {date ? <time dateTime={date}>{formatDate(date)}</time> : <span>Belum ditetapkan</span>}
-        </div>;
+        return (
+          <div className={`inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap ${date && date < today ? "text-slate-400" : "text-slate-800"}`}>
+            <CalendarDays aria-hidden="true" className="size-3.5 shrink-0 text-slate-400" />
+            {date ? <time dateTime={date}>{formatDate(date)}</time> : <span className="text-slate-400 italic font-normal">Belum ditetapkan</span>}
+          </div>
+        );
       },
     },
     {
@@ -605,37 +615,35 @@ export default function AdminServicePage() {
         const sType = packageServiceType(item as CatalogPackage);
         if (sType === "visa_only") {
           return (
-            <div className="flex flex-col gap-0.5">
-              <div className="flex items-center gap-1 text-sm text-gray-700">
-                <Users className="w-3.5 h-3.5 text-amber-500/70" />
+            <div className="flex flex-col gap-0.5 whitespace-nowrap">
+              <div className="flex items-center gap-1 text-xs font-semibold text-slate-700">
+                <Users className="w-3.5 h-3.5 text-amber-500/80" />
                 Tanpa Batas
               </div>
-              <span className="text-[10px] text-muted-foreground">Dokumen Visa (Tanpa Bus)</span>
+              <span className="text-[10px] text-slate-400">Dokumen Visa</span>
             </div>
           );
         }
         if (sType === "reactivation_visa") {
           return (
-            <div className="flex flex-col gap-0.5">
-              <div className="flex items-center gap-1 text-sm text-gray-700">
-                <Users className="w-3.5 h-3.5 text-indigo-500/70" />
+            <div className="flex flex-col gap-0.5 whitespace-nowrap">
+              <div className="flex items-center gap-1 text-xs font-semibold text-slate-700">
+                <Users className="w-3.5 h-3.5 text-indigo-500/80" />
                 {item.quota ? `${item.quota} orang` : "Tanpa Batas"}
               </div>
-              <span className="text-[10px] text-muted-foreground">Reaktivasi (Tanpa Bus)</span>
+              <span className="text-[10px] text-slate-400">Reaktivasi</span>
             </div>
           );
         }
         return (
-          <div className="flex flex-col gap-1.5">
-            <div className="flex flex-col gap-0.5">
-              <div className="flex items-center gap-1 text-sm text-gray-700">
-                <Users className="w-3.5 h-3.5 text-gray-400" />
-                {item.quota || 0} orang (Full)
-              </div>
-              <div className="flex items-center gap-1 text-xs text-gray-400">
-                <Bus className="w-3 h-3" />
-                {item.bus_count || 0} bus
-              </div>
+          <div className="flex flex-col gap-0.5 whitespace-nowrap">
+            <div className="flex items-center gap-1 text-xs font-semibold text-slate-700">
+              <Users className="w-3.5 h-3.5 text-slate-400" />
+              {item.quota || 0} orang
+            </div>
+            <div className="flex items-center gap-1 text-[11px] text-slate-400">
+              <Bus className="w-3 h-3 text-slate-400" />
+              {item.bus_count || 0} bus
             </div>
           </div>
         );
@@ -690,7 +698,7 @@ export default function AdminServicePage() {
             {loading ? <div role="status" className="admin-panel p-8 text-center text-sm text-muted-foreground">Memuat paket…</div>
               : error ? <div role="alert" className="admin-panel p-6"><p className="text-sm">{error}</p><button type="button" onClick={() => void getAllData()} className="mt-3 min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring">Coba Lagi</button></div>
               : !renderedData.length ? <div className="admin-panel p-8 text-center"><h2 className="!font-sans text-base font-semibold">{categoryCount ? "Tidak ada paket yang cocok" : filters.archive === "archived" ? "Belum ada paket arsip pada layanan ini" : filters.service === "full_package" ? "Belum ada paket Full Paket / Exit to Qatar" : filters.service === "visa_only" ? "Belum ada paket Visa Only" : filters.service === "reactivation_visa" ? "Belum ada paket Reactivation Visa" : "Belum ada riwayat Paket LA"}</h2><p className="mt-2 text-sm text-muted-foreground">{categoryCount ? "Coba kata kunci atau filter lain." : filters.service === "paket_la" ? "Layanan Paket LA ditunda hingga akhir tahun. Riwayat paket lama akan tampil bila tersedia." : "Paket pada layanan ini akan tampil setelah tersedia."}</p>{categoryCount > 0 && <button type="button" onClick={resetFilters} className="mt-3 min-h-11 rounded-lg border border-input bg-card px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring">Reset Filter</button>}</div>
-              : <div className="[&_tbody_td]:py-3 [&_tbody_td:last-child]:w-36 [&_thead_th:last-child]:w-36"><MyTable key={`${JSON.stringify(filters)}:${visiblePage}`} columns={serviceColumn} data={displayedData} bulkActions={myBulkActions} showAddButton={false} detailURL="/admin/services" /></div>}
+              : <div className="w-full min-w-0 [&_tbody_td]:py-3.5 [&_tbody_td]:px-3 [&_thead_th]:px-3 [&_thead_th]:py-3 [&_tbody_td:last-child]:w-28 [&_thead_th:last-child]:w-28 [&_tbody_td:last-child]:text-right [&_thead_th:last-child]:text-right"><MyTable key={`${JSON.stringify(filters)}:${visiblePage}`} columns={serviceColumn} data={displayedData} bulkActions={myBulkActions} showAddButton={false} detailURL="/admin/services" /></div>}
           </section>
           {!loading && !error && renderedData.length > 0 && <MyPagination
             prevUrl={visiblePage > 1 ? "prev" : null} nextUrl={visiblePage < totalPages ? "next" : null}
@@ -744,19 +752,29 @@ export default function AdminServicePage() {
         </Dialog>
 
         <Dialog open={isAddModalOpen && canManage} onOpenChange={open => { if (!isSaving) setIsAddModalOpen(open); }}>
-          <DialogContent showCloseButton={false} className="sm:max-w-2xl p-0 max-h-[90vh] overflow-hidden">
+          <DialogContent showCloseButton={false} className="sm:max-w-3xl p-0 max-h-[92vh] overflow-hidden rounded-3xl border-0 shadow-2xl">
             <DialogHeader className="sr-only"><DialogTitle>{selectedPkgForEdit ? "Ubah Data Paket" : "Tambah Gelombang Paket Baru"}</DialogTitle><DialogDescription>Lengkapi data paket dan tarif masing-masing mata uang.</DialogDescription></DialogHeader>
-            <form onSubmit={handleFormSubmit} className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col border border-slate-100 animate-in zoom-in-95 duration-200">
+            <form onSubmit={handleFormSubmit} className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl overflow-hidden max-h-[92vh] flex flex-col border border-slate-100 animate-in zoom-in-95 duration-200">
               {/* Header */}
-              <div className="bg-[#8A1538] text-white px-6 py-5 flex justify-between items-center shrink-0">
-                <div>
-                  <h3 className="text-lg font-bold text-white">{selectedPkgForEdit ? "Ubah Data Paket" : "Tambah Gelombang Paket Baru"}</h3>
-                  <p className="text-xs text-rose-100 opacity-90">Konfigurasi Full Paket, penawaran Visa Only, atau Reaktivasi Visa.</p>
+              <div className="bg-gradient-to-r from-[#70102b] via-[#8A1538] to-[#9e183f] text-white px-6 py-4.5 flex justify-between items-center shrink-0 border-b border-[#a8244b]/30">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
+                    <Layers className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
+                      {selectedPkgForEdit ? "Ubah Data Paket" : "Tambah Gelombang Paket Baru"}
+                    </h3>
+                    <p className="text-xs text-rose-100/90 font-normal">
+                      {selectedPkgForEdit ? "Perbarui informasi dan tarif paket perjalanan." : "Konfigurasi Full Paket, penawaran Visa Only, atau Reaktivasi Visa."}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
-                  disabled={isSaving} onClick={() => setIsAddModalOpen(false)}
-                  className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-all"
+                  disabled={isSaving}
+                  onClick={() => setIsAddModalOpen(false)}
+                  className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
                   title="Tutup dialog"
                 >
                   <X className="w-4 h-4 text-white" />
@@ -764,313 +782,497 @@ export default function AdminServicePage() {
               </div>
 
               {/* Form Body Scrollable */}
-              <div className="min-h-0 min-w-0 p-6 overflow-y-auto flex-1 text-sm">
-              <fieldset disabled={isSaving} className="min-w-0 space-y-4">
-                {Object.keys(priceErrors).length > 0 && <div role="alert" className="text-sm text-destructive">{[...new Set(Object.values(priceErrors))].join(" ")}</div>}
-                {/* Jenis Layanan Selection */}
-                {!selectedPkgForEdit && (
-                  <div className="space-y-1.5 mb-2">
-                    <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider">Jenis Layanan yang Disediakan *</label>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <label className={`flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all ${packageType === 'full_package' ? "border-[#8A1538] bg-rose-50" : "border-slate-200 hover:bg-slate-50"}`}>
+              <div className="min-h-0 min-w-0 p-6 overflow-y-auto flex-1 text-sm space-y-5">
+                <fieldset disabled={isSaving} className="min-w-0 space-y-5">
+                  {Object.keys(priceErrors).length > 0 && (
+                    <div role="alert" className="text-xs bg-red-50 text-red-700 border border-red-200 px-3.5 py-2.5 rounded-xl font-medium">
+                      {[...new Set(Object.values(priceErrors))].join(" ")}
+                    </div>
+                  )}
+
+                  {/* Jenis Layanan Selection */}
+                  {!selectedPkgForEdit && (
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <span className="w-1.5 h-3.5 bg-[#8A1538] rounded-full inline-block" />
+                        <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                          Jenis Layanan yang Disediakan <span className="text-red-500">*</span>
+                        </label>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <label className={`relative flex flex-col p-3.5 rounded-xl border-2 cursor-pointer transition-all ${
+                          packageType === 'full_package'
+                            ? "border-[#8A1538] bg-rose-50/60 shadow-xs ring-1 ring-[#8A1538]/20"
+                            : "border-slate-200 hover:border-slate-300 hover:bg-slate-50/70"
+                        }`}>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-base">✈️</span>
+                            <input
+                              type="radio"
+                              name="package_type"
+                              value="full_package"
+                              disabled={!!selectedPkgForEdit && selectedPkgForEdit.confirmed_count > 0}
+                              checked={packageType === 'full_package'}
+                              onChange={() => setPackageType('full_package')}
+                              className="w-4 h-4 text-[#8A1538] focus:ring-[#8A1538] accent-[#8A1538] rounded-full"
+                            />
+                          </div>
+                          <span className="font-bold text-xs sm:text-sm text-slate-800">Full Paket</span>
+                          <span className="text-[11px] text-slate-500 mt-0.5">Termasuk bus & akomodasi</span>
+                        </label>
+
+                        <label className={`relative flex flex-col p-3.5 rounded-xl border-2 cursor-pointer transition-all ${
+                          packageType === 'visa_only'
+                            ? "border-amber-500 bg-amber-50/60 shadow-xs ring-1 ring-amber-500/20"
+                            : "border-slate-200 hover:border-slate-300 hover:bg-slate-50/70"
+                        }`}>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-base">📄</span>
+                            <input
+                              type="radio"
+                              name="package_type"
+                              value="visa_only"
+                              disabled={!!selectedPkgForEdit && selectedPkgForEdit.confirmed_count > 0}
+                              checked={packageType === 'visa_only'}
+                              onChange={() => setPackageType('visa_only')}
+                              className="w-4 h-4 text-amber-600 focus:ring-amber-500 accent-amber-600 rounded-full"
+                            />
+                          </div>
+                          <span className="font-bold text-xs sm:text-sm text-slate-800">Visa Only</span>
+                          <span className="text-[11px] text-slate-500 mt-0.5">Pengurusan dokumen visa</span>
+                        </label>
+
+                        <label className={`relative flex flex-col p-3.5 rounded-xl border-2 cursor-pointer transition-all ${
+                          packageType === 'reactivation_visa'
+                            ? "border-indigo-600 bg-indigo-50/60 shadow-xs ring-1 ring-indigo-600/20"
+                            : "border-slate-200 hover:border-slate-300 hover:bg-slate-50/70"
+                        }`}>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-base">🔄</span>
+                            <input
+                              type="radio"
+                              name="package_type"
+                              value="reactivation_visa"
+                              disabled={!!selectedPkgForEdit && selectedPkgForEdit.confirmed_count > 0}
+                              checked={packageType === 'reactivation_visa'}
+                              onChange={() => setPackageType('reactivation_visa')}
+                              className="w-4 h-4 text-indigo-600 focus:ring-indigo-500 accent-indigo-600 rounded-full"
+                            />
+                          </div>
+                          <span className="font-bold text-xs sm:text-sm text-slate-800">Reactivation</span>
+                          <span className="text-[11px] text-slate-500 mt-0.5">Perpanjangan masa aktif visa</span>
+                        </label>
+
+                        {selectedPkgForEdit && selectedPkgForEdit.confirmed_count > 0 && (
+                          <div className="col-span-1 sm:col-span-3 text-[11px] text-amber-600 font-medium">
+                            * Tipe layanan tidak dapat diubah karena sudah ada jamaah yang terdaftar.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Informasi Dasar Paket */}
+                  <div className="bg-slate-50/60 border border-slate-200/80 rounded-2xl p-4.5 space-y-4">
+                    <div className="flex items-center gap-2">
+                      <span className="w-1.5 h-3.5 bg-slate-600 rounded-full inline-block" />
+                      <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Informasi Dasar Paket</h4>
+                    </div>
+
+                    {/* Row 1: Nama & Gelombang */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">Nama Paket *</label>
                         <input
-                          type="radio"
-                          name="package_type"
-                          value="full_package"
-                          disabled={!!selectedPkgForEdit && selectedPkgForEdit.confirmed_count > 0}
-                          checked={packageType === 'full_package'}
-                          onChange={() => setPackageType('full_package')}
-                          className="w-4 h-4 text-[#8A1538] focus:ring-[#8A1538] rounded-full"
+                          type="text"
+                          name="name"
+                          value={formData.name}
+                          onChange={handleInputChange}
+                          required
+                          className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#8A1538] focus:ring-2 focus:ring-[#8A1538]/10 transition-all shadow-xs"
+                          placeholder="e.g. Umroh Regular 2026"
                         />
-                        <span className="font-bold text-xs sm:text-sm text-slate-800">✈️ Full Paket</span>
-                      </label>
-                      <label className={`flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all ${packageType === 'visa_only' ? "border-amber-500 bg-amber-50" : "border-slate-200 hover:bg-slate-50"}`}>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">Gelombang / Grup *</label>
                         <input
-                          type="radio"
-                          name="package_type"
-                          value="visa_only"
-                          disabled={!!selectedPkgForEdit && selectedPkgForEdit.confirmed_count > 0}
-                          checked={packageType === 'visa_only'}
-                          onChange={() => setPackageType('visa_only')}
-                          className="w-4 h-4 text-amber-600 focus:ring-amber-500 rounded-full"
+                          type="text"
+                          name="group"
+                          value={formData.group}
+                          onChange={handleInputChange}
+                          required
+                          className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#8A1538] focus:ring-2 focus:ring-[#8A1538]/10 transition-all shadow-xs"
+                          placeholder="e.g. Gelombang 1"
                         />
-                        <span className="font-bold text-xs sm:text-sm text-slate-800">📄 Visa Only</span>
-                      </label>
-                      <label className={`flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all ${packageType === 'reactivation_visa' ? "border-indigo-600 bg-indigo-50" : "border-slate-200 hover:bg-slate-50"}`}>
-                        <input
-                          type="radio"
-                          name="package_type"
-                          value="reactivation_visa"
-                          disabled={!!selectedPkgForEdit && selectedPkgForEdit.confirmed_count > 0}
-                          checked={packageType === 'reactivation_visa'}
-                          onChange={() => setPackageType('reactivation_visa')}
-                          className="w-4 h-4 text-indigo-600 focus:ring-indigo-500 rounded-full"
-                        />
-                        <span className="font-bold text-xs sm:text-sm text-slate-800">🔄 Reactivation</span>
-                      </label>
-                      {selectedPkgForEdit && selectedPkgForEdit.confirmed_count > 0 && (
-                        <div className="col-span-1 sm:col-span-3 text-[11px] text-amber-600 font-medium">
-                          * Tipe layanan tidak dapat diubah karena sudah ada jamaah yang terdaftar.
+                      </div>
+                    </div>
+
+                    {/* Row 2: Tanggal & WhatsApp */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {packageType === 'full_package' && (
+                        <div>
+                          <div className="flex items-center justify-between mb-1.5">
+                            <label className="block text-xs font-semibold text-slate-700">Tanggal Keberangkatan <span className="text-red-500">*</span></label>
+                            {formData.departure_date && (
+                              <span className="text-[11px] font-semibold text-[#8A1538] bg-rose-50 px-2 py-0.5 rounded-md border border-rose-100">
+                                {formatDate(formData.departure_date)}
+                              </span>
+                            )}
+                          </div>
+                          <GregorianDatePicker
+                            value={formData.departure_date}
+                            onChange={(val) => setFormData(prev => ({ ...prev, departure_date: val }))}
+                            placeholder="Pilih tanggal keberangkatan..."
+                          />
+                        </div>
+                      )}
+                      {packageType === 'visa_only' && (
+                        <div className="col-span-1 md:col-span-2">
+                          <div className="flex items-center justify-between mb-1.5">
+                            <label className="block text-xs font-semibold text-slate-700">
+                              Batas Daftar / Tanggal Mulai Proses <span className="text-red-500">*</span>
+                              <span className="ml-2 text-[10px] text-amber-600 font-bold">(Pendaftaran otomatis tutup di tanggal ini)</span>
+                            </label>
+                            {formData.departure_date && (
+                              <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
+                                {formatDate(formData.departure_date)}
+                              </span>
+                            )}
+                          </div>
+                          <div className="max-w-md">
+                            <GregorianDatePicker
+                              value={formData.departure_date}
+                              onChange={(val) => setFormData(prev => ({ ...prev, departure_date: val }))}
+                              borderColorClass="border-amber-300 focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-500/10"
+                              placeholder="Pilih batas tanggal pendaftaran..."
+                            />
+                          </div>
+                        </div>
+                      )}
+                      {packageType === 'reactivation_visa' && (
+                        <div className="col-span-1 md:col-span-2">
+                          <div className="flex items-center justify-between mb-1.5">
+                            <label className="block text-xs font-semibold text-slate-700">
+                              Batas Daftar / Tanggal Mulai Proses <span className="text-red-500">*</span>
+                              <span className="ml-2 text-[10px] text-indigo-600 font-bold">(Pendaftaran otomatis tutup di tanggal ini)</span>
+                            </label>
+                            {formData.departure_date && (
+                              <span className="text-[11px] font-semibold text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200">
+                                {formatDate(formData.departure_date)}
+                              </span>
+                            )}
+                          </div>
+                          <div className="max-w-md">
+                            <GregorianDatePicker
+                              value={formData.departure_date}
+                              onChange={(val) => setFormData(prev => ({ ...prev, departure_date: val }))}
+                              borderColorClass="border-indigo-300 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/10"
+                              placeholder="Pilih batas tanggal reaktivasi..."
+                            />
+                          </div>
+                        </div>
+                      )}
+                      {packageType === 'full_package' && (
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1.5">Link Grup WhatsApp Paket</label>
+                          <input
+                            type="text"
+                            name="whatsapp_group"
+                            value={formData.whatsapp_group}
+                            onChange={handleInputChange}
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#8A1538] focus:ring-2 focus:ring-[#8A1538]/10 transition-all shadow-xs"
+                            placeholder="https://chat.whatsapp.com/..."
+                          />
                         </div>
                       )}
                     </div>
-                  </div>
-                )}
 
-                {/* Row 1 */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block font-medium text-gray-700 mb-1">Nama Paket *</label>
-                    <input type="text" name="name" value={formData.name} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538]" placeholder="e.g. Umroh Regular 2026" />
-                  </div>
-                  <div>
-                    <label className="block font-medium text-gray-700 mb-1">Gelombang / Grup *</label>
-                    <input type="text" name="group" value={formData.group} onChange={handleInputChange} required className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538]" placeholder="e.g. Gelombang 1" />
-                  </div>
-                </div>
+                    {/* Deskripsi */}
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">Deskripsi Paket</label>
+                      <textarea
+                        name="description"
+                        value={formData.description}
+                        onChange={handleInputChange}
+                        rows={3}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#8A1538] focus:ring-2 focus:ring-[#8A1538]/10 transition-all shadow-xs resize-none"
+                        placeholder="Deskripsi mengenai rincian hotel, jadwal flight, dll..."
+                      />
+                    </div>
 
-                {/* Row 2 */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Syarat & Ketentuan */}
+                    <div>
+                      <div className="flex items-center gap-1.5 mb-1.5">
+                        <FileText className="w-4 h-4 text-slate-600" />
+                        <label className="text-xs font-semibold text-slate-700">
+                          Syarat dan Ketentuan Paket <span className="text-red-500">*</span>
+                        </label>
+                      </div>
+                      <div className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs focus-within:ring-2 focus-within:ring-[#8A1538]/10 focus-within:border-[#8A1538] transition-all">
+                        <RichTextEditor
+                          name="terms_and_conditions"
+                          value={formData.terms_and_conditions || ""}
+                          onChange={(name, val) => setFormData(prev => ({ ...prev, terms_and_conditions: val as string }))}
+                          placeholder="Masukkan syarat dan ketentuan paket..."
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* CASE A: Full Paket */}
                   {packageType === 'full_package' && (
-                    <div>
-                      <label className="block font-medium text-gray-700 mb-1">Tanggal Keberangkatan *</label>
-                      <GregorianDatePicker
-                        value={formData.departure_date}
-                        onChange={(val) => setFormData(prev => ({ ...prev, departure_date: val }))}
-                      />
-                    </div>
-                  )}
-                  {packageType === 'visa_only' && (
-                    <div>
-                      <label className="block font-medium text-gray-700 mb-1">
-                        Batas Daftar / Tanggal Mulai Proses *
-                        <span className="ml-1 text-[10px] text-amber-600 font-bold">(Pendaftaran otomatis tutup di tanggal ini)</span>
-                      </label>
-                      <GregorianDatePicker
-                        value={formData.departure_date}
-                        onChange={(val) => setFormData(prev => ({ ...prev, departure_date: val }))}
-                        borderColorClass="border-amber-300 focus-within:border-amber-500"
-                      />
-                    </div>
-                  )}
-                  {packageType === 'reactivation_visa' && (
-                    <div>
-                      <label className="block font-medium text-gray-700 mb-1">
-                        Batas Daftar / Tanggal Mulai Proses *
-                        <span className="ml-1 text-[10px] text-indigo-600 font-bold">(Pendaftaran otomatis tutup di tanggal ini)</span>
-                      </label>
-                      <GregorianDatePicker
-                        value={formData.departure_date}
-                        onChange={(val) => setFormData(prev => ({ ...prev, departure_date: val }))}
-                        borderColorClass="border-indigo-300 focus-within:border-indigo-500"
-                      />
-                    </div>
-                  )}
-                  {packageType === 'full_package' && (
-                    <div>
-                      <label className="block font-medium text-gray-700 mb-1">Link Grup WhatsApp Paket</label>
-                      <input type="text" name="whatsapp_group" value={formData.whatsapp_group} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 focus:ring-1 focus:ring-[#8A1538]" placeholder="https://chat.whatsapp.com/..." />
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block font-medium text-gray-700 mb-1">Deskripsi Paket</label>
-                  <textarea name="description" value={formData.description} onChange={handleInputChange} className="w-full border rounded-lg px-3 py-2 h-20 focus:ring-1 focus:ring-[#8A1538]" placeholder="Deskripsi mengenai rincian hotel, jadwal flight, dll..." />
-                </div>
-
-                <div>
-                  <label className="block font-medium text-gray-700 mb-1">Syarat dan Ketentuan</label>
-                  <div className="rounded-lg border bg-white shadow-sm overflow-hidden focus-within:ring-2 focus-within:ring-[#8A1538]/10 transition-all border-slate-200 focus-within:border-[#8A1538]">
-                    <RichTextEditor
-                      name="terms_and_conditions"
-                      value={formData.terms_and_conditions || ""}
-                      onChange={(name, val) => setFormData(prev => ({ ...prev, terms_and_conditions: val as string }))}
-                      placeholder="Masukkan syarat dan ketentuan paket..."
-                    />
-                  </div>
-                </div>
-
-                <hr className="my-2" />
-
-                {/* CASE A: Full Paket */}
-                {packageType === 'full_package' && (
-                  <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-3 animate-in fade-in duration-200">
-                    <div className="flex items-center justify-between">
-                      <h4 className="font-bold text-[#8A1538]">✈️ Pengaturan Full Paket</h4>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <span className="text-xs font-semibold text-slate-600">Tutup Pendaftaran (Manual)?</span>
-                        <input
-                          type="checkbox"
-                          checked={formData.is_registration_closed}
-                          onChange={(e) => setFormData(prev => ({ ...prev, is_registration_closed: e.target.checked }))}
-                          className="w-4 h-4 text-red-500 focus:ring-red-500 rounded"
-                        />
-                      </label>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="col-span-2">
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Tahapan Status Paket</label>
-                        <select
-                          name="package_stage"
-                          value={formData.package_stage}
-                          onChange={handleInputChange}
-                          className="w-full border rounded-lg px-3 py-2 text-sm bg-white focus:ring-1 focus:ring-[#8A1538]"
-                        >
-                          <option value="preparation">Tahap 1: Persiapan</option>
-                          <option value="data_verification">Tahap 2: Verifikasi Data</option>
-                          <option value="departure_preparation">Tahap 3: Persiapan Keberangkatan</option>
-                          <option value="in_journey">Tahap 4: Sedang Dalam Perjalanan</option>
-                          <option value="journey_completed">Tahap 5: Perjalanan Telah Selesai</option>
-                        </select>
+                    <div className="bg-rose-50/40 p-4.5 rounded-2xl border border-rose-200/80 space-y-4 animate-in fade-in duration-200">
+                      <div className="flex items-center justify-between pb-3 border-b border-rose-100">
+                        <div className="flex items-center gap-2">
+                          <span className="text-base">✈️</span>
+                          <h4 className="font-bold text-xs sm:text-sm text-[#8A1538]">Pengaturan & Tarif Full Paket</h4>
+                        </div>
+                        <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-rose-200 hover:bg-rose-50/50 transition-colors shadow-xs">
+                          <span className="text-xs font-semibold text-slate-700">Tutup Pendaftaran (Manual)?</span>
+                          <input
+                            type="checkbox"
+                            checked={formData.is_registration_closed}
+                            onChange={(e) => setFormData(prev => ({ ...prev, is_registration_closed: e.target.checked }))}
+                            className="w-4 h-4 text-red-600 focus:ring-red-500 accent-[#8A1538] rounded"
+                          />
+                        </label>
                       </div>
-                      <div className="col-span-2"><CatalogPriceInputs packageType={packageType} values={formData} errors={priceErrors} disabled={isSaving} onChange={(name, value) => setFormData(prev => ({ ...prev, [name]: value }))} /></div>
-                    </div>
-                  </div>
-                )}
-
-                {/* CASE B: Murni Dokumen (Visa Only) */}
-                {packageType === 'visa_only' && (
-                  <div className="bg-amber-50/50 p-4 rounded-lg border border-amber-200 space-y-3 animate-in fade-in duration-200">
-                    <div className="flex items-center justify-between">
-                      <h4 className="font-bold text-amber-800">📄 Pengaturan Visa Only</h4>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <span className="text-xs font-semibold text-amber-700">Tutup Pendaftaran?</span>
-                        <input
-                          type="checkbox"
-                          checked={formData.is_registration_closed}
-                          onChange={(e) => setFormData(prev => ({ ...prev, is_registration_closed: e.target.checked }))}
-                          className="w-4 h-4 text-amber-600 focus:ring-amber-500 rounded"
-                        />
-                      </label>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="col-span-2">
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Tahapan Status Paket</label>
-                        <select
-                          name="package_stage"
-                          value={formData.package_stage}
-                          onChange={handleInputChange}
-                          className="w-full border rounded-lg px-3 py-2 text-sm bg-white focus:ring-1 focus:ring-amber-500"
-                        >
-                          <option value="preparation">Tahap 1: Persiapan</option>
-                          <option value="data_verification">Tahap 2: Verifikasi Data</option>
-                          <option value="visa_counting">Tahap 3: Hitung Masa Aktif Visa</option>
-                          <option value="journey_completed">Tahap 4: Perjalanan Telah Selesai</option>
-                        </select>
-                      </div>
-
-                      <div className="col-span-2"><CatalogPriceInputs packageType={packageType} values={formData} errors={priceErrors} disabled={isSaving} onChange={(name, value) => setFormData(prev => ({ ...prev, [name]: value }))} /></div>
-                    </div>
-                  </div>
-                )}
-
-                {/* CASE C: Reactivation Visa */}
-                {packageType === 'reactivation_visa' && (
-                  <div className="bg-indigo-50/50 p-4 rounded-lg border border-indigo-200 space-y-3 animate-in fade-in duration-200">
-                    <div className="flex items-center justify-between">
-                      <h4 className="font-bold text-indigo-900">🔄 Pengaturan Reactivation Visa</h4>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <span className="text-xs font-semibold text-indigo-800">Tutup Pendaftaran?</span>
-                        <input
-                          type="checkbox"
-                          checked={formData.is_registration_closed}
-                          onChange={(e) => setFormData(prev => ({ ...prev, is_registration_closed: e.target.checked }))}
-                          className="w-4 h-4 text-indigo-600 focus:ring-indigo-500 rounded"
-                        />
-                      </label>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="col-span-2">
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Tahapan Status Paket</label>
-                        <select
-                          name="package_stage"
-                          value="preparation"
-                          disabled
-                          className="w-full border rounded-lg px-3 py-2 text-sm bg-gray-100 text-gray-600 cursor-not-allowed"
-                        >
-                          <option value="preparation">Tahap 1: Persiapan (Tahapan operasional reaktivasi aktif saat alur tersedia)</option>
-                        </select>
-                      </div>
-
-                      <div className="col-span-2"><CatalogPriceInputs packageType={packageType} values={formData} errors={priceErrors} disabled={isSaving} onChange={(name, value) => setFormData(prev => ({ ...prev, [name]: value }))} /></div>
-                    </div>
-                  </div>
-                )}
-
-                {/* ── PILIHAN PROGRAM (VARIAN) — hanya saat tambah baru ── */}
-                {!selectedPkgForEdit && (
-                  <div className="space-y-3">
-                    <hr className="my-1" />
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-bold text-gray-800">Pilihan Program (Varian)</p>
-                        <p className="text-[11px] text-gray-400">Opsional — bisa ditambah/edit nanti di halaman detail paket. Harga dan DP varian pertama harus sama dengan paket.</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={addVariantRow}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-[#8A1538] text-white text-xs font-bold rounded-lg hover:bg-[#6b1030] transition-all"
-                      >
-                        <span className="text-base leading-none">+</span> Tambah Pilihan
-                      </button>
-                    </div>
-
-                    {variantRows.length === 0 && (
-                      <p className="text-xs text-gray-400 italic text-center py-2">Belum ada pilihan program. Klik "+ Tambah Pilihan" untuk menambah.</p>
-                    )}
-
-                    {variantRows.map((v, idx) => (
-                      <div key={idx} className="border border-dashed border-gray-300 rounded-xl p-4 space-y-3 bg-gray-50/50 relative">
-                        <button
-                          type="button"
-                          onClick={() => removeVariantRow(idx)}
-                          className="absolute top-2 right-2 w-6 h-6 rounded-full bg-red-50 text-red-500 hover:bg-red-100 flex items-center justify-center text-xs font-black"
-                          title="Hapus varian ini"
-                        >✕</button>
-
-                        <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Pilihan #{idx + 1}</p>
-
-                        <div className="grid grid-cols-2 gap-3">
-                          <div className="col-span-2">
-                            <label className="block text-xs font-medium text-gray-600 mb-1">Nama Pilihan *</label>
-                            <input
-                              type="text"
-                              value={v.name}
-                              onChange={e => updateVariantRow(idx, 'name', e.target.value)}
-                              className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-[#8A1538]"
-                              placeholder="e.g. Exit Qatar + Visa Umrah BRN 85 Hari"
-                            />
-                          </div>
-                          <div className="col-span-2"><CatalogPriceInputs packageType={packageType} variant values={v} disabled={isSaving} onChange={(name, value) => updateVariantRow(idx, name, value)} errors={Object.fromEntries(Object.entries(priceErrors).filter(([key]) => key.startsWith(`initial_variants.${idx}.`)).map(([key, message]) => [key.slice(`initial_variants.${idx}.`.length), message]))} /></div>
-                          <div className="col-span-2">
-                            <label className="block text-xs font-medium text-gray-600 mb-1">Benefit / Fasilitas <span className="text-gray-400 font-normal">(satu per baris)</span></label>
-                            <textarea
-                              value={v.benefits}
-                              onChange={e => updateVariantRow(idx, 'benefits', e.target.value)}
-                              rows={3}
-                              className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-[#8A1538] resize-none"
-                              placeholder={`Tiket Pesawat PP\nAkomodasi Bintang 4\nMakan 3x Sehari`}
-                            />
-                          </div>
+                      <div className="space-y-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1.5">Tahapan Status Paket</label>
+                          <select
+                            name="package_stage"
+                            value={formData.package_stage}
+                            onChange={handleInputChange}
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#8A1538] focus:ring-2 focus:ring-[#8A1538]/10 shadow-xs"
+                          >
+                            <option value="preparation">Tahap 1: Persiapan</option>
+                            <option value="data_verification">Tahap 2: Verifikasi Data</option>
+                            <option value="departure_preparation">Tahap 3: Persiapan Keberangkatan</option>
+                            <option value="in_journey">Tahap 4: Sedang Dalam Perjalanan</option>
+                            <option value="journey_completed">Tahap 5: Perjalanan Telah Selesai</option>
+                          </select>
+                        </div>
+                        <div>
+                          <CatalogPriceInputs packageType={packageType} values={formData} errors={priceErrors} disabled={isSaving} onChange={(name, value) => setFormData(prev => ({ ...prev, [name]: value }))} />
                         </div>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </fieldset>
+                    </div>
+                  )}
+
+                  {/* CASE B: Murni Dokumen (Visa Only) */}
+                  {packageType === 'visa_only' && (
+                    <div className="bg-amber-50/40 p-4.5 rounded-2xl border border-amber-200/80 space-y-4 animate-in fade-in duration-200">
+                      <div className="flex items-center justify-between pb-3 border-b border-amber-200/60">
+                        <div className="flex items-center gap-2">
+                          <span className="text-base">📄</span>
+                          <h4 className="font-bold text-xs sm:text-sm text-amber-800">Pengaturan & Tarif Visa Only</h4>
+                        </div>
+                        <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-amber-200 hover:bg-amber-50/50 transition-colors shadow-xs">
+                          <span className="text-xs font-semibold text-amber-800">Tutup Pendaftaran?</span>
+                          <input
+                            type="checkbox"
+                            checked={formData.is_registration_closed}
+                            onChange={(e) => setFormData(prev => ({ ...prev, is_registration_closed: e.target.checked }))}
+                            className="w-4 h-4 text-amber-600 focus:ring-amber-500 accent-amber-600 rounded"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="space-y-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1.5">Tahapan Status Paket</label>
+                          <select
+                            name="package_stage"
+                            value={formData.package_stage}
+                            onChange={handleInputChange}
+                            className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/10 shadow-xs"
+                          >
+                            <option value="preparation">Tahap 1: Persiapan</option>
+                            <option value="data_verification">Tahap 2: Verifikasi Data</option>
+                            <option value="visa_counting">Tahap 3: Hitung Masa Aktif Visa</option>
+                            <option value="journey_completed">Tahap 4: Perjalanan Telah Selesai</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <CatalogPriceInputs packageType={packageType} values={formData} errors={priceErrors} disabled={isSaving} onChange={(name, value) => setFormData(prev => ({ ...prev, [name]: value }))} />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* CASE C: Reactivation Visa */}
+                  {packageType === 'reactivation_visa' && (
+                    <div className="bg-indigo-50/40 p-4.5 rounded-2xl border border-indigo-200/80 space-y-4 animate-in fade-in duration-200">
+                      <div className="flex items-center justify-between pb-3 border-b border-indigo-200/60">
+                        <div className="flex items-center gap-2">
+                          <span className="text-base">🔄</span>
+                          <h4 className="font-bold text-xs sm:text-sm text-indigo-900">Pengaturan & Tarif Reactivation Visa</h4>
+                        </div>
+                        <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-indigo-200 hover:bg-indigo-50/50 transition-colors shadow-xs">
+                          <span className="text-xs font-semibold text-indigo-800">Tutup Pendaftaran?</span>
+                          <input
+                            type="checkbox"
+                            checked={formData.is_registration_closed}
+                            onChange={(e) => setFormData(prev => ({ ...prev, is_registration_closed: e.target.checked }))}
+                            className="w-4 h-4 text-indigo-600 focus:ring-indigo-500 accent-indigo-600 rounded"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="space-y-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1.5">Tahapan Status Paket</label>
+                          <select
+                            name="package_stage"
+                            value="preparation"
+                            disabled
+                            className="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm bg-slate-100 text-slate-500 cursor-not-allowed shadow-xs"
+                          >
+                            <option value="preparation">Tahap 1: Persiapan (Tahapan operasional reaktivasi aktif saat alur tersedia)</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <CatalogPriceInputs packageType={packageType} values={formData} errors={priceErrors} disabled={isSaving} onChange={(name, value) => setFormData(prev => ({ ...prev, [name]: value }))} />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ── PILIHAN PROGRAM (VARIAN) — hanya saat tambah baru ── */}
+                  {!selectedPkgForEdit && (
+                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-2xl p-4.5 space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="w-1.5 h-3.5 bg-[#8A1538] rounded-full inline-block" />
+                            <p className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                              Pilihan Program (Varian)
+                            </p>
+                            {variantRows.length > 0 && (
+                              <span className="px-2 py-0.5 rounded-full bg-rose-100 text-[#8A1538] text-[11px] font-bold">
+                                {variantRows.length} Pilihan
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-500 mt-1">
+                            Opsional — bisa ditambah/edit nanti di halaman detail paket. Harga dan DP varian pertama harus sama dengan paket.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={addVariantRow}
+                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-[#8A1538] hover:bg-[#72102c] text-white text-xs font-bold rounded-xl shadow-xs hover:shadow transition-all shrink-0 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Tambah Pilihan</span>
+                        </button>
+                      </div>
+
+                      {variantRows.length === 0 ? (
+                        <div className="text-center py-6 px-4 bg-white rounded-xl border border-dashed border-slate-200 text-slate-400">
+                          <Layers className="w-7 h-7 mx-auto text-slate-300 mb-1.5 stroke-[1.5]" />
+                          <p className="text-xs font-medium text-slate-600">Belum ada pilihan program (varian)</p>
+                          <p className="text-[11px] text-slate-400 mt-0.5">Klik "+ Tambah Pilihan" jika paket ini menyediakan beberapa varian harga atau fasilitas.</p>
+                        </div>
+                      ) : (
+                        <div className="space-y-3.5">
+                          {variantRows.map((v, idx) => (
+                            <div key={idx} className="bg-white border border-slate-200 hover:border-slate-300 rounded-xl p-4 shadow-xs space-y-3.5 transition-all relative">
+                              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                                <div className="flex items-center gap-2">
+                                  <span className="px-2.5 py-0.5 rounded-md bg-rose-50 text-[#8A1538] text-xs font-bold border border-rose-100">
+                                    Pilihan #{idx + 1}
+                                  </span>
+                                  {idx === 0 && (
+                                    <span className="text-[10px] text-amber-700 font-medium bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                                      Varian Utama (Wajib sama tarifnya dengan paket)
+                                    </span>
+                                  )}
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => removeVariantRow(idx)}
+                                  className="text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 font-semibold cursor-pointer"
+                                  title="Hapus varian ini"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>Hapus</span>
+                                </button>
+                              </div>
+
+                              <div className="space-y-3">
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                                    Nama Pilihan *
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={v.name}
+                                    onChange={e => updateVariantRow(idx, 'name', e.target.value)}
+                                    className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#8A1538] focus:ring-2 focus:ring-[#8A1538]/10 transition-all shadow-xs"
+                                    placeholder="e.g. Exit Qatar + Visa Umrah BRN 85 Hari"
+                                  />
+                                </div>
+
+                                <CatalogPriceInputs
+                                  packageType={packageType}
+                                  variant
+                                  values={v}
+                                  disabled={isSaving}
+                                  onChange={(name, value) => updateVariantRow(idx, name, value)}
+                                  errors={Object.fromEntries(
+                                    Object.entries(priceErrors)
+                                      .filter(([key]) => key.startsWith(`initial_variants.${idx}.`))
+                                      .map(([key, message]) => [key.slice(`initial_variants.${idx}.`.length), message])
+                                  )}
+                                />
+
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                                    Benefit / Fasilitas <span className="text-slate-400 font-normal">(satu per baris)</span>
+                                  </label>
+                                  <textarea
+                                    value={v.benefits}
+                                    onChange={e => updateVariantRow(idx, 'benefits', e.target.value)}
+                                    rows={3}
+                                    className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#8A1538] focus:ring-2 focus:ring-[#8A1538]/10 transition-all shadow-xs resize-none"
+                                    placeholder={`Tiket Pesawat PP
+Akomodasi Bintang 4
+Makan 3x Sehari`}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </fieldset>
               </div>
 
               {/* Footer Actions */}
-              <div className="bg-gray-50 px-6 py-4 flex justify-end space-x-3 border-t shrink-0">
-                <button type="button" disabled={isSaving} onClick={() => setIsAddModalOpen(false)} className="px-4 py-2 text-slate-600 hover:text-slate-900 hover:bg-gray-200 rounded-lg transition-colors font-medium">Batal</button>
-                <button type="submit" disabled={isSaving} className="px-5 py-2 bg-[#8A1538] text-white font-medium rounded-lg hover:bg-opacity-90 transition-all flex items-center gap-1.5 shadow-sm">
+              <div className="bg-slate-50/90 backdrop-blur-xs px-6 py-4 flex justify-end items-center gap-3 border-t border-slate-200/80 shrink-0">
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => setIsAddModalOpen(false)}
+                  className="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="px-6 py-2.5 bg-[#8A1538] hover:bg-[#72102c] disabled:opacity-50 text-white text-sm font-semibold rounded-xl shadow-xs hover:shadow transition-all flex items-center gap-2 cursor-pointer"
+                >
                   {isSaving ? (
                     <>
-                      <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      Menyimpan...
+                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      <span>Menyimpan...</span>
                     </>
                   ) : (
                     "Simpan Paket"

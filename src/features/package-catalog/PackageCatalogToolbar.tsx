@@ -99,28 +99,32 @@ function FilterMenu({
           type="button"
           aria-label={label}
           disabled={disabled}
-          className={`inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 ${active ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card text-foreground hover:bg-muted"}`}
+          className={`inline-flex h-9 max-w-full items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-all shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 cursor-pointer ${
+            active
+              ? "border-[#8A1538] bg-[#8A1538] text-white"
+              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300"
+          }`}
         >
           <span
-            className="max-w-60 truncate"
+            className="max-w-44 truncate"
             title={active ? `${label}: ${selected}` : label}
           >
             {label}
             {active ? `: ${selected}` : ""}
           </span>
-          <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+          <ChevronDown className="size-3.5 shrink-0 opacity-80" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
-        className="admin-theme max-h-80 w-80 max-w-[calc(100vw-2rem)] overflow-y-auto"
+        className="admin-theme max-h-80 w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl p-1 shadow-xl border-slate-200"
       >
         <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
           {options.map((option) => (
             <DropdownMenuRadioItem
               key={option.value}
               value={option.value}
-              className="min-h-11 cursor-pointer whitespace-normal [overflow-wrap:anywhere]"
+              className="min-h-10 cursor-pointer rounded-lg text-xs font-medium whitespace-normal [overflow-wrap:anywhere]"
             >
               {option.label}
             </DropdownMenuRadioItem>
@@ -210,7 +214,7 @@ export function PackageCatalogToolbar({
       <div
         role="tablist"
         aria-label="Kategori layanan paket"
-        className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid min-w-0 grid-cols-2 lg:grid-cols-4 gap-3"
       >
         {services.map((service) => {
           const active = filters.service === service.value;
@@ -252,41 +256,51 @@ export function PackageCatalogToolbar({
                 switchService(next as PackageServiceType);
                 document.getElementById(`package-tab-${next}`)?.focus();
               }}
-              className={`relative flex min-h-24 min-w-0 items-center gap-3 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${active ? "border-primary bg-accent ring-2 ring-primary/15" : selectable ? "border-border bg-card hover:bg-muted" : "border-border bg-muted cursor-not-allowed opacity-60"}`}
+              className={`relative flex min-h-[76px] min-w-0 items-center gap-3 rounded-2xl border p-3.5 sm:p-4 text-left transition-all shadow-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                active
+                  ? "border-[#8A1538] bg-rose-50/70 ring-2 ring-[#8A1538]/15"
+                  : selectable
+                    ? "border-slate-200 bg-white hover:bg-slate-50/80 hover:border-slate-300"
+                    : "border-slate-200 bg-slate-50 cursor-not-allowed opacity-60"
+              }`}
             >
               <span
-                className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${active ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}
+                className={`flex size-10 shrink-0 items-center justify-center rounded-xl shadow-xs ${
+                  active
+                    ? "bg-[#8A1538] text-white"
+                    : "bg-slate-100 text-slate-600"
+                }`}
               >
                 <Icon className="size-5" aria-hidden="true" />
               </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold leading-5">
+              <div className="min-w-0 flex-1 pr-4">
+                <span className="block text-xs sm:text-sm font-bold text-slate-900 leading-snug truncate">
                   {service.label}
                 </span>
-                <span className="mt-1 block text-xs text-muted-foreground">
+                <span className="mt-0.5 block text-[11px] text-slate-500 leading-tight truncate">
                   {service.description}
                 </span>
-              </span>
+              </div>
               {!service.available && (
-                <span className="ml-auto self-start rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-400 shrink-0">
+                <span className="absolute top-2.5 right-2.5 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 shrink-0">
                   Ditunda
                 </span>
               )}
               {active && service.available && (
                 <span
                   aria-hidden="true"
-                  className="ml-auto size-2 shrink-0 rounded-full bg-primary"
+                  className="absolute top-3 right-3 size-2.5 rounded-full bg-[#8A1538] ring-4 ring-[#8A1538]/15 shrink-0"
                 />
               )}
             </button>
           );
         })}
       </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
         <div className="relative min-w-0 flex-1">
           <Search
             aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400"
           />
           <input
             type="search"
@@ -294,17 +308,17 @@ export function PackageCatalogToolbar({
             placeholder="Cari nama paket atau batch…"
             value={filters.query}
             onChange={(event) => onChange({ query: event.target.value })}
-            className="min-h-11 w-full rounded-lg border border-input bg-card py-2 pl-10 pr-3 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+            className="h-10 w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-3.5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 shadow-xs transition-all focus:outline-none focus:border-[#8A1538] focus:ring-2 focus:ring-[#8A1538]/10"
           />
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             aria-label="Segarkan paket"
             title="Segarkan paket"
             disabled={loading}
             onClick={onRefresh}
-            className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-input bg-card hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw
               aria-hidden="true"
@@ -315,15 +329,15 @@ export function PackageCatalogToolbar({
             <button
               type="button"
               onClick={onAdd}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#8A1538] hover:bg-[#72102c] px-4 text-xs sm:text-sm font-semibold text-white shadow-xs hover:shadow transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer"
             >
               <Plus aria-hidden="true" className="size-4" />
-              Tambah Data
+              <span>Tambah Data</span>
             </button>
           ) : (
             <div
               title="Pendaftaran dan pembuatan Paket LA ditunda hingga akhir tahun"
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-700 cursor-not-allowed select-none"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 text-xs font-semibold text-amber-700 cursor-not-allowed select-none"
             >
               <span>Ditunda s/d Akhir Tahun</span>
             </div>
@@ -373,15 +387,15 @@ export function PackageCatalogToolbar({
           type="button"
           onClick={onReset}
           disabled={chips.length === 0}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-[#8A1538] hover:bg-rose-50 border border-transparent hover:border-rose-100 transition-all disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:border-transparent cursor-pointer"
         >
-          <RotateCcw aria-hidden="true" className="size-4" />
-          Reset
+          <RotateCcw aria-hidden="true" className="size-3.5" />
+          <span>Reset</span>
         </button>
         <p
           role="status"
           aria-atomic="true"
-          className="w-full text-xs text-muted-foreground sm:ml-auto sm:w-auto"
+          className="w-full text-xs font-medium text-slate-500 sm:ml-auto sm:w-auto"
         >
           {loading
             ? "Memuat paket…"

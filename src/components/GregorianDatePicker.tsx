@@ -1,87 +1,110 @@
-import React from "react";
+import React, { useRef } from "react";
+import { CalendarDays, ChevronDown, X } from "lucide-react";
+import { formatDate } from "../utils/formatDate";
 
 interface GregorianDatePickerProps {
   value: string; // Format: YYYY-MM-DD
   onChange: (val: string) => void;
   className?: string;
   borderColorClass?: string;
+  placeholder?: string;
 }
 
 export default function GregorianDatePicker({
   value,
   onChange,
   className = "",
-  borderColorClass = "border-slate-200 focus-within:border-[#8A1538]",
+  borderColorClass,
+  placeholder = "Pilih tanggal keberangkatan...",
 }: GregorianDatePickerProps) {
-  // value is YYYY-MM-DD
-  const [year, month, day] = value ? value.split("-") : ["", "", ""];
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const days = Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, "0"));
-  const months = [
-    { value: "01", label: "Januari" },
-    { value: "02", label: "Februari" },
-    { value: "03", label: "Maret" },
-    { value: "04", label: "April" },
-    { value: "05", label: "Mei" },
-    { value: "06", label: "Juni" },
-    { value: "07", label: "Juli" },
-    { value: "08", label: "Agustus" },
-    { value: "09", label: "September" },
-    { value: "10", label: "Oktober" },
-    { value: "11", label: "November" },
-    { value: "12", label: "Desember" },
-  ];
-  
-  // Dynamic years from current year - 1 to current year + 3
-  const currentYear = new Date().getFullYear();
-  const years = Array.from({ length: 5 }, (_, i) => String(currentYear - 1 + i));
-
-  const handleSelectChange = (newDay: string, newMonth: string, newYear: string) => {
-    if (newDay && newMonth && newYear) {
-      onChange(`${newYear}-${newMonth}-${newDay}`);
-    } else {
-      onChange("");
+  const handleOpenPicker = () => {
+    const el = inputRef.current as any;
+    if (el) {
+      try {
+        if (typeof el.showPicker === "function") {
+          el.showPicker();
+        } else {
+          el.focus();
+        }
+      } catch {
+        try {
+          el.focus();
+        } catch {}
+      }
     }
   };
 
+  const formattedLabel = React.useMemo(() => {
+    if (!value) return "";
+    try {
+      return formatDate(value, "long");
+    } catch {
+      return value;
+    }
+  }, [value]);
+
+  const borderStyles =
+    borderColorClass ||
+    "border-slate-200 hover:border-slate-300 focus-within:border-[#8A1538] focus-within:ring-2 focus-within:ring-[#8A1538]/10";
+
   return (
-    <div className={`grid grid-cols-3 gap-2 ${className}`}>
-      <select
-        value={day}
-        onChange={(e) => handleSelectChange(e.target.value, month, year)}
-        className={`border rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-[#8A1538]/20 transition-all ${borderColorClass}`}
+    <div
+      className={`relative flex items-center w-full h-10 bg-white border rounded-xl shadow-xs transition-all group select-none ${borderStyles} ${className}`}
+    >
+      {/* Calendar Icon on the left */}
+      <div
+        className="pl-3.5 pr-2.5 text-slate-400 group-hover:text-[#8A1538] transition-colors shrink-0 flex items-center justify-center pointer-events-none"
+        aria-hidden="true"
       >
-        <option value="">Tgl</option>
-        {days.map((d) => (
-          <option key={d} value={d}>
-            {d}
-          </option>
-        ))}
-      </select>
-      <select
-        value={month}
-        onChange={(e) => handleSelectChange(day, e.target.value, year)}
-        className={`border rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-[#8A1538]/20 transition-all ${borderColorClass}`}
-      >
-        <option value="">Bulan</option>
-        {months.map((m) => (
-          <option key={m.value} value={m.value}>
-            {m.label}
-          </option>
-        ))}
-      </select>
-      <select
-        value={year}
-        onChange={(e) => handleSelectChange(day, month, e.target.value)}
-        className={`border rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-[#8A1538]/20 transition-all ${borderColorClass}`}
-      >
-        <option value="">Tahun</option>
-        {years.map((y) => (
-          <option key={y} value={y}>
-            {y}
-          </option>
-        ))}
-      </select>
+        <CalendarDays className="w-4 h-4 text-slate-400 group-hover:text-[#8A1538] transition-colors" />
+      </div>
+
+      {/* Formatted Date Display or Placeholder */}
+      <div className="flex-1 min-w-0 pr-2 pointer-events-none">
+        {value ? (
+          <span className="text-sm font-semibold text-slate-800 truncate block">
+            {formattedLabel}
+          </span>
+        ) : (
+          <span className="text-sm font-normal text-slate-400 truncate block">
+            {placeholder}
+          </span>
+        )}
+      </div>
+
+      {/* Clear Button (z-10 to sit above input) OR Chevron indicator */}
+      <div className="pr-3 flex items-center gap-1.5 shrink-0 z-10">
+        {value ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              onChange("");
+              if (inputRef.current) inputRef.current.value = "";
+            }}
+            className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+            title="Hapus tanggal"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        ) : (
+          <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 transition-colors pointer-events-none" />
+        )}
+      </div>
+
+      {/* Transparent Native Date Input overlaying the container */}
+      <input
+        ref={inputRef}
+        type="date"
+        value={value || ""}
+        onChange={(e) => onChange(e.target.value)}
+        onClick={handleOpenPicker}
+        aria-label={placeholder}
+        className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-0"
+      />
     </div>
   );
 }

@@ -10,6 +10,8 @@ import {
   Trash2,
   Archive,
   ArchiveRestore,
+  Eye,
+  MoreVertical,
 } from "lucide-react";
 import { isAxiosError } from "axios";
 import { toast } from "react-toastify";
@@ -57,19 +59,23 @@ export function PackageStatusBadges({ item }: { item: CatalogPackage }) {
   )?.label;
   return (
     <div
-      className="flex max-w-56 flex-col items-start gap-1.5"
+      className="flex min-w-[95px] max-w-[140px] flex-col items-start gap-1"
       data-package-badges
     >
       {item.is_archived && (
-        <span className="rounded-md border border-border bg-muted px-2 py-1 text-xs leading-4 text-foreground">
+        <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold leading-normal text-slate-700 whitespace-nowrap">
           Diarsipkan
         </span>
       )}
-      <span className="rounded-md border border-border bg-muted px-2 py-1 text-xs leading-4 whitespace-normal text-foreground">
+      <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium leading-normal text-slate-800 whitespace-nowrap">
         {stage || item.package_stage || "Tahapan belum tersedia"}
       </span>
       <span
-        className={`rounded-md border px-2 py-0.5 text-xs ${item.is_active ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-border bg-muted text-muted-foreground"}`}
+        className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold leading-normal whitespace-nowrap ${
+          item.is_active
+            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+            : "border-slate-200 bg-slate-100 text-slate-500"
+        }`}
       >
         {item.is_active ? "Aktif" : "Tidak Aktif"}
       </span>
@@ -183,26 +189,47 @@ export function PackageRowActions({
       >
         <Button
           type="button"
-          variant="outline"
-          className="min-h-11 shrink-0 px-3 text-sm"
+          size="icon"
+          variant="ghost"
+          className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 rounded-lg shadow-xs"
           aria-label={`Detail ${item.name}`}
+          title={`Lihat Detail ${item.name}`}
           onClick={() =>
             navigate(`/admin/services/${encodeURIComponent(String(item.id))}`)
           }
         >
-          Detail
+          <Eye className="w-4 h-4 text-emerald-600" />
         </Button>
+
+        {canManage && (
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 rounded-lg shadow-xs"
+            aria-label={`Edit ${item.name}`}
+            title={`Edit ${item.name}`}
+            disabled={pending}
+            onClick={() => {
+              if (isCurrentSession()) onEdit(item);
+            }}
+          >
+            <Pencil className="w-4 h-4 text-blue-600" />
+          </Button>
+        )}
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
+              size="icon"
               variant="ghost"
-              className="size-11 shrink-0 border border-input bg-card hover:bg-muted"
+              className="h-8 w-8 border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 rounded-lg shadow-xs"
               aria-label={`Aksi lainnya ${item.name}`}
               title="Aksi lainnya"
               disabled={!canManage || pending}
             >
-              <Ellipsis aria-hidden="true" className="size-5" />
+              <MoreVertical aria-hidden="true" className="w-4 h-4 text-gray-500" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent

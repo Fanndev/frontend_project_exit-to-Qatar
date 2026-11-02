@@ -1,6 +1,6 @@
-venv
 .env
 .venv
+venv
 
 # Logs
 logs
@@ -15,7 +15,6 @@ node_modules
 dist
 dist-ssr
 *.local
-/.qa_runtime/
 
 # Editor directories and files
 .vscode/*
@@ -31,14 +30,27 @@ dist-ssr
 Dockerfile
 nginx.conf
 
-# Graphify local cache and machine-specific files
-graphify-out/cache/
-graphify-out/.graphify_python
-graphify-out/.graphify_root
-graphify-out/.*preview.png
+# Agents, skills & superpowers
+.agents/
+.superpowers/
 
-#Redesign
-Brief_Redesign_Website
+# Graphify & temporary outputs
+graphify-out/
+output/
+tmp/
+
+# Temporary local test/qa scripts & notes
+scripts/qa_accounts/
+scripts/qa_team/__pycache__/
+scripts/run-account-api-qa.mjs
+scripts/test-account-rbac-integration.mjs
+scripts/test-admin-accounts-browser.mjs
+docs/design/
+docs/planning/
+docs/qa/2026-10-10-clickup-task-audit.md
+docs/qa/2026-10-11-account-rbac-postgresql.md
+docs/qa/account-rbac-2026-10-11/
 
 .codegraph
 .codex
+.qa_runtime

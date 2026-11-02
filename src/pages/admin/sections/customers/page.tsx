@@ -28,8 +28,12 @@ import MyPagination from "../../../../components/MyPagination";
 import { MyTable } from "../../../../components/MyTable";
 import PackageSearchCombobox from "../../../../components/PackageSearchCombobox";
 import { Button } from "../../../../components/ui/button";
+export type CustomerServiceType = 'paket' | 'visa-only' | 'reactivation' | 'paket-la';
+
 import {
   Eye,
+  RotateCw,
+  Layers,
   RefreshCw,
   Pencil,
   MoreVertical,
@@ -343,12 +347,13 @@ export const formatPaketDate = (dateStr?: string) => {
 // ─── "Paket" SearchDropdown — fetches live list ─────────────────────────────
 
 function PaketFilterDropdown({
-  value, onChange, onNameChange,
+  value, onChange, onNameChange, activeService = 'paket',
 }: {
   value: string;
   label?: string;
   onChange: (id: string, name: string, paketObj?: any) => void;
   onNameChange?: (name: string) => void;
+  activeService?: CustomerServiceType;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -404,9 +409,18 @@ function PaketFilterDropdown({
         });
       }
 
-      // Filter bus packages and sort chronologically from closest departure date (departure_asc)
-      const busOnly = (Array.isArray(data) ? data : []).filter(isBusPackage);
-      const sorted = sortBusPackages(busOnly, "departure_asc");
+      // Filter packages matching activeService
+      let filtered = (Array.isArray(data) ? data : []);
+      if (activeService === 'paket') {
+        filtered = filtered.filter(p => p.package_type === 'full_package' || isBusPackage(p));
+      } else if (activeService === 'visa-only') {
+        filtered = filtered.filter(p => p.package_type === 'visa_only' || p.has_visa_only === true);
+      } else if (activeService === 'reactivation') {
+        filtered = filtered.filter(p => p.package_type === 'reactivation_visa');
+      } else if (activeService === 'paket-la') {
+        filtered = filtered.filter(p => p.package_type === 'land_arrangement' || p.package_type === 'paket_la');
+      }
+      const sorted = sortBusPackages(filtered, "departure_asc");
       setList(sorted);
     } catch (err: any) {
       if (err.name === "CanceledError" || err.name === "AbortError" || axios.isCancel?.(err)) {
@@ -425,6 +439,10 @@ function PaketFilterDropdown({
     () => debounce((q: string) => fetchPaket(q), 400),
     [fetchPaket]
   );
+
+  useEffect(() => {
+    fetchPaket("");
+  }, [activeService, fetchPaket]);
 
   const handleOpen = () => {
     setOpen((v) => !v);
@@ -2771,7 +2789,7 @@ function ActionCell({
 }: {
   item: Customer;
   onRefresh: () => void;
-  activeService: 'paket' | 'visa-only';
+  activeService: CustomerServiceType;
   verificationStatus: "pending" | "verified" | "cancelled";
   handleApproveJamaah: (id: number | string) => Promise<void>;
   approvingId: string | number | null;
@@ -2954,7 +2972,7 @@ function ActionCell({
               <span>Perbarui Data Visa</span>
             </DropdownMenuItem>
 
-            {activeService === 'visa-only' && (
+            {(activeService === 'visa-only' || activeService === 'reactivation') && (
               <DropdownMenuItem
                 className="cursor-pointer rounded-lg"
                 onSelect={() => { setDropdownOpen(false); setTimeout(() => setUpdateStatusOpen(true), 80); }}
@@ -3414,7 +3432,7 @@ function ExistingAdminCustomerPage() {
     (queryParams.get("bus") ? "verified" : (queryParams.get("status") === "cancelled" ? "cancelled" : (queryParams.get("status") === "verified" ? "verified" : "pending")));
 
   const [renderedData, setRenderedData] = useState<Customer[]>(customers);
-  const [activeService, setActiveService] = useState<'paket' | 'visa-only'>('paket');
+  const [activeService, setActiveService] = useState<CustomerServiceType>('paket');
   const [verificationStatus, setVerificationStatus] = useState<"pending" | "verified" | "cancelled">(initialVerified);
   const [recentlyApprovedIds, setRecentlyApprovedIds] = useState<(string | number)[]>([]);
   const [lastApprovedJamaah, setLastApprovedJamaah] = useState<{
@@ -3566,7 +3584,7 @@ function ExistingAdminCustomerPage() {
 
   const fetchData = useCallback(
     async (opts: {
-      service: 'paket' | 'visa-only';
+      service: CustomerServiceType;
       verified: "pending" | "verified" | "cancelled";
       status?: string; passport?: string; visa?: string; payment?: string;
       gender?: string; paketPayment?: string; paketCheckIn?: string;
@@ -3686,7 +3704,7 @@ function ExistingAdminCustomerPage() {
     fetchData({ service: activeService, verified: verificationStatus });
   };
 
-  const handleTabSwitch = (service: 'paket' | 'visa-only') => {
+  const handleTabSwitch = (service: CustomerServiceType) => {
     setFilterStatus("");
     setFilterPassport("");
     setFilterVisa("");
@@ -4255,7 +4273,7 @@ function ExistingAdminCustomerPage() {
       {
         label: "🚌 Assign Bus Otomatis",
         onAction: async (items: Customer[]) => {
-          const fullPackageItems = items.filter(i => i.service_type !== 'visa_only');
+          const fullPackageItems = items.filter(i => i.service_type === 'full_package');
           if (fullPackageItems.length === 0) {
             toast.warn("Tidak ada jamaah Full Paket yang dipilih.");
             return;
@@ -4647,9 +4665,12 @@ function ExistingAdminCustomerPage() {
   ];
 
   const CustomerColumn = rawColumns.filter(col => {
-    if (activeService === 'visa-only') {
-      // Hilangkan kolom status (aktif/tidak aktif) dan bus_kursi untuk visa_only (dokumen tetap tampil)
+    if (activeService === 'visa-only' || activeService === 'reactivation') {
+      // Hilangkan kolom status (aktif/tidak aktif) dan bus_kursi untuk visa_only & reactivation (dokumen tetap tampil)
       return col.key !== 'bus_kursi' && col.key !== 'status';
+    } else if (activeService === 'paket-la') {
+      // Untuk Paket LA, tidak ada bus_kursi, visa_progress, atau status
+      return col.key !== 'bus_kursi' && col.key !== 'visa_progress' && col.key !== 'status';
     } else {
       // Hide visa_progress, status, and dokumen for full package
       return col.key !== 'visa_progress' && col.key !== 'status' && col.key !== 'dokumen';
@@ -4726,51 +4747,168 @@ function ExistingAdminCustomerPage() {
           )}
 
           {/* ── High-Level Service Tabs ── */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 mt-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6 mt-4">
+            {/* Tab 1: Full Paket */}
             <button
+              type="button"
               onClick={() => handleTabSwitch('paket')}
-              className={`p-4 rounded-2xl border text-left transition-all flex items-center justify-between group ${activeService === 'paket'
-                  ? "border-[#7a1f1f] bg-[#7a1f1f]/5 ring-2 ring-[#7a1f1f]/20 shadow-sm"
-                  : "border-slate-200 bg-white hover:bg-slate-50/50 shadow-sm"
-                }`}
+              className={`relative flex min-h-[76px] min-w-0 items-center gap-3 rounded-2xl border p-3.5 sm:p-4 text-left transition-all shadow-xs cursor-pointer ${
+                activeService === 'paket'
+                  ? "border-[#8A1538] bg-rose-50/70 ring-2 ring-[#8A1538]/15"
+                  : "border-slate-200 bg-white hover:bg-slate-50/80 hover:border-slate-300"
+              }`}
             >
-              <div className="flex items-center gap-3.5">
-                <div className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors ${activeService === 'paket' ? "bg-[#7a1f1f] text-white" : "bg-slate-100 text-slate-500 group-hover:bg-slate-200/70"
-                  }`}>
-                  <Bus className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="font-bold text-slate-900 block">Full Paket</span>
-                  <span className="text-xs text-gray-500">Manajemen jamaah full travel package</span>
-                </div>
+              <div
+                className={`flex size-10 shrink-0 items-center justify-center rounded-xl shadow-xs transition-colors ${
+                  activeService === 'paket'
+                    ? "bg-[#8A1538] text-white"
+                    : "bg-slate-100 text-slate-600"
+                }`}
+              >
+                <Bus className="size-5" />
+              </div>
+              <div className="min-w-0 flex-1 pr-4">
+                <span className="block text-xs sm:text-sm font-bold text-slate-900 leading-snug truncate">
+                  Full Paket
+                </span>
+                <span className="mt-0.5 block text-[11px] text-slate-500 leading-tight truncate">
+                  Manajemen jamaah full travel package
+                </span>
               </div>
               {activeService === 'paket' && (
-                <div className="w-2.5 h-2.5 rounded-full bg-[#7a1f1f] mr-1" />
+                <span
+                  aria-hidden="true"
+                  className="absolute top-3 right-3 size-2.5 rounded-full bg-[#8A1538] ring-4 ring-[#8A1538]/15 shrink-0"
+                />
               )}
             </button>
 
+            {/* Tab 2: Visa Only */}
             <button
+              type="button"
               onClick={() => handleTabSwitch('visa-only')}
-              className={`p-4 rounded-2xl border text-left transition-all flex items-center justify-between group ${activeService === 'visa-only'
-                  ? "border-amber-500 bg-amber-500/5 ring-2 ring-amber-500/20 shadow-sm"
-                  : "border-slate-200 bg-white hover:bg-slate-50/50 shadow-sm"
-                }`}
+              className={`relative flex min-h-[76px] min-w-0 items-center gap-3 rounded-2xl border p-3.5 sm:p-4 text-left transition-all shadow-xs cursor-pointer ${
+                activeService === 'visa-only'
+                  ? "border-amber-500 bg-amber-50/70 ring-2 ring-amber-500/20"
+                  : "border-slate-200 bg-white hover:bg-slate-50/80 hover:border-slate-300"
+              }`}
             >
-              <div className="flex items-center gap-3.5">
-                <div className={`w-11 h-11 rounded-xl flex items-center justify-center transition-colors ${activeService === 'visa-only' ? "bg-amber-500 text-white" : "bg-slate-100 text-slate-500 group-hover:bg-slate-200/70"
-                  }`}>
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="font-bold text-slate-900 block">Visa Only</span>
-                  <span className="text-xs text-gray-500">Tracking progres pengajuan visa</span>
-                </div>
+              <div
+                className={`flex size-10 shrink-0 items-center justify-center rounded-xl shadow-xs transition-colors ${
+                  activeService === 'visa-only'
+                    ? "bg-amber-500 text-white"
+                    : "bg-slate-100 text-slate-600"
+                }`}
+              >
+                <ShieldCheck className="size-5" />
+              </div>
+              <div className="min-w-0 flex-1 pr-4">
+                <span className="block text-xs sm:text-sm font-bold text-slate-900 leading-snug truncate">
+                  Visa Only
+                </span>
+                <span className="mt-0.5 block text-[11px] text-slate-500 leading-tight truncate">
+                  Tracking progres pengajuan visa
+                </span>
               </div>
               {activeService === 'visa-only' && (
-                <div className="w-2.5 h-2.5 rounded-full bg-amber-500 mr-1" />
+                <span
+                  aria-hidden="true"
+                  className="absolute top-3 right-3 size-2.5 rounded-full bg-amber-500 ring-4 ring-amber-500/20 shrink-0"
+                />
+              )}
+            </button>
+
+            {/* Tab 3: Reactivation Visa */}
+            <button
+              type="button"
+              onClick={() => handleTabSwitch('reactivation')}
+              className={`relative flex min-h-[76px] min-w-0 items-center gap-3 rounded-2xl border p-3.5 sm:p-4 text-left transition-all shadow-xs cursor-pointer ${
+                activeService === 'reactivation'
+                  ? "border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-600/20"
+                  : "border-slate-200 bg-white hover:bg-slate-50/80 hover:border-slate-300"
+              }`}
+            >
+              <div
+                className={`flex size-10 shrink-0 items-center justify-center rounded-xl shadow-xs transition-colors ${
+                  activeService === 'reactivation'
+                    ? "bg-indigo-600 text-white"
+                    : "bg-slate-100 text-slate-600"
+                }`}
+              >
+                <RotateCw className="size-5" />
+              </div>
+              <div className="min-w-0 flex-1 pr-4">
+                <span className="block text-xs sm:text-sm font-bold text-slate-900 leading-snug truncate">
+                  Reactivation Visa
+                </span>
+                <span className="mt-0.5 block text-[11px] text-slate-500 leading-tight truncate">
+                  Layanan reaktivasi visa
+                </span>
+              </div>
+              {activeService === 'reactivation' && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-3 right-3 size-2.5 rounded-full bg-indigo-600 ring-4 ring-indigo-600/20 shrink-0"
+                />
+              )}
+            </button>
+
+            {/* Tab 4: Paket LA */}
+            <button
+              type="button"
+              onClick={() => handleTabSwitch('paket-la')}
+              className={`relative flex min-h-[76px] min-w-0 items-center gap-3 rounded-2xl border p-3.5 sm:p-4 text-left transition-all shadow-xs cursor-pointer ${
+                activeService === 'paket-la'
+                  ? "border-rose-400 bg-rose-50/70 ring-2 ring-rose-400/20"
+                  : "border-slate-200 bg-white hover:bg-slate-50/80 hover:border-slate-300"
+              }`}
+            >
+              <div
+                className={`flex size-10 shrink-0 items-center justify-center rounded-xl shadow-xs transition-colors ${
+                  activeService === 'paket-la'
+                    ? "bg-rose-600 text-white"
+                    : "bg-slate-100 text-slate-600"
+                }`}
+              >
+                <Layers className="size-5" />
+              </div>
+              <div className="min-w-0 flex-1 pr-14">
+                <span className="block text-xs sm:text-sm font-bold text-slate-900 leading-snug truncate">
+                  Paket LA
+                </span>
+                <span className="mt-0.5 block text-[11px] text-slate-500 leading-tight truncate">
+                  Ditunda s/d akhir tahun
+                </span>
+              </div>
+              <span className="absolute top-2.5 right-2.5 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 shrink-0">
+                Ditunda
+              </span>
+              {activeService === 'paket-la' && (
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-3 right-3 size-2 rounded-full bg-rose-600 ring-4 ring-rose-600/15 shrink-0"
+                />
               )}
             </button>
           </div>
+
+          {/* ─── Paket LA Postponed Alert ─── */}
+          {activeService === 'paket-la' && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900 flex items-center justify-between gap-3 mb-4 animate-in fade-in duration-200">
+              <div className="flex items-center gap-2.5">
+                <span className="flex size-7 items-center justify-center rounded-lg bg-amber-100 text-amber-700 font-bold shrink-0">ℹ</span>
+                <div>
+                  <p className="font-bold text-sm text-amber-900">Layanan Paket LA Ditunda</p>
+                  <p className="text-amber-800 mt-0.5">
+                    Layanan Paket LA ditunda hingga akhir tahun sesuai revisi client 17 Oktober 2026. Riwayat jamaah lama tetap dapat ditinjau, namun pembuatan/pendaftaran jamaah baru dinonaktifkan.
+                  </p>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 bg-amber-200/70 rounded-md font-bold uppercase text-[10px] tracking-wider shrink-0 text-amber-800">
+                Ditunda s/d Akhir Tahun
+              </span>
+            </div>
+          )}
 
           {/* ── Verification Sub-Tabs ── */}
           <div className="flex flex-col gap-1.5 mb-6">
@@ -4936,13 +5074,23 @@ function ExistingAdminCustomerPage() {
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              <button
-                onClick={() => setAddJamaahModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-bold bg-[#7a1f1f] text-white hover:bg-[#631818] transition-all shadow-sm cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                Tambah Data
-              </button>
+              {activeService !== 'paket-la' ? (
+                <button
+                  type="button"
+                  onClick={() => setAddJamaahModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-bold bg-[#7a1f1f] text-white hover:bg-[#631818] transition-all shadow-sm cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  Tambah Data
+                </button>
+              ) : (
+                <div
+                  title="Pendaftaran jamaah Paket LA ditunda hingga akhir tahun"
+                  className="inline-flex h-10 items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 text-xs font-semibold text-amber-700 cursor-not-allowed select-none"
+                >
+                  <span>Ditunda s/d Akhir Tahun</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -4987,6 +5135,27 @@ function ExistingAdminCustomerPage() {
                   onChange={(v) => { setFilterCanEdit(v); applyFilters({ ...currentFilters(), canEdit: v }); }}
                 />
               </>
+            ) : activeService === 'paket-la' ? (
+              <>
+                <FilterDropdown
+                  label="Status"
+                  value={filterStatus}
+                  options={STATUS_OPTIONS}
+                  onChange={(v) => { setFilterStatus(v); applyFilters({ ...currentFilters(), status: v }); }}
+                />
+                <FilterDropdown
+                  label="Pembayaran"
+                  value={filterPayment}
+                  options={PAYMENT_OPTIONS}
+                  onChange={(v) => { setFilterPayment(v); applyFilters({ ...currentFilters(), payment: v }); }}
+                />
+                <FilterDropdown
+                  label="Gender"
+                  value={filterGender}
+                  options={GENDER_OPTIONS}
+                  onChange={(v) => { setFilterGender(v); applyFilters({ ...currentFilters(), gender: v }); }}
+                />
+              </>
             ) : (
               <>
                 <FilterDropdown
@@ -5018,6 +5187,7 @@ function ExistingAdminCustomerPage() {
 
              <PaketFilterDropdown
               value={filterPaketId}
+              activeService={activeService}
               onChange={(id, name, paketObj) => {
                 setFilterPaketId(id);
                 setSelectedPackageDetails(paketObj);
