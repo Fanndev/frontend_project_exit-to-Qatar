@@ -20,6 +20,7 @@ import { useBookingStore } from "../../stores/bookingStore";
 import { useJamaahStore } from "../../stores/useJamaahStore";
 import usePaymentStore from "../../stores/paymentStore";
 import { useSettingsStore } from "../../stores/settingsStore";
+import { useGuestSessionStore } from "../../stores/guestSessionStore";
 import { getSarRate, convertIdrToSar, convertSarToIdr } from "../../utils/currency";
 import api, { publicApi } from "../../services/axios";
 
@@ -35,6 +36,11 @@ const PackagePaymentPage: React.FC = () => {
   const { selectPaymentMethod, isLoading } = useJamaahStore();
   const { uploadGenericProof, isLoading: isPaymentLoading } = usePaymentStore();
   const { settings, fetchSettings } = useSettingsStore();
+  const sessionToken = useGuestSessionStore((state) => state.sessionToken);
+  const { matchNik, selectRegistration } = useGuestSessionStore();
+  const [authNik, setAuthNik] = useState<string>("");
+  const [isVerifyingNik, setIsVerifyingNik] = useState<boolean>(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const [paymentType, setPaymentType] = useState<PaymentType>("dp");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("bank_transfer");
@@ -260,7 +266,9 @@ const PackagePaymentPage: React.FC = () => {
           return;
         }
         // Endpoint /v1/payment/upload-proof/ menerima: 'bank_transfer' atau 'manual_qris'
+        const phId = selectRes?.data?.payment_history_id ?? (selectRes as any)?.payment_history_id;
         const uploadRes = await uploadGenericProof({
+          payment_history_id: phId,
           invoice_number: invoice,
           payment_type: paymentType,
           payment_method: "bank_transfer",
@@ -291,6 +299,56 @@ const PackagePaymentPage: React.FC = () => {
         </div>
       </div>
 
+      {!sessionToken ? (
+        <div className="p-6 max-w-xl mx-auto space-y-6">
+          <div className="bg-white rounded-[32px] p-6 sm:p-8 border border-gray-100 shadow-sm text-center space-y-4">
+            <div className="w-14 h-14 bg-[#8B1E3F]/5 rounded-2xl flex items-center justify-center mx-auto text-[#8B1E3F]">
+              <Receipt size={28} />
+            </div>
+            <h2 className="text-xl font-bold text-gray-900">Verifikasi NIK</h2>
+            <p className="text-xs text-gray-500 leading-relaxed max-w-sm mx-auto">
+              Untuk melindungi kerahasiaan data pembayaran invoice #{invoice}, silakan masukkan 16 digit NIK pendaftar.
+            </p>
+            <div className="space-y-3 pt-2">
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={16}
+                placeholder="16 Digit NIK"
+                value={authNik}
+                onChange={(e) => {
+                  setAuthNik(e.target.value.replace(/\D/g, "").slice(0, 16));
+                  if (authError) setAuthError(null);
+                }}
+                className="w-full bg-gray-50 border border-gray-200 rounded-2xl py-3.5 px-4 text-center font-semibold text-gray-900 outline-none focus:ring-2 focus:ring-[#8B1E3F]/20 focus:border-[#8B1E3F]"
+              />
+              {authError && (
+                <p className="text-xs font-semibold text-rose-600">{authError}</p>
+              )}
+              <button
+                type="button"
+                disabled={authNik.length !== 16 || isVerifyingNik}
+                onClick={async () => {
+                  setIsVerifyingNik(true);
+                  setAuthError(null);
+                  const res = await matchNik(authNik);
+                  if (res.success && res.registrations && res.registrations.length > 0) {
+                    const matchedReg = res.registrations.find((r: any) => r.invoice_number === invoice) || res.registrations[0];
+                    await selectRegistration(matchedReg.id);
+                  } else {
+                    setAuthError(res.error || "NIK tidak cocok atau tidak ditemukan.");
+                  }
+                  setIsVerifyingNik(false);
+                }}
+                className="w-full bg-[#8B1E3F] hover:bg-[#7A1A37] text-white font-bold py-3.5 rounded-2xl transition-all disabled:opacity-50"
+              >
+                {isVerifyingNik ? "Memverifikasi..." : "Lanjutkan Pembayaran"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
       <div className="p-6 max-w-xl mx-auto space-y-6">
         {error && (
           <div className="bg-rose-50 border border-rose-100 p-4 rounded-2xl flex items-start gap-3 text-rose-800 text-xs font-semibold animate-in fade-in slide-in-from-top-2">
@@ -782,6 +840,7 @@ const PackagePaymentPage: React.FC = () => {
           </button>
         </div>
       </div>
+      )}
     </div>
 
 

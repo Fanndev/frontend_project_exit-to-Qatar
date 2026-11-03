@@ -15,7 +15,7 @@ import {
   ShieldCheck,
   Calendar,
 } from "lucide-react";
-import { publicApi } from "../../services/axios";
+import { guestApi } from "../../services/axios";
 import { toast } from "react-toastify";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -33,6 +33,9 @@ export interface ChecklistData {
   checklist_passport: boolean;
   checklist_payment: boolean;
   is_paid_online?: boolean;
+  payment_verified?: boolean;
+  cash_ready?: boolean;
+  payment_readiness?: string;
   checklist_bus_seat: boolean | null;
   checklist_flight_ticket: boolean | null;
   checklist_visa: boolean | null;
@@ -163,7 +166,7 @@ const DepartureChecklistPanel: React.FC<DepartureChecklistPanelProps> = ({ data,
   const handleChecklistChange = async (field: string, value: boolean) => {
     setLoadingField(field);
     try {
-      const res = await publicApi.patch(`/v1/guest/departure-checklist/${data.id}/`, {
+      const res = await guestApi.patch(`/v1/guest/departure-checklist/${data.id}/`, {
         [field]: value,
       });
       if (res.data?.status) {
@@ -183,7 +186,7 @@ const DepartureChecklistPanel: React.FC<DepartureChecklistPanelProps> = ({ data,
     if (!val) return;
     setLoadingField("flight_departure_at");
     try {
-      const res = await publicApi.patch(`/v1/guest/departure-checklist/${data.id}/`, {
+      const res = await guestApi.patch(`/v1/guest/departure-checklist/${data.id}/`, {
         flight_departure_at: val,
       });
       if (res.data?.status) {
@@ -201,7 +204,7 @@ const DepartureChecklistPanel: React.FC<DepartureChecklistPanelProps> = ({ data,
     if (!canConfirm) return;
     setIsConfirming(true);
     try {
-      const res = await publicApi.patch(`/v1/guest/departure-checklist/${data.id}/`, {
+      const res = await guestApi.patch(`/v1/guest/departure-checklist/${data.id}/`, {
         departure_confirmation: "confirmed",
       });
       if (res.data?.status) {
@@ -352,25 +355,36 @@ const DepartureChecklistPanel: React.FC<DepartureChecklistPanelProps> = ({ data,
           />
         )}
 
-        {/* 3. Pembayaran */}
-        <ChecklistItem
-          id="checklist-payment"
-          label={isVisaOnly ? "2. Pembayaran" : "3. Pembayaran"}
-          description={
-            data.is_paid_online
-              ? "Invoice tagihan pendaftaran telah lunas otomatis (fully paid)."
-              : data.checklist_payment
-              ? "Siap melakukan pembayaran Cash di Tempat saat keberangkatan."
-              : "Belum lunas online. Centang jika Anda memilih pembayaran Cash di Tempat."
-          }
-          icon={<CreditCard size={17} />}
-          checked={data.checklist_payment}
-          isNA={false}
-          isAutoFilled={data.is_paid_online ?? false}
-          badgeLabel="Cash di Tempat"
-          isLoading={loadingField === "checklist_payment"}
-          onChange={(val) => handleChecklistChange("checklist_payment", val)}
-        />
+        {/* 3. Pembayaran (Pemisahan Otoritatif Lunas vs Kesiapan Cash) */}
+        {(() => {
+          const isVerified = Boolean(data.payment_verified ?? data.is_paid_online);
+          const isCashReady = Boolean(data.cash_ready ?? (!isVerified && data.checklist_payment));
+
+          return (
+            <ChecklistItem
+              id="checklist-payment"
+              label={
+                isVerified
+                  ? (isVisaOnly ? "2. Pembayaran (Terverifikasi Lunas)" : "3. Pembayaran (Terverifikasi Lunas)")
+                  : (isVisaOnly ? "2. Kesiapan Pembayaran (Cash di Tempat)" : "3. Kesiapan Pembayaran (Cash di Tempat)")
+              }
+              description={
+                isVerified
+                  ? "Invoice tagihan pendaftaran telah diverifikasi lunas oleh sistem (fully paid)."
+                  : isCashReady
+                  ? "Siap melakukan pelunasan Cash di Tempat saat keberangkatan (tagihan belum lunas)."
+                  : "Belum lunas online. Centang jika Anda memilih kesiapan bayar Cash di Tempat saat keberangkatan."
+              }
+              icon={<CreditCard size={17} />}
+              checked={data.checklist_payment}
+              isNA={false}
+              isAutoFilled={isVerified}
+              badgeLabel={isVerified ? "LUNAS" : isCashReady ? "SIAP CASH" : undefined}
+              isLoading={loadingField === "checklist_payment"}
+              onChange={(val) => handleChecklistChange("checklist_payment", val)}
+            />
+          );
+        })()}
 
         {/* 4. Tiket Keberangkatan (Hanya opsi berangkat dengan pesawat) */}
         {/* Render input datetime jika ini variant plane_bus */}

@@ -55,6 +55,7 @@ interface JamaahManifestItem {
   id: number;
   jamaah_id?: number;
   jamaah_name?: string;
+  display_name?: string;
   full_name?: string;
   passport_number?: string;
   status: string;
@@ -504,7 +505,8 @@ const JadwalBus: React.FC = () => {
           const normalized: JamaahManifestItem[] = data.map((item: any) => ({
             ...item,
             jamaah_id: item.jamaah_id ?? item.id,
-            jamaah_name: item.full_name ?? item.jamaah_name,
+            jamaah_name: item.display_name ?? item.full_name ?? item.jamaah_name ?? "Jamaah",
+            display_name: item.display_name,
           }));
           setJamaahList(normalized);
         } else {
@@ -1122,9 +1124,10 @@ const JadwalBus: React.FC = () => {
                         {activeManifestJamaah.map((jamaah) => {
                           // Prioritize full_name (now returned by backend), fallback gracefully
                           const displayName =
-                            jamaah.full_name ||
+                            jamaah.display_name ||
                             jamaah.jamaah_name ||
-                            (jamaah.passport_number ? `Jamaah (${jamaah.passport_number})` : "Jamaah");
+                            jamaah.full_name ||
+                            "Jamaah";
                           const busNum =
                             jamaah.bus_number ??
                             (typeof (jamaah as any).bus === "object"

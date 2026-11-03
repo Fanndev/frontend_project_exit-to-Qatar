@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useAuthStore } from "../stores/authStore";
+import { useGuestSessionStore } from "../stores/guestSessionStore";
 import decodeToken from "../utils/decodeToken";
 import { toast } from "react-toastify";
 
@@ -12,11 +13,10 @@ export const publicApi = axios.create({
   timeout: 1000000,
 });
 
-// Set Content-Type automatically:
+// Set Content-Type automatically for publicApi:
 // - "application/json" for plain data
 // - Let browser set "multipart/form-data; boundary=..." for FormData
 publicApi.interceptors.request.use((config) => {
-  // Biarkan browser yang mengatur Content-Type untuk FormData (penting untuk upload file)
   if (config.data instanceof FormData) {
     if (config.headers && typeof config.headers.delete === "function") {
       config.headers.delete("Content-Type");
@@ -29,6 +29,45 @@ publicApi.interceptors.request.use((config) => {
   return config;
 });
 
+// ─── GUEST API (X-Guest-Session) ─────────────────────────────────────────────
+// Khusus alur guest privat sesuai kontrak R01–R05 (tidak membocorkan JWT admin)
+export const guestApi = axios.create({
+  baseURL: apiURL,
+  timeout: 60000,
+});
+
+guestApi.interceptors.request.use((config) => {
+  const token = useGuestSessionStore.getState().sessionToken;
+  if (token) {
+    config.headers["X-Guest-Session"] = token;
+  }
+
+  if (config.data instanceof FormData) {
+    if (config.headers && typeof config.headers.delete === "function") {
+      config.headers.delete("Content-Type");
+    } else {
+      delete config.headers["Content-Type"];
+    }
+  } else {
+    config.headers["Content-Type"] = "application/json";
+  }
+  return config;
+});
+
+guestApi.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      // Sesi guest berakhir / dicabut / tidak valid
+      useGuestSessionStore.getState().clearSession();
+    } else if (error.response && error.response.status === 429) {
+      toast.error("Terlalu banyak permintaan. Silakan tunggu beberapa saat.");
+    }
+    return Promise.reject(error);
+  }
+);
+
+// ─── ADMIN API (JWT Bearer Token) ────────────────────────────────────────────
 const api = axios.create({
   baseURL: apiURL,
   timeout: 60000,
@@ -96,7 +135,7 @@ api.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
-// Response Interceptors to handle HTTP 429 Rate Limiting
+// Response Interceptors to handle HTTP 429 Rate Limiting & 401 Admin Logout
 const handleResponseError = (error: any) => {
   if (error.response && error.response.status === 429) {
     toast.error(

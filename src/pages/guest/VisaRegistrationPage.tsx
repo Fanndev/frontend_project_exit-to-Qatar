@@ -33,6 +33,7 @@ import {
 } from "../../components/ui/dialog";
 import { parseRegistrationError } from "../../utils/registrationError";
 import DuplicateDataModal from "../../components/guest/DuplicateDataModal";
+import { useGuestSessionStore } from "../../stores/guestSessionStore";
 import { useJamaahStore } from "../../stores/useJamaahStore";
 import usePaymentStore from "../../stores/paymentStore";
 import api, { publicApi } from "../../services/axios";
@@ -392,6 +393,20 @@ const VisaRegistrationPage: React.FC = () => {
         invoiceId: invoiceData.invoiceId,
         paymentInfo: regRes?.data?.payment_info || regRes?.payment_info,
       });
+
+      // Auto-create guest session in-memory before payment redirect
+      const createdJamaahId = regRes?.data?.id || regRes?.jamaah?.id || regRes?.id;
+      try {
+        const matchRes = await useGuestSessionStore.getState().matchNik(nik);
+        if (matchRes.success) {
+          const targetId = createdJamaahId || matchRes.registrations?.[0]?.id;
+          if (targetId) {
+            await useGuestSessionStore.getState().selectRegistration(targetId);
+          }
+        }
+      } catch (e) {
+        console.warn("Could not auto-start guest session", e);
+      }
 
       navigate(`/package-payment/${invoiceData.invoiceNumber}`, {
         state: {

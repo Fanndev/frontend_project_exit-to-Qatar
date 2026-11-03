@@ -10,6 +10,7 @@ export interface PaymentHistory {
   xendit_qr_string?: string;
   transfer_proof?: string;
   verified_at?: string;
+  rejection_reason?: string;
 }
 
 export interface QRISCreateResponse {
@@ -30,6 +31,7 @@ export interface BankTransferUploadPayload {
   transfer_proof: File;
   note?: string;
   amount?: number;
+  payment_history_id?: number;
 }
 
 export interface GenericPaymentProofPayload {
@@ -40,6 +42,7 @@ export interface GenericPaymentProofPayload {
   amount?: number;
   nama?: string;
   bank_name?: string;
+  payment_history_id?: number;
 }
 
 export interface QRISStatusResponse {

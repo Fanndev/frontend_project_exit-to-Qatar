@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import api, { publicApi } from "../services/axios";
+import api, { publicApi, guestApi } from "../services/axios";
 import { toast } from "react-toastify";
 import { handleApiError } from "../utils/handleError";
 import type {
@@ -8,6 +8,38 @@ import type {
   JamaahPagination,
   JamaahRegistrationPayload,
 } from "../types/jamaah";
+
+// Whitelist fields per Backend Security Contract R03
+export const PUBLIC_CREATE_FIELDS = [
+  "package",
+  "variant",
+  "full_name",
+  "ktp_number",
+  "phone",
+  "email",
+  "passport_photo",
+  "passport_photo_endorse",
+  "flight_ticket",
+  "payment_type",
+  "gender",
+  "passport_number",
+  "emergency_contact_indonesia",
+  "emergency_relation",
+  "emergency_contact_saudi",
+  "saudi_address",
+  "place_of_birth",
+  "date_of_birth",
+  "passport_issue_date",
+  "passport_expiry_date",
+  "place_of_issue",
+  "ktp_photo",
+  "service_type",
+  "payment_method",
+  "social_media_link",
+  "bus_number_input",
+  "seat_number_input",
+] as const;
+
 
 interface JamaahState {
   // ── Data ─────────────────────────────────────────────────────────────────────
@@ -111,13 +143,10 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       const formData = new FormData();
       formData.append("package", payload.package_id.toString());
       if (payload.variant_id) formData.append("variant", payload.variant_id.toString());
-      if (payload.variant_id) formData.append("variant_id", payload.variant_id.toString()); // For backward compatibility with some endpoints
       formData.append("full_name", payload.full_name);
       formData.append("ktp_number", payload.ktp_number);
       formData.append("phone", payload.phone);
-      formData.append("email", payload.email);
-      formData.append("domicile", payload.domicile);
-      formData.append("profession_saudi", payload.profession_saudi);
+      if (payload.email) formData.append("email", payload.email);
       formData.append("passport_photo", payload.passport_photo);
       if (payload.passport_photo_endorse) formData.append("passport_photo_endorse", payload.passport_photo_endorse);
       if (payload.flight_ticket) formData.append("flight_ticket", payload.flight_ticket);
@@ -125,17 +154,24 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       if (payload.gender) formData.append("gender", payload.gender);
       if (payload.passport_number) formData.append("passport_number", payload.passport_number);
       if (payload.emergency_contact_indonesia) formData.append("emergency_contact_indonesia", payload.emergency_contact_indonesia);
+      if (payload.emergency_relation) formData.append("emergency_relation", payload.emergency_relation);
+      if (payload.emergency_contact_saudi) formData.append("emergency_contact_saudi", payload.emergency_contact_saudi);
+      if (payload.saudi_address) formData.append("saudi_address", payload.saudi_address);
       if (payload.place_of_birth) formData.append("place_of_birth", payload.place_of_birth);
       if (payload.date_of_birth) formData.append("date_of_birth", payload.date_of_birth);
+      if (payload.passport_issue_date) formData.append("passport_issue_date", payload.passport_issue_date);
+      if (payload.passport_expiry_date) formData.append("passport_expiry_date", payload.passport_expiry_date);
+      if (payload.place_of_issue) formData.append("place_of_issue", payload.place_of_issue);
       if (payload.ktp_photo) formData.append("ktp_photo", payload.ktp_photo);
       if (payload.service_type) formData.append("service_type", payload.service_type);
-      if (payload.payment_method) {
-        formData.append("payment_method", payload.payment_method);
-      }
-
+      if (payload.payment_method) formData.append("payment_method", payload.payment_method);
       if (payload.social_media_link) formData.append("social_media_link", payload.social_media_link);
-      if (payload.lat !== undefined && payload.lat !== null) formData.append("lat", payload.lat.toString());
-      if (payload.lng !== undefined && payload.lng !== null) formData.append("lng", payload.lng.toString());
+      if (payload.bus_number_input !== undefined && payload.bus_number_input !== null) {
+        formData.append("bus_number_input", payload.bus_number_input.toString());
+      }
+      if (payload.seat_number_input !== undefined && payload.seat_number_input !== null) {
+        formData.append("seat_number_input", payload.seat_number_input.toString());
+      }
 
       const response = await publicApi.post("/v1/jamaah/", formData);
       toast.success("Pendaftaran jamaah berhasil.");
@@ -357,7 +393,7 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       const apiPayload = {
         ...payload,
       };
-      const response = await publicApi.post("/v1/jamaah/payment/select/", apiPayload);
+      const response = await guestApi.post("/v1/jamaah/payment/select/", apiPayload);
       return response.data;
     } catch (e) {
       handleApiError(e, "Gagal memilih metode pembayaran");

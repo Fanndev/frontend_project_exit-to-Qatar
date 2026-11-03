@@ -32,6 +32,7 @@ import usePaymentStore from "../../stores/paymentStore";
 import api, { publicApi } from "../../services/axios";
 import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
 import { useSettingsStore } from "../../stores/settingsStore";
+import { useGuestSessionStore } from "../../stores/guestSessionStore";
 import { getSarRate, convertIdrToSar } from "../../utils/currency";
 
 import {
@@ -388,6 +389,20 @@ const RegisterPage: React.FC = () => {
       invoiceId: invoiceData.invoiceId,
       paymentInfo: res?.data?.payment_info || res?.payment_info,
     });
+
+    // Auto-create guest session in-memory before payment redirect
+    const createdJamaahId = res?.data?.id || res?.jamaah?.id || res?.id;
+    try {
+      const matchRes = await useGuestSessionStore.getState().matchNik(nik);
+      if (matchRes.success) {
+        const targetId = createdJamaahId || matchRes.registrations?.[0]?.id;
+        if (targetId) {
+          await useGuestSessionStore.getState().selectRegistration(targetId);
+        }
+      }
+    } catch (e) {
+      console.warn("Could not auto-start guest session", e);
+    }
 
     // Redirect to Payment Page
     navigate(`/package-payment/${invoiceData.invoiceNumber}`, {

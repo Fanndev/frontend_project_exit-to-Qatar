@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import api, { publicApi } from "../services/axios";
+import api, { publicApi, guestApi } from "../services/axios";
 import { toast } from "react-toastify";
 import { handleApiError } from "../utils/handleError";
 import type {
@@ -115,7 +115,7 @@ const usePaymentStore = create<PaymentStore>((set, get) => ({
       };
       if (amount !== undefined) body.amount = amount;
 
-      const response = await publicApi.post<QRISCreateResponse>("/v1/payment/qris/create/", body);
+      const response = await guestApi.post<QRISCreateResponse>("/v1/payment/qris/create/", body);
       return response.data.data;
     } catch (e) {
       handleApiError(e, "Gagal membuat QRIS");
@@ -128,7 +128,7 @@ const usePaymentStore = create<PaymentStore>((set, get) => ({
 
   getQRISStatus: async (phId) => {
     try {
-      const response = await publicApi.get<QRISStatusResponse>(
+      const response = await guestApi.get<QRISStatusResponse>(
         `/v1/payment/qris/status/${phId}/`,
       );
       return response.data.data;
@@ -146,16 +146,28 @@ const usePaymentStore = create<PaymentStore>((set, get) => ({
       if (payload.invoice_number) {
         formData.append("invoice_number", payload.invoice_number);
       }
+      if (payload.payment_history_id) {
+        formData.append("payment_history_id", payload.payment_history_id.toString());
+      }
       formData.append("payment_type", payload.payment_type);
       formData.append("transfer_proof", payload.transfer_proof);
       if (payload.note) formData.append("note", payload.note);
       if (payload.amount) formData.append("amount", payload.amount.toString());
 
-      const response = await publicApi.post("/v1/payment/bank-transfer/upload/", formData);
+      const response = await guestApi.post("/v1/payment/bank-transfer/upload/", formData);
       toast.success("Bukti transfer berhasil diunggah.");
       return response.data;
-    } catch (e) {
-      handleApiError(e, "Gagal mengunggah bukti transfer");
+    } catch (e: any) {
+      const code = e.response?.data?.code;
+      if (code === "PROOF_PENDING_LOCKED") {
+        toast.info("Bukti transfer sedang diproses. Tunggu verifikasi petugas sebelum mengajukan ulang.");
+      } else if (code === "PAYMENT_TERMS_MISMATCH") {
+        toast.error("Pilihan pembayaran tidak sesuai dengan transaksi yang dipilih.");
+      } else if (code === "PAYMENT_NOT_EDITABLE") {
+        toast.error("Transaksi ini sudah selesai atau tidak dapat menerima bukti pembayaran.");
+      } else {
+        handleApiError(e, "Gagal mengunggah bukti transfer");
+      }
       set({ isError: true });
       return null;
     } finally {
@@ -173,15 +185,27 @@ const usePaymentStore = create<PaymentStore>((set, get) => ({
       let method: string = payload.payment_method;
       formData.append("payment_method", method);
       formData.append("photo", payload.photo);
+      if (payload.payment_history_id) {
+        formData.append("payment_history_id", payload.payment_history_id.toString());
+      }
       if (payload.amount) formData.append("amount", payload.amount.toString());
       if (payload.nama) formData.append("nama", payload.nama);
       if (payload.bank_name) formData.append("bank_name", payload.bank_name);
 
-      const response = await publicApi.post("/v1/payment/upload-proof/", formData);
+      const response = await guestApi.post("/v1/payment/upload-proof/", formData);
       toast.success("Bukti pembayaran berhasil diunggah.");
       return response.data;
-    } catch (e) {
-      handleApiError(e, "Gagal mengunggah bukti pembayaran");
+    } catch (e: any) {
+      const code = e.response?.data?.code;
+      if (code === "PROOF_PENDING_LOCKED") {
+        toast.info("Bukti pembayaran sedang diproses. Tunggu verifikasi petugas sebelum mengajukan ulang.");
+      } else if (code === "PAYMENT_TERMS_MISMATCH") {
+        toast.error("Pilihan pembayaran tidak sesuai dengan transaksi yang dipilih.");
+      } else if (code === "PAYMENT_NOT_EDITABLE") {
+        toast.error("Transaksi ini sudah selesai atau tidak dapat menerima bukti pembayaran.");
+      } else {
+        handleApiError(e, "Gagal mengunggah bukti pembayaran");
+      }
       set({ isError: true });
       return null;
     } finally {

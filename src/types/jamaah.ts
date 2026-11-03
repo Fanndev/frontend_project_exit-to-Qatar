@@ -88,6 +88,14 @@ export interface JamaahRegistrationPayload {
 
   lat?: number | null;
   lng?: number | null;
+  emergency_relation?: string;
+  emergency_contact_saudi?: string;
+  saudi_address?: string;
+  passport_issue_date?: string;
+  passport_expiry_date?: string;
+  place_of_issue?: string;
+  bus_number_input?: number | null;
+  seat_number_input?: number | null;
 }
 
 export interface JamaahFilterParams {

@@ -27,7 +27,8 @@ import DepartureChecklistPanel from "../../components/guest/DepartureChecklistPa
 import type { ChecklistData } from "../../components/guest/DepartureChecklistPanel";
 import useServiceStore from "../../stores/serviceStore";
 import { useSettingsStore } from "../../stores/settingsStore";
-import api, { publicApi } from "../../services/axios";
+import api, { publicApi, guestApi } from "../../services/axios";
+import { useGuestSessionStore } from "../../stores/guestSessionStore";
 import { downloadTicketImage } from "../../utils/ticketGenerator";
 import { usePayment } from "../../hooks/usePayment";
 import { toast } from "react-toastify";
@@ -87,8 +88,18 @@ const INVOICE_STATUS_MAP: Record<string, { label: string; color: string; bg: str
 const CalculatorPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<"tracker" | "manual" | "package">("tracker");
 
-  // --- Detail Jamaah State ---
-  const [trackerPassportNumber, setTrackerPassportNumber] = useState<string>("");
+  // --- Guest Session & Detail Jamaah State (R01–R05) ---
+  const {
+    sessionToken,
+    registrations,
+    selectedJamaahId,
+    matchNik,
+    selectRegistration,
+    logout: storeLogout,
+    clearSession,
+  } = useGuestSessionStore();
+
+  const [trackerNik, setTrackerNik] = useState<string>("");
   const [trackerData, setTrackerData] = useState<GuestJamaahDetail | null>(null);
   const [isLoadingTracker, setIsLoadingTracker] = useState<boolean>(false);
   const [trackerError, setTrackerError] = useState<string | null>(null);
@@ -120,11 +131,11 @@ const CalculatorPage: React.FC = () => {
   const [bankAccounts, setBankAccounts] = useState<Record<string, any>[]>([]);
   const [isLoadingBanks, setIsLoadingBanks] = useState<boolean>(false);
 
-  const fetchPaymentHistories = async (invoiceId: number) => {
+  const fetchPaymentHistories = async (jamaahId: number) => {
     setIsLoadingHistories(true);
     try {
-      const response = await publicApi.post(`/v1/guest/payment-history/`, {
-        passport_number: trackerPassportNumber.trim(),
+      const response = await guestApi.post(`/v1/guest/payment-history/`, {
+        jamaah_id: jamaahId,
       });
       const data = response.data?.results ?? response.data?.data ?? (Array.isArray(response.data) ? response.data : []);
       setPaymentHistories(Array.isArray(data) ? data : []);
@@ -353,22 +364,22 @@ const CalculatorPage: React.FC = () => {
     setPercentRemaining(100);
   };
 
-  const resetTracker = () => {
-    setTrackerPassportNumber("");
+  const resetTracker = async () => {
+    await storeLogout();
+    setTrackerNik("");
     setTrackerData(null);
     setTrackerError(null);
     setShowPaymentForm(false);
     setTransferProof(null);
     setChecklistData(null);
+    setPaymentHistories([]);
   };
 
-  // --- Fetch Checklist Data (dipanggil saat trackerData ditemukan) ---
-  const fetchChecklistData = async (passportNumber: string) => {
+  // --- Fetch Checklist Data (Memakai sesi guest aktif) ---
+  const fetchChecklistData = async () => {
     setIsLoadingChecklist(true);
     try {
-      const res = await publicApi.get(`/v1/guest/departure-checklist/`, {
-        params: { passport_number: passportNumber },
-      });
+      const res = await guestApi.get(`/v1/guest/departure-checklist/`);
       if (res.data?.status && res.data?.data) {
         setChecklistData(res.data.data as ChecklistData);
       }
@@ -437,11 +448,48 @@ const CalculatorPage: React.FC = () => {
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (percentRemaining / 100) * circumference;
 
-  // Handle Fetch Jamaah Detail by Passport Number
+  // Muat detail privat jamaah berdasarkan ID pendaftaran yang dipilih
+  const loadJamaahData = async (jamaahId: number) => {
+    setIsLoadingTracker(true);
+    setTrackerError(null);
+    try {
+      const response = await guestApi.post(`/v1/guest/jamaah-detail/`, {
+        jamaah_id: jamaahId,
+      });
+
+      if (response.data?.type && response.data?.data) {
+        const data = response.data.data;
+        setTrackerData({
+          ...data,
+          type: response.data.type,
+        });
+        setEditFormData(data);
+        fetchPaymentHistories(jamaahId);
+        fetchChecklistData();
+      } else {
+        setTrackerError(response.data?.message || "Gagal memuat data tracker.");
+      }
+    } catch (err: any) {
+      const error = err as { response?: { status?: number; data?: { message?: string, detail?: string } } };
+      setTrackerError(
+        error.response?.data?.message || error.response?.data?.detail ||
+        "Terjadi kesalahan saat memuat data. Silakan coba beberapa saat lagi."
+      );
+    } finally {
+      setIsLoadingTracker(false);
+    }
+  };
+
+  // Handle Fetch Jamaah Detail by NIK (Pencocokan NIK sesuai Kontrak R01)
   const handleCheckVisa = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!trackerPassportNumber.trim()) {
-      setTrackerError("Nomor paspor tidak boleh kosong.");
+    const cleanNik = trackerNik.trim();
+    if (!cleanNik) {
+      setTrackerError("Nomor Induk Kependudukan (NIK) tidak boleh kosong.");
+      return;
+    }
+    if (!/^\d{16}$/.test(cleanNik)) {
+      setTrackerError("Nomor Induk Kependudukan (NIK) harus terdiri dari 16 digit angka.");
       return;
     }
 
@@ -449,55 +497,50 @@ const CalculatorPage: React.FC = () => {
     setTrackerError(null);
     setTrackerData(null);
 
-    try {
-      const response = await publicApi.post(`/v1/guest/jamaah-detail/`, {
-        passport_number: trackerPassportNumber.trim(),
-      });
-
-      if (response.data?.type && response.data?.data) {
-        const data = response.data.data;
-        setTrackerData({
-          ...data,
-          type: response.data.type
-        });
-        setEditFormData(data);
-        // Muat riwayat pembayaran jika invoice_id tersedia
-        if (data.invoice_id) {
-          fetchPaymentHistories(data.invoice_id);
-        }
-        // Muat data checklist kesiapan keberangkatan
-        fetchChecklistData(trackerPassportNumber.trim());
-      } else {
-        setTrackerError(response.data?.message || "Gagal memuat data tracker.");
-      }
-    } catch (err: any) {
-      const error = err as { response?: { status?: number; data?: { message?: string, detail?: string } } };
-      if (error.response?.status === 404) {
-        setTrackerError(
-          error.response?.data?.message || error.response?.data?.detail ||
-          "Nomor paspor tidak ditemukan, pastikan pendaftaran Anda valid."
-        );
-      } else {
-        setTrackerError(
-          error.response?.data?.message || error.response?.data?.detail ||
-          "Terjadi kesalahan koneksi. Silakan coba beberapa saat lagi."
-        );
-      }
-    } finally {
+    const matchRes = await matchNik(cleanNik);
+    if (!matchRes.success) {
+      setTrackerError(matchRes.error || "Pemeriksaan data gagal. Silakan periksa kembali NIK Anda.");
       setIsLoadingTracker(false);
+      return;
+    }
+
+    const regs = matchRes.data?.registrations || [];
+    if (regs.length === 1) {
+      // Jika tepat satu pendaftaran, langsung kunci pilihan dan muat detail
+      const targetId = regs[0].jamaah_id;
+      const selected = await selectRegistration(targetId);
+      if (selected) {
+        await loadJamaahData(targetId);
+      } else {
+        setTrackerError("Gagal memilih data pendaftaran.");
+      }
+    } else if (regs.length === 0) {
+      setTrackerError("Tidak ada data pendaftaran aktif yang cocok dengan NIK ini.");
+    }
+    // Jika regs.length > 1, state registrations sudah terisi dan user akan melihat picker pendaftaran
+    setIsLoadingTracker(false);
+  };
+
+  const handleSelectRegistration = async (jamaahId: number) => {
+    const selected = await selectRegistration(jamaahId);
+    if (selected) {
+      await loadJamaahData(jamaahId);
+    } else {
+      toast.error("Gagal memilih pendaftaran.");
     }
   };
 
   const handleUpdateData = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!trackerData?.id) return;
     setIsSavingEdit(true);
     try {
       const formData = new FormData();
-      formData.append("auth_passport_number", trackerPassportNumber);
+      formData.append("jamaah_id", trackerData.id.toString());
 
-      // Append fields
+      // Append allowed editable fields
       Object.keys(editFormData).forEach((key) => {
-        if (editFormData[key] !== null && editFormData[key] !== undefined) {
+        if (editFormData[key] !== null && editFormData[key] !== undefined && key !== "id") {
           formData.append(key, editFormData[key]);
         }
       });
@@ -510,9 +553,7 @@ const CalculatorPage: React.FC = () => {
         formData.append("ktp_photo", editKtpPhoto);
       }
 
-      const response = await api.patch("/v1/guest/jamaah-detail/", formData, {
-        headers: { "Content-Type": "multipart/form-data" }
-      });
+      const response = await guestApi.patch("/v1/guest/jamaah-detail/", formData);
 
       const { type, data, message } = response.data;
       if (data) {
@@ -524,7 +565,6 @@ const CalculatorPage: React.FC = () => {
         setEditPassportPhoto(null);
         setEditKtpPhoto(null);
 
-        if (editFormData.passport_number) setTrackerPassportNumber(editFormData.passport_number.toUpperCase());
         toast.success(message || "Data berhasil diperbarui.");
         setShowEditModal(false);
       }
@@ -536,18 +576,34 @@ const CalculatorPage: React.FC = () => {
   };
 
   const handleDownloadDoc = async (docType: "visa" | "ticket") => {
+    if (!trackerData?.id) return;
     setIsDownloadingDoc(docType);
     setDownloadedDoc(null);
     try {
-      const response = await publicApi.post(
+      const response = await guestApi.post(
         `/v1/jamaah/guest-download-document/`,
         {
-          passport_number: trackerPassportNumber,
+          jamaah_id: trackerData.id,
           doc_type: docType,
         },
         { responseType: "blob" }
       );
       
+      // Cegah error JSON backend diunduh sebagai file dokumen
+      if (
+        response.data.type === "application/json" ||
+        (response.data instanceof Blob && response.data.type.includes("json"))
+      ) {
+        const text = await response.data.text();
+        let errMsg = "Dokumen belum tersedia atau tidak dapat diunduh.";
+        try {
+          const parsed = JSON.parse(text);
+          errMsg = parsed.message || errMsg;
+        } catch {}
+        toast.error(errMsg);
+        return;
+      }
+
       let filename = `${docType}_document.pdf`; // fallback default
       const disposition = response.headers['content-disposition'];
       if (disposition && disposition.indexOf('filename=') !== -1) {
@@ -564,6 +620,7 @@ const CalculatorPage: React.FC = () => {
       document.body.appendChild(link);
       link.click();
       link.remove();
+      window.URL.revokeObjectURL(url);
       setDownloadedDoc(docType);
       setTimeout(() => setDownloadedDoc(null), 2500);
     } catch (err) {
@@ -581,7 +638,7 @@ const CalculatorPage: React.FC = () => {
       await downloadTicketImage("guest-qr-code", {
         fullName: trackerData?.full_name || "",
         packageName: trackerData?.package_name || "-",
-        passportNumber: trackerPassportNumber || "-",
+        passportNumber: (trackerData as any)?.passport_number || "-",
         busNumber: trackerData?.bus_number || null,
         seatNumber: trackerData?.seat_number || null,
       });
@@ -868,7 +925,7 @@ const CalculatorPage: React.FC = () => {
         {activeTab === "tracker" && (
           <div className="max-w-4xl mx-auto bg-white border border-gray-100 rounded-3xl p-6 lg:p-10 shadow-[0_20px_50px_-15px_rgba(138,21,56,0.08)]">
             {/* INITIAL STATE & SEARCH FORM */}
-            {!trackerData && !isLoadingTracker && (
+            {!trackerData && !isLoadingTracker && registrations.length <= 1 && (
               <form onSubmit={handleCheckVisa} className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
                 <div className="text-center space-y-2">
                   <div className="w-14 h-14 bg-[#8A1538]/5 rounded-2xl flex items-center justify-center mx-auto text-[#8A1538]">
@@ -876,7 +933,7 @@ const CalculatorPage: React.FC = () => {
                   </div>
                   <h2 className="text-xl font-bold text-gray-900">Cek Pendaftaran & Visa Anda</h2>
                   <p className="text-xs text-gray-500 max-w-sm mx-auto font-light leading-relaxed">
-                    Masukkan nomor paspor untuk melihat status pembayaran, keberangkatan, dan masa aktif visa Anda.
+                    Masukkan 16 digit NIK yang Anda gunakan saat mendaftar untuk melihat status pembayaran, keberangkatan, dan dokumen Anda.
                   </p>
                 </div>
 
@@ -885,16 +942,19 @@ const CalculatorPage: React.FC = () => {
                     <FileText size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input
                       type="text"
-                      placeholder="Nomor Paspor (Contoh: A1234567)"
-                      className="w-full bg-gray-50 border border-gray-200/60 rounded-2xl py-4 pl-12 pr-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 focus:border-[#8A1538] text-sm font-semibold tracking-wide text-gray-900 transition-all placeholder:text-gray-400 uppercase"
-                      value={trackerPassportNumber}
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={16}
+                      placeholder="16 Digit NIK (Nomor Induk Kependudukan)"
+                      className="w-full bg-gray-50 border border-gray-200/60 rounded-2xl py-4 pl-12 pr-4 outline-none focus:ring-2 focus:ring-[#8A1538]/20 focus:border-[#8A1538] text-sm font-semibold tracking-wide text-gray-900 transition-all placeholder:text-gray-400"
+                      value={trackerNik}
                       onChange={(e) => {
-                        setTrackerPassportNumber(e.target.value.toUpperCase());
+                        const val = e.target.value.replace(/\D/g, '').slice(0, 16);
+                        setTrackerNik(val);
                         if (trackerError) setTrackerError(null);
                       }}
                     />
                   </div>
-
 
                   {trackerError && (
                     <div className="bg-rose-50 border border-rose-100 rounded-xl p-3.5 flex gap-3 text-rose-600 animate-in fade-in duration-200">
@@ -905,17 +965,73 @@ const CalculatorPage: React.FC = () => {
 
                   <button
                     type="submit"
-                    disabled={isLoadingTracker}
-                    className="w-full bg-[#8A1538] hover:bg-[#720e2a] text-white font-bold py-4 px-6 rounded-2xl shadow-lg shadow-[#8A1538]/10 hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+                    disabled={isLoadingTracker || trackerNik.length !== 16}
+                    className="w-full bg-[#8A1538] hover:bg-[#720e2a] text-white font-bold py-4 px-6 rounded-2xl shadow-lg shadow-[#8A1538]/10 hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <span>{isLoadingTracker ? "Mencari Data..." : "Cek Detail Jamaah"}</span>
+                    <span>{isLoadingTracker ? "Memverifikasi NIK..." : "Cek Detail Jamaah"}</span>
                   </button>
 
                   <p className="text-[11px] text-gray-400 text-center font-light leading-relaxed max-w-xs mx-auto">
-                    Gunakan nomor paspor yang telah didaftarkan ke sistem.
+                    Kerahasiaan data Anda terlindungi. Sesi Anda hanya tersimpan selama halaman aktif.
                   </p>
                 </div>
               </form>
+            )}
+
+            {/* MULTI REGISTRATION PICKER */}
+            {!trackerData && !isLoadingTracker && registrations.length > 1 && (
+              <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300 max-w-xl mx-auto">
+                <div className="text-center space-y-2">
+                  <div className="w-14 h-14 bg-[#8A1538]/5 rounded-2xl flex items-center justify-center mx-auto text-[#8A1538]">
+                    <User size={26} strokeWidth={2} />
+                  </div>
+                  <h2 className="text-xl font-bold text-gray-900">Pilih Pendaftaran</h2>
+                  <p className="text-xs text-gray-500 max-w-sm mx-auto font-light leading-relaxed">
+                    Ditemukan {registrations.length} data pendaftaran terhubung dengan NIK ini. Silakan pilih salah satu untuk melihat rincian.
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  {registrations.map((reg: any) => (
+                    <div
+                      key={reg.id}
+                      onClick={() => handleSelectRegistration(reg.id)}
+                      className="p-4 rounded-2xl border border-gray-100 hover:border-[#8A1538]/40 hover:bg-[#8A1538]/[0.02] transition-all cursor-pointer shadow-sm flex items-center justify-between group"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-gray-900">
+                            {reg.package_name || (reg.service_type === "visa_only" ? "Layanan Visa Only" : "Paket Keberangkatan")}
+                          </span>
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 uppercase">
+                            {reg.status_display || reg.status}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-400">
+                          {reg.departure_date ? `Keberangkatan: ${reg.departure_date}` : "Belum ada tanggal keberangkatan"}
+                          {reg.service_type_display ? ` • ${reg.service_type_display}` : ""}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="px-4 py-2 rounded-xl bg-[#8A1538] text-white text-xs font-bold group-hover:bg-[#720e2a] transition-colors shrink-0"
+                      >
+                        Lihat Data
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="text-center pt-2">
+                  <button
+                    type="button"
+                    onClick={resetTracker}
+                    className="text-xs text-gray-400 hover:text-rose-600 font-semibold transition-colors"
+                  >
+                    Ganti NIK / Keluar Sesi
+                  </button>
+                </div>
+              </div>
             )}
 
             {/* SKELETON LOADING STATE */}
@@ -1069,12 +1185,32 @@ const CalculatorPage: React.FC = () => {
                           <Upload size={14} /> Perbarui Foto
                         </button>
                       )}
-                      <button
-                        onClick={() => setTrackerData(null)}
-                        className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs text-rose-700 transition-all font-semibold"
-                      >
-                        <ArrowLeft size={14} /> Kembali
-                      </button>
+                      {registrations.length > 1 ? (
+                        <>
+                          <button
+                            onClick={() => setTrackerData(null)}
+                            className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs text-gray-700 transition-all font-semibold"
+                            title="Kembali ke daftar pendaftaran NIK ini"
+                          >
+                            <ArrowLeft size={14} /> Pilih Pendaftaran Lain
+                          </button>
+                          <button
+                            onClick={resetTracker}
+                            className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs text-rose-700 transition-all font-semibold"
+                            title="Keluar dari sesi NIK ini"
+                          >
+                            Keluar
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          onClick={resetTracker}
+                          className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs text-rose-700 transition-all font-semibold"
+                          title="Periksa NIK lain"
+                        >
+                          <ArrowLeft size={14} /> Ganti NIK
+                        </button>
+                      )}
                     </div>
                     {!trackerData.can_edit_data && (
                       <div className="mt-4 bg-amber-50 border border-amber-200/60 rounded-2xl p-4 text-amber-700 text-xs font-semibold text-center leading-relaxed">
@@ -1756,10 +1892,10 @@ const CalculatorPage: React.FC = () => {
                 setIsSavingEdit(true);
                 try {
                   const formData = new FormData();
-                  formData.append("auth_passport_number", trackerPassportNumber);
+                  if (trackerData?.id) formData.append("jamaah_id", trackerData.id.toString());
                   if (editPassportPhoto) formData.append("passport_photo", editPassportPhoto);
                   if (editKtpPhoto) formData.append("ktp_photo", editKtpPhoto);
-                  const response = await api.patch("/v1/guest/jamaah-detail/", formData, {
+                  const response = await guestApi.patch("/v1/guest/jamaah-detail/", formData, {
                     headers: { "Content-Type": "multipart/form-data" }
                   });
                   const { type, data, message } = response.data;
