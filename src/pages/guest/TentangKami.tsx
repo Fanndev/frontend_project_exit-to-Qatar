@@ -112,7 +112,7 @@ const TentangKami: React.FC = () => {
                   <span className="font-serif font-black text-xl text-brand-primary block">
                     Grup
                   </span>
-                  <span className="text-[10px] text-slate-500 font-medium">Layanan Rombongan</span>
+                  <span className="text-[10px] text-slate-500 font-medium">Segera hadir</span>
                 </div>
               </div>
             </div>
@@ -141,7 +141,7 @@ const TentangKami: React.FC = () => {
                   <strong>{company.brand}</strong> adalah brand perjalanan yang dikelola oleh <strong>{company.legalName}</strong>. Kami berfokus pada layanan perjalanan Exit Qatar dan kebutuhan visa bagi pelanggan yang ingin kembali ke Arab Saudi.
                 </p>
                 <p>
-                  Kami menyediakan pilihan perjalanan Exit Qatar, Visa Only, Re-Activation Visa, dan layanan grup. Fasilitas, jadwal, persyaratan dokumen, serta biaya setiap layanan dapat dilihat pada paket yang tersedia sebelum pendaftaran.
+                  Kami menyediakan pilihan perjalanan Exit Qatar dan Visa Only. Re-Activation Visa dan Paket LA Group sedang dipersiapkan dan segera hadir. Fasilitas, jadwal, persyaratan dokumen, serta biaya layanan yang tersedia dapat dilihat pada paket sebelum pendaftaran.
                 </p>
                 <p>
                   Tim kami membantu pelanggan memahami tahapan pendaftaran, menyiapkan dokumen yang diperlukan, dan memperoleh informasi terkait perjalanan atau pengajuan visa sesuai layanan yang dipilih.
@@ -383,16 +383,12 @@ const TentangKami: React.FC = () => {
                   Re-Activation Visa
                 </h4>
                 <p className="text-xs text-slate-600 leading-relaxed font-normal mb-4">
-                  Konsultasikan kebutuhan dokumen dan persyaratan reaktivasi visa dengan tim kami.
+                  Layanan pengaktifan kembali visa sedang dipersiapkan dan belum tersedia untuk pemesanan.
                 </p>
               </div>
-              <Link
-                to="/kontak"
-                className="text-xs font-bold text-indigo-800 hover:underline inline-flex items-center gap-1"
-              >
-                <span>Konsultasi Syarat</span>
-                <ArrowRight size={12} />
-              </Link>
+              <span className="self-start rounded-full bg-indigo-100/70 px-3 py-1 text-xs font-bold text-indigo-800">
+                Segera hadir
+              </span>
             </div>
 
             {/* Service 4 */}
@@ -405,16 +401,12 @@ const TentangKami: React.FC = () => {
                   Paket LA Group Organizer
                 </h4>
                 <p className="text-xs text-slate-600 leading-relaxed font-normal mb-4">
-                  Tanyakan pilihan layanan dan jadwal yang tersedia untuk perjalanan rombongan.
+                  Layanan perjalanan rombongan sedang dipersiapkan dan belum tersedia untuk pemesanan.
                 </p>
               </div>
-              <Link
-                to="/kontak"
-                className="text-xs font-bold text-emerald-800 hover:underline inline-flex items-center gap-1"
-              >
-                <span>Reservasi Grup</span>
-                <ArrowRight size={12} />
-              </Link>
+              <span className="self-start rounded-full bg-emerald-100/70 px-3 py-1 text-xs font-bold text-emerald-800">
+                Segera hadir
+              </span>
             </div>
           </div>
         </div>

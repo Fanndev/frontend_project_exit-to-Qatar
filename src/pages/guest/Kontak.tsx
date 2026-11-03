@@ -3,7 +3,7 @@ import {
   PhoneCall,
   Mail
 } from "lucide-react";
-import Navbar from "../../components/guest/Navbar";
+import GuestPageHero from "../../components/guest/GuestPageHero";
 import useStaffContactStore from "../../stores/staffContactStore";
 import type { StaffContact } from "../../types/staffContact";
 import { company } from "../../config/company";
@@ -115,42 +115,11 @@ const Kontak: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#FAFAFA] font-sans flex flex-col pb-32 lg:pb-0 selection:bg-[#8A1538] selection:text-white">
-      <Navbar activeKey="kontak" />
-
-      {/* --- HEADER SECTION --- */}
-      <section className="relative w-full pt-24 pb-24 lg:pt-40 lg:pb-36 bg-[#8A1538] rounded-b-[40px] lg:rounded-b-[80px] overflow-hidden shadow-xl shadow-[#8A1538]/10 shrink-0">
-        <div className="absolute inset-0 z-0 flex items-center justify-center opacity-10">
-          <img
-            src="/images/logo_exit_by_misykat.png"
-            alt="Logo Watermark"
-            className="w-auto h-[80%] object-contain pointer-events-none"
-          />
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-b from-[#8A1538] to-transparent z-0"></div>
-
-        <div className="relative z-10 max-w-[1280px] w-full mx-auto px-6 lg:px-8 text-center">
-          <h2 className="text-[#D4AF37] font-bold tracking-widest text-[12px] lg:text-[14px] uppercase mb-2 drop-shadow-md">Layanan Pelanggan</h2>
-          <h1 className="text-[32px] lg:text-[56px] font-black text-white leading-[1.1] mb-6">Pusat Bantuan &<br className="hidden lg:block" /> Chat Support</h1>
-          <p className="text-white/80 text-[15px] lg:text-[18px] leading-relaxed max-w-xl mx-auto">
-            Butuh bantuan terkait visa, bagasi, atau jadwal keberangkatan? Tim kami memonitor pertanyaan Anda <span className="font-bold text-white">24/7.</span>
-          </p>
-        </div>
-      </section>
+    <div className="min-h-[100dvh] bg-brand-bg font-sans flex flex-col pb-32 lg:pb-0 selection:bg-[#8A1538] selection:text-white">
+      <GuestPageHero activeKey="kontak" eyebrow="Layanan pelanggan" title="Pusat Bantuan & Kontak" description="Hubungi tim kami untuk pertanyaan terkait layanan, visa, atau jadwal keberangkatan." />
 
       {/* --- CONTENT SECTION --- */}
-      <div className="flex-1 max-w-[1280px] w-full mx-auto px-6 lg:px-8 -mt-16 lg:-mt-24 relative z-20 pb-20">
-        <section className="mb-8 rounded-[28px] border border-gray-100 bg-white p-6 shadow-lg shadow-black/5 lg:p-8" aria-labelledby="company-contact-title">
-          <h2 id="company-contact-title" className="mb-2 text-xl font-bold text-[#8A1538]">Kontak Resmi {company.brand}</h2>
-          <p className="mb-4 text-sm text-gray-600">{company.brand} adalah brand perjalanan yang dikelola oleh {company.legalName}.</p>
-          <address className="grid gap-3 not-italic text-sm text-gray-700 lg:grid-cols-2">
-            <p className="m-0"><strong>Alamat Kantor:</strong><br />{company.address}</p>
-            <div className="space-y-2">
-              <p className="m-0"><strong>Email:</strong> <a href={`mailto:${company.email}`} className="break-all font-semibold text-[#8A1538] underline">{company.email}</a></p>
-              <p className="m-0"><strong>WhatsApp:</strong> <a href={company.whatsappUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#8A1538] underline">{company.whatsappDisplay}</a></p>
-            </div>
-          </address>
-        </section>
+      <div className="flex-1 max-w-[1280px] w-full mx-auto px-6 lg:px-8 -mt-8 lg:-mt-12 relative z-20 pb-20">
         <div className="grid gap-6 lg:grid-cols-12">
             {/* Agen Resmi & Staff Box */}
             <div className="bg-white border border-gray-100 rounded-[32px] p-8 shadow-[0_15px_40px_-20px_rgba(0,0,0,0.05)] space-y-6 lg:col-span-7">
@@ -257,7 +226,7 @@ const Kontak: React.FC = () => {
                   className="bg-white border border-gray-100 rounded-[32px] p-8 flex flex-col justify-center group hover:border-[#8A1538]/30 hover:shadow-md transition-all shadow-sm cursor-pointer"
                   style={{ textDecoration: 'none' }}
                 >
-                  <div className="w-12 h-12 rounded-[16px] bg-[#FAFAFA] group-hover:bg-[#8A1538]/5 flex items-center justify-center mb-4 transition-colors">
+                  <div className="w-12 h-12 rounded-[16px] bg-brand-bg group-hover:bg-[#8A1538]/5 flex items-center justify-center mb-4 transition-colors">
                     <Mail size={24} className="text-[#111] group-hover:text-[#8A1538] transition-colors" />
                   </div>
                   <h3 className="text-[18px] font-bold text-[#111] mb-1">Pengaduan & Kotak Saran</h3>

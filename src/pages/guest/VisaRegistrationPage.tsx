@@ -1,29 +1,10 @@
+import GuestServiceComingSoon from "../../components/guest/GuestServiceComingSoon";
+import { guestBookableVariants, isGuestPackageBookable } from "../../utils/guestServiceAvailability";
+import GuestPageHero from "../../components/guest/GuestPageHero";
 import React, { useState, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Camera,
-  CheckCircle2,
-  Loader2,
-  AlertCircle,
-  CreditCard,
-  User,
-  Phone,
-  Mail,
-  MapPin,
-  Briefcase,
-  Upload,
-  IdCard,
-  Copy,
-  ShieldCheck,
-  Building2,
-  Banknote,
-  RefreshCw,
-  ShieldAlert,
-  Users,
-} from "lucide-react";
+
+import { ChevronLeft, ChevronRight, Camera, CheckCircle2, Loader2, AlertCircle, User, Upload, IdCard, Copy, ShieldCheck, Banknote, ShieldAlert } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -37,7 +18,7 @@ import { useJamaahStore } from "../../stores/useJamaahStore";
 import usePaymentStore from "../../stores/paymentStore";
 import api, { publicApi } from "../../services/axios";
 import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
-import { OsmAddressAutocomplete } from "../../components/guest/OsmAddressAutocomplete";
+
 import { useBookingStore } from "../../stores/bookingStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { getSarRate, convertIdrToSar } from "../../utils/currency";
@@ -153,13 +134,14 @@ const VisaRegistrationPage: React.FC = () => {
   const [isLoadingBankAccounts, setIsLoadingBankAccounts] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
+  const bookableVariants = React.useMemo(() => guestBookableVariants(selectedPaket?.variants), [selectedPaket]);
   const [selectedVariant, setSelectedVariant] = useState<any | null>(null);
 
   useEffect(() => {
-    if (selectedPaket && selectedPaket.variants && selectedPaket.variants.length > 0 && !selectedVariant) {
-      setSelectedVariant(selectedPaket.variants[0]);
+    if (!bookableVariants.some(variant => variant.id === selectedVariant?.id)) {
+      setSelectedVariant(bookableVariants[0] ?? null);
     }
-  }, [selectedPaket, selectedVariant]);
+  }, [bookableVariants, selectedVariant]);
 
   useEffect(() => {
     if (selectedPaket) {
@@ -192,9 +174,13 @@ const VisaRegistrationPage: React.FC = () => {
     );
   }
 
+  if (!isGuestPackageBookable(selectedPaket)) {
+    return <GuestServiceComingSoon name={selectedPaket.name} />;
+  }
+
   if (!selectedPaket.is_open) {
     return (
-      <div className="min-h-screen bg-[#FDFDFD] flex items-center justify-center p-6 text-center">
+      <div className="min-h-screen bg-brand-bg flex items-center justify-center p-6 text-center">
         <div className="bg-white p-8 rounded-3xl shadow-xl max-w-sm border border-rose-100">
            <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-4" />
            <h2 className="text-lg font-black text-gray-900 uppercase tracking-tight">Pendaftaran Ditutup</h2>
@@ -429,7 +415,7 @@ const VisaRegistrationPage: React.FC = () => {
   // ─────────────────────────────────────────────────────────────────────────────
   if (screen === "payment_view" && paymentResult && selectedPaket) {
     return (
-      <div className="min-h-screen bg-[#FDFDFD] pb-32">
+      <div className="min-h-screen bg-brand-bg pb-32">
         <div className="bg-white px-6 pt-12 pb-6 flex items-center justify-between sticky top-0 z-30 border-b border-gray-50">
           <button onClick={() => setScreen("form")} className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-900 transition-all active:scale-90">
             <ChevronLeft size={20} />
@@ -539,7 +525,7 @@ const VisaRegistrationPage: React.FC = () => {
   // ─────────────────────────────────────────────────────────────────────────────
   if (screen === "upload_proof" && selectedPaket) {
     return (
-      <div className="min-h-screen bg-[#FDFDFD] pb-32">
+      <div className="min-h-screen bg-brand-bg pb-32">
         <div className="bg-white px-6 pt-12 pb-6 flex items-center justify-between sticky top-0 z-30 border-b border-gray-50">
           <button onClick={() => setScreen("form")} className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-900 transition-all active:scale-90">
             <ChevronLeft size={20} />
@@ -633,7 +619,7 @@ const VisaRegistrationPage: React.FC = () => {
   // ─────────────────────────────────────────────────────────────────────────────
   if (screen === "success") {
     return (
-      <div className="min-h-screen bg-[#FDFDFD] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-brand-bg flex items-center justify-center p-6">
         <div className="bg-white w-full max-w-sm rounded-[40px] p-8 shadow-2xl animate-in zoom-in-95 duration-300 relative overflow-hidden">
           <div className="flex flex-col items-center text-center space-y-6">
             <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center text-emerald-500 shadow-inner">
@@ -685,9 +671,10 @@ const VisaRegistrationPage: React.FC = () => {
 
   return (
     <>
-    <div className="min-h-screen bg-[#FDFDFD] pb-32 font-sans selection:bg-[#8A1538] selection:text-white">
+    <div className="min-h-screen bg-brand-bg pb-32 font-sans selection:bg-[#8A1538] selection:text-white">
+      <GuestPageHero title="Pendaftaran Visa Only" description="Lengkapi identitas dan dokumen untuk pengajuan layanan Visa Only." activeKey="jadwal-bus" />
       {/* Navbar Header */}
-      <div className="bg-white px-6 pt-12 pb-6 flex items-center justify-between sticky top-0 z-30 border-b border-gray-50/80">
+      <div className="mx-auto -mt-8 max-w-[960px] rounded-2xl bg-white px-6 py-5 shadow-sm flex items-center justify-between relative z-20 border-b border-gray-50/80">
         <button
           onClick={() => {
             if (currentStep > 1) {
@@ -702,7 +689,7 @@ const VisaRegistrationPage: React.FC = () => {
           <ChevronLeft size={20} />
         </button>
         <div className="text-center">
-          <h1 className="text-lg font-black text-gray-900 uppercase tracking-tight">Pendaftaran</h1>
+          <h2 className="text-lg font-serif font-bold text-gray-900">Langkah Pendaftaran</h2>
           <p className="text-[10px] text-[#D4AF37] font-bold uppercase tracking-widest">Visa Only</p>
         </div>
         <div className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center text-xs font-black text-[#8A1538]">
@@ -711,7 +698,7 @@ const VisaRegistrationPage: React.FC = () => {
       </div>
 
       {/* Main Container */}
-      <div className="max-w-xl mx-auto px-6 mt-8 space-y-8">
+      <div className="max-w-[960px] mx-auto px-6 mt-8 rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm sm:p-8 space-y-8">
         {/* Step Progress Indicators */}
         <div className="flex gap-2">
           {[1, 2, 3].map((step) => (
@@ -766,11 +753,11 @@ const VisaRegistrationPage: React.FC = () => {
             )}
 
             {/* Pilihan Program Card */}
-            {selectedPaket?.variants && selectedPaket.variants.length > 0 && (
+            {bookableVariants.length > 0 && (
               <div className="space-y-3 mt-2">
                 <p className="text-sm font-bold text-gray-900 uppercase tracking-wider">Pilih Program</p>
                 <div className="space-y-3">
-                  {selectedPaket.variants.map((v: any) => (
+                  {bookableVariants.map((v: any) => (
                     <div
                       key={v.id}
                       onClick={() => setSelectedVariant(v)}

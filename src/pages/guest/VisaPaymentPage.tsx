@@ -1,15 +1,7 @@
+import GuestPageHero from "../../components/guest/GuestPageHero";
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { 
-  ChevronLeft, 
-  Receipt, 
-  Loader2,
-  Camera,
-  Building2,
-  CheckCircle2,
-  Copy,
-  Landmark,
-} from "lucide-react";
+import { Receipt, Loader2, Camera, Building2, CheckCircle2, Copy, Landmark } from "lucide-react";
 import useVisaStore from "../../stores/useVisaStore";
 
 type PaymentMethodType = "manual_transfer";
@@ -77,7 +69,7 @@ const VisaPaymentPage: React.FC = () => {
 
   if (isLoading && !currentVisa) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA]">
+      <div className="min-h-screen flex items-center justify-center bg-brand-bg">
         <Loader2 className="animate-spin text-[#8B1E3F]" size={48} />
       </div>
     );
@@ -85,7 +77,7 @@ const VisaPaymentPage: React.FC = () => {
 
   if (!currentVisa) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F8F9FA] p-6 text-center space-y-4">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-brand-bg p-6 text-center space-y-4">
         <h2 className="text-2xl font-black text-gray-900">Visa Tidak Ditemukan</h2>
         <button onClick={() => navigate("/")} className="bg-[#8B1E3F] text-white px-6 py-3 rounded-xl font-bold">Kembali ke Beranda</button>
       </div>
@@ -133,21 +125,9 @@ const VisaPaymentPage: React.FC = () => {
   const activeAmount = (paymentType === "full" || paymentType === "lunas") ? currentVisa.visa_price : currentVisa.visa_dp;
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] pb-32">
+    <div className="min-h-screen bg-brand-bg pb-32">
       {/* Header */}
-      <div className="bg-white px-6 pt-12 pb-6 flex items-center gap-4 sticky top-0 z-10 border-b border-gray-100 shadow-sm">
-        <span
-          role="button"
-          onClick={() => navigate("/")}
-          className="p-2 -ml-2 text-gray-500 hover:bg-gray-50 rounded-full transition-colors cursor-pointer flex items-center justify-center"
-        >
-          <ChevronLeft size={24} />
-        </span>
-        <div>
-          <h1 className="text-xl font-bold text-[#111]">Pembayaran Visa</h1>
-          <p className="text-xs text-gray-400 font-medium">#{id}</p>
-        </div>
-      </div>
+      <GuestPageHero title="Pembayaran Visa" description="Periksa tagihan dan unggah bukti pembayaran layanan visa Anda." activeKey="jadwal-bus" backTo="/" backLabel="Kembali" />
 
       <div className="p-6 space-y-8 max-w-2xl mx-auto">
         {/* Invoice Summary Card */}

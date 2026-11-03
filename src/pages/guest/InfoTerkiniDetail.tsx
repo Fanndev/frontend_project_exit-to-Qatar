@@ -1,17 +1,10 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import {
-  ChevronLeft,
-  MapPin,
-  Clock,
-  ExternalLink,
-  Newspaper,
-  Loader2,
-  AlertCircle,
-  Star
-} from "lucide-react";
+import { ChevronLeft, MapPin, Calendar, ExternalLink, Star, Building2 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 import useDestinationStore from "../../stores/destinationStore";
+import { informationView } from "../../utils/information";
+import { ImageIcon, AlertCircle, Loader2 } from "lucide-react";
 
 const InfoTerkiniDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -21,153 +14,183 @@ const InfoTerkiniDetail: React.FC = () => {
   useEffect(() => {
     if (id) {
       getDetailData(Number(id));
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }, [id, getDetailData]);
 
+  const destinationData = useMemo(() => selectedDestination?.id === Number(id)
+    ? informationView(selectedDestination) : null, [selectedDestination, id]);
+
   return (
-    <div className="min-h-[100dvh] bg-[#F5F5F7] font-sans flex flex-col pb-32 lg:pb-24 selection:bg-[#8A1538] selection:text-white">
+    <div className="min-h-[100dvh] bg-brand-bg font-sans overflow-x-hidden selection:bg-brand-primary selection:text-white pb-20 sm:pb-24 lg:pb-0">
       <Navbar activeKey="info terkini" />
 
-      {/* Hero Header with Back Button */}
-      <section className="relative w-full pt-28 pb-16 lg:pt-36 lg:pb-24 bg-[#8A1538] rounded-b-[48px] lg:rounded-b-[64px] overflow-hidden shadow-2xl shadow-[#8A1538]/20">
-        <div className="absolute inset-0 z-0 flex items-center justify-center opacity-[0.07]">
+      {/* ─── 1. HERO HEADER (KONSISTEN DENGAN LANDING, JADWAL BUS & REGISTER) ─── */}
+      <section className="relative w-full min-h-[560px] sm:min-h-[620px] lg:min-h-[680px] xl:min-h-[720px] flex items-center justify-center overflow-hidden pt-28 sm:pt-32 lg:pt-36 pb-28 sm:pb-36 lg:pb-44 text-center text-white">
+        {/* Background Image & Atmospheric Warm Sunset Layers */}
+        <div className="absolute inset-0 z-0">
           <img
-            src="/images/logo_exit_by_misykat.png"
-            alt="Logo Watermark"
-            className="w-auto h-[80%] object-contain pointer-events-none"
+            src="/assets/Background_SectionHero_MenuLayanan.jpeg"
+            alt="Doha Skyline Backdrop"
+            className="w-full h-full object-cover object-[center_35%] pointer-events-none select-none"
+            fetchPriority="high"
           />
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-br from-[#6b0f2a] via-[#8A1538] to-[#a31d45] z-0" />
-        
-        <div className="max-w-[800px] mx-auto px-6 relative z-10">
-          <button
-            onClick={() => navigate("/infoterkini")}
-            className="inline-flex items-center gap-2 text-white/80 hover:text-white bg-white/10 hover:bg-white/20 px-4 py-2 rounded-full font-bold text-xs uppercase tracking-wider transition-all mb-8 backdrop-blur-sm"
-          >
-            <ChevronLeft size={16} /> Kembali ke List
-          </button>
 
-          {isLoading ? (
-            <div className="h-20 flex items-center">
-              <Loader2 className="animate-spin text-white/55" size={32} />
+          {/* Top Navbar Dark Gradient Transition */}
+          <div className="absolute top-0 left-0 right-0 w-full pointer-events-none select-none z-[1]">
+            <img
+              src="/assets/TopBackgroundNavbar_heroSection.png"
+              alt="Top Navbar Shadow"
+              className="w-full h-32 sm:h-44 md:h-56 lg:h-64 object-fill object-top select-none pointer-events-none opacity-85 mix-blend-multiply"
+            />
+          </div>
+
+          {/* Atmospheric Brand Maroon Overlays */}
+          <div className="absolute inset-0 bg-black/40 pointer-events-none z-[2]" />
+          <div className="absolute inset-0 bg-brand-primary/25 mix-blend-multiply pointer-events-none z-[3]" />
+
+          {/* Soft Bottom Transition Fade ke bg-brand-bg */}
+          <div className="absolute bottom-0 left-0 right-0 h-36 sm:h-48 md:h-56 bg-gradient-to-t from-brand-bg via-brand-bg/85 via-50% to-transparent pointer-events-none z-[4]" />
+        </div>
+
+        {/* Hero Content Container (Standard width 1280px) */}
+        <div className="relative z-10 max-w-[1280px] w-full mx-auto px-5 sm:px-8 lg:px-12">
+          {/* Top Bar: Tombol Kembali ke List */}
+          <div className="flex items-center justify-start mb-6 sm:mb-8">
+            <button
+              type="button"
+              onClick={() => navigate("/infoterkini")}
+              className="inline-flex items-center gap-2 text-white/90 hover:text-white bg-white/15 hover:bg-white/25 border border-white/25 px-4 sm:px-5 py-2 rounded-full font-bold text-xs uppercase tracking-wider transition-all backdrop-blur-md shadow-sm active:scale-95 cursor-pointer"
+            >
+              <ChevronLeft size={16} />
+              <span>Kembali ke List</span>
+            </button>
+          </div>
+
+          <div className="max-w-3xl mx-auto space-y-3.5 sm:space-y-4">
+            {/* Tag Badge Pill: DESTINASI QATAR */}
+            <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-brand-gold text-gray-950 text-[11px] sm:text-xs font-bold tracking-widest uppercase shadow-md backdrop-blur-xs">
+              <span>{destinationData?.categoryBadge || "INFORMASI"}</span>
             </div>
-          ) : isError || !selectedDestination ? (
-            <h1 className="text-white text-2xl font-black">Informasi Tidak Ditemukan</h1>
-          ) : (
-            <div className="space-y-4">
-              <span className={`inline-block text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full ${
-                selectedDestination.category === "saudi"
-                  ? "bg-amber-500/20 text-amber-200 border border-amber-500/30"
-                  : selectedDestination.category === "terkini"
-                  ? "bg-blue-500/20 text-blue-200 border border-blue-500/30"
-                  : "bg-white/10 text-white border border-white/20"
-              }`}>
-                {selectedDestination.category_display || "Informasi"}
-              </span>
-              <h1 className="text-[28px] lg:text-[40px] font-black text-white leading-tight drop-shadow-md">
-                {selectedDestination.title}
-              </h1>
-              
-              <div className="flex flex-wrap items-center gap-4 text-white/60 text-xs font-semibold pt-2 border-t border-white/10">
-                <div className="flex items-center gap-1.5">
-                  <Clock size={14} />
-                  <span>
-                    {new Date(selectedDestination.updated_at).toLocaleDateString("id-ID", {
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric"
-                    })}
-                  </span>
-                </div>
-                {selectedDestination.location && (
-                  <div className="flex items-center gap-1.5">
-                    <MapPin size={14} />
-                    <span>{selectedDestination.location}</span>
-                  </div>
-                )}
+
+            {/* Title Destinasi (Semua Huruf Kapital, Serif Megah) */}
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-serif font-bold text-white tracking-tight uppercase leading-[1.08] drop-shadow-[0_2px_14px_rgba(0,0,0,0.6)]">
+              {isLoading ? "Memuat informasi…" : destinationData?.title || "Informasi tidak ditemukan"}
+            </h1>
+
+            {/* Meta Info: Tanggal & Lokasi */}
+            <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-white/90 text-xs sm:text-sm font-medium pt-1">
+              <div className="flex items-center gap-1.5">
+                <Calendar size={15} className="text-brand-gold" />
+                <span>{destinationData?.date || "Tanggal belum tersedia"}</span>
+              </div>
+              <span className="hidden sm:inline text-white/40">•</span>
+              <div className="flex items-center gap-1.5">
+                <MapPin size={15} className="text-brand-gold" />
+                <span>{destinationData?.locationArea || "Lokasi belum tersedia"}</span>
               </div>
             </div>
-          )}
+          </div>
         </div>
       </section>
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-[800px] w-full mx-auto px-6 -mt-8 relative z-20">
-        {isLoading ? (
-          <div className="bg-white rounded-[32px] p-8 shadow-xl border border-gray-100 flex flex-col items-center justify-center min-h-[300px]">
-            <Loader2 className="animate-spin text-[#8A1538] mb-3" size={32} />
-            <p className="text-gray-400 text-sm">Memuat detail informasi...</p>
-          </div>
-        ) : isError || !selectedDestination ? (
-          <div className="bg-white rounded-[32px] p-8 shadow-xl border border-gray-100 flex flex-col items-center justify-center min-h-[300px] text-center">
-            <AlertCircle className="text-rose-500 mb-3" size={40} />
-            <h3 className="text-lg font-black text-gray-900 mb-1">Gagal Memuat Data</h3>
-            <p className="text-gray-400 text-sm mb-6">Informasi tidak ditemukan atau server bermasalah.</p>
-            <button
-              onClick={() => navigate("/infoterkini")}
-              className="bg-[#8A1538] hover:bg-[#7a1a36] text-white font-bold px-6 py-3 rounded-full text-sm transition-all"
-            >
-              Kembali ke List
-            </button>
-          </div>
-        ) : (
-          <article className="bg-white rounded-[32px] p-6 lg:p-10 shadow-xl border border-gray-100/60 space-y-8 overflow-hidden">
-            {/* Hero Image */}
-            <div className="w-full aspect-[16/10] rounded-[24px] overflow-hidden shadow-inner bg-gray-100 relative">
-              <img
-                src={selectedDestination.image}
-                alt={selectedDestination.title}
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute top-4 left-4 flex gap-2">
-                <span className="bg-[#D4AF37] px-3 py-1 rounded-full text-white text-[10px] font-black tracking-widest uppercase flex items-center gap-1 shadow-sm">
-                  <Star size={10} className="fill-white" /> Rekomendasi
-                </span>
-              </div>
+      {/* ─── 2. MAIN CARD DETAIL CONTAINER (Sesuai Referensi Detail_Informasi_Terkini.png) ─ */}
+      <main className="max-w-[880px] w-full mx-auto px-4 sm:px-6 -mt-16 sm:-mt-24 lg:-mt-28 relative z-20 mb-16 sm:mb-20">
+        {isLoading && <p role="status" className="rounded-3xl bg-white p-10 text-center"><Loader2 aria-hidden="true" className="mx-auto mb-3 animate-spin" />Memuat detail informasi…</p>}
+        {!isLoading && (isError || !destinationData) && <div role="alert" className="rounded-3xl bg-white p-10 text-center"><AlertCircle aria-hidden="true" className="mx-auto mb-3 text-brand-primary" /><p>Informasi tidak ditemukan atau server belum dapat dihubungi.</p><button type="button" onClick={() => id && void getDetailData(Number(id))} className="mt-4 rounded-full bg-brand-primary px-5 py-3 text-white">Coba lagi</button></div>}
+        {!isLoading && !isError && destinationData && (
+        <div className="bg-white rounded-3xl sm:rounded-[32px] p-5 sm:p-8 lg:p-10 border border-gray-200/90 shadow-[0_20px_50px_rgba(77,0,33,0.08)] space-y-8">
+          {/* Main Featured Photo Container */}
+          <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-2xl sm:rounded-[24px] overflow-hidden bg-gray-100 shadow-inner">
+            {destinationData?.image ? <img src={destinationData.image} alt={destinationData.title} className="w-full h-full object-cover" loading="eager" /> : <div className="flex h-full flex-col items-center justify-center gap-2 text-gray-400"><ImageIcon aria-hidden="true" size={40} /><span className="text-sm">Foto belum tersedia</span></div>}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent pointer-events-none" />
+
+            {/* Badge Rekomendasi di Sudut Kiri Atas */}
+            <div className="absolute top-4 left-4">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-brand-primary text-white text-[11px] font-bold tracking-wider uppercase shadow-md backdrop-blur-xs border border-white/10">
+                <Star size={13} className="fill-brand-gold text-brand-gold" />
+                <span>{destinationData?.categoryBadge || "Informasi"}</span>
+              </span>
             </div>
+          </div>
 
-            {/* Sub-header / Place name */}
-            <div className="space-y-4">
-              <h3 className="text-[#8A1538] font-black text-xs uppercase tracking-widest flex items-center gap-2">
-                <Newspaper size={16} className="text-[#D4AF37]" /> {selectedDestination.place_name || "Detail Informasi"}
-              </h3>
-
-              {/* Rich Body Content */}
-              <div
-                className="text-gray-700 text-[15px] font-medium leading-[1.8] w-full max-w-full overflow-hidden [&>p]:my-3 [&>h1]:text-gray-900 [&>h1]:font-black [&>h2]:text-gray-900 [&>h2]:font-black [&>h3]:text-gray-900 [&>h3]:font-black [&>a]:text-[#8A1538] [&>strong]:text-gray-900 [&>img]:max-w-full [&>img]:h-auto [&_*]:max-w-full [&_*]:!break-words [&_*]:![word-break:normal] [&_*]:![overflow-wrap:break-word]"
-                style={{ wordBreak: "normal", overflowWrap: "break-word" }}
-                dangerouslySetInnerHTML={{ __html: selectedDestination.content || "" }}
-              />
+          {/* Sub Header: Icon Gedung & Nama Destinasi */}
+          <div className="flex items-center gap-3.5 pb-5 border-b border-gray-100">
+            <div className="w-12 h-12 rounded-xl bg-brand-primary/10 text-brand-primary flex items-center justify-center shrink-0 border border-brand-primary/15 shadow-2xs">
+              <Building2 size={24} />
             </div>
+            <div>
+              <span className="text-[11px] font-bold text-brand-gold uppercase tracking-wider block">
+                INFORMASI PERJALANAN
+              </span>
+              <h2 className="text-xl sm:text-2xl font-serif font-bold text-gray-900 leading-tight">
+                {destinationData?.title}
+              </h2>
+            </div>
+          </div>
 
-            {/* Location Link */}
-            {selectedDestination.map_link && (
-              <div className="space-y-3 pt-6 border-t border-gray-100">
-                <h4 className="text-gray-900 font-extrabold text-sm uppercase tracking-wider flex items-center gap-2">
-                  <MapPin size={16} className="text-[#D4AF37]" /> Lokasi Terkait
-                </h4>
-                <a
-                  href={selectedDestination.map_link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between w-full p-5 bg-gray-50 rounded-[20px] border border-gray-100 hover:border-[#8A1538]/20 hover:bg-[#8A1538]/5 transition-all group"
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="w-11 h-11 rounded-2xl bg-[#8A1538]/10 text-[#8A1538] flex items-center justify-center shrink-0">
-                      <MapPin size={20} />
-                    </div>
-                    <div className="text-left">
-                      <p className="font-black text-gray-900 text-sm">Buka di Google Maps</p>
-                      <p className="text-[12px] text-gray-400 font-medium">Lihat peta dan petunjuk arah lengkap</p>
-                    </div>
-                  </div>
-                  <ExternalLink size={18} className="text-gray-300 group-hover:text-[#8A1538] transition-colors shrink-0" />
-                </a>
+          {/* SECTION 1: INFORMASI */}
+          <div className="space-y-3">
+            <h3 className="text-sm sm:text-base font-serif font-bold text-brand-primary uppercase tracking-wider flex items-center gap-2">
+              <span>INFORMASI</span>
+            </h3>
+            <div
+              className="guest-rich-text min-w-0 max-w-full text-xs sm:text-[13.5px] text-gray-600 font-normal leading-relaxed text-justify sm:text-left [&>p]:mb-3 [&>ul]:list-disc [&>ul]:pl-5 [&>ol]:list-decimal [&>ol]:pl-5"
+              dangerouslySetInnerHTML={{ __html: destinationData.content }}
+            />
+          </div>
+
+          {/* SECTION 6: LOKASI TERKAIT (GOOGLE MAPS CARD) */}
+          <div className={`space-y-3 pt-2 ${destinationData?.mapLink ? "" : "hidden"}`}>
+            <h3 className="text-sm sm:text-base font-serif font-bold text-brand-primary uppercase tracking-wider flex items-center gap-2">
+              <MapPin size={16} className="text-brand-gold" />
+              <span>LOKASI TERKAIT</span>
+            </h3>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 bg-brand-bg rounded-2xl border border-brand-primary/15 shadow-2xs gap-4 hover:border-brand-primary/30 transition-all">
+              <div className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-full bg-brand-primary text-white flex items-center justify-center shrink-0 shadow-sm">
+                  <MapPin size={18} />
+                </div>
+                <div>
+                  <h4 className="text-xs sm:text-sm font-bold text-gray-900 flex items-center gap-1.5">
+                    <span>Buka di Google Maps</span>
+                    <ExternalLink size={13} className="text-gray-400" />
+                  </h4>
+                  <p className="text-[11px] text-gray-500 font-normal mt-0.5">
+                    Lihat peta dan petunjuk arah lengkap menuju {destinationData?.title || "lokasi"}.
+                  </p>
+                </div>
               </div>
-            )}
-          </article>
+
+              <a
+                href={destinationData?.mapLink || undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-2.5 bg-white hover:bg-brand-primary hover:text-white text-gray-800 border border-gray-200 hover:border-brand-primary text-xs font-bold rounded-xl transition-all text-center shrink-0 cursor-pointer shadow-2xs"
+              >
+                Buka Peta
+              </a>
+            </div>
+          </div>
+        </div>
+
         )}
+
+        {/* Bottom Navigation CTA Button */}
+        <div className="mt-8 text-center">
+          <button
+            type="button"
+            onClick={() => navigate("/infoterkini")}
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white hover:bg-gray-50 border border-gray-200/90 text-xs sm:text-sm font-bold text-gray-800 shadow-sm transition-all active:scale-95 cursor-pointer"
+          >
+            <ChevronLeft size={16} />
+            <span>Kembali ke Katalog Info Terkini</span>
+          </button>
+        </div>
       </main>
+
+      {/* ─── 3. FOOTER ──────────────────────────────────────────────────────── */}
     </div>
   );
 };

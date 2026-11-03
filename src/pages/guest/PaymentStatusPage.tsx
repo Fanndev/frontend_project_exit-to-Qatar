@@ -1,3 +1,4 @@
+import GuestPageHero from "../../components/guest/GuestPageHero";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import {
@@ -176,7 +177,9 @@ const PaymentStatusPage: React.FC = () => {
   const pollProgress = Math.min((pollCount / MAX_POLL_ATTEMPTS) * 100, 100);
 
   return (
-    <div className="min-h-screen bg-white flex flex-col items-center justify-center p-8 text-center">
+    <div className="min-h-screen bg-brand-bg pb-28 text-center">
+      <GuestPageHero title="Status Pembayaran" description="Pantau status pembayaran dan langkah selanjutnya untuk pendaftaran Anda." />
+      <div className="relative z-20 mx-auto -mt-8 flex max-w-xl flex-col items-center rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm sm:p-8">
 
       {/* ── PENDING STATE ── */}
       {status === "pending" && (
@@ -447,7 +450,8 @@ const PaymentStatusPage: React.FC = () => {
 
       {/* Background decoration */}
       <div className="fixed bottom-0 left-0 w-full overflow-hidden opacity-[0.03] pointer-events-none">
-        <h1 className="text-[20vw] font-black text-[#8B1E3F] whitespace-nowrap -mb-10">EXIT BY MISYKAT</h1>
+        <h1 className="text-3xl font-black text-[#8B1E3F] whitespace-nowrap -mb-10">EXIT BY MISYKAT</h1>
+      </div>
       </div>
     </div>
   );

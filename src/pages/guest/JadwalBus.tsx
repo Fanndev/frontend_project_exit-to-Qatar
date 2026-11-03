@@ -1,25 +1,10 @@
+import { isGuestPackageBookable } from "../../utils/guestServiceAvailability";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useBookingStore } from "../../stores/bookingStore";
-import {
-  Search,
-  MapPin,
-  ChevronRight,
-  ChevronDown,
-  Bus,
-  CalendarCheck,
-  Loader2,
-  Users,
-  AlertCircle,
-  FileText,
-  CheckCircle2,
-  Clock,
-  Package,
-  Stamp,
-  X,
-} from "lucide-react";
+import { Search, MapPin, ChevronRight, ChevronDown, Bus, CalendarCheck, Loader2, Users, AlertCircle, Package, Stamp, X } from "lucide-react";
 import { Sheet, SheetContent } from "../../components/ui/sheet";
-import Navbar from "../../components/guest/Navbar";
+import GuestPageHero from "../../components/guest/GuestPageHero";
 import { publicApi } from "../../services/axios";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -31,12 +16,15 @@ type CategoryTab = "full_package" | "visa_only";
 
 /** Backend shape from GET /v1/paket/ */
 interface TravelPackageBackend {
+  is_open?: boolean;
   id: number;
   name: string;
   price: string;
   departure_date: string;
   quota: number;
   is_active: boolean;
+  package_type?: string;
+  variants?: { variant_type?: string; is_active?: boolean }[];
   has_full_package?: boolean;
   has_visa_only?: boolean;
   full_package_stage?: string;
@@ -454,7 +442,7 @@ const JadwalBus: React.FC = () => {
         const payload = res.data?.results ?? res.data?.data ?? res.data;
         if (Array.isArray(payload)) {
           setPackages(payload.filter((p: TravelPackageBackend) => {
-            if (!p.is_active) return false;
+            if (!p.is_active || !isGuestPackageBookable(p)) return false;
             // Filter full package: only show if stage is 'departure_preparation' or 'in_journey'
             const stage = p.full_package_stage;
             if (p.has_full_package && stage !== 'departure_preparation' && stage !== 'in_journey') {
@@ -655,7 +643,7 @@ const JadwalBus: React.FC = () => {
   };
 
   const handleRegisterClick = () => {
-    if (selectedPackage) {
+    if (selectedPackage && selectedPackage.is_open !== false && isGuestPackageBookable(selectedPackage)) {
       setSelectedPaket(selectedPackage as any);
       navigate(selectedPackage.has_visa_only ? "/daftar-visa" : "/register");
     }
@@ -733,48 +721,9 @@ const JadwalBus: React.FC = () => {
   // RENDER
   // ─────────────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-[100dvh] bg-[#FAFAFA] font-sans pb-32 lg:pb-24 selection:bg-[#8A1538] selection:text-white">
-      <Navbar activeKey="jadwal-bus" />
-
-      {/* ── HERO HEADER ────────────────────────────────────────────────────── */}
-      <section className="relative w-full pt-24 pb-20 lg:pt-40 lg:pb-36 bg-[#8A1538] rounded-b-[40px] lg:rounded-b-[60px] overflow-hidden shadow-xl shadow-[#8A1538]/10">
-        {/* Subtle texture overlay */}
-        <div
-          className="absolute inset-0 z-0 opacity-[0.07] bg-cover bg-center"
-          style={{
-            backgroundImage:
-              "url('https://images.unsplash.com/photo-1626233486392-4f33fd2993cf?q=80&w=2000&auto=format&fit=crop')",
-          }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#6b0f2b]/80 via-[#8A1538] to-[#8A1538]/95 z-0" />
-
-        {/* Gold shimmer ring — decorative */}
-        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full border border-[#D4AF37]/10 z-0" />
-        <div className="absolute -top-16 -right-16 w-64 h-64 rounded-full border border-[#D4AF37]/8 z-0" />
-
-
-
-        <div className="relative z-10 max-w-[1280px] w-full mx-auto px-6 lg:px-8 text-center lg:text-left flex flex-col lg:flex-row justify-between lg:items-end gap-8">
-          <div>
-            <div className="inline-flex items-center gap-2 bg-[#D4AF37]/15 border border-[#D4AF37]/30 rounded-full px-4 py-1.5 mb-4">
-              <div className="w-1.5 h-1.5 rounded-full bg-[#D4AF37] animate-pulse" />
-              <span className="text-[#D4AF37] font-bold tracking-widest text-[11px] uppercase">
-                Perjalanan Premium
-              </span>
-            </div>
-            <h1 className="text-[34px] lg:text-[58px] font-black text-white leading-[1.05] drop-shadow-sm">
-              Jadwal &amp; Layanan
-              <br className="hidden lg:block" />
-              <br></br>
-              <span className="text-[#D4AF37]">Exit by Misykat</span>
-            </h1>
-            <p className="text-white/60 text-[14px] lg:text-[16px] mt-3 font-medium max-w-md">
-              Bus premium &amp; pengurusan visa dokumen lengkap menuju Qatar
-            </p>
-          </div>
-
-          {/* Search & Filter */}
-          <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+    <div className="min-h-[100dvh] bg-brand-bg font-sans pb-32 lg:pb-24 selection:bg-[#8A1538] selection:text-white">
+      <GuestPageHero title="Jadwal & Layanan" description="Pilih jadwal perjalanan Exit Qatar atau layanan Visa Only sesuai kebutuhan Anda." activeKey="jadwal-bus" />
+      <div className="relative z-20 mx-auto -mt-8 mb-8 max-w-[1280px] px-4 sm:px-6 lg:px-8"><div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
             {/* Month Filter */}
             <div className="relative group w-full sm:w-[200px] lg:w-[220px]">
               <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
@@ -810,8 +759,8 @@ const JadwalBus: React.FC = () => {
                 className="w-full bg-white rounded-full py-4 pl-12 pr-6 text-[#111] placeholder:text-gray-400 focus:outline-none shadow-[0_15px_30px_rgba(0,0,0,0.18)] font-medium text-[15px] transition-all focus:ring-2 focus:ring-[#D4AF37]/40"
               />
             </div>
-          </div>
-        </div>
+          </div></div>
+
 
         {/* ── CATEGORY TABS ── */}
         <div className="relative z-10 max-w-[1280px] w-full mx-auto px-6 lg:px-8 mt-8">
@@ -829,6 +778,14 @@ const JadwalBus: React.FC = () => {
             />
           </div>
         </div>
+
+      <section aria-label="Layanan segera hadir" className="mx-auto mt-5 flex w-full max-w-[1280px] flex-wrap gap-3 px-6 lg:px-8">
+        {["Re-Activation Visa", "Paket LA Group"].map(name => (
+          <div key={name} className="flex flex-wrap items-center gap-2 rounded-full border border-brand-primary/15 bg-white px-4 py-2 text-xs font-semibold text-brand-primary">
+            <span>{name}</span>
+            <span className="rounded-full bg-brand-primary/10 px-2.5 py-1">Segera hadir</span>
+          </div>
+        ))}
       </section>
 
       {/* ── SCHEDULE LIST ──────────────────────────────────────────────────── */}
@@ -889,7 +846,7 @@ const JadwalBus: React.FC = () => {
                         <div className="flex items-center justify-between mb-5">
                           <div className="flex items-center gap-2">
                             <div
-                              className={`w-7 h-7 rounded-full flex items-center justify-center ${isVisaOnly ? "bg-[#FBF6E0]" : "bg-[#FAFAFA]"
+                              className={`w-7 h-7 rounded-full flex items-center justify-center ${isVisaOnly ? "bg-[#FBF6E0]" : "bg-brand-bg"
                                 }`}
                             >
                               {isVisaOnly ? (
@@ -949,7 +906,7 @@ const JadwalBus: React.FC = () => {
                       <div
                         className={`border-t py-3.5 px-7 flex justify-between items-center transition-colors ${isVisaOnly
                             ? "border-[#D4AF37]/10 bg-[#FDFBF0] group-hover:bg-[#FAF5DC]"
-                            : "border-gray-50 bg-[#FAFAFA] group-hover:bg-[#FDFBF7]"
+                            : "border-gray-50 bg-brand-bg group-hover:bg-[#FDFBF7]"
                           }`}
                       >
                         <span className="text-[#555] font-semibold text-[12px] text-ellipsis overflow-hidden whitespace-nowrap pr-4">
@@ -1134,7 +1091,7 @@ const JadwalBus: React.FC = () => {
                           return (
                             <div
                               key={jamaah.jamaah_id ?? jamaah.id}
-                              className="flex items-center justify-between p-4 bg-[#FAFAFA] border border-gray-100 rounded-2xl hover:bg-white transition-all hover:shadow-sm cursor-default"
+                              className="flex items-center justify-between p-4 bg-brand-bg border border-gray-100 rounded-2xl hover:bg-white transition-all hover:shadow-sm cursor-default"
                             >
                               <div className="flex items-center gap-3">
                                 <div className="w-11 h-11 rounded-full bg-[#8A1538]/10 text-[#8A1538] flex items-center justify-center font-bold text-sm shrink-0">
@@ -1208,12 +1165,13 @@ const JadwalBus: React.FC = () => {
                 <div className="flex flex-col gap-3 mt-8">
                   <button
                     onClick={handleRegisterClick}
-                    className={`w-full flex items-center justify-center active:scale-[0.98] transition-all text-white font-bold py-4 rounded-full text-[15px] shadow-xl ${selectedPackage.has_visa_only
+                    disabled={selectedPackage.is_open === false}
+                    className={`w-full flex items-center justify-center active:scale-[0.98] transition-all text-white font-bold py-4 rounded-full text-[15px] shadow-xl disabled:cursor-not-allowed disabled:opacity-60 ${selectedPackage.has_visa_only
                         ? "bg-[#D4AF37] hover:bg-[#c09d2a] shadow-[#D4AF37]/25 text-[#1a1200]"
                         : "bg-[#8A1538] hover:bg-[#7a1a36] shadow-[#8A1538]/20"
                       }`}
                   >
-                    {selectedPackage.has_visa_only ? "Daftar Visa Sekarang" : "Daftar Sekarang"}
+                    {selectedPackage.is_open === false ? "Pendaftaran ditutup" : selectedPackage.has_visa_only ? "Daftar Visa Sekarang" : "Daftar Sekarang"}
                   </button>
                   <button
                     onClick={handleCloseSheet}

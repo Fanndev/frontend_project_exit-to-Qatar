@@ -1,29 +1,8 @@
+import { isGuestPackageBookable } from "../../utils/guestServiceAvailability";
 import React, { useState, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import {
-  Calendar,
-  Timer,
-  AlertCircle,
-  ShieldCheck,
-  HelpCircle,
-  Search,
-  FileText,
-  CheckCircle2,
-  ArrowLeft,
-  User,
-  Compass,
-  CreditCard,
-  Bus,
-  Loader2,
-  CheckCircle,
-  Building2,
-  Upload,
-  Download,
-  X,
-  Ticket,
-  Stamp,
-} from "lucide-react";
-import Navbar from "../../components/guest/Navbar";
+import { Calendar, Timer, AlertCircle, ShieldCheck, HelpCircle, Search, FileText, CheckCircle2, ArrowLeft, User, Compass, CreditCard, Bus, Loader2, CheckCircle, Building2, Upload, Download, X, Ticket } from "lucide-react";
+import GuestPageHero from "../../components/guest/GuestPageHero";
 import DepartureChecklistPanel from "../../components/guest/DepartureChecklistPanel";
 import type { ChecklistData } from "../../components/guest/DepartureChecklistPanel";
 import useServiceStore from "../../stores/serviceStore";
@@ -807,31 +786,10 @@ const CalculatorPage: React.FC = () => {
 
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#8A1538] font-sans selection:bg-[#8A1538] selection:text-white pb-32 lg:pb-24">
+    <div className="min-h-screen bg-brand-bg text-[#8A1538] font-sans selection:bg-[#8A1538] selection:text-white pb-32 lg:pb-24">
       {/* Navigation */}
-      <Navbar activeKey="calculator" />
+      <GuestPageHero title={activeTab === "tracker" ? "Cek Pendaftaran & Visa" : "Kalkulator & Countdown"} description="Lihat status pendaftaran dan visa Anda, atau hitung masa aktif sesuai data perjalanan." activeKey="calculator" />
 
-      {/* --- HEADER SECTION --- */}
-      <section className="relative w-full pt-24 pb-24 lg:pt-40 lg:pb-36 bg-[#8A1538] rounded-b-[40px] lg:rounded-b-[80px] overflow-hidden shadow-xl shadow-[#8A1538]/10 shrink-0">
-        <div className="absolute inset-0 z-0 flex items-center justify-center opacity-10">
-          <img
-            src="/images/logo_exit_by_misykat.png"
-            alt="Logo Watermark"
-            className="w-auto h-[80%] object-contain pointer-events-none"
-          />
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-b from-[#8A1538] to-transparent z-0"></div>
-
-        <div className="relative z-10 max-w-[1280px] w-full mx-auto px-6 lg:px-8 text-center">
-          <h2 className="text-[#D4AF37] font-bold tracking-widest text-[12px] lg:text-[14px] uppercase mb-2 drop-shadow-md">
-            Misykat Utility
-          </h2>
-          <h1 className="text-[32px] lg:text-[56px] font-black text-white leading-[1.1]">
-            {activeTab === "tracker" ? "Cek Pendaftaran & Visa" : "Kalkulator & Countdown"} <br />
-            <span className="text-[#D4AF37]">{activeTab === "tracker" ? "Status & Countdown Resmi" : "Masa Aktif"}</span>
-          </h1>
-        </div>
-      </section>
 
       {/* Main Content Container */}
       <div className="max-w-4xl mx-auto px-6 -mt-10 relative z-20">
@@ -1711,7 +1669,7 @@ const CalculatorPage: React.FC = () => {
                           onChange={(e) => setSelectedPackageId(e.target.value)}
                         >
                           <option value="">Pilih Paket</option>
-                          {services.filter(s => s.is_active).map((service) => (
+                          {services.filter(s => s.is_active && isGuestPackageBookable(s)).map((service) => (
                             <option key={service.id} value={service.id}>
                               {service.name}
                             </option>

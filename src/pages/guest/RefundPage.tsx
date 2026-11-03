@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { MessageCircle, FileText, Coins, AlertCircle, HelpCircle } from "lucide-react";
-import Navbar from "../../components/guest/Navbar";
+import GuestPageHero from "../../components/guest/GuestPageHero";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { company } from "../../config/company";
 
@@ -17,27 +17,10 @@ const RefundPage: React.FC = () => {
   const whatsappUrl = `https://wa.me/${adminWhatsAppNumber}?text=${messageTemplate}`;
 
   return (
-    <div className="min-h-screen bg-[#FDFDFD] font-sans selection:bg-[#8B1E3F] selection:text-white pb-32">
+    <div className="min-h-screen bg-brand-bg font-sans selection:bg-[#8B1E3F] selection:text-white pb-32">
       {/* Navbar global */}
-      <Navbar activeKey="beranda" />
+      <GuestPageHero title="Pengajuan Pengembalian Dana" description="Hubungi layanan pelanggan untuk mengajukan pembatalan dan peninjauan pengembalian dana." activeKey="beranda" />
 
-      {/* Hero Header Section */}
-      <div className="bg-[#8B1E3F] text-white pt-28 pb-16 px-6 lg:px-8 text-center relative overflow-hidden">
-        <div className="absolute top-0 left-0 w-64 h-64 bg-white/5 rounded-full -ml-32 -mt-32" />
-        <div className="absolute bottom-0 right-0 w-80 h-80 bg-white/5 rounded-full -mr-40 -mb-40" />
-        
-        <div className="max-w-2xl mx-auto space-y-4 relative z-10">
-          <span className="text-[10px] bg-white/20 text-white font-extrabold uppercase px-3 py-1 rounded-full border border-white/10 tracking-widest">
-            Customer Care
-          </span>
-          <h1 className="text-3xl lg:text-5xl font-black tracking-tight leading-none">
-            Pengajuan Pengembalian Dana (Refund)
-          </h1>
-          <p className="text-white/70 text-sm lg:text-base max-w-lg mx-auto font-medium">
-            Sesuai kebijakan terbaru, proses pembatalan dan refund dilakukan secara manual melalui koordinasi langsung via WhatsApp demi keamanan dan kecepatan pencairan.
-          </p>
-        </div>
-      </div>
 
       <div className="max-w-xl mx-auto px-6 mt-12 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
         

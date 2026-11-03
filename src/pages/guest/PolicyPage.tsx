@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import Navbar from "../../components/guest/Navbar";
+import GuestPageHero from "../../components/guest/GuestPageHero";
 import { company } from "../../config/company";
 
 type PolicyKind = "terms" | "privacy" | "cancellation";
@@ -59,14 +59,7 @@ const termsSections = [
 function TermsPage() {
   return (
     <main className="min-h-dvh bg-[#FFFCF5] font-sans">
-      <Navbar activeKey="beranda" />
-      <header className="relative overflow-hidden bg-gradient-to-br from-[#4D0021] to-[#8B1E3F] px-6 pb-20 pt-32 text-white lg:pb-24 lg:pt-40">
-        <div className="mx-auto max-w-[1120px]">
-          <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#D4AF37]">Informasi layanan</p>
-          <h1 className="max-w-3xl font-serif text-4xl font-bold leading-tight text-white sm:text-5xl lg:text-6xl">Syarat &amp; Ketentuan</h1>
-          <p className="mt-5 max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base">Panduan umum sebelum mendaftar dan melakukan pembayaran layanan {company.brand}. Bacalah rincian paket dan invoice yang Anda pilih untuk informasi yang berlaku pada pendaftaran Anda.</p>
-        </div>
-      </header>
+      <GuestPageHero title="Syarat & Ketentuan" description={`Panduan umum sebelum mendaftar dan melakukan pembayaran layanan ${company.brand}. Bacalah rincian paket dan invoice yang Anda pilih untuk informasi yang berlaku pada pendaftaran Anda.`} />
 
       <div className="mx-auto max-w-[1120px] px-6 pb-20 lg:px-8">
         <section aria-label="Hal penting sebelum mendaftar" className="relative -mt-9 grid gap-4 rounded-2xl border border-[#4D0021]/10 bg-white p-5 shadow-[0_16px_40px_rgba(77,0,33,0.08)] sm:grid-cols-3 sm:p-7">
@@ -140,12 +133,8 @@ export default function PolicyPage({ kind }: { kind: PolicyKind }) {
   if (kind === "terms") return <TermsPage />;
   const policy = policies[kind];
   return (
-    <main className="min-h-dvh bg-[#FAFAFA] pb-12 font-sans">
-      <Navbar activeKey="beranda" />
-      <header className="bg-[#8A1538] px-6 pb-16 pt-32 text-center text-white lg:pt-40">
-        <h1 className="mx-auto max-w-3xl text-3xl font-bold text-white lg:text-5xl">{policy.title}</h1>
-        <p className="mx-auto mt-4 max-w-2xl text-sm text-white/85 lg:text-base">{policy.intro}</p>
-      </header>
+    <main className="min-h-dvh bg-brand-bg pb-12 font-sans">
+      <GuestPageHero title={policy.title} description={policy.intro} />
       <div className="mx-auto max-w-4xl px-6 py-10 lg:py-14">
         <div className="space-y-5">
           {policy.sections.map((section) => (

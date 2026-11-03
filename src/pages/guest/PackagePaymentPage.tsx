@@ -1,21 +1,8 @@
+import GuestPageHero from "../../components/guest/GuestPageHero";
 import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import Swal from "sweetalert2";
-import {
-  ChevronLeft,
-  Receipt,
-  Loader2,
-  Building2,
-  CheckCircle2,
-  Copy,
-  Banknote,
-  AlertCircle,
-  RefreshCw,
-  Upload,
-  Coins,
-  DollarSign,
-  Calculator,
-} from "lucide-react";
+import { Receipt, Loader2, Building2, CheckCircle2, Copy, Banknote, AlertCircle, RefreshCw, Upload, Coins, DollarSign } from "lucide-react";
 import { useBookingStore } from "../../stores/bookingStore";
 import { useJamaahStore } from "../../stores/useJamaahStore";
 import usePaymentStore from "../../stores/paymentStore";
@@ -126,7 +113,7 @@ const PackagePaymentPage: React.FC = () => {
 
   if (!selectedPaket) {
     return (
-      <div className="min-h-screen bg-[#F8F9FA] flex flex-col items-center justify-center p-8 text-center">
+      <div className="min-h-screen bg-brand-bg flex flex-col items-center justify-center p-8 text-center">
         <div className="w-20 h-20 bg-rose-50 rounded-full flex items-center justify-center mb-6">
           <AlertCircle size={40} className="text-rose-500" />
         </div>
@@ -280,16 +267,8 @@ const PackagePaymentPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] pb-32">
-      <div className="bg-white px-6 pt-12 pb-6 flex items-center gap-4 sticky top-0 z-10 border-b border-gray-100 shadow-sm">
-        <span role="button" onClick={() => navigate("/")} className="p-2 -ml-2 text-gray-500 hover:bg-gray-50 rounded-full transition-colors cursor-pointer">
-          <ChevronLeft size={24} />
-        </span>
-        <div>
-          <h1 className="text-xl font-bold text-[#111]">Pembayaran Paket</h1>
-          <p className="text-xs text-gray-400">Invoice: #{invoice}</p>
-        </div>
-      </div>
+    <div className="min-h-screen bg-brand-bg pb-32">
+      <GuestPageHero title="Pembayaran Paket" description="Periksa ringkasan tagihan dan ikuti petunjuk pembayaran yang tersedia." activeKey="jadwal-bus" backTo="/" backLabel="Kembali" />
 
       <div className="p-6 max-w-xl mx-auto space-y-6">
         {error && (

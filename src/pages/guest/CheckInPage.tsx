@@ -1,18 +1,7 @@
+import GuestPageHero from "../../components/guest/GuestPageHero";
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  ChevronLeft, 
-  QrCode, 
-  MapPin, 
-  Bus, 
-  User, 
-  Calendar,
-  Download,
-  Share2,
-  Info,
-  AlertCircle,
-  Clock,
-} from "lucide-react";
+import { QrCode, MapPin, Bus, User, Calendar, Download, Info, AlertCircle, Clock } from "lucide-react";
 import { useBookingStore } from "../../stores/bookingStore";
 
 const formatDate = (dateString: string) => {
@@ -58,21 +47,9 @@ const CheckInPage: React.FC = () => {
   const isVisaOnly = (selectedPaket as any).has_visa_only === true;
 
   return (
-    <div className="min-h-screen bg-[#8B1E3F] pb-20">
+    <div className="min-h-screen bg-brand-bg pb-28">
       {/* Header */}
-      <div className="px-6 pt-12 pb-6 flex items-center justify-between">
-        <span
-          role="button"
-          onClick={() => navigate("/")}
-          className="p-2 -ml-2 text-white/80 hover:bg-white/10 rounded-full transition-colors cursor-pointer flex items-center justify-center"
-        >
-          <ChevronLeft size={24} />
-        </span>
-        <h1 className="text-xl font-bold text-white">E-Ticket & Check-in</h1>
-        <button className="p-2 text-white/80">
-          <Share2 size={20} />
-        </button>
-      </div>
+      <GuestPageHero title="E-Ticket & Check-in" description="Lihat informasi perjalanan dan tiket check-in Anda." activeKey="jadwal-bus" backTo="/" backLabel="Kembali" />
 
       <div className="px-6 space-y-6 max-w-md mx-auto">
         {/* Ticket Card */}

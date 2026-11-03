@@ -1,29 +1,14 @@
+import GuestPageHero from "../../components/guest/GuestPageHero";
 import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  ChevronLeft, 
-  Receipt,
-  ArrowRight,
-  Loader2,
-  Camera,
-  Building2,
-  CheckCircle2,
-  Copy,
-  AlertCircle,
-  RefreshCw,
-  Banknote,
-  MapPin,
-  Coins,
-  DollarSign,
-  Calculator,
-} from "lucide-react";
+import { Receipt, ArrowRight, Loader2, Camera, Building2, CheckCircle2, Copy, AlertCircle, RefreshCw, Banknote, MapPin, Coins, DollarSign } from "lucide-react";
 import { useBookingStore } from "../../stores/bookingStore";
 import { useJamaahStore } from "../../stores/useJamaahStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { usePayment } from "../../hooks/usePayment";
 import { getSarRate, convertIdrToSar, convertSarToIdr } from "../../utils/currency";
 import api, { publicApi } from "../../services/axios";
-import { toast } from "react-toastify";
+
 
 const InvoiceDetailPage: React.FC = () => {
   const { currentInvoice, currentJamaah, selectedPaket } = useBookingStore();
@@ -78,7 +63,7 @@ const InvoiceDetailPage: React.FC = () => {
 
   if (!currentInvoice || !currentJamaah || !selectedPaket) {
     return (
-      <div className="min-h-screen bg-[#F8F9FA] flex flex-col items-center justify-center p-6 text-center">
+      <div className="min-h-screen bg-brand-bg flex flex-col items-center justify-center p-6 text-center">
         <Receipt className="w-16 h-16 text-gray-300 mb-4 animate-bounce" />
         <h2 className="text-xl font-bold text-gray-900 mb-2">Invoice Tidak Ditemukan</h2>
         <p className="text-sm text-gray-500 max-w-sm mb-6">
@@ -169,21 +154,9 @@ const InvoiceDetailPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] pb-32">
+    <div className="min-h-screen bg-brand-bg pb-32">
       {/* Header */}
-      <div className="bg-white px-6 pt-12 pb-6 flex items-center gap-4 sticky top-0 z-10 border-b border-gray-100 shadow-sm">
-        <span
-          role="button"
-          onClick={() => navigate("/jadwal-bus")}
-          className="p-2 -ml-2 text-gray-500 hover:bg-gray-50 rounded-full transition-colors cursor-pointer flex items-center justify-center"
-        >
-          <ChevronLeft size={24} />
-        </span>
-        <div>
-          <h1 className="text-xl font-bold text-[#111]">Pembayaran</h1>
-          <p className="text-xs text-gray-400 font-medium">{currentInvoice.invoice_number}</p>
-        </div>
-      </div>
+      <GuestPageHero title="Invoice & Pembayaran" description="Periksa invoice Anda sebelum memilih metode pembayaran." activeKey="jadwal-bus" backTo="/jadwal-bus" backLabel="Kembali" />
 
       <div className="p-6 space-y-8 max-w-2xl mx-auto">
         {/* Invoice Summary Card */}

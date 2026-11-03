@@ -1,21 +1,12 @@
 import React, { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import {
-  MapPin,
-  ImageIcon,
-  Star,
-  ArrowRight,
-  ArrowLeft,
-  Users,
-  Bus,
-  ShieldCheck,
-  Utensils,
-  FileText,
-} from "lucide-react";
+import { MapPin, ImageIcon, Star, ArrowRight, ArrowLeft, Users, Bus, ShieldCheck, Utensils, FileText } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
-import FloatingTrust from "../../components/guest/FloatingTrust";
 import { company } from "../../config/company";
+import FloatingTrust from "../../components/guest/FloatingTrust";
 import useDestinationStore from "../../stores/destinationStore";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
@@ -25,6 +16,148 @@ const Home: React.FC = () => {
   const [passportQuery, setPassportQuery] = useState("");
   const infoSliderRef = useRef<HTMLDivElement>(null);
   const [infoCanScroll, setInfoCanScroll] = useState(false);
+  const mainContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    gsap.registerPlugin(ScrollTrigger);
+
+    const mm = gsap.matchMedia(mainContainerRef);
+
+    // 1. DESKTOP (>= 768px): Full animations across all sections
+    mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
+      // Hero Entrance Animations (on mount)
+      gsap.fromTo(
+        ".gsap-hero-anim",
+        { y: 24, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.7, stagger: 0.08, ease: "power3.out" }
+      );
+
+      // Section Headers & Titles Reveal (Scroll Triggered - Fast & Snappy)
+      gsap.utils.toArray<HTMLElement>(".gsap-header-reveal").forEach((el) => {
+        gsap.fromTo(
+          el,
+          { y: 22, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.6,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: el,
+              start: "top 94%",
+              once: true,
+            },
+          }
+        );
+      });
+
+      // Featured Images / Media Scale-In Effect (Snappy, No Delay)
+      gsap.utils.toArray<HTMLElement>(".gsap-scale-img").forEach((el) => {
+        gsap.fromTo(
+          el,
+          { scale: 0.96, opacity: 0, y: 18 },
+          {
+            scale: 1,
+            opacity: 1,
+            y: 0,
+            duration: 0.65,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: el,
+              start: "top 92%",
+              once: true,
+            },
+          }
+        );
+      });
+
+      // Staggered Grid Cards & Images (Fast entrance, responsive trigger)
+      gsap.utils.toArray<HTMLElement>(".gsap-stagger-parent").forEach((parent) => {
+        const items = parent.querySelectorAll(".gsap-stagger-child");
+        if (items.length > 0) {
+          gsap.fromTo(
+            items,
+            { y: 25, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.55,
+              stagger: 0.06,
+              ease: "power2.out",
+              scrollTrigger: {
+                trigger: parent,
+                start: "top 93%",
+                once: true,
+              },
+            }
+          );
+        }
+      });
+    });
+
+    // 2. MOBILE (< 768px): No scroll transition for text/images, KHUSUS Keunggulan Layanan Kami tetap ada animasi
+    mm.add("(max-width: 767px) and (prefers-reduced-motion: no-preference)", () => {
+      // Pastikan elemen lain langsung terlihat tanpa delay / hide
+      gsap.set(
+        ".gsap-hero-anim, .gsap-header-reveal, .gsap-scale-img, .gsap-stagger-child",
+        { opacity: 1, y: 0, scale: 1, clearProps: "transform,opacity" }
+      );
+
+      // KHUSUS SECTION KEUNGGULAN LAYANAN KAMI: Tetap aktif animasinya saat di-scroll
+      const keunggulanHeader = document.querySelector<HTMLElement>("#section-keunggulan .gsap-header-reveal");
+      if (keunggulanHeader) {
+        gsap.fromTo(
+          keunggulanHeader,
+          { y: 22, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.6,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: keunggulanHeader,
+              start: "top 90%",
+              once: true,
+            },
+          }
+        );
+      }
+
+      const keunggulanGrid = document.querySelector<HTMLElement>("#section-keunggulan .gsap-stagger-parent");
+      if (keunggulanGrid) {
+        const items = keunggulanGrid.querySelectorAll(".gsap-stagger-child");
+        if (items.length > 0) {
+          gsap.fromTo(
+            items,
+            { y: 22, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.55,
+              stagger: 0.08,
+              ease: "power2.out",
+              scrollTrigger: {
+                trigger: keunggulanGrid,
+                start: "top 90%",
+                once: true,
+              },
+            }
+          );
+        }
+      }
+    });
+
+    // Refresh ScrollTrigger once DOM/Images finish settling
+    const timer = setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 150);
+
+    return () => {
+      clearTimeout(timer);
+      mm.revert();
+
+    };
+  }, []);
 
   useEffect(() => {
     const slider = infoSliderRef.current;
@@ -51,7 +184,7 @@ const Home: React.FC = () => {
   };
 
   const galleryItems = [
-    { id: 1, image: "/images/image_galeri_1.webp", alt: "Galeri Layanan Exit By Misykat 1" },
+    { id: 1, image: "/images/image_galeri_1.webp", alt: "Galeri Layanan Misykat 1" },
     { id: 2, image: "/images/image_galeri_2.webp", alt: "Galeri Layanan Misykat 2" },
     { id: 3, image: "/images/image_galeri_3.webp", alt: "Galeri Layanan Misykat 3" },
     { id: 4, image: "/images/image_galeri_4.webp", alt: "Galeri Layanan Misykat 4" },
@@ -60,7 +193,7 @@ const Home: React.FC = () => {
   ];
 
   const qatarInfoItems = destinations.filter(
-    (item) => item.is_active !== false,
+    (item) => item.category === "qatar" && item.is_active,
   );
 
   useEffect(() => {
@@ -75,7 +208,7 @@ const Home: React.FC = () => {
   };
 
   return (
-    <div className="landing-v2 bg-brand-bg font-sans overflow-x-hidden selection:bg-brand-primary selection:text-white">
+    <div ref={mainContainerRef} className="bg-brand-bg font-sans overflow-x-hidden selection:bg-brand-primary selection:text-white pb-24 lg:pb-0">
       <Navbar activeKey="beranda" />
 
       {/* Hero Section */}
@@ -106,18 +239,18 @@ const Home: React.FC = () => {
         <div className="relative z-10 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-10 flex flex-col lg:flex-row items-center justify-between gap-8 sm:gap-10 lg:gap-12">
           {/* Left Column: Headline and Call-to-actions */}
           <div className="w-full lg:w-[58%] text-center lg:text-left">
-            <h1 className="font-sans font-bold text-white text-[32px] sm:text-[50px] lg:text-[70px] leading-[1.14] mb-3 sm:mb-4">
+            <h1 className="font-sans font-bold text-white text-[32px] sm:text-[50px] lg:text-[70px] leading-[1.14] mb-3 sm:mb-4 gsap-hero-anim will-change-transform">
               <span className="block font-sans font-bold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.6)]">
                 Exit Hemat,
               </span>
               <span className="block mt-1 sm:mt-2 hero-title-accent">Perjalanan Hebat</span>
             </h1>
 
-            <p className="text-white/75 text-xs sm:text-base font-medium leading-relaxed max-w-xl mx-auto lg:mx-0 mb-6 sm:mb-8 drop-shadow">
+            <p className="text-white/75 text-xs sm:text-base font-medium leading-relaxed max-w-xl mx-auto lg:mx-0 mb-6 sm:mb-8 drop-shadow gsap-hero-anim will-change-transform">
               Perjalanan eksklusif dengan bus premium, itinerary efisien, dan fasilitator berpengalaman untuk re-entry visa.
             </p>
 
-            <div className="flex flex-row flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-4">
+            <div className="flex flex-row flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-4 gsap-hero-anim will-change-transform">
               <Link
                 to="/jadwal-bus"
                 className="btn-gradient-primary text-white font-bold px-6 sm:px-8 py-3 sm:py-3.5 rounded-full text-sm sm:text-[15px] shadow-lg shadow-brand-gradient-down/40 border border-white/20 hover:scale-[1.03] active:scale-[0.98] transition-all duration-200"
@@ -133,14 +266,14 @@ const Home: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Column: Shortcut to registration and visa tracking */}
-          <div className="w-full max-w-[360px] sm:max-w-[390px] mx-auto lg:w-[40%]">
+          {/* Right Column: Card Cek Pendaftaran &amp; Visa Anda */}
+          <div className="w-full max-w-[360px] sm:max-w-[390px] mx-auto lg:w-[40%] gsap-hero-anim will-change-transform">
             <div className="rounded-[20px] p-5 sm:p-7 relative bg-white/15 backdrop-blur-2xl border border-white/25 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)]">
               <h2 className="text-white font-bold text-xl sm:text-2xl lg:text-[26px] text-center tracking-tight mb-1 drop-shadow-sm">
                 Cek Pendaftaran &amp; Visa Anda
               </h2>
               <p className="text-white/80 text-[11px] sm:text-[11.5px] text-center leading-relaxed mb-4 sm:mb-6 max-w-[270px] mx-auto drop-shadow-sm">
-                Masukkan nomor paspor yang sudah terdaftar untuk langsung melihat status pendaftaran, pembayaran, dan visa Anda.
+                Masukkan nomor paspor yang sudah terdaftar untuk melihat status pendaftaran, pembayaran, dan visa Anda.
               </p>
 
               <form onSubmit={handleCheckPassport} className="space-y-4 sm:space-y-5">
@@ -169,7 +302,7 @@ const Home: React.FC = () => {
                     type="submit"
                     className="w-full sm:w-[82%] bg-brand-primary text-white font-bold py-2.5 sm:py-3 px-6 rounded-full text-xs sm:text-base shadow-xl shadow-brand-primary/30 border-b-2 border-white hover:bg-brand-primary/90 hover:scale-[1.03] active:scale-[0.98] transition-all duration-200 cursor-pointer text-center"
                   >
-                    Cek Pendaftaran &amp; Visa
+                    Cek Pendaftaran
                   </button>
                 </div>
               </form>
@@ -187,7 +320,7 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* Floating Trust / Quick Stats Bar */}
+      {/* Floating Trust / Quick Stats Bar with GSAP ScrollTrigger Animations */}
       <FloatingTrust />
 
       {/* --- SECTION TENTANG KAMI --- */}
@@ -208,7 +341,7 @@ const Home: React.FC = () => {
                   {company.brand} adalah brand perjalanan yang dikelola oleh {company.legalName}. Kami menghadirkan layanan perjalanan dan visa dengan pendampingan yang terorganisir untuk membantu persiapan perjalanan dari Qatar.
                 </p>
                 <p className="text-justify sm:text-left">
-                  Layanan kami mencakup Exit Qatar, Visa Only, Re-Activation Visa, dan Paket LA Group. Pilih layanan yang sesuai kebutuhan, lalu lihat rincian paket dan ketentuannya sebelum mendaftar.
+                  Layanan yang tersedia saat ini adalah Exit Qatar dan Visa Only. Re-Activation Visa dan Paket LA Group sedang dipersiapkan dan segera hadir. Lihat rincian paket dan ketentuannya sebelum mendaftar.
                 </p>
               </div>
               <Link to="/tentang-kami" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-primary px-6 py-2.5 text-sm font-bold text-white! transition-colors hover:bg-brand-gradient-down hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary">
@@ -305,7 +438,7 @@ const Home: React.FC = () => {
             {/* Card 3: Re-Activation Visa */}
             <div
               role="group"
-              aria-label="Re-Activation Visa — Coming Soon"
+              aria-label="Re-Activation Visa — Segera hadir"
               className="relative h-[175px] sm:h-[210px] lg:h-[225px] rounded-2xl lg:rounded-[24px] overflow-hidden shadow-md block cursor-not-allowed"
             >
               <img
@@ -317,7 +450,7 @@ const Home: React.FC = () => {
               />
               <div className="absolute inset-0 bg-black/60 z-10" />
               <span className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
-                <span className="rounded-full border border-white/60 bg-brand-primary/90 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-lg sm:text-sm">Coming Soon</span>
+                <span className="rounded-full border border-white/60 bg-brand-primary/90 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-lg sm:text-sm">Segera hadir</span>
               </span>
               <div className="absolute bottom-3 sm:bottom-5 left-3 sm:left-6 right-3 sm:right-6 z-20 text-left">
                 <h3 className="font-serif font-bold text-white text-xs sm:text-lg lg:text-xl mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
@@ -332,7 +465,7 @@ const Home: React.FC = () => {
             {/* Card 4: Paket LA Group */}
             <div
               role="group"
-              aria-label="Paket LA Group — Coming Soon"
+              aria-label="Paket LA Group — Segera hadir"
               className="relative h-[175px] sm:h-[210px] lg:h-[225px] rounded-2xl lg:rounded-[24px] overflow-hidden shadow-md block cursor-not-allowed"
             >
               <img
@@ -344,7 +477,7 @@ const Home: React.FC = () => {
               />
               <div className="absolute inset-0 bg-black/60 z-10" />
               <span className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
-                <span className="rounded-full border border-white/60 bg-brand-primary/90 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-lg sm:text-sm">Coming Soon</span>
+                <span className="rounded-full border border-white/60 bg-brand-primary/90 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-lg sm:text-sm">Segera hadir</span>
               </span>
               <div className="absolute bottom-3 sm:bottom-5 left-3 sm:left-6 right-3 sm:right-6 z-20 text-left">
                 <h3 className="font-serif font-bold text-white text-xs sm:text-lg lg:text-xl mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
@@ -374,14 +507,14 @@ const Home: React.FC = () => {
 
         <div className="relative z-10 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
           {/* Header */}
-          <div className="mb-4 sm:mb-10 lg:mb-12">
+          <div className="mb-4 sm:mb-10 lg:mb-12 gsap-header-reveal will-change-transform">
             <span className="text-brand-gold font-bold text-xs sm:text-sm block mb-1 tracking-wider drop-shadow-sm">
               KEUNGGULAN LAYANAN KAMI
             </span>
             <h2 className="text-2xl sm:text-3xl lg:text-[40px] text-white leading-tight font-serif font-bold drop-shadow-sm">
               <span>Kenapa </span>
               <span className="italic">Memilih </span>
-              <span>{company.brand}?</span>
+              <span>Misykat?</span>
             </h2>
             <p className="text-white/80 text-xs sm:text-[13px] max-w-md mx-auto mt-1 sm:mt-2 leading-relaxed drop-shadow-sm">
               Kelebihan Kami Diantara Yang Lain
@@ -389,9 +522,9 @@ const Home: React.FC = () => {
           </div>
 
           {/* 4 Feature Items */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-x-3 sm:gap-x-6 gap-y-4 sm:gap-y-6 lg:gap-8 max-w-[320px] sm:max-w-[1140px] mx-auto">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-x-3 sm:gap-x-6 gap-y-4 sm:gap-y-6 lg:gap-8 max-w-[320px] sm:max-w-[1140px] mx-auto gsap-stagger-parent">
             {/* Item 1: Bus Premium */}
-            <div className="flex flex-col items-center text-center group">
+            <div className="flex flex-col items-center text-center group gsap-stagger-child will-change-transform">
               <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-full bg-white flex items-center justify-center mb-1.5 sm:mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300">
                 <Bus className="w-5 h-5 sm:w-7 sm:h-7 text-brand-primary" strokeWidth={2.2} />
               </div>
@@ -404,7 +537,7 @@ const Home: React.FC = () => {
             </div>
 
             {/* Item 2: Aman terpercaya */}
-            <div className="flex flex-col items-center text-center group">
+            <div className="flex flex-col items-center text-center group gsap-stagger-child will-change-transform">
               <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-full bg-white flex items-center justify-center mb-1.5 sm:mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300">
                 <ShieldCheck className="w-5 h-5 sm:w-7 sm:h-7 text-brand-primary" strokeWidth={2.2} />
               </div>
@@ -417,7 +550,7 @@ const Home: React.FC = () => {
             </div>
 
             {/* Item 3: Itenerary efisien */}
-            <div className="flex flex-col items-center text-center group">
+            <div className="flex flex-col items-center text-center group gsap-stagger-child will-change-transform">
               <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-full bg-white flex items-center justify-center mb-1.5 sm:mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300">
                 <Utensils className="w-5 h-5 sm:w-7 sm:h-7 text-brand-primary" strokeWidth={2.2} />
               </div>
@@ -430,7 +563,7 @@ const Home: React.FC = () => {
             </div>
 
             {/* Item 4: Pelayanan Terbaik */}
-            <div className="flex flex-col items-center text-center group">
+            <div className="flex flex-col items-center text-center group gsap-stagger-child will-change-transform">
               <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-full bg-white flex items-center justify-center mb-1.5 sm:mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300">
                 <Users className="w-5 h-5 sm:w-7 sm:h-7 text-brand-primary" strokeWidth={2.2} />
               </div>
@@ -445,33 +578,33 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* --- GALERI LAYANAN EXIT BY MISYKAT SECTION --- */}
+      {/* --- GALERY LAYANAN MISYKAT SECTION --- */}
       <section className="py-12 sm:py-14 bg-brand-bg relative z-10">
         <div className="max-w-[1280px] mx-auto px-6 lg:px-8">
           {/* Header */}
-          <div className="text-center mb-8 sm:mb-10">
+          <div className="text-center mb-8 sm:mb-10 gsap-header-reveal will-change-transform">
             <span className="text-brand-gold font-bold text-xs sm:text-sm block mb-1 tracking-wider uppercase">
               Galeri
             </span>
             <h2 className="text-2xl sm:text-3xl lg:text-[38px] text-gray-950 leading-tight font-serif font-bold">
-              <span>Galeri </span>
+              <span>Galery </span>
               <span className="italic">Layanan </span>
-              <span>Exit By Misykat</span>
+              <span>Misykat</span>
             </h2>
             <p className="text-gray-600 text-xs sm:text-[13px] max-w-md mx-auto mt-1.5 leading-relaxed">
-              Dokumentasi perjalanan dan layanan kami
+              Kelebihan Kami Diantara Yang Lain
             </p>
           </div>
 
           {/* DESKTOP / TABLET (>= 768px): 3-Block / 4-Column Responsive Bento Gallery Grid Sesuai Referensi */}
-          <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 max-w-[1080px] mx-auto">
+          <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 max-w-[1080px] mx-auto gsap-stagger-parent">
             {/* Block 1 (Left): Spans 2 cols */}
-            <div className="md:col-span-2 flex flex-col gap-4">
+            <div className="md:col-span-2 flex flex-col gap-4 gsap-stagger-child will-change-transform">
               {/* Top Banner */}
               <div className="h-[200px] sm:h-[220px] rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 relative group">
                 <img
                   src="/images/image_galeri_6.webp"
-                  alt="Galeri Exit By Misykat 1"
+                  alt="Galery Misykat 1"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                   loading="lazy"
                   decoding="async"
@@ -483,7 +616,7 @@ const Home: React.FC = () => {
                 <div className="rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 relative group h-full">
                   <img
                     src="/images/image_galeri_2.webp"
-                    alt="Galeri Exit By Misykat 2"
+                    alt="Galery Misykat 2"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                     loading="lazy"
                     decoding="async"
@@ -492,7 +625,7 @@ const Home: React.FC = () => {
                 <div className="rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 relative group h-full">
                   <img
                     src="/images/image_galeri_3.webp"
-                    alt="Galeri Exit By Misykat 3"
+                    alt="Galery Misykat 3"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                     loading="lazy"
                     decoding="async"
@@ -502,10 +635,10 @@ const Home: React.FC = () => {
             </div>
 
             {/* Block 2 (Middle): Spans 1 col, 1 tall portrait image */}
-            <div className="md:col-span-1 h-[376px] sm:h-[416px] rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 relative group">
+            <div className="md:col-span-1 h-[376px] sm:h-[416px] rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 relative group gsap-stagger-child will-change-transform">
               <img
                 src="/images/image_galeri_4.webp"
-                alt="Galeri Exit By Misykat 4"
+                alt="Galery Misykat 4"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                 loading="lazy"
                 decoding="async"
@@ -513,12 +646,12 @@ const Home: React.FC = () => {
             </div>
 
             {/* Block 3 (Right): Spans 1 col, 1 landscape top + 1 portrait bottom */}
-            <div className="md:col-span-1 flex flex-col gap-4 h-[376px] sm:h-[416px]">
+            <div className="md:col-span-1 flex flex-col gap-4 h-[376px] sm:h-[416px] gsap-stagger-child will-change-transform">
               {/* Top Card */}
               <div className="h-[145px] sm:h-[160px] rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 relative group">
                 <img
                   src="/images/image_galeri_1.webp"
-                  alt="Galeri Exit By Misykat 5"
+                  alt="Galery Misykat 5"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                   loading="lazy"
                   decoding="async"
@@ -529,7 +662,7 @@ const Home: React.FC = () => {
               <div className="flex-1 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 relative group min-h-0">
                 <img
                   src="/images/image_galeri_5.webp"
-                  alt="Galeri Exit By Misykat 6"
+                  alt="Galery Misykat 6"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                   loading="lazy"
                   decoding="async"
@@ -595,7 +728,7 @@ const Home: React.FC = () => {
         >
           {isLoading ? (
             <div role="status" className="flex min-h-[324px] w-full shrink-0 items-center justify-center rounded-2xl bg-white/5 p-6 text-sm text-white/80">
-              Memuat informasi Qatar…
+              Memuat informasi Qatar?
             </div>
           ) : isError ? (
             <div role="alert" className="flex min-h-[324px] w-full shrink-0 flex-col items-center justify-center rounded-2xl bg-white/5 p-6 text-center text-white">
@@ -679,11 +812,11 @@ const Home: React.FC = () => {
       </section>
 
       {/* --- TESTIMONIALS (Clean Design) --- */}
-
+      <>
       <section className="py-14 sm:py-20 lg:py-14 bg-brand-bg relative z-10">
         <div className="max-w-[1280px] mx-auto px-6 lg:px-8">
           {/* Header */}
-          <div className="text-center mb-10 sm:mb-14">
+          <div className="text-center mb-10 sm:mb-14 gsap-header-reveal will-change-transform">
             <span className="text-brand-gold font-bold text-xs sm:text-sm block mb-1 tracking-wider uppercase">
               Testimoni
             </span>
@@ -698,7 +831,7 @@ const Home: React.FC = () => {
             role="region"
             aria-label="Testimoni jamaah"
             tabIndex={0}
-            className="no-scrollbar -mx-6 flex max-w-[1080px] snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto px-6 pb-4 focus-visible:outline-2 focus-visible:outline-brand-gold md:mx-auto md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0 md:pb-0 lg:gap-6"
+            className="no-scrollbar -mx-6 flex max-w-[1080px] snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto px-6 pb-4 focus-visible:outline-2 focus-visible:outline-brand-gold md:mx-auto md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0 md:pb-0 lg:gap-6 gsap-stagger-parent"
           >
             {[
               {
@@ -722,7 +855,7 @@ const Home: React.FC = () => {
             ].map((testi, idx) => (
               <div
                 key={idx}
-                className="w-[85%] max-w-[340px] shrink-0 snap-start bg-white p-6 sm:p-7 rounded-[24px] border border-gray-200/90 shadow-sm flex flex-col justify-between hover:-translate-y-1 hover:shadow-md transition-all duration-300 md:w-auto md:max-w-none"
+                className="w-[85%] max-w-[340px] shrink-0 snap-start bg-white p-6 sm:p-7 rounded-[24px] border border-gray-200/90 shadow-sm flex flex-col justify-between hover:-translate-y-1 hover:shadow-md transition-all duration-300 md:w-auto md:max-w-none gsap-stagger-child will-change-transform"
               >
                 <div>
                   <div className="flex gap-1 text-brand-gold mb-4">
@@ -756,7 +889,7 @@ const Home: React.FC = () => {
           </div>
 
           {/* Bottom Action Link */}
-          <div className="text-center mt-10 sm:mt-12">
+          <div className="text-center mt-10 sm:mt-12 gsap-header-reveal will-change-transform">
             <Link
               to="/kontak"
               className="inline-flex items-center gap-2 text-brand-primary font-bold text-sm sm:text-base hover:gap-3 transition-all"
@@ -768,6 +901,8 @@ const Home: React.FC = () => {
       </section>
 
       {/* --- FOOTER SECTION --- */}
+      </>
+
 
       {/* --- MOBILE BOTTOM NAVIGATION --- REMOVED (Navbar component handles it) */}
     </div>
