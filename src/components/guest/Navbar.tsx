@@ -120,12 +120,15 @@ const Navbar: React.FC<NavbarProps> = ({ activeKey = "beranda" }) => {
 
           {/* Konsultasi Button */}
           <div className="shrink-0 flex items-center justify-end">
-            <Link
-              to="/kontak"
+            <a
+              href={company.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Konsultasi cepat melalui WhatsApp"
               className="px-5 py-2 lg:px-7 lg:py-2.5 rounded-full font-bold transition-all duration-300 hover:scale-[1.03] active:scale-[0.98] shadow-md lg:shadow-lg text-xs lg:text-[15px] text-white btn-gradient-primary border border-white/10 whitespace-nowrap"
             >
               Konsultasi
-            </Link>
+            </a>
           </div>
         </div>
       </nav>
