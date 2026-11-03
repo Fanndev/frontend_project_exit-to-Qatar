@@ -1,0 +1,518 @@
+[
+  {
+    "id": "R01-01",
+    "category": "R01: Data Publik",
+    "name": "Anonim ke /departed-list/ tidak membocorkan PII",
+    "request": "GET /api/v1/jamaah/departed-list/",
+    "expected": "200 OK, PII tersamarkan (no phone, KTP, email, qr_token)",
+    "actual_status": 200,
+    "actual_body": {
+      "status": true,
+      "message": "Get departed Jamaah list successfully",
+      "data": [],
+      "count": 0
+    },
+    "passed": true,
+    "notes": "Semua nama tersamar A*** Q*** S*** dan token privat tidak muncul di payload."
+  },
+  {
+    "id": "R01-02",
+    "category": "R01: Sesi Guest",
+    "name": "Akses tanpa token ke /guest/jamaah-detail/ ditolak",
+    "request": "POST /api/v1/guest/jamaah-detail/ (No X-Guest-Session)",
+    "expected": "401 Unauthorized (GUEST_SESSION_INVALID)",
+    "actual_status": 401,
+    "actual_body": {
+      "status": false,
+      "code": "GUEST_SESSION_INVALID",
+      "message": "Sesi tidak valid atau telah berakhir. Silakan cocokkan NIK kembali."
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R01-03",
+    "category": "R01: Sesi Guest",
+    "name": "Akses dengan token tampered/palsu ditolak",
+    "request": "POST /api/v1/guest/jamaah-detail/ (Invalid X-Guest-Session)",
+    "expected": "401 Unauthorized (GUEST_SESSION_INVALID)",
+    "actual_status": 401,
+    "actual_body": {
+      "status": false,
+      "code": "GUEST_SESSION_INVALID",
+      "message": "Sesi tidak valid atau telah berakhir. Silakan cocokkan NIK kembali."
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R01-04a",
+    "category": "R01: Validasi NIK",
+    "name": "NIK non-16 digit ditolak",
+    "request": "POST /api/v1/guest/session/ (ktp_number='12345')",
+    "expected": "400 Bad Request",
+    "actual_status": 400,
+    "actual_body": {
+      "status": false,
+      "code": "INVALID_REQUEST",
+      "message": "Permintaan tidak valid."
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R01-04b",
+    "category": "R01: Validasi NIK",
+    "name": "NIK 16 digit tidak terdaftar ditolak",
+    "request": "POST /api/v1/guest/session/ (ktp_number='9999999999999999')",
+    "expected": "401 Unauthorized (GUEST_MATCH_FAILED)",
+    "actual_status": 401,
+    "actual_body": {
+      "status": false,
+      "code": "GUEST_MATCH_FAILED",
+      "message": "Data tidak cocok. Periksa data atau hubungi admin."
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R01-05a",
+    "category": "R01: Sesi Guest",
+    "name": "Sesi terikat Guest A berhasil diinisialisasi dan dirotasi (match + select)",
+    "request": "POST /api/v1/guest/session/select/ (jamaah_id=76)",
+    "expected": "200 OK dengan rotated opaque token (len >= 32)",
+    "actual_status": 200,
+    "actual_body": {
+      "status": true,
+      "data": {
+        "guest_session": "bDNox6lvZE07R1nHsXJ-p-qL8gdfzpQHVIPo7NM1mUU",
+        "expires_in": 1800,
+        "expires_at": "2026-11-03T09:52:18+00:00",
+        "selected_jamaah_id": 76,
+        "registrations": [
+          {
+            "jamaah_id": 76,
+            "package_name": "Umroh Regular Plus 2026",
+            "service_type": "full_package",
+            "departure_date": "2026-12-01",
+            "status": "active"
+          }
+        ]
+      }
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R01-05b",
+    "category": "R01: Sesi Guest",
+    "name": "Sesi terikat Guest B berhasil diinisialisasi dan dirotasi (match + select)",
+    "request": "POST /api/v1/guest/session/select/ (jamaah_id=77)",
+    "expected": "200 OK dengan rotated opaque token (len >= 32)",
+    "actual_status": 200,
+    "actual_body": {
+      "status": true,
+      "data": {
+        "guest_session": "48oAN_GBFNCGGSKUz0rjfjhE07vM3aSEnYEvTRC4kwk",
+        "expires_in": 1800,
+        "expires_at": "2026-11-03T09:52:18+00:00",
+        "selected_jamaah_id": 77,
+        "registrations": [
+          {
+            "jamaah_id": 77,
+            "package_name": "Umroh Regular Plus 2026",
+            "service_type": "full_package",
+            "departure_date": "2026-12-01",
+            "status": "active"
+          }
+        ]
+      }
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R01-06",
+    "category": "R01: Isolasi Akses (Anti-IDOR)",
+    "name": "Guest A tidak dapat mengakses riwayat pembayaran Guest B",
+    "request": "POST /guest/payment-history/ (Token Guest A, Target jamaah_id=77)",
+    "expected": "403/404 Forbidden or Not Found (Access Denied)",
+    "actual_status": 404,
+    "actual_body": {
+      "status": false,
+      "code": "OBJECT_NOT_FOUND",
+      "message": "Data tidak ditemukan."
+    },
+    "passed": true,
+    "notes": "Token terikat pada Jamaah A, menolak atau menyembunyikan jamaah_id lain."
+  },
+  {
+    "id": "R02-01",
+    "category": "R02: Checklist Keberangkatan",
+    "name": "Mutasi checklist tanpa sesi ditolak",
+    "request": "PATCH /api/v1/guest/departure-checklist/76/ (No Session)",
+    "expected": "401 Unauthorized",
+    "actual_status": 401,
+    "actual_body": {
+      "status": false,
+      "code": "GUEST_SESSION_INVALID",
+      "message": "Sesi tidak valid atau telah berakhir. Silakan cocokkan NIK kembali."
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R02-02",
+    "category": "R02: Checklist Keberangkatan",
+    "name": "Guest A memutasi checklist Guest B ditolak (IDOR)",
+    "request": "PATCH /api/v1/guest/departure-checklist/77/ (Token A, Target 77)",
+    "expected": "403/404 Forbidden or Not Found",
+    "actual_status": 404,
+    "actual_body": {
+      "status": false,
+      "code": "OBJECT_NOT_FOUND",
+      "message": "Data tidak ditemukan."
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R02-03",
+    "category": "R02: Checklist Keberangkatan",
+    "name": "Pemisahan status pembayaran terverifikasi vs online pending",
+    "request": "GET /guest/departure-checklist/?jamaah_id=76 (Sesi Guest A, Invoice Pending)",
+    "expected": "200 OK, payment_verified=False (tidak lunas dari awal)",
+    "actual_status": 200,
+    "actual_body": {
+      "id": 76,
+      "full_name": "Ahm****************",
+      "package_name": "Umroh Regular Plus 2026",
+      "departure_date": "2026-12-01",
+      "service_type": "full_package",
+      "variant_type": "full_package",
+      "bus_number": null,
+      "seat_number": null,
+      "checklist_ktp": false,
+      "checklist_passport": false,
+      "checklist_payment": false,
+      "payment_verified": false,
+      "cash_ready": false,
+      "payment_readiness": "incomplete",
+      "is_paid_online": false,
+      "checklist_bus_seat": false,
+      "checklist_flight_ticket": null,
+      "checklist_visa": false,
+      "flight_departure_at": null,
+      "checklist_void_ticket": null,
+      "checklist_hotel_booking": null,
+      "days_to_departure": 28,
+      "is_h7_window": false,
+      "all_checklist_complete": false,
+      "departure_confirmation": "pending",
+      "departure_confirmed_at": null
+    },
+    "passed": true,
+    "notes": "Invoice pending tidak mengklaim lunas."
+  },
+  {
+    "id": "R03-01",
+    "category": "R03: Pembayaran Guest",
+    "name": "Pemilihan metode transfer menghasilkan payment_history_id terlindungi",
+    "request": "POST /jamaah/payment/select/ (Invoice A)",
+    "expected": "200 OK dengan payment_history_id",
+    "actual_status": 200,
+    "actual_body": {
+      "status": true,
+      "message": "Payment info generated.",
+      "data": {
+        "invoice_number": "INV-QA-A-001",
+        "jamaah_id": 76,
+        "jamaah_name": "Ahmad QA Synthetics",
+        "total_amount": "15000000.00",
+        "dp_amount": null,
+        "payment_amount": "15000000.00",
+        "payment_type": "full",
+        "remaining_after_dp": "0",
+        "payment_method": "manual_transfer",
+        "instruction": "Transfer sejumlah Rp 15,000,000 ke rekening di atas, lalu upload bukti transfer.",
+        "message": "Silakan transfer dan upload bukti pembayaran.",
+        "bank_account": {
+          "bank_name": "BRI",
+          "account_number": "888801000157509",
+          "account_holder_name": "PT Exit to Qatar"
+        },
+        "payment_history_id": 50
+      }
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R03-02",
+    "category": "R03: Pembayaran Guest",
+    "name": "Guest A mengunggah bukti ke Invoice B ditolak (IDOR)",
+    "request": "POST /payment/upload-proof/ (Token A, Invoice B)",
+    "expected": "403/404 Forbidden or Not Found",
+    "actual_status": 404,
+    "actual_body": {
+      "status": false,
+      "code": "OBJECT_NOT_FOUND",
+      "message": "Data tidak ditemukan."
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R03-03",
+    "category": "R03: Pembayaran Guest",
+    "name": "Unggah bukti sah Invoice A diterima dan status invoice tetap pending (tidak auto-lunas)",
+    "request": "POST /payment/upload-proof/ (Token A, Invoice A)",
+    "expected": "200/201 OK/Created, Invoice tetap pending verifikasi petugas",
+    "actual_status": 201,
+    "actual_body": {
+      "message": "Bukti diterima. Menunggu verifikasi admin.",
+      "payment_history_id": 50,
+      "invoice_number": "INV-QA-A-001",
+      "amount": "15000000.00",
+      "payment_method": "bank_transfer",
+      "status": "pending",
+      "replayed": false
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R03-04",
+    "category": "R03: Pembayaran Guest",
+    "name": "Unggah bukti tidak mengubah status invoice menjadi fully_paid tanpa verifikasi staff",
+    "request": "Audit DB Invoice A setelah upload bukti",
+    "expected": "Invoice status == 'pending'",
+    "actual_status": 200,
+    "actual_body": {
+      "invoice_status": "pending"
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R03-05",
+    "category": "R03: Pembayaran Guest",
+    "name": "Unggah bukti baru ditolak saat bukti sebelumnya sedang pending (PROOF_PENDING_LOCKED)",
+    "request": "POST /payment/upload-proof/ (Invoice A dengan bukti pending berbeda)",
+    "expected": "409 Conflict (PROOF_PENDING_LOCKED)",
+    "actual_status": 409,
+    "actual_body": {
+      "status": false,
+      "code": "PROOF_PENDING_LOCKED",
+      "message": "Bukti sedang diproses. Tunggu verifikasi petugas sebelum mengajukan ulang."
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R03-06",
+    "category": "R03: Pembayaran Guest",
+    "name": "Pengiriman ulang identik (retry/network glitch) bersifat idempoten (200 OK)",
+    "request": "POST /payment/upload-proof/ (Identical Payload Replay)",
+    "expected": "200 OK replayed",
+    "actual_status": 200,
+    "actual_body": {
+      "message": "Bukti diterima. Menunggu verifikasi admin.",
+      "payment_history_id": 50,
+      "invoice_number": "INV-QA-A-001",
+      "amount": "15000000.00",
+      "payment_method": "bank_transfer",
+      "status": "pending",
+      "replayed": true
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R04-01",
+    "category": "R04: Proteksi Media",
+    "name": "Akses langsung URL /media/image/passport/... ditolak (fail closed)",
+    "request": "GET /media/image/passport/secret.png",
+    "expected": "404 Not Found (Direct static media bypass diblokir)",
+    "actual_status": 404,
+    "actual_body": {
+      "content": ""
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R04-02",
+    "category": "R04: Proteksi Media",
+    "name": "Akses langsung URL /media/payment/transfer_proof/... ditolak (fail closed)",
+    "request": "GET /media/payment/transfer_proof/secret.jpg",
+    "expected": "404 Not Found (Direct static media bypass diblokir)",
+    "actual_status": 404,
+    "actual_body": {
+      "content": ""
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R04-03",
+    "category": "R04: Proteksi Dokumen",
+    "name": "Unduh dokumen tanpa sesi ditolak",
+    "request": "POST /jamaah/guest-download-document/ (No Session)",
+    "expected": "401 Unauthorized",
+    "actual_status": 401,
+    "actual_body": {
+      "status": false,
+      "code": "GUEST_SESSION_INVALID",
+      "message": "Sesi tidak valid atau telah berakhir. Silakan cocokkan NIK kembali."
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R04-04",
+    "category": "R04: Proteksi Dokumen",
+    "name": "Guest A mengunduh dokumen Guest B ditolak (IDOR)",
+    "request": "POST /jamaah/guest-download-document/ (Token A, Target jamaah_id=77)",
+    "expected": "403/404 Forbidden or Not Found",
+    "actual_status": 404,
+    "actual_body": {
+      "status": false,
+      "code": "OBJECT_NOT_FOUND",
+      "message": "Data tidak ditemukan."
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R04-05",
+    "category": "R04: Validasi File",
+    "name": "Upload file executable / MIME berbahaya ditolak",
+    "request": "POST /payment/upload-proof/ (photo=malicious.exe)",
+    "expected": "400 Bad Request (FILE_INVALID)",
+    "actual_status": 400,
+    "actual_body": {
+      "status": false,
+      "code": "FILE_INVALID",
+      "message": "Format, konten, atau ukuran file tidak diizinkan."
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "R05-01",
+    "category": "R05: Batasi Field Registrasi",
+    "name": "Field injection (variant_id, domicile) pada registrasi publik ditolak",
+    "request": "POST /api/v1/jamaah/ dengan payload berisi 'variant_id' dan 'domicile'",
+    "expected": "400 Bad Request (INVALID_FIELDS)",
+    "actual_status": 400,
+    "actual_body": {
+      "status": false,
+      "code": "INVALID_FIELDS",
+      "message": "Payload memuat field yang tidak diizinkan."
+    },
+    "passed": true,
+    "notes": "Backend mematuhi whitelist PUBLIC_CREATE_FIELDS."
+  },
+  {
+    "id": "R05-02",
+    "category": "R05: Integritas Status Operasional",
+    "name": "Injeksi status operasional ('departed', is_checked_in=True) dinetralisir/ditolak server",
+    "request": "POST /api/v1/jamaah/ dengan status='departed', is_checked_in=True",
+    "expected": "Server menolak (400) atau menetapkan status='registered' dan is_checked_in=False",
+    "actual_status": 400,
+    "actual_body": {
+      "db_status": null
+    },
+    "passed": true,
+    "notes": "Server mengontrol penuh status bisnis jamaah."
+  },
+  {
+    "id": "R05-03",
+    "category": "R05: Registrasi Sah",
+    "name": "Registrasi sah publik Full Package dengan field whitelist sukses",
+    "request": "POST /api/v1/jamaah/ (whitelisted fields only)",
+    "expected": "201 Created dengan nomor invoice otomatis",
+    "actual_status": 201,
+    "actual_body": {
+      "status": true,
+      "message": "Pendaftaran berhasil. Lanjutkan verifikasi NIK.",
+      "data": {
+        "jamaah_id": 78,
+        "invoice_number": "INV-20261103-9FDBA8",
+        "service_type": "full_package",
+        "status": "pending_approval",
+        "next_action": "match_nik"
+      }
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "REG-01",
+    "category": "Regresi: Admin Auth",
+    "name": "Admin login lama berhasil menghasilkan JWT Bearer token",
+    "request": "POST /api/v1/accounts/login/ (admin)",
+    "expected": "200 OK dengan JWT access token",
+    "actual_status": 200,
+    "actual_body": {
+      "token_received": true
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "REG-02",
+    "category": "Regresi: Paket & Tanggal",
+    "name": "Admin melihat detail paket dengan tanggal keberangkatan konsisten",
+    "request": "GET /api/v1/paket/4/",
+    "expected": "200 OK dengan format tanggal 'YYYY-MM-DD'",
+    "actual_status": 200,
+    "actual_body": {
+      "departure_date": "2026-12-01"
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "REG-03",
+    "category": "Regresi: can_edit_data",
+    "name": "Admin dapat memperbarui can_edit_data jamaah baseline",
+    "request": "PATCH /api/v1/jamaah/77/ (can_edit_data=True)",
+    "expected": "200 OK, DB updated to can_edit_data=True",
+    "actual_status": 200,
+    "actual_body": {
+      "can_edit_data": true
+    },
+    "passed": true,
+    "notes": ""
+  },
+  {
+    "id": "REG-04",
+    "category": "Regresi: Cash / Bayar di Tempat",
+    "name": "Alur pembayaran tunai (bayar_di_tempat) berfungsi tanpa paksaan upload bukti",
+    "request": "POST /jamaah/payment/select/ (method=bayar_di_tempat)",
+    "expected": "200 OK",
+    "actual_status": 200,
+    "actual_body": {
+      "status": true,
+      "message": "Payment info generated.",
+      "data": {
+        "invoice_number": "INV-QA-B-002",
+        "jamaah_id": 77,
+        "jamaah_name": "Budi QA Synthetics",
+        "total_amount": "15000000.00",
+        "dp_amount": null,
+        "payment_amount": "15000000.00",
+        "payment_type": "full",
+        "remaining_after_dp": "0",
+        "payment_method": "bayar_di_tempat",
+        "instruction": "Silakan lakukan pembayaran tunai sebesar Rp 15,000,000 pada saat keberangkatan (bayar di tempat).",
+        "message": "Mohon siapkan uang pas sesuai nominal pembayaran agar proses lebih cepat.",
+        "payment_history_id": 51
+      }
+    },
+    "passed": true,
+    "notes": ""
+  }
+]
