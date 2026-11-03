@@ -125,7 +125,7 @@ const Home: React.FC = () => {
                 Pilih Pelayanan
               </Link>
               <Link
-                to="/admin/login"
+                to="/kontak"
                 className="font-bold px-6 sm:px-8 py-3 sm:py-3.5 rounded-full text-sm sm:text-[15px] text-white bg-white/15 hover:bg-white/25 backdrop-blur-2xl border border-white/25 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] hover:scale-[1.03] active:scale-[0.98] transition-all duration-200 inline-flex items-center justify-center select-none"
               >
                 Profile Admin
