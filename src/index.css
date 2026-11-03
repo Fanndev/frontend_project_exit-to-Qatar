@@ -12,6 +12,65 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
+/* Landing page palette from the V2 design, scoped to the landing page. */
+.landing-v2 {
+  --brand-primary: #4D0021;
+  --brand-bg: #FFFCF5;
+  --brand-gradient-top: #BD0050;
+  --brand-gradient-down: #730031;
+  --brand-gold: #D4AF37;
+}
+
+.landing-v2 .hero-title-accent {
+  font-family: Georgia, Cambria, serif;
+  font-style: italic;
+  font-weight: 700;
+  color: var(--brand-gradient-top);
+  -webkit-text-stroke: 4px white;
+  paint-order: stroke fill;
+  text-shadow: 0 0 24px rgba(255, 255, 255, .9), 0 0 48px rgba(255, 255, 255, .6);
+}
+
+.landing-v2 .btn-gradient-primary {
+  background: linear-gradient(180deg, var(--brand-gradient-top), var(--brand-gradient-down));
+}
+
+.guest-navbar {
+  --brand-primary: #4D0021;
+  --brand-gold: #D4AF37;
+  --brand-gradient-top: #BD0050;
+  --brand-gradient-down: #730031;
+}
+
+.guest-navbar .btn-gradient-primary {
+  background: linear-gradient(180deg, var(--brand-gradient-top), var(--brand-gradient-down));
+}
+
+/* V1 About page palette, scoped so the rest of V3 keeps its theme. */
+.about-v1 {
+  --brand-primary: #4D0021;
+  --brand-bg: #FFFCF5;
+  --brand-gold: #D4AF37;
+}
+
+.about-v1 p { margin-bottom: 0; }
+
+.landing-v2 .no-scrollbar {
+  scrollbar-width: none;
+}
+
+.landing-v2 .no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@theme inline {
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-bg: var(--brand-bg);
+  --color-brand-gradient-top: var(--brand-gradient-top);
+  --color-brand-gradient-down: var(--brand-gradient-down);
+  --color-brand-gold: var(--brand-gold);
+}
+
 /* Keep the guest footer compact despite the site's global link and list spacing. */
 .guest-footer a { min-height: 0; }
 .guest-footer li { margin-bottom: 0; }

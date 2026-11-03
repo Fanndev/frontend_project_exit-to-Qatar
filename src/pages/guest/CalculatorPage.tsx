@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { useLocation } from "react-router-dom";
 import {
   Calendar,
   Timer,
@@ -85,10 +86,13 @@ const INVOICE_STATUS_MAP: Record<string, { label: string; color: string; bg: str
   refunded: { label: "Refunded", color: "text-orange-700", bg: "bg-orange-100" },
 };
 const CalculatorPage: React.FC = () => {
+  const location = useLocation();
+  const initialPassport = typeof location.state?.passportNumber === "string" ? location.state.passportNumber : "";
+  const autoLookupStarted = useRef(false);
   const [activeTab, setActiveTab] = useState<"tracker" | "manual" | "package">("tracker");
 
   // --- Detail Jamaah State ---
-  const [trackerPassportNumber, setTrackerPassportNumber] = useState<string>("");
+  const [trackerPassportNumber, setTrackerPassportNumber] = useState<string>(initialPassport);
   const [trackerData, setTrackerData] = useState<GuestJamaahDetail | null>(null);
   const [isLoadingTracker, setIsLoadingTracker] = useState<boolean>(false);
   const [trackerError, setTrackerError] = useState<string | null>(null);
@@ -487,6 +491,13 @@ const CalculatorPage: React.FC = () => {
       setIsLoadingTracker(false);
     }
   };
+
+  useEffect(() => {
+    if (initialPassport && !autoLookupStarted.current) {
+      autoLookupStarted.current = true;
+      void handleCheckVisa();
+    }
+  }, [handleCheckVisa, initialPassport]);
 
   const handleUpdateData = async (e: React.FormEvent) => {
     e.preventDefault();

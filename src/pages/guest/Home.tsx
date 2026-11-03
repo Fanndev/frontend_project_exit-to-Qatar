@@ -1,556 +1,752 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  Calendar,
   MapPin,
+  ImageIcon,
   Star,
   ArrowRight,
-  AlertCircle,
+  ArrowLeft,
   Users,
   Bus,
-  Headset,
   ShieldCheck,
-  Newspaper,
+  Utensils,
+  FileText,
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
+import FloatingTrust from "../../components/guest/FloatingTrust";
 import { company } from "../../config/company";
 import useDestinationStore from "../../stores/destinationStore";
-
-const renderIcon = (name: string) => {
-  const props = { className: "text-[#8A1538] stroke-[1.8]", size: 24 };
-  switch (name) {
-    case "Star":
-      return <Star {...props} />;
-    case "Users":
-      return <Users {...props} />;
-    case "Bus":
-      return <Bus {...props} />;
-    case "Headset":
-      return <Headset {...props} />;
-    case "ShieldCheck":
-      return <ShieldCheck {...props} />;
-    default:
-      return null;
-  }
-};
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
   const { destinations, getAllData, isLoading, isError } =
     useDestinationStore();
 
-  const [dateQuery, setDateQuery] = useState("");
-  const [selectedServiceType, setSelectedServiceType] = useState("full_package");
+  const [passportQuery, setPassportQuery] = useState("");
+  const infoSliderRef = useRef<HTMLDivElement>(null);
+  const [infoCanScroll, setInfoCanScroll] = useState(false);
 
-  const stats = [
-    {
-      id: "rating",
-      iconName: "Star",
-      value: "4.8",
-      label: "Rating Pelanggan",
-    },
-    {
-      id: "penumpang",
-      iconName: "Users",
-      value: "4.000+",
-      label: "Penumpang Dilayani",
-    },
-    {
-      id: "bus",
-      iconName: "Bus",
-      value: "80+",
-      label: "Keberangkatan Bus",
-      subtitle: "Setiap Bulan",
-    },
-    {
-      id: "support",
-      iconName: "Headset",
-      value: "24/7",
-      label: "Customer Support",
-      subtitle: "Siap Membantu",
-    },
-    {
-      id: "safety",
-      iconName: "ShieldCheck",
-      value: "100%",
-      label: "Aman & Terpercaya",
-      subtitle: "Perjalanan Nyaman",
-    },
+  useEffect(() => {
+    const slider = infoSliderRef.current;
+    if (!slider) return;
+
+    const updateOverflow = () => setInfoCanScroll(slider.scrollWidth > slider.clientWidth + 1);
+    const observer = new ResizeObserver(updateOverflow);
+    observer.observe(slider);
+    updateOverflow();
+    return () => observer.disconnect();
+  }, [destinations, isLoading, isError]);
+
+  const scrollInfoSlider = (direction: "left" | "right") => {
+    const slider = infoSliderRef.current;
+    const card = slider?.firstElementChild;
+    if (!slider || !card) return;
+
+    const gap = parseFloat(getComputedStyle(slider).columnGap) || 0;
+    const scrollAmount = card.getBoundingClientRect().width + gap;
+    slider.scrollBy({
+      left: direction === "left" ? -scrollAmount : scrollAmount,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  };
+
+  const galleryItems = [
+    { id: 1, image: "/images/image_galeri_1.webp", alt: "Galeri Layanan Exit By Misykat 1" },
+    { id: 2, image: "/images/image_galeri_2.webp", alt: "Galeri Layanan Misykat 2" },
+    { id: 3, image: "/images/image_galeri_3.webp", alt: "Galeri Layanan Misykat 3" },
+    { id: 4, image: "/images/image_galeri_4.webp", alt: "Galeri Layanan Misykat 4" },
+    { id: 5, image: "/images/image_galeri_5.webp", alt: "Galeri Layanan Misykat 5" },
+    { id: 6, image: "/images/image_galeri_6.webp", alt: "Galeri Layanan Misykat 6" },
   ];
+
+  const qatarInfoItems = destinations.filter(
+    (item) => item.is_active !== false,
+  );
 
   useEffect(() => {
     getAllData();
   }, [getAllData]);
 
+  const handleCheckPassport = (e: React.FormEvent) => {
+    e.preventDefault();
+    const passportNumber = passportQuery.trim().toUpperCase();
+    if (!passportNumber) return;
+    navigate('/calculator', { state: { passportNumber } });
+  };
+
   return (
-    <div className="bg-[#FAFAFA] font-sans overflow-x-hidden selection:bg-[#8A1538] selection:text-white">
+    <div className="landing-v2 bg-brand-bg font-sans overflow-x-hidden selection:bg-brand-primary selection:text-white">
       <Navbar activeKey="beranda" />
 
-      {/* --- HERO SECTION --- */}
-      <section className="relative w-full h-[85vh] lg:h-[90vh] flex items-center justify-center">
-        {/* Background Image & Overlay */}
+      {/* Hero Section */}
+      <section className="relative w-full min-h-screen lg:min-h-[816px] flex items-center justify-center overflow-hidden pt-24 sm:pt-28 lg:pt-36 pb-20 sm:pb-28 lg:pb-44">
+        {/* Background Image & Warm Sunset Atmosphere */}
         <div className="absolute inset-0 z-0">
           <img
-            src="/assets/doha_skyline.png"
-            alt="Doha Skyline"
-            className="w-full h-full object-cover"
+            src="/assets/doha_hero_landscape.webp"
+            alt="Doha Skyline Sunset"
+            className="w-full h-full object-cover object-[25%] rounded-none"
+            fetchPriority="high"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#8A1538]/60 via-[#8A1538]/40 to-[#111111]/80 mix-blend-multiply"></div>
-          <div className="absolute inset-0 bg-black/20"></div>
+          {/* Top Navbar Dark Gradient Transition from Design */}
+          <div className="absolute top-0 left-0 right-0 w-full pointer-events-none select-none z-[1]">
+            <img
+              src="/assets/TopBackgroundNavbar_heroSection.png"
+              alt="Top Navbar Shadow"
+              className="w-full h-36 sm:h-48 md:h-60 lg:h-72 object-fill object-top select-none pointer-events-none"
+            />
+          </div>
+          {/* Subtle dimming overlay to darken background slightly per user request */}
+          <div className="absolute inset-0 bg-black/45 pointer-events-none z-[2]"></div>
+          {/* Subtle brand tint */}
+          <div className="absolute inset-0 bg-brand-primary/10 mix-blend-multiply pointer-events-none z-[3]"></div>
         </div>
 
         {/* Hero Content */}
-        <div className="relative z-10 w-full max-w-[1280px] mx-auto px-6 lg:px-8 pt-24 lg:pt-28 flex flex-col lg:flex-row items-center">
-          <div className="w-full lg:w-[60%] text-center lg:text-left">
-            <span className="inline-block py-1.5 px-4 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-white text-[12px] lg:text-[14px] font-bold uppercase tracking-[0.2em] mb-6 shadow-xl">
-              PREMIUM EXIT TO QATAR
-            </span>
-            <h1 className="text-[40px] lg:text-[72px] font-black text-white leading-[1.1] tracking-[-0.02em] mb-6 drop-shadow-2xl">
-              Exit Hemat, <br className="hidden lg:block" />
-              <span
-                className="text-[#8A1538]"
-                style={{
-                  textShadow:
-                    "2px 2px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 0 0 15px rgba(255,255,255,1), 0 0 20px rgba(255,255,255,0.8)",
-                }}
-              >
-                Pengalaman Hebat.
+        <div className="relative z-10 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-10 flex flex-col lg:flex-row items-center justify-between gap-8 sm:gap-10 lg:gap-12">
+          {/* Left Column: Headline and Call-to-actions */}
+          <div className="w-full lg:w-[58%] text-center lg:text-left">
+            <h1 className="font-sans font-bold text-white text-[32px] sm:text-[50px] lg:text-[70px] leading-[1.14] mb-3 sm:mb-4">
+              <span className="block font-sans font-bold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.6)]">
+                Exit Hemat,
               </span>
+              <span className="block mt-1 sm:mt-2 hero-title-accent">Perjalanan Hebat</span>
             </h1>
-            <p className="text-white/90 text-[15px] lg:text-[20px] font-bold  leading-relaxed max-w-xl mx-auto lg:mx-0 mb-10 drop-shadow-lg">
-              Perjalanan eksklusif dengan bus premium, itinerary efisien, dan
-              fasilitator berpengalaman untuk Re-entry visa.
+
+            <p className="text-white/75 text-xs sm:text-base font-medium leading-relaxed max-w-xl mx-auto lg:mx-0 mb-6 sm:mb-8 drop-shadow">
+              Perjalanan eksklusif dengan bus premium, itinerary efisien, dan fasilitator berpengalaman untuk re-entry visa.
             </p>
 
-            <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center lg:justify-start gap-4">
+            <div className="flex flex-row flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-4">
               <Link
                 to="/jadwal-bus"
-                className="w-full sm:w-auto bg-[#8A1538] hover:bg-[#70112d] text-center justify-center text-white px-8 py-4 rounded-full font-bold text-[16px] shadow-xl hover:shadow-yellow-900/20 active:scale-95 transition-all"
+                className="btn-gradient-primary text-white font-bold px-6 sm:px-8 py-3 sm:py-3.5 rounded-full text-sm sm:text-[15px] shadow-lg shadow-brand-gradient-down/40 border border-white/20 hover:scale-[1.03] active:scale-[0.98] transition-all duration-200"
               >
-                Pilih Jadwal Keberangkatan
+                Pilih Pelayanan
               </Link>
               <Link
-                to="/infoterkini"
-                className="w-full sm:w-auto bg-white/10 hover:bg-white/20 backdrop-blur-md justify-center text-center border border-white/30 text-white px-8 py-4 rounded-full font-bold text-[16px] transition-all"
+                to="/admin/login"
+                className="font-bold px-6 sm:px-8 py-3 sm:py-3.5 rounded-full text-sm sm:text-[15px] text-white bg-white/15 hover:bg-white/25 backdrop-blur-2xl border border-white/25 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] hover:scale-[1.03] active:scale-[0.98] transition-all duration-200 inline-flex items-center justify-center select-none"
               >
-                Informasi Terkini
-              </Link>
-              <Link
-                to="/calculator"
-                className="w-full sm:w-auto bg-[#8A1538]/90 hover:bg-[#8A1538] backdrop-blur-md justify-center text-center border border-rose-400/40 text-white px-8 py-4 rounded-full font-bold text-[16px] shadow-lg transition-all"
-              >
-                Cek In Bus Online
+                Profile Admin
               </Link>
             </div>
           </div>
 
-          {/* Decorative Glass Element on Desktop */}
-          <div className="hidden lg:block w-[40%] pl-12">
-            <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-[32px] p-8 shadow-2xl relative">
-              <div className="absolute -top-6 -right-6 w-24 h-24 bg-[#D4AF37]/30 blur-2xl rounded-full"></div>
-              <h3 className="text-white font-bold text-xl mb-6 drop-shadow">
-                Booking Cepat
-              </h3>
+          {/* Right Column: Shortcut to registration and visa tracking */}
+          <div className="w-full max-w-[360px] sm:max-w-[390px] mx-auto lg:w-[40%]">
+            <div className="rounded-[20px] p-5 sm:p-7 relative bg-white/15 backdrop-blur-2xl border border-white/25 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)]">
+              <h2 className="text-white font-bold text-xl sm:text-2xl lg:text-[26px] text-center tracking-tight mb-1 drop-shadow-sm">
+                Cek Pendaftaran &amp; Visa Anda
+              </h2>
+              <p className="text-white/80 text-[11px] sm:text-[11.5px] text-center leading-relaxed mb-4 sm:mb-6 max-w-[270px] mx-auto drop-shadow-sm">
+                Masukkan nomor paspor yang sudah terdaftar untuk langsung melihat status pendaftaran, pembayaran, dan visa Anda.
+              </p>
 
-              <div className="space-y-4 relative z-10">
-                <div className="bg-white/10 hover:bg-white/15 transition-colors rounded-xl p-3 flex items-center gap-4 cursor-text">
-                  <Calendar className="text-[#D4AF37] shrink-0" size={24} />
-                  <div className="text-left flex-1">
-                    <p className="text-white/60 text-[12px] font-semibold uppercase mb-1">
-                      Pilih Tanggal
-                    </p>
+              <form onSubmit={handleCheckPassport} className="space-y-4 sm:space-y-5">
+                <div>
+                  <label className="text-white text-xs sm:text-[13px] font-semibold block mb-2 text-left drop-shadow-sm">
+                    Masukkan nomor paspor
+                  </label>
+                  <div className="bg-white/95 backdrop-blur-md rounded-xl sm:rounded-2xl px-2.5 py-2 flex items-center gap-3 shadow-md border border-white/60">
+                    <FileText className="text-brand-primary shrink-0 stroke-[2]" size={20} />
                     <input
-                      type="date"
-                      value={dateQuery}
-                      onChange={(e) => setDateQuery(e.target.value)}
-                      className="bg-transparent border-none outline-none text-white font-bold w-full p-0 [color-scheme:dark]"
+                      type="text"
+                      name="passport_number"
+                      aria-label="Nomor paspor terdaftar"
+                      autoComplete="off"
+                      required
+                      value={passportQuery}
+                      onChange={(e) => setPassportQuery(e.target.value)}
+                      placeholder="NOMOR PASPOR (Contoh: A12345678)"
+                      className="w-full bg-transparent border-none outline-none text-gray-800 placeholder:text-gray-400 font-normal text-xs sm:text-[13px] tracking-normal uppercase"
                     />
                   </div>
                 </div>
-                <div className="bg-white/10 hover:bg-white/15 transition-colors rounded-xl p-3 flex items-center gap-4 cursor-text">
-                  <MapPin className="text-[#D4AF37] shrink-0" size={24} />
-                  <div className="text-left flex-1">
-                    <p className="text-white/60 text-[12px] font-semibold uppercase mb-1">
-                      Pilih Layanan
-                    </p>
-                    <select
-                      value={selectedServiceType}
-                      onChange={(e) => setSelectedServiceType(e.target.value)}
-                      className="bg-transparent border-none outline-none text-white font-bold w-full p-0 focus:ring-0 [&>option]:text-gray-900"
-                    >
-                      <option value="full_package" className="text-gray-900">
-                        Exit to Qatar
-                      </option>
-                      <option value="visa_only" className="text-gray-900">
-                        Visa Only
-                      </option>
-                    </select>
-                  </div>
+
+                <div className="flex justify-center pt-1 sm:pt-2 mt-5 sm:mt-8 lg:mt-16">
+                  <button
+                    type="submit"
+                    className="w-full sm:w-[82%] bg-brand-primary text-white font-bold py-2.5 sm:py-3 px-6 rounded-full text-xs sm:text-base shadow-xl shadow-brand-primary/30 border-b-2 border-white hover:bg-brand-primary/90 hover:scale-[1.03] active:scale-[0.98] transition-all duration-200 cursor-pointer text-center"
+                  >
+                    Cek Pendaftaran &amp; Visa
+                  </button>
                 </div>
-                <Link
-                  to={`/jadwal-bus?tab=${selectedServiceType}${dateQuery ? `&search=${encodeURIComponent(dateQuery)}` : ""}`}
-                  className="w-full block text-center bg-white text-[#8A1538] font-bold py-4 rounded-xl mt-2 hover:bg-gray-100 transition-colors shadow-lg"
-                >
-                  Cari Tiket
-                </Link>
-              </div>
+              </form>
             </div>
           </div>
         </div>
 
-        {/* Curved bottom edge */}
-        <div className="absolute bottom-0 left-0 right-0 h-16 bg-[#FAFAFA] rounded-t-[40px] lg:rounded-t-[60px] translate-y-2"></div>
-      </section>
-
-      {/* --- QUICK STATS / TRUST BAR --- */}
-      <section className="bg-[#FAFAFA] relative z-20 -mt-8 pb-12">
-        <div className="max-w-[1100px] mx-auto px-6">
-          <div className="bg-white rounded-[24px] shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] border-2 border-[#8A1538] p-8 grid grid-cols-2 md:grid-cols-5 gap-y-8 md:gap-y-0 md:divide-x divide-gray-100">
-            {stats.map((stat, index) => (
-              <div
-                key={stat.id}
-                className={`text-center flex flex-col items-center justify-between min-h-[160px] px-2 ${
-                  index === 4 ? "col-span-2 md:col-span-1" : ""
-                }`}
-              >
-                {/* Icon Container */}
-                <div className="w-14 h-14 rounded-full bg-[#8A1538]/5 border border-[#8A1538]/10 flex items-center justify-center mb-3">
-                  {renderIcon(stat.iconName)}
-                </div>
-
-                {/* Content */}
-                <div className="flex-1 flex flex-col justify-center">
-                  <h4 className="text-[28px] font-black text-[#8A1538] leading-none mb-1">
-                    {stat.value}
-                  </h4>
-                  <p className="text-[13px] text-gray-800 font-bold leading-snug">
-                    {stat.label}
-                  </p>
-                </div>
-
-                {/* Bottom Decoration */}
-                <div className="mt-3 min-h-[24px] flex items-center justify-center">
-                  {stat.id === "rating" && (
-                    <div className="flex gap-0.5 text-yellow-500">
-                      <span className="text-xs">★</span>
-                      <span className="text-xs">★</span>
-                      <span className="text-xs">★</span>
-                      <span className="text-xs">★</span>
-                      <span className="text-xs">★</span>
-                    </div>
-                  )}
-
-                  {stat.id === "penumpang" && (
-                    <div className="flex -space-x-1.5 overflow-hidden">
-                      <img
-                        className="inline-block h-6 w-6 rounded-full ring-2 ring-white object-cover"
-                        src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=64&h=64&q=80"
-                        alt="Avatar 1"
-                      />
-                      <img
-                        className="inline-block h-6 w-6 rounded-full ring-2 ring-white object-cover"
-                        src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=64&h=64&q=80"
-                        alt="Avatar 2"
-                      />
-                      <img
-                        className="inline-block h-6 w-6 rounded-full ring-2 ring-white object-cover"
-                        src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=64&h=64&q=80"
-                        alt="Avatar 3"
-                      />
-                      <img
-                        className="inline-block h-6 w-6 rounded-full ring-2 ring-white object-cover"
-                        src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=64&h=64&q=80"
-                        alt="Avatar 4"
-                      />
-                      <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-gray-100 ring-2 ring-white text-[10px] font-bold text-gray-500">
-                        +
-                      </span>
-                    </div>
-                  )}
-
-                  {stat.subtitle && (
-                    <span className="text-[11px] text-gray-400 font-semibold tracking-wide">
-                      {stat.subtitle}
-                    </span>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+        {/* Section transition: soft shadow gradient overlay to brand-bg matching TransisiBottom_heroSection.png */}
+        <div className="absolute -bottom-1 left-0 right-0 w-full pointer-events-none z-10 overflow-hidden leading-none select-none">
+          <img
+            src="/assets/TransisiBottom_heroSection.png"
+            alt="Transisi Bottom Hero"
+            className="w-full h-20 sm:h-32 md:h-44 lg:h-52 object-fill object-bottom select-none pointer-events-none"
+          />
         </div>
       </section>
 
-      {/* --- DESTINATION PREVIEW (CAROUSEL) --- */}
-      <section className="py-16 lg:py-24 bg-[#FAFAFA]">
+      {/* Floating Trust / Quick Stats Bar */}
+      <FloatingTrust />
+
+      {/* --- SECTION TENTANG KAMI --- */}
+      <section className="bg-brand-bg pt-4 sm:pt-6 pb-16 lg:pb-20">
         <div className="max-w-[1280px] mx-auto px-6 lg:px-8">
-          <div className="flex justify-between items-end mb-10">
-            <div>
-              <h4 className="text-[#8A1538] font-bold tracking-widest text-[12px] lg:text-[14px] uppercase mb-2">
-                Update 24 jam
-              </h4>
-              <h2 className="text-[32px] lg:text-[44px] font-black text-[#111] leading-tight">
-                Informasi Terkini <span className="text-[#8A1538]">Qatar</span>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 items-center">
+            {/* Left Column: Story / Copy */}
+            <div className="text-left">
+              <span className="text-brand-gold font-bold text-sm sm:text-base mb-2.5 block tracking-wide">
+                TENTANG KAMI
+              </span>
+              <h2 className="text-3xl sm:text-4xl lg:text-[46px] text-gray-950 leading-tight mb-5">
+                <span className="font-serif font-bold">Exit By</span>{" "}
+                <span className="font-serif italic font-bold">Misykat</span>
               </h2>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <Link
-                to="/infoterkini"
-                className="hidden sm:flex items-center gap-2 text-[#8A1538] font-bold hover:gap-4 transition-all mr-2"
-              >
-                Lihat Semua <ArrowRight size={20} />
+              <div className="space-y-4 text-gray-700/90 text-xs sm:text-[13.5px] leading-relaxed">
+                <p className="text-justify sm:text-left">
+                  {company.brand} adalah brand perjalanan yang dikelola oleh {company.legalName}. Kami menghadirkan layanan perjalanan dan visa dengan pendampingan yang terorganisir untuk membantu persiapan perjalanan dari Qatar.
+                </p>
+                <p className="text-justify sm:text-left">
+                  Layanan kami mencakup Exit Qatar, Visa Only, Re-Activation Visa, dan Paket LA Group. Pilih layanan yang sesuai kebutuhan, lalu lihat rincian paket dan ketentuannya sebelum mendaftar.
+                </p>
+              </div>
+              <Link to="/tentang-kami" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-primary px-6 py-2.5 text-sm font-bold text-white! transition-colors hover:bg-brand-gradient-down hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary">
+                Selengkapnya <ArrowRight aria-hidden="true" size={17} />
               </Link>
             </div>
-          </div>
 
-          {/* Grid Container */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {isLoading ? (
-              // Loading State (Skeletons)
-              [1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="w-full aspect-[4/5] rounded-[32px] bg-gray-200/50 animate-pulse"
-                ></div>
-              ))
-            ) : isError ? (
-              // Error State
-              <div className="w-full py-12 text-center bg-white border border-gray-100/60 rounded-[32px] shadow-sm flex flex-col items-center justify-center min-h-[250px] px-6">
-                <AlertCircle
-                  className="text-[#8A1538] mb-3 animate-bounce"
-                  size={32}
+            {/* Right Column: Team Photo */}
+            <div className="w-full flex justify-center lg:justify-end">
+              <div className="relative overflow-hidden rounded-[24px] shadow-[0_16px_40px_rgba(0,0,0,0.1)] border border-brand-primary/10 max-w-[500px] w-full aspect-[4/3] sm:aspect-[1.28/1]">
+                <img
+                  src="/images/Team.jpeg"
+                  alt="Tim Exit By Misykat"
+                  className="w-full h-full object-cover object-[center_32%]"
                 />
-                <p className="text-[#8A1538] font-bold text-[16px] mb-1">
-                  Gagal memuat data destinasi
-                </p>
-                <p className="text-gray-400 text-sm">
-                  Silakan segarkan halaman atau coba lagi nanti.
-                </p>
               </div>
-            ) : destinations.length === 0 ? (
-              // Informative Empty State
-              <div className="w-full py-16 text-center bg-white border-2 border-[#8A1538] rounded-[32px] shadow-sm flex flex-col items-center justify-center min-h-[300px] px-8">
-                <div className="w-16 h-16 bg-[#8A1538]/5 rounded-full flex items-center justify-center text-[#8A1538] mb-6 border border-[#8A1538]/10">
-                  <Newspaper size={28} className="stroke-[1.8]" />
-                </div>
-                <h4 className="text-[#111] font-bold text-[20px] mb-3">
-                  Belum Ada Informasi Terkini
-                </h4>
-                <p className="text-gray-500 text-[14px] max-w-2xl mx-auto leading-relaxed">
-                  Saat ini kami sedang menyiapkan informasi dan update terbaru
-                  seputar perjalanan, kebijakan, dan destinasi terbaik di Qatar
-                  untuk Anda. Silakan hubungi tim kami melalui WhatsApp untuk
-                  informasi lebih lanjut.
-                </p>
-              </div>
-            ) : (
-              destinations.slice(0, 3).map((dest) => (
-                <div
-                  key={dest.id}
-                  onClick={() => navigate(`/infoterkini/${dest.id}`)}
-                  className="w-full aspect-[4/5] group relative rounded-[32px] overflow-hidden cursor-pointer shadow-xl transition-all duration-300 hover:shadow-2xl"
-                >
-                  <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors z-10"></div>
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent z-10"></div>
-                  <img
-                    src={dest.image}
-                    alt={dest.title}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                  />
-
-                  {/* Badges on Top */}
-                  <div className="absolute top-6 left-6 z-20 flex gap-2">
-                    <div className="bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm">
-                      <span className="text-[#8A1538] font-bold text-[10px] uppercase tracking-wider">
-                        {dest.category_display || "Informasi"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="absolute bottom-6 left-6 right-6 z-20">
-                    <div className="flex items-center gap-1.5 text-[#D4AF37] mb-2">
-                      <MapPin size={16} />
-                      <span className="text-[12px] font-bold uppercase tracking-wider">
-                        {dest.location || "Qatar"}
-                      </span>
-                    </div>
-                    <h3 className="text-white text-[24px] font-black leading-tight line-clamp-2 drop-shadow-md">
-                      {dest.title}
-                    </h3>
-                  </div>
-                </div>
-              ))
-            )}
+            </div>
           </div>
-
-          <Link
-            to="/infoterkini"
-            className="sm:hidden w-full mt-4 border-2 border-[#8A1538] text-[#8A1538] font-bold py-4 rounded-full flex justify-center items-center gap-2"
-          >
-            Lihat Semua Informasi Terkini <ArrowRight size={18} />
-          </Link>
         </div>
       </section>
 
-      {/* --- SERVICES SECTION --- */}
-      <section className="py-16 lg:py-24 bg-[#FAFAFA]">
-        <div className="max-w-[1280px] mx-auto px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h4 className="text-[#D4AF37] font-bold tracking-widest text-[12px] lg:text-[14px] uppercase mb-2">
+      {/* --- SERVICES SECTION (PILIH PELAYANAN ANDA) --- */}
+      <section className="py-10 lg:py-14 bg-brand-bg">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Header */}
+          <div className="text-center mb-6 sm:mb-8">
+            <span className="text-brand-gold font-bold text-xs sm:text-sm block mb-1 tracking-wider uppercase">
               Layanan Kami
-            </h4>
-            <h2 className="text-[5.8vw] sm:text-[32px] lg:text-[44px] font-black text-[#111] leading-tight whitespace-nowrap">
-              Pilih Cara Perjalanan Anda
+            </span>
+            <h2 className="text-2xl sm:text-3xl lg:text-[38px] text-gray-950 leading-tight font-serif font-bold">
+              <span>Pilih</span>{" "}
+              <span className="italic">Pelayanan</span>{" "}
+              <span>Anda</span>
             </h2>
-            <p className="text-gray-500 text-[15px] lg:text-[17px] font-medium max-w-xl mx-auto mt-4">
-              Kami menyediakan dua opsi layanan terbaik untuk memfasilitasi
-              kebutuhan Exit Visa Anda.
+            <p className="text-gray-600 text-xs sm:text-[13px] max-w-md mx-auto mt-2 leading-relaxed">
+              Pilih layanan yang tersedia untuk kebutuhan perjalanan Anda. Layanan lainnya segera hadir.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-[1000px] mx-auto">
-            {/* Service 1: Full Paket */}
-            <div className="bg-white rounded-[32px] p-8 lg:p-10 border border-gray-100/80 shadow-[0_15px_40px_-15px_rgba(0,0,0,0.05)] flex flex-col justify-between hover:shadow-[0_20px_50px_-15px_rgba(138,21,56,0.08)] transition-all duration-300 group">
-              <div>
-                <div className="w-14 h-14 rounded-2xl bg-[#8A1538]/10 text-[#8A1538] flex items-center justify-center mb-8 group-hover:scale-110 transition-transform">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="w-8 h-8"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <rect
-                      x="2"
-                      y="3"
-                      width="20"
-                      height="14"
-                      rx="2"
-                      ry="2"
-                    ></rect>
-                    <line x1="8" y1="21" x2="16" y2="21"></line>
-                    <line x1="12" y1="17" x2="12" y2="21"></line>
-                  </svg>
-                </div>
-                <h3 className="text-[24px] font-black text-[#111] mb-4">
-                  Exit To Qatar (Bus & Visa)
+          {/* 4 Cards Grid (2x2) */}
+          <div className="max-w-[1140px] mx-auto grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5">
+            {/* Card 1: Exit To Qatar ( Bus & Visa ) */}
+            <Link
+              to="/jadwal-bus"
+              className="group relative h-[175px] sm:h-[210px] lg:h-[225px] rounded-2xl lg:rounded-[24px] overflow-hidden shadow-md hover:shadow-xl transition-all duration-500 block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary"
+            >
+              <img
+                src="/images/Exit To Qatar ( Bus & Visa ).webp"
+                alt="Exit To Qatar ( Bus & Visa )"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                loading="lazy"
+                decoding="async"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent z-10" />
+              <span aria-hidden="true" className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/50 bg-black/30 text-white backdrop-blur-sm transition-transform group-hover:translate-x-0.5 sm:right-5 sm:top-5">
+                <ArrowRight size={19} />
+              </span>
+              <div className="absolute bottom-3 sm:bottom-5 left-3 sm:left-6 right-3 sm:right-6 z-20 text-left">
+                <h3 className="font-serif font-bold text-white text-xs sm:text-lg lg:text-xl mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
+                  Exit To Qatar ( Bus &amp; Visa )
                 </h3>
-                <p className="text-gray-500 font-medium text-[15px] leading-relaxed mb-8">
-                  Nikmati perjalanan Exit Qatar yang praktis dan nyaman dalam
-                  satu paket lengkap. Sudah termasuk bus premium pulang-pergi,
-                  pengurusan Visa Umroh resmi, akomodasi hotel, konsumsi makanan
-                  Indonesia, city tour Doha, serta pendampingan tim profesional
-                  dari awal hingga perjalanan selesai.
+                <p className="text-white/85 text-[10px] sm:text-[11.5px] leading-tight sm:leading-relaxed drop-shadow-sm line-clamp-2 sm:line-clamp-3">
+                  Layanan perjalanan Exit Qatar dengan transportasi dan bantuan visa sesuai fasilitas pada paket yang dipilih.
                 </p>
               </div>
-              <Link
-                to="/jadwal-bus"
-                className="w-full text-center block bg-[#8A1538] hover:bg-[#7a1a36] text-white font-bold py-4 rounded-full text-[15px] shadow-lg shadow-[#8A1538]/10 active:scale-[0.98] transition-all"
-              >
-                Pilih Jadwal & Booking
-              </Link>
+            </Link>
+
+            {/* Card 2: Visa Umrah Only (Long Stay) */}
+            <Link
+              to="/jadwal-bus?tab=visa_only"
+              className="group relative h-[175px] sm:h-[210px] lg:h-[225px] rounded-2xl lg:rounded-[24px] overflow-hidden shadow-md hover:shadow-xl transition-all duration-500 block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary"
+            >
+              <img
+                src="/images/Visa Umrah Only (Long Stay).webp"
+                alt="Visa Umrah Only (Long Stay)"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                loading="lazy"
+                decoding="async"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent z-10" />
+              <span aria-hidden="true" className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/50 bg-black/30 text-white backdrop-blur-sm transition-transform group-hover:translate-x-0.5 sm:right-5 sm:top-5">
+                <ArrowRight size={19} />
+              </span>
+              <div className="absolute bottom-3 sm:bottom-5 left-3 sm:left-6 right-3 sm:right-6 z-20 text-left">
+                <h3 className="font-serif font-bold text-white text-xs sm:text-lg lg:text-xl mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
+                  Visa Umrah Only (Long Stay)
+                </h3>
+                <p className="text-white/85 text-[10px] sm:text-[11.5px] leading-tight sm:leading-relaxed drop-shadow-sm line-clamp-2 sm:line-clamp-3">
+                  Layanan pengurusan Visa Umroh Longstay bagi jamaah yang membutuhkan visa sesuai dengan rencana perjalanan, tersedia pilihan masa visa 12 hari, 30 hari, atau 85 hari. Proses pengajuan dilakukan secara aman, resmi, transparan, dan didampingi hingga visa terbit.
+                </p>
+              </div>
+            </Link>
+
+            {/* Card 3: Re-Activation Visa */}
+            <div
+              role="group"
+              aria-label="Re-Activation Visa — Coming Soon"
+              className="relative h-[175px] sm:h-[210px] lg:h-[225px] rounded-2xl lg:rounded-[24px] overflow-hidden shadow-md block cursor-not-allowed"
+            >
+              <img
+                src="/images/Re-Activation Visa.webp"
+                alt="Re-Activation Visa"
+                className="w-full h-full object-cover grayscale-[0.6]"
+                loading="lazy"
+                decoding="async"
+              />
+              <div className="absolute inset-0 bg-black/60 z-10" />
+              <span className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+                <span className="rounded-full border border-white/60 bg-brand-primary/90 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-lg sm:text-sm">Coming Soon</span>
+              </span>
+              <div className="absolute bottom-3 sm:bottom-5 left-3 sm:left-6 right-3 sm:right-6 z-20 text-left">
+                <h3 className="font-serif font-bold text-white text-xs sm:text-lg lg:text-xl mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
+                  Re-Activation Visa
+                </h3>
+                <p className="text-white/85 text-[10px] sm:text-[11.5px] leading-tight sm:leading-relaxed drop-shadow-sm line-clamp-2 sm:line-clamp-3">
+                  Layanan pengaktifan kembali visa sedang dipersiapkan.
+                </p>
+              </div>
             </div>
 
-            {/* Service 2: Visa Only */}
-            <div className="bg-white rounded-[32px] p-8 lg:p-10 border border-gray-100/80 shadow-[0_15px_40px_-15px_rgba(0,0,0,0.05)] flex flex-col justify-between hover:shadow-[0_20px_50px_-15px_rgba(138,21,56,0.08)] transition-all duration-300 group">
-              <div>
-                <div className="w-14 h-14 rounded-2xl bg-[#D4AF37]/10 text-[#D4AF37] flex items-center justify-center mb-8 group-hover:scale-110 transition-transform">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="w-8 h-8"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                    <polyline points="14 2 14 8 20 8"></polyline>
-                    <line x1="16" y1="13" x2="8" y2="13"></line>
-                    <line x1="16" y1="17" x2="8" y2="17"></line>
-                    <polyline points="10 9 9 9 8 9"></polyline>
-                  </svg>
-                </div>
-                <h3 className="text-[24px] font-black text-[#111] mb-4">
-                  Pengurusan Visa Only (85 Hari)
+            {/* Card 4: Paket LA Group */}
+            <div
+              role="group"
+              aria-label="Paket LA Group — Coming Soon"
+              className="relative h-[175px] sm:h-[210px] lg:h-[225px] rounded-2xl lg:rounded-[24px] overflow-hidden shadow-md block cursor-not-allowed"
+            >
+              <img
+                src="/images/Paket LA Group.webp"
+                alt="Paket LA Group"
+                className="w-full h-full object-cover grayscale-[0.6]"
+                loading="lazy"
+                decoding="async"
+              />
+              <div className="absolute inset-0 bg-black/60 z-10" />
+              <span className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+                <span className="rounded-full border border-white/60 bg-brand-primary/90 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-lg sm:text-sm">Coming Soon</span>
+              </span>
+              <div className="absolute bottom-3 sm:bottom-5 left-3 sm:left-6 right-3 sm:right-6 z-20 text-left">
+                <h3 className="font-serif font-bold text-white text-xs sm:text-lg lg:text-xl mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
+                  Paket LA Group
                 </h3>
-                <p className="text-gray-500 font-medium text-[15px] leading-relaxed mb-8">
-                  Solusi tepat bagi Anda yang sudah memiliki tiket sendiri dan
-                  hanya membutuhkan pengurusan Visa Umroh. Proses aman, dan
-                  transparan hingga visa resmi terbit tanpa ribet.
+                <p className="text-white/85 text-[10px] sm:text-[11.5px] leading-tight sm:leading-relaxed drop-shadow-sm line-clamp-2 sm:line-clamp-3">
+                  Layanan perjalanan rombongan sedang dipersiapkan.
                 </p>
               </div>
-              <Link
-                to="/jadwal-bus?tab=visa_only"
-                className="w-full text-center block bg-[#D4AF37] hover:bg-[#c49f30] text-white font-bold py-4 rounded-full text-[15px] shadow-lg shadow-[#D4AF37]/10 active:scale-[0.98] transition-all"
-              >
-                Daftar Visa Only
-              </Link>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* --- KEUNGGULAN LAYANAN KAMI SECTION --- */}
+      <section id="section-keunggulan" className="relative overflow-hidden bg-brand-bg pt-12 pb-24 sm:py-24 lg:py-28 min-h-[580px] lg:min-h-0 lg:h-[600px] flex items-center justify-center">
+        {/* Curved Background Graphic */}
+        <div className="absolute inset-0 z-0 pointer-events-none select-none">
+          <img
+            src="/assets/Background_section_keunggulan_layanan_kami.webp"
+            alt="Keunggulan Layanan Kami Background"
+            className="w-full h-full object-fill"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+
+        <div className="relative z-10 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          {/* Header */}
+          <div className="mb-4 sm:mb-10 lg:mb-12">
+            <span className="text-brand-gold font-bold text-xs sm:text-sm block mb-1 tracking-wider drop-shadow-sm">
+              KEUNGGULAN LAYANAN KAMI
+            </span>
+            <h2 className="text-2xl sm:text-3xl lg:text-[40px] text-white leading-tight font-serif font-bold drop-shadow-sm">
+              <span>Kenapa </span>
+              <span className="italic">Memilih </span>
+              <span>{company.brand}?</span>
+            </h2>
+            <p className="text-white/80 text-xs sm:text-[13px] max-w-md mx-auto mt-1 sm:mt-2 leading-relaxed drop-shadow-sm">
+              Kelebihan Kami Diantara Yang Lain
+            </p>
+          </div>
+
+          {/* 4 Feature Items */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-x-3 sm:gap-x-6 gap-y-4 sm:gap-y-6 lg:gap-8 max-w-[320px] sm:max-w-[1140px] mx-auto">
+            {/* Item 1: Bus Premium */}
+            <div className="flex flex-col items-center text-center group">
+              <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-full bg-white flex items-center justify-center mb-1.5 sm:mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300">
+                <Bus className="w-5 h-5 sm:w-7 sm:h-7 text-brand-primary" strokeWidth={2.2} />
+              </div>
+              <h3 className="font-bold text-white text-xs sm:text-base lg:text-lg mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
+                Bus Premium
+              </h3>
+              <p className="text-white/85 text-[10px] sm:text-[12px] leading-tight sm:leading-relaxed max-w-[130px] sm:max-w-[200px] drop-shadow-sm">
+                Full AC, Charger, &amp; Fasilitas Lengkap
+              </p>
+            </div>
+
+            {/* Item 2: Aman terpercaya */}
+            <div className="flex flex-col items-center text-center group">
+              <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-full bg-white flex items-center justify-center mb-1.5 sm:mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300">
+                <ShieldCheck className="w-5 h-5 sm:w-7 sm:h-7 text-brand-primary" strokeWidth={2.2} />
+              </div>
+              <h3 className="font-bold text-white text-xs sm:text-base lg:text-lg mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
+                Aman terpercaya
+              </h3>
+              <p className="text-white/85 text-[10px] sm:text-[12px] leading-tight sm:leading-relaxed max-w-[130px] sm:max-w-[200px] drop-shadow-sm">
+                Tim Profesional &amp; Berpengalaman
+              </p>
+            </div>
+
+            {/* Item 3: Itenerary efisien */}
+            <div className="flex flex-col items-center text-center group">
+              <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-full bg-white flex items-center justify-center mb-1.5 sm:mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300">
+                <Utensils className="w-5 h-5 sm:w-7 sm:h-7 text-brand-primary" strokeWidth={2.2} />
+              </div>
+              <h3 className="font-bold text-white text-xs sm:text-base lg:text-lg mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
+                Itenerary efisien
+              </h3>
+              <p className="text-white/85 text-[10px] sm:text-[12px] leading-tight sm:leading-relaxed max-w-[130px] sm:max-w-[200px] drop-shadow-sm">
+                City Tour Doha &amp; Konsumsi Indonesia
+              </p>
+            </div>
+
+            {/* Item 4: Pelayanan Terbaik */}
+            <div className="flex flex-col items-center text-center group">
+              <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-full bg-white flex items-center justify-center mb-1.5 sm:mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300">
+                <Users className="w-5 h-5 sm:w-7 sm:h-7 text-brand-primary" strokeWidth={2.2} />
+              </div>
+              <h3 className="font-bold text-white text-xs sm:text-base lg:text-lg mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
+                Pelayanan Terbaik
+              </h3>
+              <p className="text-white/85 text-[10px] sm:text-[12px] leading-tight sm:leading-relaxed max-w-[130px] sm:max-w-[200px] drop-shadow-sm">
+                Pendampingan untuk Perjalanan Anda
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- GALERI LAYANAN EXIT BY MISYKAT SECTION --- */}
+      <section className="py-12 sm:py-14 bg-brand-bg relative z-10">
+        <div className="max-w-[1280px] mx-auto px-6 lg:px-8">
+          {/* Header */}
+          <div className="text-center mb-8 sm:mb-10">
+            <span className="text-brand-gold font-bold text-xs sm:text-sm block mb-1 tracking-wider uppercase">
+              Galeri
+            </span>
+            <h2 className="text-2xl sm:text-3xl lg:text-[38px] text-gray-950 leading-tight font-serif font-bold">
+              <span>Galeri </span>
+              <span className="italic">Layanan </span>
+              <span>Exit By Misykat</span>
+            </h2>
+            <p className="text-gray-600 text-xs sm:text-[13px] max-w-md mx-auto mt-1.5 leading-relaxed">
+              Dokumentasi perjalanan dan layanan kami
+            </p>
+          </div>
+
+          {/* DESKTOP / TABLET (>= 768px): 3-Block / 4-Column Responsive Bento Gallery Grid Sesuai Referensi */}
+          <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 max-w-[1080px] mx-auto">
+            {/* Block 1 (Left): Spans 2 cols */}
+            <div className="md:col-span-2 flex flex-col gap-4">
+              {/* Top Banner */}
+              <div className="h-[200px] sm:h-[220px] rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 relative group">
+                <img
+                  src="/images/image_galeri_6.webp"
+                  alt="Galeri Exit By Misykat 1"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+
+              {/* Bottom 2 Cards */}
+              <div className="grid grid-cols-2 gap-4 h-[160px] sm:h-[180px]">
+                <div className="rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 relative group h-full">
+                  <img
+                    src="/images/image_galeri_2.webp"
+                    alt="Galeri Exit By Misykat 2"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+                <div className="rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 relative group h-full">
+                  <img
+                    src="/images/image_galeri_3.webp"
+                    alt="Galeri Exit By Misykat 3"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Block 2 (Middle): Spans 1 col, 1 tall portrait image */}
+            <div className="md:col-span-1 h-[376px] sm:h-[416px] rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 relative group">
+              <img
+                src="/images/image_galeri_4.webp"
+                alt="Galeri Exit By Misykat 4"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+
+            {/* Block 3 (Right): Spans 1 col, 1 landscape top + 1 portrait bottom */}
+            <div className="md:col-span-1 flex flex-col gap-4 h-[376px] sm:h-[416px]">
+              {/* Top Card */}
+              <div className="h-[145px] sm:h-[160px] rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 relative group">
+                <img
+                  src="/images/image_galeri_1.webp"
+                  alt="Galeri Exit By Misykat 5"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+
+              {/* Bottom Card */}
+              <div className="flex-1 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 relative group min-h-0">
+                <img
+                  src="/images/image_galeri_5.webp"
+                  alt="Galeri Exit By Misykat 6"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* MOBILE ONLY (< 768px): Uniform Aspect Ratio Horizontal Slider (Swipe to browse) */}
+          <div className="md:hidden">
+            <div className="flex gap-3.5 overflow-x-auto no-scrollbar scroll-smooth pb-3 pt-1 px-1 items-stretch">
+              {galleryItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="w-[260px] shrink-0 aspect-[4/3] rounded-2xl overflow-hidden shadow-sm border border-gray-200/80 bg-white relative"
+                >
+                  <img
+                    src={item.image}
+                    alt={item.alt}
+                    className="w-full h-full object-cover select-none"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- INFORMASI TERKINI QATAR SECTION --- */}
+      <section
+        id="informasi-terkini"
+        aria-labelledby="informasi-terkini-heading"
+        className="relative isolate overflow-hidden bg-brand-bg pb-28 pt-32 sm:pb-36 sm:pt-36 lg:pb-40 lg:pt-40"
+      >
+        <img
+          src="/assets/Background_section_keunggulan_layanan_kami.webp"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 h-full md:h-[95%] w-full select-none object-fill"
+          loading="lazy"
+          decoding="async"
+        />
+
+        <header className="mx-auto mb-6 max-w-[1280px] px-6 text-left sm:mb-9 lg:px-8">
+          <span className="mb-2 block text-xs font-bold text-brand-gold sm:text-sm">
+            Update 24 jam
+          </span>
+          <h2
+            id="informasi-terkini-heading"
+            className="font-serif text-[28px] font-bold leading-tight text-white sm:text-4xl lg:text-[44px]"
+          >
+            <span className="italic">Informasi</span> Terkini Qatar
+          </h2>
+        </header>
+
+        <div
+          id="informasi-terkini-slider"
+          ref={infoSliderRef}
+          aria-label="Destinasi dan informasi Qatar"
+          className="no-scrollbar flex snap-x snap-mandatory items-stretch gap-4 overflow-x-auto scroll-pl-[max(1.5rem,calc((100vw-1216px)/2))] pb-2 pl-[max(1.5rem,calc((100vw-1216px)/2))] pr-6 sm:gap-7"
+        >
+          {isLoading ? (
+            <div role="status" className="flex min-h-[324px] w-full shrink-0 items-center justify-center rounded-2xl bg-white/5 p-6 text-sm text-white/80">
+              Memuat informasi Qatar…
+            </div>
+          ) : isError ? (
+            <div role="alert" className="flex min-h-[324px] w-full shrink-0 flex-col items-center justify-center rounded-2xl bg-white/5 p-6 text-center text-white">
+              <p>Informasi Qatar belum dapat dimuat.</p>
+              <button type="button" onClick={() => void getAllData()} className="mt-4 min-h-11 rounded-full border border-white/30 bg-transparent px-5 text-sm text-white hover:bg-white/10">
+                Coba lagi
+              </button>
+            </div>
+          ) : qatarInfoItems.length === 0 ? (
+            <div role="status" className="flex min-h-[324px] w-full shrink-0 items-center justify-center rounded-2xl bg-white/5 p-6 text-center text-sm text-white/80">
+              Belum ada informasi Qatar yang tersedia.
+            </div>
+          ) : qatarInfoItems.map((item) => (
+            <Link
+              key={item.id}
+              to={`/infoterkini/${item.id}`}
+              className="group relative block aspect-[5/6] w-[min(72vw,18rem)] shrink-0 snap-start overflow-hidden rounded-2xl bg-black text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-gold md:w-[260px] lg:w-[280px]"
+            >
+              {item.image ? (
+                <img
+                  src={item.image}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-2 bg-brand-primary pb-16 text-white/60">
+                  <ImageIcon aria-hidden="true" size={36} strokeWidth={1.5} />
+                  <span className="text-xs">Foto belum tersedia</span>
+                </div>
+              )}
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/20 to-transparent" />
+              <div className="absolute inset-x-4 bottom-4">
+                {(item.location || item.place_name) && (
+                  <p className="mb-2 flex items-start gap-1.5 text-brand-gold">
+                    <MapPin aria-hidden="true" size={14} className="mt-0.5 shrink-0" />
+                    <span className="line-clamp-2 text-[10px] font-semibold uppercase leading-snug">
+                      {item.location || item.place_name}
+                    </span>
+                  </p>
+                )}
+                <h3 className="line-clamp-3 font-serif text-lg font-bold leading-snug text-white lg:text-xl">
+                  {item.title}
+                </h3>
+              </div>
+            </Link>
+          ))}
+        </div>
+
+        <div className="mt-6 flex min-h-11 justify-center sm:mt-7">
+          <Link
+            to="/infoterkini"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 px-5 text-sm font-semibold text-white! hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
+          >
+            Lihat lainnya <ArrowRight aria-hidden="true" size={18} />
+          </Link>
+          {infoCanScroll && <div className="hidden items-center rounded-full bg-white/20 px-1 md:inline-flex">
+            <button
+              type="button"
+              onClick={() => scrollInfoSlider("left")}
+              aria-label="Informasi sebelumnya"
+              aria-controls="informasi-terkini-slider"
+              className="flex size-11 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-white/75 hover:translate-y-0 hover:bg-white/10 hover:text-white hover:shadow-none active:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
+            >
+              <ArrowLeft aria-hidden="true" className="shrink-0" size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollInfoSlider("right")}
+              aria-label="Informasi berikutnya"
+              aria-controls="informasi-terkini-slider"
+              className="flex size-11 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 hover:translate-y-0 hover:bg-white/10 hover:shadow-none active:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
+            >
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white text-brand-primary">
+                <ArrowRight aria-hidden="true" size={18} />
+              </span>
+            </button>
+          </div>}
         </div>
       </section>
 
       {/* --- TESTIMONIALS (Clean Design) --- */}
-      <section className="py-16 lg:py-24 bg-[#FDFBF7]">
-        <div className="max-w-[1280px] mx-auto px-6 lg:px-8">
-          <h4 className="text-[#D4AF37] font-bold tracking-widest text-[12px] lg:text-[14px] uppercase mb-2 text-center lg:text-left">
-            Testimoni
-          </h4>
-          <h2 className="text-[32px] lg:text-[44px] font-black text-[#8A1538] leading-tight mb-12 text-center lg:text-left">
-            Cerita Perjalanan Mereka
-          </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <section className="py-14 sm:py-20 lg:py-14 bg-brand-bg relative z-10">
+        <div className="max-w-[1280px] mx-auto px-6 lg:px-8">
+          {/* Header */}
+          <div className="text-center mb-10 sm:mb-14">
+            <span className="text-brand-gold font-bold text-xs sm:text-sm block mb-1 tracking-wider uppercase">
+              Testimoni
+            </span>
+            <h2 className="text-2xl sm:text-3xl lg:text-[40px] text-gray-950 leading-tight font-serif font-bold">
+              <span>Cerita </span>
+              <span className="italic">Perjalanan </span>
+              <span>Mereka</span>
+            </h2>
+          </div>
+
+          <div
+            role="region"
+            aria-label="Testimoni jamaah"
+            tabIndex={0}
+            className="no-scrollbar -mx-6 flex max-w-[1080px] snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto px-6 pb-4 focus-visible:outline-2 focus-visible:outline-brand-gold md:mx-auto md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0 md:pb-0 lg:gap-6"
+          >
             {[
               {
                 name: "Dini Maharani",
                 role: "Nunggu Visa Extension",
-                image: "/assets/dini_maharani.jpeg",
+                image: "/assets/dini_maharani.webp",
                 text: "Pengalaman yang luar biasa! Busnya sangat nyaman dan proses visanya mudah. Jalan-jalan di Qatar terasa mewah dengan fasilitator yang ramah.",
               },
               {
                 name: "Muhammad Rizaldi",
                 role: "Traveller",
-                image: "/assets/muhammad_rizaldi.jpeg",
+                image: "/assets/muhammad_rizaldi.webp",
                 text: "Sangat terbantu dengan layanan Exit By Misykat. Hotelnya benar-benar strategis di pusat kota. Recomended pol buat yang butuh exit!",
               },
               {
                 name: "Ahmad Wijani",
                 role: "Nunggu Visa Baru",
-                image: "/assets/ahmad_wijani.jpeg",
+                image: "/assets/ahmad_wijani.webp",
                 text: "Awalnya mikir bakal capek, ternyata malah seru banget hitung-hitung liburan. Makanan yang disediain juga enak dan pas di lidah.",
               },
             ].map((testi, idx) => (
               <div
                 key={idx}
-                className="bg-white p-8 rounded-[32px] shadow-[0_15px_30px_rgba(0,0,0,0.02)] border border-gray-50 flex flex-col justify-between hover:-translate-y-2 transition-transform duration-300 cursor-default"
+                className="w-[85%] max-w-[340px] shrink-0 snap-start bg-white p-6 sm:p-7 rounded-[24px] border border-gray-200/90 shadow-sm flex flex-col justify-between hover:-translate-y-1 hover:shadow-md transition-all duration-300 md:w-auto md:max-w-none"
               >
                 <div>
-                  <div className="flex gap-1 text-[#D4AF37] mb-6">
+                  <div className="flex gap-1 text-brand-gold mb-4">
                     {[1, 2, 3, 4, 5].map((i) => (
-                      <Star key={i} size={16} fill="currentColor" />
+                      <Star key={i} size={15} fill="currentColor" />
                     ))}
                   </div>
-                  <p className="text-gray-600 font-medium text-[15px] leading-relaxed italic mb-8">
-                    &quot;{testi.text}&quot;
+                  <p className="text-gray-700 italic text-[13px] sm:text-[13.5px] leading-relaxed mb-6 font-normal">
+                    &ldquo;{testi.text}&rdquo;
                   </p>
                 </div>
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3 pt-2 border-t border-gray-50">
                   <img
                     src={testi.image}
                     alt={testi.name}
-                    className="w-12 h-12 rounded-full object-cover"
+                    className="w-10 h-10 rounded-full object-cover"
+                    loading="lazy"
+                    decoding="async"
                   />
                   <div>
-                    <h5 className="font-bold text-[#111] leading-none mb-1.5">
+                    <h4 className="font-serif font-bold text-gray-950 text-sm leading-tight">
                       {testi.name}
-                    </h5>
-                    <span className="text-[12px] font-medium text-gray-400">
+                    </h4>
+                    <span className="text-[11px] text-gray-400 block mt-0.5">
                       {testi.role}
                     </span>
                   </div>
@@ -558,36 +754,20 @@ const Home: React.FC = () => {
               </div>
             ))}
           </div>
+
+          {/* Bottom Action Link */}
+          <div className="text-center mt-10 sm:mt-12">
+            <Link
+              to="/kontak"
+              className="inline-flex items-center gap-2 text-brand-primary font-bold text-sm sm:text-base hover:gap-3 transition-all"
+            >
+              Lihat Semua <ArrowRight size={18} />
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* --- CALL TO ACTION FOOTER --- */}
-      <section className="bg-[#8A1538] py-20 lg:py-32 relative overflow-hidden flex items-center justify-center">
-        <div className="absolute inset-0 z-0 flex items-center justify-center opacity-10">
-          <img
-            src="/images/logo_exit_by_misykat.png"
-            alt="Logo Watermark"
-            className="w-auto h-[80%] object-contain pointer-events-none"
-          />
-        </div>
-        <div className="max-w-[1280px] mx-auto px-6 relative z-10 text-center">
-          <h2 className="text-white text-[36px] lg:text-[56px] font-black leading-tight mb-6">
-            Siap Untuk Perjalanan
-            <br />
-            Selanjutnya?
-          </h2>
-          <p className="text-white/80 font-medium text-[16px] lg:text-[20px] max-w-xl mx-auto mb-10">
-            Amankan kursi Anda sekarang dan nikmati layanan kelas satu bersama
-            {company.brand}.
-          </p>
-          <Link
-            to="/jadwal-bus"
-            className="inline-block bg-white text-[#8A1538] hover:bg-[#D4AF37] hover:text-white transition-all px-10 py-5 rounded-full font-bold text-[18px] shadow-2xl hover:scale-105"
-          >
-            Booking Seat Cepat
-          </Link>
-        </div>
-      </section>
+      {/* --- FOOTER SECTION --- */}
 
       {/* --- MOBILE BOTTOM NAVIGATION --- REMOVED (Navbar component handles it) */}
     </div>
