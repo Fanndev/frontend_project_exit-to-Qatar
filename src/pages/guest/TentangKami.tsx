@@ -1,5 +1,6 @@
 import React from "react";
 import Navbar from "../../components/guest/Navbar";
+import { company } from "../../config/company";
 
 const TentangKami: React.FC = () => {
   return (
@@ -10,7 +11,7 @@ const TentangKami: React.FC = () => {
       <section className="relative w-full bg-[#8B1E3F] pt-24">
         <div className="max-w-[1280px] mx-auto px-8 mb-12">
           <h1 className="text-white text-[20px] font-bold tracking-tight mb-8">
-            ExitByMisykat
+            {company.brand}
           </h1>
 
           <h2 className="text-white text-[48px] lg:text-[72px] leading-[1.05] font-medium tracking-tight">
@@ -52,13 +53,13 @@ const TentangKami: React.FC = () => {
                 Tentang kami
               </h3>
               <p className="text-[#8B1E3F] font-bold italic text-[18px] lg:text-[22px]">
-                Tentang Kami – Exit Qatar by Misykat
+                Tentang {company.brand}
               </p>
             </div>
 
             <div className="lg:w-[60%] space-y-10 text-[#8B1E3F] text-[16px] lg:text-[21px] leading-relaxed font-medium">
               <p>
-                Exit Qatar by Misykat adalah agen perjalanan yang berfokus pada layanan pembaruan visa bagi teman-teman yang ingin kembali ke Arab Saudi. Kami menyediakan solusi lengkap yang mempermudah proses exit ke Qatar hingga kembali lagi ke Saudi dengan aman dan lancar.
+                {company.brand} adalah brand perjalanan yang dikelola oleh {company.legalName}. Kami berfokus pada layanan perjalanan Exit Qatar dan kebutuhan visa bagi pelanggan yang ingin kembali ke Arab Saudi.
               </p>
               <p>
                 Layanan kami mencakup transportasi bus pulang pergi ke Qatar, fasilitas selama berada di Qatar, serta bantuan pengurusan visa agar teman-teman dapat kembali masuk ke Arab Saudi tanpa kendala. Dengan pengalaman dalam perjalanan lintas negara, kami memahami prosedur dan regulasi yang berlaku sehingga setiap proses dapat berjalan lebih efisien.
@@ -66,6 +67,13 @@ const TentangKami: React.FC = () => {
               <p>
                 Tim kami siap mendampingi mulai dari persiapan dokumen, perjalanan, hingga proses re-entry ke Saudi, sehingga teman-teman tidak perlu repot mengurus semuanya sendiri.
               </p>
+              <div className="rounded-2xl border border-[#8B1E3F]/15 bg-white/80 p-6 text-sm lg:text-base">
+                <h4 className="mb-3 text-lg font-bold text-[#8B1E3F]">Informasi Perusahaan</h4>
+                <p className="mb-2"><strong>Nama legal:</strong> {company.legalName}</p>
+                <p className="mb-2"><strong>Alamat kantor:</strong> {company.address}</p>
+                <p className="mb-2"><strong>Email:</strong> <a href={`mailto:${company.email}`} className="break-all underline">{company.email}</a></p>
+                <p className="m-0"><strong>WhatsApp:</strong> <a href={company.whatsappUrl} target="_blank" rel="noopener noreferrer" className="underline">{company.whatsappDisplay}</a></p>
+              </div>
             </div>
           </div>
         </div>

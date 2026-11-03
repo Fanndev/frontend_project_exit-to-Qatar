@@ -54,6 +54,8 @@ import {
 import { MyPage } from "../pages/TestComponent";
 import NotFoundPage from "../pages/error/404";
 import AdminSettings from "../pages/admin/sections/settings/page";
+import GuestLayout from "../layouts/GuestLayout";
+import PolicyPage from "../pages/guest/PolicyPage";
 
 export default function Router() {
   return (
@@ -61,6 +63,7 @@ export default function Router() {
       <Suspense fallback={<LoadingPage />}>
         <Routes>
           <>
+            <Route element={<GuestLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/jadwal-bus" element={<JadwalBusPage />} />
             <Route path="/infoterkini" element={<InfoTerkiniPage />} />
@@ -77,6 +80,10 @@ export default function Router() {
             <Route path="/daftar-visa" element={<VisaRegistrationPage />} />
             <Route path="/visa-payment/:id" element={<VisaPaymentPage />} />
             <Route path="/package-payment/:invoice" element={<PackagePaymentPage />} />
+            <Route path="/syarat-ketentuan" element={<PolicyPage kind="terms" />} />
+            <Route path="/kebijakan-privasi" element={<PolicyPage kind="privacy" />} />
+            <Route path="/kebijakan-pembatalan" element={<PolicyPage kind="cancellation" />} />
+            </Route>
             <Route path="/testc" element={<MyPage />} />
             <Route path="/admin">
               <Route path="login" element={<AdminLoginPage />} />

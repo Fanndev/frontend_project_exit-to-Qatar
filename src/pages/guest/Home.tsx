@@ -13,6 +13,7 @@ import {
   Newspaper,
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
+import { company } from "../../config/company";
 import useDestinationStore from "../../stores/destinationStore";
 
 const renderIcon = (name: string) => {
@@ -82,7 +83,7 @@ const Home: React.FC = () => {
   }, [getAllData]);
 
   return (
-    <div className="bg-[#FAFAFA] font-sans overflow-x-hidden selection:bg-[#8A1538] selection:text-white pb-24 lg:pb-0">
+    <div className="bg-[#FAFAFA] font-sans overflow-x-hidden selection:bg-[#8A1538] selection:text-white">
       <Navbar activeKey="beranda" />
 
       {/* --- HERO SECTION --- */}
@@ -577,7 +578,7 @@ const Home: React.FC = () => {
           </h2>
           <p className="text-white/80 font-medium text-[16px] lg:text-[20px] max-w-xl mx-auto mb-10">
             Amankan kursi Anda sekarang dan nikmati layanan kelas satu bersama
-            ExitByMisykat.
+            {company.brand}.
           </p>
           <Link
             to="/jadwal-bus"

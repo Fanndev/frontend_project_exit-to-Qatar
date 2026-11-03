@@ -18,6 +18,7 @@ import usePaymentStore from "../../stores/paymentStore";
 import { useBookingStore } from "../../stores/bookingStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { publicApi } from "../../services/axios";
+import { company } from "../../config/company";
 
 // ─── Polling Config ───────────────────────────────────────────────────────────
 const POLL_INTERVAL_MS = 5_000;  // 5 detik
@@ -67,7 +68,7 @@ const PaymentStatusPage: React.FC = () => {
   }, [invoiceNumber]);
 
   const effectiveWaGroupUrl = waGroupUrl || settings?.WA_GROUP_URL || settings?.DEFAULT_WA_GROUP || "";
-  const adminWaNumber = (settings?.COMPANY_WA || settings?.ADMIN_WA || "628131937564").replace(/\D/g, "");
+  const adminWaNumber = (settings?.COMPANY_WA || settings?.ADMIN_WA || company.whatsappNumber).replace(/\D/g, "");
 
   // ─── Refs for cleanup ─────────────────────────────────────────────────────
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);

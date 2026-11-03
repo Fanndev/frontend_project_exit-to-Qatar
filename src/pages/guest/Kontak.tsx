@@ -8,6 +8,7 @@ import {
 import Navbar from "../../components/guest/Navbar";
 import useStaffContactStore from "../../stores/staffContactStore";
 import type { StaffContact } from "../../types/staffContact";
+import { company } from "../../config/company";
 
 const BACKEND_BASE = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api").replace(/\/api\/?$/, "");
 
@@ -28,7 +29,7 @@ const defaultContacts: StaffContact[] = [
     id: -1,
     name: "Lalu Dhika Ido Sukmajati",
     title: "Direktur Operasional",
-    phone: "6287824111114",
+    phone: company.whatsappNumber,
     is_urgent: true,
     description: "Melayani kebutuhan yang bersifat urgent dan memerlukan keputusan cepat.",
     saudi_shift: "",
@@ -141,6 +142,17 @@ const Kontak: React.FC = () => {
 
       {/* --- CONTENT SECTION --- */}
       <div className="flex-1 max-w-[1280px] w-full mx-auto px-6 lg:px-8 -mt-16 lg:-mt-24 relative z-20 pb-20">
+        <section className="mb-8 rounded-[28px] border border-gray-100 bg-white p-6 shadow-lg shadow-black/5 lg:p-8" aria-labelledby="company-contact-title">
+          <h2 id="company-contact-title" className="mb-2 text-xl font-bold text-[#8A1538]">Kontak Resmi {company.brand}</h2>
+          <p className="mb-4 text-sm text-gray-600">{company.brand} adalah brand perjalanan yang dikelola oleh {company.legalName}.</p>
+          <address className="grid gap-3 not-italic text-sm text-gray-700 lg:grid-cols-2">
+            <p className="m-0"><strong>Alamat Kantor:</strong><br />{company.address}</p>
+            <div className="space-y-2">
+              <p className="m-0"><strong>Email:</strong> <a href={`mailto:${company.email}`} className="break-all font-semibold text-[#8A1538] underline">{company.email}</a></p>
+              <p className="m-0"><strong>WhatsApp:</strong> <a href={company.whatsappUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#8A1538] underline">{company.whatsappDisplay}</a></p>
+            </div>
+          </address>
+        </section>
         <div className="flex flex-col lg:grid lg:grid-cols-12 lg:gap-10">
 
           {/* --- LEFT COL: AI ASSISTANT CHAT WIDGET --- */}

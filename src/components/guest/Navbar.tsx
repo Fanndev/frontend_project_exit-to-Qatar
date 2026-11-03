@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { company } from "../../config/company";
 import {
   Home as HomeIcon,
   Calendar,
@@ -39,7 +40,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeKey }) => {
             <Link to="/" className="shrink-0 flex items-center overflow-visible">
               <img
                 src="/images/logo_exit_by_misykat.png"
-                alt="ExitByMisykat Logo"
+                alt={`Logo ${company.brand}`}
                 className={`h-8 lg:h-10 w-auto max-w-none object-contain transition-all duration-300 shrink-0 ${isScrolled ? "" : "brightness-0 invert"}`}
               />
             </Link>

@@ -2,16 +2,16 @@ import React, { useEffect } from "react";
 import { MessageCircle, FileText, Coins, AlertCircle, HelpCircle } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 import { useSettingsStore } from "../../stores/settingsStore";
+import { company } from "../../config/company";
 
 const RefundPage: React.FC = () => {
   const { settings, fetchSettings } = useSettingsStore();
 
   useEffect(() => { fetchSettings(); }, [fetchSettings]);
 
-  const adminWhatsAppNumber = (settings?.ADMIN_WA || settings?.COMPANY_WA || "628131937564").replace(/\D/g, "");
-  
+  const adminWhatsAppNumber = (settings?.ADMIN_WA || settings?.COMPANY_WA || company.whatsappNumber).replace(/\D/g, "");
   const messageTemplate = encodeURIComponent(
-    "Halo Admin Misykat, saya ingin mengajukan refund untuk pendaftaran Exit to Qatar. Berikut data saya..."
+    `Halo ${company.brand}, saya ingin mengajukan pengembalian dana untuk pendaftaran Exit to Qatar. Berikut data saya...`
   );
 
   const whatsappUrl = `https://wa.me/${adminWhatsAppNumber}?text=${messageTemplate}`;

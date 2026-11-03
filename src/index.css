@@ -12,6 +12,11 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
+/* Keep the guest footer compact despite the site's global link and list spacing. */
+.guest-footer a { min-height: 0; }
+.guest-footer li { margin-bottom: 0; }
+.guest-footer h3 { font-family: 'Tajawal', 'Segoe UI', sans-serif; }
+
 @custom-variant dark (&:is(.dark *));
 
 /* ============================================================
