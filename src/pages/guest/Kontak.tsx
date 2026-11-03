@@ -1,7 +1,5 @@
 import React from "react";
 import {
-  Bot,
-  Send,
   PhoneCall,
   Mail
 } from "lucide-react";
@@ -153,75 +151,9 @@ const Kontak: React.FC = () => {
             </div>
           </address>
         </section>
-        <div className="flex flex-col lg:grid lg:grid-cols-12 lg:gap-10">
-
-          {/* --- LEFT COL: AI ASSISTANT CHAT WIDGET --- */}
-          <div className="lg:col-span-7 mb-10 lg:mb-0">
-            <div className="bg-white rounded-[32px] overflow-hidden shadow-[0_20px_50px_-15px_rgba(0,0,0,0.1)] border border-gray-100 flex flex-col h-full lg:h-[650px]">
-              {/* Widget Header */}
-              <div className="bg-[#111] px-6 lg:px-8 py-5 lg:py-6 flex items-center justify-between border-b border-gray-800">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-[16px] bg-[#8A1538] flex items-center justify-center shrink-0 shadow-lg">
-                    <Bot size={24} className="text-white" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-[18px] lg:text-[20px] leading-tight text-white mb-0.5">
-                      Misykat AI Bot
-                    </h3>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2.5 h-2.5 rounded-full bg-[#22C55E] shadow-[0_0_10px_rgba(34,197,94,0.5)]"></div>
-                      <span className="text-[12px] lg:text-[13px] text-gray-400 font-medium tracking-wide">Mengetik...</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Messages Area */}
-              <div className="flex-1 bg-[#FDFBF7] p-6 lg:p-8 space-y-6 overflow-y-auto">
-                {/* Bot Msg 1 */}
-                <div className="flex justify-start">
-                  <div className="bg-white text-[#333] shadow-sm border border-gray-100 rounded-[20px] rounded-tl-sm px-5 py-4 max-w-[85%] text-[15px] leading-relaxed font-medium">
-                    Ahlan wa Sahlan! Ada yang bisa saya bantu hari ini? Anda bisa tanya tentang jadwal bus, visa, paket liburan di Qatar, atau lainnya.
-                  </div>
-                </div>
-
-                {/* User Msg 1 */}
-                <div className="flex justify-end">
-                  <div className="bg-[#8A1538] text-white shadow-md rounded-[20px] rounded-tr-sm px-5 py-4 max-w-[85%] text-[15px] leading-relaxed font-medium">
-                    Harga tiket Qatar bulan Agustus?
-                  </div>
-                </div>
-
-                {/* Bot Msg 2 */}
-                <div className="flex justify-start items-end gap-3 max-w-[85%]">
-                  <div className="w-8 h-8 rounded-full bg-[#111] flex items-center justify-center shrink-0 shadow-sm mb-1">
-                    <Bot size={16} className="text-[#D4AF37]" />
-                  </div>
-                  <div className="bg-white text-[#333] shadow-sm border border-gray-100 rounded-[20px] rounded-tl-sm px-5 py-4 w-full text-[15px] leading-relaxed font-medium">
-                    Untuk pemberangkatan bulan Agustus 2026, kami merekomendasikan layanan premium mulai dari Rp 8.500.000 sudah termasuk bebas klaim Visa selama 30 Hari. <br /><br />Mau saya tampilkan slot harinya?
-                  </div>
-                </div>
-              </div>
-
-              {/* Input Area */}
-              <div className="bg-white p-4 lg:p-6 border-t border-gray-100 flex items-center gap-3">
-                <div className="flex-1 bg-[#FAFAFA] border border-gray-100 rounded-full px-6 py-4">
-                  <p className="text-gray-400 text-[15px] font-medium m-0 flex items-center">
-                    Tulis pertanyaan Anda di sini...
-                  </p>
-                </div>
-                <button className="w-14 h-14 rounded-full bg-[#D4AF37] flex items-center justify-center shrink-0 hover:bg-[#c49f30] active:scale-95 transition-all shadow-lg shadow-yellow-600/20">
-                  <Send size={20} className="text-white ml-[-2px]" />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* --- RIGHT COL: HUMAN CONTACTS --- */}
-          <div className="lg:col-span-5 flex flex-col gap-6">
-
+        <div className="grid gap-6 lg:grid-cols-12">
             {/* Agen Resmi & Staff Box */}
-            <div className="bg-white border border-gray-100 rounded-[32px] p-8 shadow-[0_15px_40px_-20px_rgba(0,0,0,0.05)] space-y-6">
+            <div className="bg-white border border-gray-100 rounded-[32px] p-8 shadow-[0_15px_40px_-20px_rgba(0,0,0,0.05)] space-y-6 lg:col-span-7">
               <div>
                 <h3 className="text-[#D4AF37] font-bold tracking-widest text-[12px] uppercase mb-1">Hubungi Tim Kami</h3>
                 <h2 className="text-[28px] font-black text-[#111] leading-tight">Kontak Admin</h2>
@@ -278,7 +210,7 @@ const Kontak: React.FC = () => {
             </div>
 
             {/* Direktur Operasional (Urgent) & Email */}
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-6 lg:col-span-5">
               {urgentContacts.map((item) => (
                 <a
                   key={item.id}
@@ -333,9 +265,6 @@ const Kontak: React.FC = () => {
                 </a>
               )}
             </div>
-
-          </div>
-
         </div>
       </div>
     </div>
