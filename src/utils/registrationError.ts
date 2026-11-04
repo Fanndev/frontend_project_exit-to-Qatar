@@ -47,6 +47,18 @@ export const parseRegistrationError = (err: any): ParsedRegistrationError => {
   const rawMsg = err?.message || "";
 
   // Kumpulkan seluruh teks error dari response
+  // Proteksi error 500 / HTML traceback (mencegah false-positive blacklist)
+  if ((status && status >= 500) || (typeof responseData === 'string' && (responseData.includes('<!DOCTYPE') || responseData.includes('<html')))) {
+    return {
+      title: 'Kendala Server',
+      message: 'Terjadi kendala pada server saat memproses pendaftaran. Silakan hubungi admin atau periksa kembali paket yang dipilih.',
+      isDuplicate: false,
+      isBlacklist: false,
+      isQuotaFull: false,
+      isInactive: false,
+    };
+  }
+
   const collectedTexts: string[] = [];
   const foundFields: string[] = [];
 
