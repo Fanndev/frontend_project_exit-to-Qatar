@@ -4,7 +4,7 @@ import { Button } from "../../../../components/ui/button";
 import { Input } from "../../../../components/ui/input";
 import { Label } from "../../../../components/ui/label";
 import { Textarea } from "../../../../components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "../../../../components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "../../../../components/ui/dialog";
 import { Plus, Pencil, Trash2, Check } from "lucide-react";
 import { toast } from "react-toastify";
 import { formatRupiah } from "../../../../utils/formatRupiah";
@@ -24,6 +24,7 @@ export default function ManageVariants({ packageId, variants, onUpdate }: { pack
   
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState<number | null>(null);
+  const [variantToDelete, setVariantToDelete] = useState<{ id: number; name: string } | null>(null);
 
   const resetForm = () => {
     setFormData({
@@ -51,11 +52,12 @@ export default function ManageVariants({ packageId, variants, onUpdate }: { pack
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("Yakin ingin menghapus pilihan program ini?")) return;
+    if (deleting !== null) return;
     setDeleting(id);
     try {
       await api.delete(`/v1/variants/${id}/`);
       toast.success("Varian berhasil dihapus");
+      setVariantToDelete(null);
       onUpdate();
     } catch (error: any) {
       toast.error(error.response?.data?.message || "Gagal menghapus varian");
@@ -178,7 +180,7 @@ export default function ManageVariants({ packageId, variants, onUpdate }: { pack
                   <Button variant="outline" size="sm" className="h-8 gap-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 border-slate-200" onClick={() => handleEdit(v)}>
                     <Pencil className="w-3.5 h-3.5" /> Edit
                   </Button>
-                  <Button variant="outline" size="sm" className="h-8 gap-2 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => handleDelete(v.id)} disabled={deleting === v.id}>
+                  <Button variant="outline" size="sm" className="h-8 gap-2 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => setVariantToDelete({ id: v.id, name: v.name })} disabled={deleting !== null}>
                     <Trash2 className="w-3.5 h-3.5" /> {deleting === v.id ? "Hapus..." : "Hapus"}
                   </Button>
                 </div>
@@ -192,6 +194,22 @@ export default function ManageVariants({ packageId, variants, onUpdate }: { pack
           </div>
         )}
       </div>
+      <Dialog open={variantToDelete !== null} onOpenChange={(isOpen) => { if (!isOpen && deleting === null) setVariantToDelete(null); }}>
+        <DialogContent className="sm:max-w-md bg-white rounded-2xl p-6">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold text-slate-900">Hapus pilihan program?</DialogTitle>
+            <DialogDescription className="text-sm text-slate-600 leading-relaxed">
+              Pilihan <strong>{variantToDelete?.name}</strong> akan dihapus dari paket ini. Periksa kembali sebelum melanjutkan.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button type="button" variant="outline" disabled={deleting !== null} onClick={() => setVariantToDelete(null)}>Batal</Button>
+            <Button type="button" disabled={deleting !== null} onClick={() => { if (variantToDelete) void handleDelete(variantToDelete.id); }} className="bg-red-700 hover:bg-red-800 text-white">
+              {deleting !== null ? "Menghapus..." : "Hapus Pilihan"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

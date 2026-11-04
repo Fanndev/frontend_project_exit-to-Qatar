@@ -175,6 +175,9 @@ export default function CustomerDetail() {
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<any>(null);
   const [visaModalOpen, setVisaModalOpen] = useState(false);
+  const [reasonAction, setReasonAction] = useState<"reject" | "cancel" | null>(null);
+  const [actionReason, setActionReason] = useState("");
+  const [submittingReason, setSubmittingReason] = useState(false);
   const [previewImg, setPreviewImg] = useState<{ src: string; label: string } | null>(null);
   const [isUploadingDoc, setIsUploadingDoc] = useState<{ visa: boolean; ticket: boolean; flight_ticket: boolean }>({ visa: false, ticket: false, flight_ticket: false });
 
@@ -325,6 +328,30 @@ export default function CustomerDetail() {
 
   const avatarLetter = customer?.full_name?.charAt(0)?.toUpperCase() ?? "?";
 
+  const closeReasonDialog = () => {
+    if (submittingReason) return;
+    setReasonAction(null);
+    setActionReason("");
+  };
+
+  const submitReasonAction = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const reason = actionReason.trim();
+    if (!id || !reason || !reasonAction || submittingReason) return;
+    setSubmittingReason(true);
+    try {
+      await api.patch(`/v1/jamaah/${id}/${reasonAction === "reject" ? "reject" : "cancel"}/`, { reason });
+      toast.success(reasonAction === "reject" ? "Jamaah berhasil ditolak. Notifikasi dikirim." : "Keberangkatan berhasil dibatalkan!");
+      setReasonAction(null);
+      setActionReason("");
+      fetchData();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || (reasonAction === "reject" ? "Gagal menolak jamaah." : "Gagal membatalkan keberangkatan."));
+    } finally {
+      setSubmittingReason(false);
+    }
+  };
+
   return (
     <AdminLayout>
       <div className="container mx-auto py-8 max-w-5xl">
@@ -367,18 +394,7 @@ export default function CustomerDetail() {
                   size="sm"
                   variant="outline"
                   className="gap-1.5 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 hover:text-red-800"
-                  onClick={() => {
-                    const reason = window.prompt("Masukkan alasan penolakan:");
-                    if (reason && reason.trim()) {
-                      api.patch(`/v1/jamaah/${id}/reject/`, { reason }).then(() => {
-                        toast.success("Jamaah berhasil ditolak. Notifikasi dikirim.");
-                        api.get(`/v1/jamaah/${id}`).then(res => setCustomer(res.data));
-                        setTimeout(() => window.location.reload(), 1000);
-                      }).catch((err: any) => {
-                        toast.error(err?.response?.data?.detail || "Gagal menolak jamaah.");
-                      });
-                    }
-                  }}
+                  onClick={() => setReasonAction("reject")}
                 >
                   <XCircle className="w-4 h-4" />
                   Reject
@@ -417,18 +433,7 @@ export default function CustomerDetail() {
                 size="sm"
                 variant="outline"
                 className="gap-1.5 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 hover:text-red-800"
-                onClick={async () => {
-                  const reason = window.prompt("Masukkan alasan pembatalan keberangkatan:");
-                  if (reason && reason.trim()) {
-                    try {
-                      await api.patch(`/v1/jamaah/${id}/cancel/`, { reason });
-                      toast.success("Keberangkatan berhasil dibatalkan!");
-                      fetchData();
-                    } catch (err: any) {
-                      toast.error(err?.response?.data?.detail || "Gagal membatalkan keberangkatan.");
-                    }
-                  }
-                }}
+                onClick={() => setReasonAction("cancel")}
               >
                 <XCircle className="w-4 h-4" />
                 Batalkan Keberangkatan
@@ -1092,6 +1097,40 @@ export default function CustomerDetail() {
           />
         )}
 
+        <Dialog open={reasonAction !== null} onOpenChange={(isOpen) => { if (!isOpen) closeReasonDialog(); }}>
+          <DialogContent className="sm:max-w-md bg-white rounded-2xl p-6">
+            <DialogHeader>
+              <DialogTitle className="text-lg font-bold text-slate-900">
+                {reasonAction === "reject" ? "Tolak pendaftaran jamaah?" : "Batalkan keberangkatan?"}
+              </DialogTitle>
+              <DialogDescription className="text-sm text-slate-600 leading-relaxed">
+                {reasonAction === "reject" ? "Berikan alasan penolakan untuk" : "Berikan alasan pembatalan keberangkatan untuk"} <strong>{customer?.full_name}</strong>.
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={submitReasonAction} className="space-y-4">
+              <div className="space-y-2">
+                <label htmlFor="admin-action-reason" className="block text-sm font-semibold text-slate-700">Alasan <span className="text-red-600">*</span></label>
+                <textarea
+                  id="admin-action-reason"
+                  autoFocus
+                  required
+                  rows={3}
+                  value={actionReason}
+                  onChange={(event) => setActionReason(event.target.value)}
+                  placeholder="Tulis alasan yang jelas untuk jamaah..."
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#7a1f1f]/30"
+                />
+              </div>
+              <DialogFooter className="gap-2 sm:gap-2">
+                <Button type="button" variant="outline" disabled={submittingReason} onClick={closeReasonDialog}>Kembali</Button>
+                <Button type="submit" disabled={submittingReason || !actionReason.trim()} className="bg-red-700 hover:bg-red-800 text-white">
+                  {submittingReason ? "Memproses..." : reasonAction === "reject" ? "Tolak Jamaah" : "Batalkan Keberangkatan"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+
         {/* Fullscreen Image Preview Lightbox */}
         {previewImg && (
           <div
@@ -1139,6 +1178,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogDescription,
 } from "../../../../components/ui/dialog";
 
 interface UpdateVisaModalProps {

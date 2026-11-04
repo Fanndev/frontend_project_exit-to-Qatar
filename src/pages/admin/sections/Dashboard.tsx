@@ -440,7 +440,7 @@ export default function DashboardAdminPage() {
               {(["IDR", "SAR"] as const).map((option) => (
                 <button key={option} type="button" aria-pressed={selectedCurrency === option}
                   onClick={() => setSelectedCurrency(option)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold ${selectedCurrency === option ? "bg-[#7a1f1f] text-white" : "text-slate-600 hover:bg-slate-50"}`}>{option}</button>
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${selectedCurrency === option ? "bg-[#7a1f1f] text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}>{option}</button>
               ))}
             </div>
           </div>

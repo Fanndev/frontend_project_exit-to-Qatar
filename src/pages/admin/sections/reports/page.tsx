@@ -332,14 +332,14 @@ export default function AdminReportsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex rounded-xl border border-slate-200 bg-white p-1" aria-label="Mata uang laporan">
+            <div className="flex rounded-xl border border-slate-200 bg-white p-1" role="group" aria-label="Mata uang laporan">
               {(["IDR", "SAR"] as const).map((currency) => (
                 <button
                   key={currency}
                   type="button"
                   aria-pressed={selectedCurrency === currency}
                   onClick={() => setSelectedCurrency(currency)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${selectedCurrency === currency ? "bg-rose-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${selectedCurrency === currency ? "bg-[#7a1f1f] text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
                 >
                   {currency}
                 </button>
