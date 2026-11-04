@@ -5,7 +5,10 @@ import useServiceStore from "../../../stores/serviceStore";
 import useInvoiceStore from "../../../stores/invoiceStore";
 import useStaffStore from "../../../stores/staffStore";
 import api from "../../../services/axios";
-import { formatRupiah } from "../../../utils/formatRupiah";
+import {
+  dashboardAmount, dashboardChartRows, dashboardPaymentRows, formatDashboardMoney,
+  type DashboardCurrency, type PaymentDistribution,
+} from "./dashboardFinance";
 import {
   Users,
   Package,
@@ -57,7 +60,7 @@ interface DashboardData {
     total_departures: { value: number };
     refund_rate: { value: number; trend?: number; trend_label?: string };
   };
-  payment_distribution: { method: string; percentage: number }[];
+  payment_distribution?: PaymentDistribution;
   operational_today: { active_buses: number; total_checkin: number; pending_checkin: number; boarding_packages: number };
   activity_logs: { id: string | number; time: string; message: string; type: string }[];
   last_updated: string;
@@ -65,15 +68,16 @@ interface DashboardData {
 
 interface RevenueData {
   period: string;
-  chart_data: { label: string; value: number }[];
-  summary: { highest_peak: number; average: number; total_period: number };
+  chart_data: { label: string; value: number | null; by_currency?: Partial<Record<DashboardCurrency, { value: string | number | null }>> }[];
+  summary: { highest_peak: number | null; average: number | null; total_period: number | null };
 }
 
 interface PackagePerformance {
   package_id: string;
   name: string;
   jamaah_count: number;
-  revenue: number;
+  revenue: number | null;
+  by_currency?: Partial<Record<DashboardCurrency, { value: string | number | null }>>;
   cancels: number;
 }
 
@@ -81,6 +85,8 @@ const METHOD_COLORS: Record<string, string> = {
   "Bank Transfer": "#10b981",
   "QRIS": "#3b82f6",
   "Refund / Lainnya": "#f43f5e",
+  "cash": "#f59e0b",
+  "midtrans_va": "#8b5cf6",
 };
 
 const LOG_ICONS: Record<string, React.ReactNode> = {
@@ -104,6 +110,7 @@ export default function DashboardAdminPage() {
 
   // Local report states
   const [revenueTab, setRevenueTab] = useState<"daily" | "weekly" | "monthly">("monthly");
+  const [selectedCurrency, setSelectedCurrency] = useState<DashboardCurrency>("IDR");
   const [refreshing, setRefreshing] = useState(false);
   const [directPendingCount, setDirectPendingCount] = useState<number | null>(null);
 
@@ -147,7 +154,7 @@ export default function DashboardAdminPage() {
         ? "/v1/admin/reports/packages/performance" 
         : `/v1/admin/reports/packages/performance?service_type=${filterType}`;
       const res = await api.get(url);
-      if (res.data.status === "success") setPackagesData(res.data.data);
+      if (res.data.status === "success") setPackagesData(Array.isArray(res.data.data) ? res.data.data : []);
     } catch (err) { console.error(err); }
   };
 
@@ -195,7 +202,8 @@ export default function DashboardAdminPage() {
   };
 
   const kpi = dashboardData?.kpi as any;
-  const paymentDist = dashboardData?.payment_distribution || [];
+  const paymentDist = dashboardPaymentRows(dashboardData?.payment_distribution, selectedCurrency);
+  const revenueChartRows = dashboardChartRows(revenueData?.chart_data, selectedCurrency);
   const ops = dashboardData?.operational_today;
   const logs = dashboardData?.activity_logs || [];
 
@@ -243,14 +251,8 @@ export default function DashboardAdminPage() {
     kpi?.active_staff?.value ??
     (staffs?.filter((s: any) => s.is_active || s.is_active === "true")?.length || 0);
 
-  const totalPendapatan = useMemo(() => {
-    if (kpi?.total_all_revenue?.value !== undefined && kpi?.total_all_revenue?.value !== null && kpi.total_all_revenue.value > 0) {
-      return kpi.total_all_revenue.value;
-    }
-    return invoices?.reduce((sum: number, inv: any) => sum + (inv.total_amount || 0), 0) || 0;
-  }, [kpi, invoices]);
-
-  const revenueDisplay = formatRupiah(totalPendapatan).replace("Rp", "").trim();
+  const totalPendapatan = dashboardAmount(kpi?.total_revenue, selectedCurrency);
+  const revenueDisplay = formatDashboardMoney(totalPendapatan, selectedCurrency);
 
   const currentDate = new Date().toLocaleDateString("id-ID", {
     weekday: "long",
@@ -299,7 +301,7 @@ export default function DashboardAdminPage() {
         <div className="bg-white border border-slate-100 p-3 shadow-xl rounded-xl ring-1 ring-slate-950/5">
           <p className="text-xs font-bold text-slate-500 mb-1">{label}</p>
           <p className="text-sm font-bold text-rose-950">
-            {formatRupiah(payload[0].value)}
+            {formatDashboardMoney(payload[0].value, selectedCurrency)}
           </p>
         </div>
       );
@@ -403,7 +405,7 @@ export default function DashboardAdminPage() {
                 iconColor="text-amber-700"
                 icon={<CreditCard size={18} />}
                 value={revenueDisplay || "0"}
-                label="Nilai Transaksi"
+                label={`Nilai Transaksi ${selectedCurrency}`}
                 smallValue={revenueDisplay.length > 7}
               />
             </div>
@@ -432,6 +434,16 @@ export default function DashboardAdminPage() {
           </div>
 
           {/* ── Analytics Charts Section (Revenue & Payments) ── */}
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold text-slate-600">Analitik keuangan berdasarkan mata uang</span>
+            <div className="flex rounded-xl border border-slate-200 bg-white p-1" role="group" aria-label="Mata uang analitik">
+              {(["IDR", "SAR"] as const).map((option) => (
+                <button key={option} type="button" aria-pressed={selectedCurrency === option}
+                  onClick={() => setSelectedCurrency(option)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold ${selectedCurrency === option ? "bg-[#7a1f1f] text-white" : "text-slate-600 hover:bg-slate-50"}`}>{option}</button>
+              ))}
+            </div>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
             {/* Revenue Trend Chart */}
             <div className="md:col-span-8 bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col gap-4">
@@ -459,9 +471,9 @@ export default function DashboardAdminPage() {
               </div>
 
               <div className="h-64 w-full">
-                {revenueData?.chart_data && revenueData.chart_data.length > 0 ? (
+                {revenueChartRows.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={revenueData.chart_data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <AreaChart data={revenueChartRows} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                       <defs>
                         <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="5%" stopColor="#7a1f1f" stopOpacity={0.2} />
@@ -487,7 +499,7 @@ export default function DashboardAdminPage() {
             <div className="md:col-span-4 bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex flex-col gap-4">
               <div>
                 <h3 className="text-sm font-bold text-gray-900">Metode Pembayaran</h3>
-                <p className="text-[11px] text-gray-650 font-semibold mt-0.5">Persentase kanal dana masuk</p>
+                <p className="text-[11px] text-gray-650 font-semibold mt-0.5">Persentase kanal dana masuk ({selectedCurrency})</p>
               </div>
 
               <div className="h-44 w-full relative flex items-center justify-center">
@@ -562,7 +574,7 @@ export default function DashboardAdminPage() {
                   <tr className="border-b border-slate-100 text-slate-650 font-extrabold uppercase tracking-wider text-[10px]">
                     <th className="py-2.5 pb-2">Nama Paket</th>
                     <th className="py-2.5 pb-2 text-center">Jemaah</th>
-                    <th className="py-2.5 pb-2 text-right">Pendapatan</th>
+                    <th className="py-2.5 pb-2 text-right">Pendapatan ({selectedCurrency})</th>
                     <th className="py-2.5 pb-2 text-center">Batal</th>
                   </tr>
                 </thead>
@@ -571,7 +583,7 @@ export default function DashboardAdminPage() {
                     <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
                       <td className="py-3 font-bold text-gray-900 truncate max-w-[200px]">{pkg.name}</td>
                       <td className="py-3 text-center">{pkg.jamaah_count} Pax</td>
-                      <td className="py-3 text-right font-bold text-emerald-650">{formatRupiah(pkg.revenue)}</td>
+                      <td className="py-3 text-right font-bold text-emerald-650">{formatDashboardMoney(dashboardAmount(pkg.by_currency ? pkg : pkg.revenue, selectedCurrency), selectedCurrency)}</td>
                       <td className="py-3 text-center text-rose-700">{pkg.cancels} Pax</td>
                     </tr>
                   ))}

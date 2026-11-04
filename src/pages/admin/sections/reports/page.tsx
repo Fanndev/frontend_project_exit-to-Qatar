@@ -19,7 +19,10 @@ import {
   MessageSquare
 } from "lucide-react";
 import { Button } from "../../../../components/ui/button";
-import { formatRupiah } from "../../../../utils/formatRupiah";
+import {
+  dashboardAmount, dashboardChartRows, dashboardPaymentRows, dashboardSummaryAmount, formatDashboardMoney,
+  type DashboardCurrency, type PaymentDistribution,
+} from "../dashboardFinance";
 import {
   Dialog,
   DialogContent,
@@ -33,13 +36,13 @@ import { toast } from "react-toastify";
 
 interface DashboardData {
   kpi: {
-    total_revenue: { value: number; trend?: number; trend_label?: string };
-    revenue_this_month: { value: number; trend?: number; trend_label?: string };
+    total_revenue: { value: number | null; by_currency?: Partial<Record<DashboardCurrency, { value: string | number | null }>>; trend?: number | null; trend_label?: string };
+    revenue_this_month: { value: number | null; by_currency?: Partial<Record<DashboardCurrency, { value: string | number | null }>>; trend?: number | null; trend_label?: string };
     total_jamaah: { value: number; trend?: number; trend_label?: string };
     total_departures: { value: number };
     refund_rate: { value: number; trend?: number; trend_label?: string };
   };
-  payment_distribution: { method: string; percentage: number }[];
+  payment_distribution?: PaymentDistribution;
   operational_today: { active_buses: number; total_checkin: number; pending_checkin: number; boarding_packages: number };
   activity_logs: { id: string | number; time: string; message: string; type: string }[];
   last_updated: string;
@@ -47,15 +50,21 @@ interface DashboardData {
 
 interface RevenueData {
   period: string;
-  chart_data: { label: string; value: number }[];
-  summary: { highest_peak: number; average: number; total_period: number };
+  chart_data: { label: string; value: number | null; by_currency?: Partial<Record<DashboardCurrency, { value: string | number | null }>> }[];
+  summary: {
+    highest_peak: number | null; average: number | null; total_period: number | null;
+    by_currency?: Partial<Record<DashboardCurrency, {
+      highest_peak: string | number | null; average: string | number | null; total_period: string | number | null;
+    }>>;
+  };
 }
 
 interface PackagePerformance {
   package_id: string;
   name: string;
   jamaah_count: number;
-  revenue: number;
+  revenue: number | null;
+  by_currency?: Partial<Record<DashboardCurrency, { value: string | number | null }>>;
   cancels: number;
 }
 
@@ -63,6 +72,8 @@ const METHOD_COLORS: Record<string, string> = {
   "Bank Transfer": "#10b981",
   "QRIS": "#3b82f6",
   "Refund / Lainnya": "#f43f5e",
+  "cash": "#f59e0b",
+  "midtrans_va": "#8b5cf6",
 };
 
 const LOG_ICONS: Record<string, React.ReactNode> = {
@@ -185,13 +196,13 @@ function StatCard({
   );
 }
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+const CustomTooltip = ({ active, payload, label, currency }: any) => {
   if (active && payload && payload.length) {
     return (
       <div className="bg-white border border-slate-100 p-3 shadow-xl rounded-xl ring-1 ring-slate-950/5">
         <p className="text-xs font-bold text-slate-500 mb-1">{label}</p>
         <p className="text-sm font-bold text-rose-950">
-          {formatRupiah(payload[0].value)}
+          {formatDashboardMoney(Number(payload[0].value), currency)}
         </p>
       </div>
     );
@@ -203,6 +214,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 
 export default function AdminReportsPage() {
   const [revenueTab, setRevenueTab] = useState<"daily" | "weekly" | "monthly">("monthly");
+  const [selectedCurrency, setSelectedCurrency] = useState<DashboardCurrency>("IDR");
   const [refreshing, setRefreshing] = useState(false);
   const [evaluationOpen, setEvaluationOpen] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState({ id: "", name: "" });
@@ -243,7 +255,7 @@ export default function AdminReportsPage() {
     try {
       const typeParam = filterType !== "all" ? `&service_type=${filterType}` : "";
       const res = await api.get(`/v1/admin/reports/packages/performance?limit=100${typeParam}`);
-      if (res.data.status === "success") setPackagesData(res.data.data);
+      if (res.data.status === "success") setPackagesData(Array.isArray(res.data.data) ? res.data.data : []);
     } catch (err) { console.error(err); }
   };
 
@@ -292,9 +304,10 @@ export default function AdminReportsPage() {
 
   // Safely use data
   const kpi = dashboardData?.kpi;
-  const paymentDist = dashboardData?.payment_distribution || [];
+  const paymentDist = dashboardPaymentRows(dashboardData?.payment_distribution, selectedCurrency);
+  const revenueChart = dashboardChartRows(revenueData?.chart_data, selectedCurrency);
   const ops = dashboardData?.operational_today;
-  const logs = dashboardData?.activity_logs || [];
+  const logs = Array.isArray(dashboardData?.activity_logs) ? dashboardData.activity_logs : [];
   const lastUpdated = dashboardData?.last_updated ? new Date(dashboardData.last_updated).toLocaleString("id-ID", {
     day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit"
   }) : "-";
@@ -319,6 +332,19 @@ export default function AdminReportsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <div className="flex rounded-xl border border-slate-200 bg-white p-1" aria-label="Mata uang laporan">
+              {(["IDR", "SAR"] as const).map((currency) => (
+                <button
+                  key={currency}
+                  type="button"
+                  aria-pressed={selectedCurrency === currency}
+                  onClick={() => setSelectedCurrency(currency)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${selectedCurrency === currency ? "bg-rose-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}
+                >
+                  {currency}
+                </button>
+              ))}
+            </div>
             <div className="text-right mr-2 hidden md:block">
               <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest leading-none">Terakhir Diupdate</p>
               <p className="text-xs text-slate-600 font-bold mt-1">{lastUpdated}</p>
@@ -342,17 +368,17 @@ export default function AdminReportsPage() {
         {/* ── KPI Summary Cards ── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-8">
           <StatCard
-            label="Total Revenue"
-            value={kpi ? formatRupiah(kpi.total_revenue.value) : "-"}
-            trend={kpi?.total_revenue.trend}
+            label={`Total Revenue (${selectedCurrency})`}
+            value={kpi ? formatDashboardMoney(dashboardAmount(kpi.total_revenue, selectedCurrency), selectedCurrency) : "-"}
+            trend={kpi?.total_revenue.trend ?? undefined}
             trendLabel={kpi?.total_revenue.trend_label}
             icon={<Banknote className="w-5 h-5" />}
             color="text-emerald-600"
           />
           <StatCard
-            label="Revenue Bulan Ini"
-            value={kpi ? formatRupiah(kpi.revenue_this_month.value) : "-"}
-            trend={kpi?.revenue_this_month.trend}
+            label={`Revenue Bulan Ini (${selectedCurrency})`}
+            value={kpi ? formatDashboardMoney(dashboardAmount(kpi.revenue_this_month, selectedCurrency), selectedCurrency) : "-"}
+            trend={kpi?.revenue_this_month.trend ?? undefined}
             trendLabel={kpi?.revenue_this_month.trend_label}
             icon={<CreditCard className="w-5 h-5" />}
             color="text-blue-600"
@@ -392,7 +418,7 @@ export default function AdminReportsPage() {
                   <TrendingUp className="w-5 h-5 text-emerald-500" />
                   Analisis Pendapatan
                 </h2>
-                <p className="text-slate-400 text-xs font-bold uppercase tracking-widest mt-1">Laporan finansial berkala</p>
+                <p className="text-slate-400 text-xs font-bold uppercase tracking-widest mt-1">Laporan finansial berkala · {selectedCurrency}</p>
               </div>
 
               <div className="flex bg-slate-50 p-1 rounded-xl border border-slate-100">
@@ -413,7 +439,7 @@ export default function AdminReportsPage() {
 
             <div className="h-[320px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={revenueData?.chart_data || []}>
+                <AreaChart data={revenueChart}>
                   <defs>
                     <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#10b981" stopOpacity={0.15} />
@@ -432,9 +458,9 @@ export default function AdminReportsPage() {
                     axisLine={false}
                     tickLine={false}
                     tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
-                    tickFormatter={(val) => `Rp${val / 1000000}M`}
+                    tickFormatter={(val) => selectedCurrency === "IDR" ? `Rp${(Number(val) / 1000000).toFixed(0)} jt` : `SAR ${(Number(val) / 1000).toFixed(0)} rb`}
                   />
-                  <Tooltip content={<CustomTooltip />} />
+                  <Tooltip content={<CustomTooltip currency={selectedCurrency} />} />
                   <Area
                     type="monotone"
                     dataKey="value"
@@ -455,7 +481,7 @@ export default function AdminReportsPage() {
                 </div>
                 <div>
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Puncak Tertinggi</p>
-                  <p className="text-sm font-bold text-slate-800">{revenueData?.summary ? formatRupiah(revenueData.summary.highest_peak) : "-"}</p>
+                  <p className="text-sm font-bold text-slate-800">{revenueData?.summary ? formatDashboardMoney(dashboardSummaryAmount(revenueData.summary, "highest_peak", selectedCurrency), selectedCurrency) : "-"}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -464,7 +490,7 @@ export default function AdminReportsPage() {
                 </div>
                 <div>
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Rata-rata</p>
-                  <p className="text-sm font-bold text-slate-800">{revenueData?.summary ? formatRupiah(revenueData.summary.average) : "-"}</p>
+                  <p className="text-sm font-bold text-slate-800">{revenueData?.summary ? formatDashboardMoney(dashboardSummaryAmount(revenueData.summary, "average", selectedCurrency), selectedCurrency) : "-"}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -473,7 +499,7 @@ export default function AdminReportsPage() {
                 </div>
                 <div>
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Total Periode</p>
-                  <p className="text-sm font-bold text-slate-800">{revenueData?.summary ? formatRupiah(revenueData.summary.total_period) : "-"}</p>
+                  <p className="text-sm font-bold text-slate-800">{revenueData?.summary ? formatDashboardMoney(dashboardSummaryAmount(revenueData.summary, "total_period", selectedCurrency), selectedCurrency) : "-"}</p>
                 </div>
               </div>
             </div>
@@ -486,7 +512,7 @@ export default function AdminReportsPage() {
                 <PieChartIcon className="w-5 h-5 text-rose-800" />
                 Metode Pembayaran
               </h2>
-              <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mt-1">Distribusi transaksi</p>
+              <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mt-1">Distribusi transaksi · {selectedCurrency}</p>
             </div>
 
             <div className="flex-1 flex flex-col items-center justify-center min-h-[300px]">
@@ -566,7 +592,7 @@ export default function AdminReportsPage() {
                   <tr className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
                     <th className="text-left pb-3 pt-2 font-bold min-w-[120px] text-slate-400">Paket</th>
                     <th className="text-center pb-3 pt-2 font-bold text-slate-400">Jamaah</th>
-                    <th className="text-right pb-3 pt-2 font-bold text-slate-400">Revenue</th>
+                    <th className="text-right pb-3 pt-2 font-bold text-slate-400">Revenue ({selectedCurrency})</th>
                     <th className="text-center pb-3 pt-2 font-bold text-slate-400">Status</th>
                     <th className="text-right pb-3 pt-2 font-bold text-slate-400">Aksi</th>
                   </tr>
@@ -581,7 +607,7 @@ export default function AdminReportsPage() {
                         <span className="text-sm font-bold text-slate-600">{pkg.jamaah_count}</span>
                       </td>
                       <td className="py-4 text-right">
-                        <span className="text-sm font-bold text-slate-800">{formatRupiah(pkg.revenue)}</span>
+                        <span className="text-sm font-bold text-slate-800">{formatDashboardMoney(dashboardAmount(pkg, selectedCurrency), selectedCurrency)}</span>
                       </td>
                       <td className="py-4 text-center">
                         <div className="flex flex-col items-center">
