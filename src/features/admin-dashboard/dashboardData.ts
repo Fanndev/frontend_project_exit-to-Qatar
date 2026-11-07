@@ -1,4 +1,5 @@
 import type { AccountRole } from "../../types/auth";
+import type { DashboardMonitoringData } from "./dashboardPreview";
 
 export interface OperationalPackage {
   package_id: number | string;
@@ -23,6 +24,8 @@ export interface OperationalActivity {
   created_at: string;
 }
 export interface OperationalDashboard {
+  cancelled_count?: number;
+  monitoring?: DashboardMonitoringData;
   priority: {
     pending_approval: number;
     pending_payment_verification: number;
@@ -39,10 +42,13 @@ export interface OperationalDashboard {
   operational_activity: OperationalActivity[];
   last_updated: string;
 }
+export type DashboardCurrency = "IDR" | "SAR";
+export type CurrencyAmounts = Record<DashboardCurrency, { value: string; trend?: number | null; trend_label?: string | null }>;
 export interface FinancialDashboard {
-  total_revenue: { value: number; trend?: number; trend_label?: string };
-  revenue_this_month: { value: number; trend?: number; trend_label?: string };
-  payment_distribution: { method: string; percentage: number }[];
+  total_revenue: CurrencyAmounts;
+  revenue_this_month: CurrencyAmounts;
+  payment_distribution: Record<DashboardCurrency, { method: string; percentage: number }[]>;
+  unresolved_count: number;
 }
 export interface DashboardSnapshot {
   operational: OperationalDashboard;
@@ -50,14 +56,16 @@ export interface DashboardSnapshot {
 }
 export interface RevenueReport {
   period: string;
-  chart_data: { label: string; value: number }[];
-  summary: { highest_peak: number; average: number; total_period: number };
+  chart_data: { label: string; by_currency: CurrencyAmounts }[];
+  summary: Record<DashboardCurrency, { highest_peak: string; average: string; total_period: string }>;
+  unresolved_count: number;
 }
 export interface PackagePerformance {
   package_id: number | string;
   name: string;
   jamaah_count: number;
-  revenue: number;
+  by_currency: CurrencyAmounts;
+  unresolved_count: number;
   cancels: number;
 }
 
@@ -81,6 +89,49 @@ function count(value: unknown): number {
   if (!Number.isInteger(number) || number < 0)
     throw new Error("Hitungan dashboard tidak valid.");
   return number;
+}
+function signedDays(value: unknown): number {
+  const result = amount(value);
+  if (!Number.isInteger(result)) throw new Error("Countdown visa tidak valid.");
+  return result;
+}
+function readMonitoring(value: unknown): DashboardMonitoringData {
+  const data = record(value);
+  const stayCounts = list(data.stayCounts, count);
+  if (stayCounts.length !== 6) throw new Error("Kelompok masa tinggal tidak lengkap.");
+  return {
+    stayCounts,
+    services: list(data.services, item => {
+      const service = record(item);
+      return { name: text(service.name), jamaahCount: count(service.jamaahCount),
+        packages: list(service.packages, packageItem => {
+          const entry = record(packageItem);
+          return { name: text(entry.name), jamaahCount: count(entry.jamaahCount), status: text(entry.status) };
+        }) };
+    }),
+    visaCountdown: list(data.visaCountdown, item => {
+      const row = record(item), expiresOn = text(row.expiresOn);
+      if (!Number.isSafeInteger(row.id) || !/^\d{4}-\d{2}-\d{2}$/.test(expiresOn))
+        throw new Error("Countdown visa tidak valid.");
+      return { id: row.id as number, name: text(row.name), packageName: text(row.packageName),
+        expiresOn, remainingDays: signedDays(row.remainingDays) };
+    }),
+  };
+}
+function money(value: unknown): string {
+  const result = text(value);
+  if (!/^\d{1,13}(?:\.\d{1,2})?$/.test(result)) throw new Error("Nilai mata uang dashboard tidak valid.");
+  return result;
+}
+function currencyAmounts(value: unknown): CurrencyAmounts {
+  const rows = record(value);
+  const read = (currency: DashboardCurrency) => {
+    const row = record(rows[currency]);
+    return { value: money(row.value),
+      trend: row.trend === null || row.trend === undefined ? null : amount(row.trend),
+      trend_label: row.trend_label === null || row.trend_label === undefined ? null : text(row.trend_label) };
+  };
+  return { IDR: read("IDR"), SAR: read("SAR") };
 }
 function list<T>(value: unknown, read: (item: unknown) => T): T[] {
   if (!Array.isArray(value)) throw new Error("Daftar dashboard tidak lengkap.");
@@ -149,6 +200,8 @@ export function readDashboardSnapshot(
   if (!Number.isFinite(Date.parse(updated)))
     throw new Error("Waktu pembaruan dashboard tidak valid.");
   const operational: OperationalDashboard = {
+    ...(data.cancelled_count === undefined ? {} : { cancelled_count: count(data.cancelled_count) }),
+    ...(data.monitoring === undefined ? {} : { monitoring: readMonitoring(data.monitoring) }),
     priority: {
       pending_approval: count(priority.pending_approval),
       pending_payment_verification: count(
@@ -170,60 +223,41 @@ export function readDashboardSnapshot(
     last_updated: updated,
   };
   let financial: FinancialDashboard | null = null;
-  if (role === "admin") {
-    // Operational data remains usable if an older server omits the financial contract.
-    try {
+  if (role === "admin" && data.payment_distribution !== undefined) {
       const kpi = record(data.kpi);
       const revenue = record(kpi.total_revenue),
         monthly = record(kpi.revenue_this_month);
+      const distribution = record(data.payment_distribution);
+      const byCurrency = record(distribution.by_currency);
+      const readDistribution = (currency: DashboardCurrency) => list(byCurrency[currency], (item) => {
+        const row = record(item);
+        return { method: text(row.method), percentage: amount(row.percentage) };
+      });
       financial = {
-        total_revenue: {
-          value: amount(revenue.value),
-          trend:
-            typeof revenue.trend === "number"
-              ? amount(revenue.trend)
-              : undefined,
-          trend_label:
-            typeof revenue.trend_label === "string"
-              ? revenue.trend_label
-              : undefined,
-        },
-        revenue_this_month: {
-          value: amount(monthly.value),
-          trend_label:
-            typeof monthly.trend_label === "string"
-              ? monthly.trend_label
-              : undefined,
-        },
-        payment_distribution: list(data.payment_distribution, (item) => {
-          const row = record(item);
-          return {
-            method: text(row.method),
-            percentage: amount(row.percentage),
-          };
-        }),
+        total_revenue: currencyAmounts(record(revenue.by_currency)),
+        revenue_this_month: currencyAmounts(record(monthly.by_currency)),
+        payment_distribution: { IDR: readDistribution("IDR"), SAR: readDistribution("SAR") },
+        unresolved_count: count(distribution.unresolved_count),
       };
-    } catch {
-      financial = null;
-    }
   }
   return { operational, financial };
 }
 
 export function readRevenueReport(value: unknown): RevenueReport {
   const data = record(responseData(value)),
-    summary = record(data.summary);
+    summary = record(record(data.summary).by_currency);
+  const readSummary = (currency: DashboardCurrency) => {
+    const row = record(summary[currency]);
+    return { highest_peak: money(row.highest_peak), average: money(row.average), total_period: money(row.total_period) };
+  };
   return {
     period: text(data.period),
     chart_data: list(data.chart_data, (item) => {
       const row = record(item);
-      return { label: text(row.label), value: amount(row.value) };
+      return { label: text(row.label), by_currency: currencyAmounts(record(row.by_currency)) };
     }),
-    summary: {
-      highest_peak: amount(summary.highest_peak),
-      average: amount(summary.average),
-      total_period: amount(summary.total_period),
-    },
+    summary: { IDR: readSummary("IDR"), SAR: readSummary("SAR") },
+    unresolved_count: count(data.unresolved_count),
   };
 }
 export function readPackagePerformance(value: unknown): PackagePerformance[] {
@@ -238,7 +272,8 @@ export function readPackagePerformance(value: unknown): PackagePerformance[] {
       package_id: row.package_id,
       name: text(row.name),
       jamaah_count: count(row.jamaah_count),
-      revenue: amount(row.revenue),
+      by_currency: currencyAmounts(record(row.by_currency)),
+      unresolved_count: count(row.unresolved_count),
       cancels: count(row.cancels),
     };
   });

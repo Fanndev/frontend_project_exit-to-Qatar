@@ -425,6 +425,11 @@ export default function AdminServicePage() {
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = event.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+    if (name === "whatsapp_group") setPriceErrors(prev => {
+      const next = { ...prev };
+      delete next.whatsapp_group;
+      return next;
+    });
   };
 
   const handleFormSubmit = async (event: React.FormEvent) => {
@@ -450,6 +455,16 @@ export default function AdminServicePage() {
     if (!cleanTerms) {
       toast.error("Syarat dan ketentuan paket wajib diisi.");
       return;
+    }
+    const whatsappGroup = packageType === "full_package" ? String(formData.whatsapp_group || "").trim() : "";
+    if (whatsappGroup) {
+      try {
+        const url = new URL(whatsappGroup);
+        if (!(["http:", "https:"].includes(url.protocol) && url.hostname.includes("."))) throw new Error("Invalid URL");
+      } catch {
+        setPriceErrors({ whatsapp_group: "Link grup WhatsApp harus berupa URL lengkap, misalnya https://chat.whatsapp.com/.... Kosongkan jika belum tersedia." });
+        return;
+      }
     }
 
     if (packageType === "full_package" && formData.departure_itinerary) {
@@ -487,7 +502,7 @@ export default function AdminServicePage() {
       }
       const payload: Record<string, unknown> = {
         name: formData.name, group: formData.group, description: formData.description,
-        whatsapp_group: formData.whatsapp_group, terms_and_conditions: formData.terms_and_conditions,
+        whatsapp_group: whatsappGroup || null, terms_and_conditions: formData.terms_and_conditions,
         package_type: packageType, is_registration_closed: formData.is_registration_closed,
         registration_start_date: formData.registration_start_date || null, registration_end_date: formData.registration_end_date || null,
         departure_date: formData.departure_date || (packageType !== "full_package" ? localDateKey() : ""),
@@ -1018,9 +1033,12 @@ export default function AdminServicePage() {
                             name="whatsapp_group"
                             value={formData.whatsapp_group}
                             onChange={handleInputChange}
+                            aria-invalid={!!priceErrors.whatsapp_group}
+                            aria-describedby={priceErrors.whatsapp_group ? "whatsapp-group-error" : undefined}
                             className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#8A1538] focus:ring-2 focus:ring-[#8A1538]/10 transition-all shadow-xs"
                             placeholder="https://chat.whatsapp.com/..."
                           />
+                          {priceErrors.whatsapp_group && <p id="whatsapp-group-error" className="mt-1.5 text-xs text-red-700">{priceErrors.whatsapp_group}</p>}
                         </div>
                       )}
                     </div>

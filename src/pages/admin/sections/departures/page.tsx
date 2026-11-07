@@ -124,7 +124,6 @@ function StatusBadge({ status }: { status: string }) {
     <span
       className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap border ${cfg.bg} ${cfg.color} ${cfg.border}`}
     >
-      <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
       {cfg.label}
     </span>
   );
@@ -248,9 +247,6 @@ function FilterDropdown({
                 onMouseEnter={(e) => { if (opt.value !== value) (e.currentTarget).style.background = "#f8fafc"; }}
                 onMouseLeave={(e) => { if (opt.value !== value) (e.currentTarget).style.background = "transparent"; }}
               >
-                {opt.value === value && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#7a1f1f] shrink-0" />
-                )}
                 {opt.label}
               </button>
             ))}
@@ -278,10 +274,6 @@ function ActivityPanel({ activities }: { activities: ActivityItem[] }) {
           <div className="h-4 w-1 rounded-full bg-[#7a1f1f]" />
           <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Aktivitas Real-time</h2>
         </div>
-        <span className="relative flex h-2.5 w-2.5">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-        </span>
       </div>
       <div className="divide-y divide-slate-50 max-h-[420px] overflow-y-auto">
         {activities.map((act) => {

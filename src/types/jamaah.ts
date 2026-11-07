@@ -75,7 +75,7 @@ export interface JamaahRegistrationPayload {
   email: string;
   domicile: string;
   profession_saudi: string;
-  passport_photo: File;
+  passport_photo?: File;
   passport_photo_endorse?: File;
   ktp_photo?: File;
   flight_ticket?: File;

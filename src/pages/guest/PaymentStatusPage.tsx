@@ -18,7 +18,9 @@ import usePaymentStore from "../../stores/paymentStore";
 import { useBookingStore } from "../../stores/bookingStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import Footer from "../../components/guest/Footer";
+import Navbar from "../../components/guest/Navbar";
 import { formatMoney } from '../../utils/currency';
+import { publicApi } from '../../services/axios';
 
 // ─── Polling Config ───────────────────────────────────────────────────────────
 const POLL_INTERVAL_MS = 5_000;  // 5 detik
@@ -34,6 +36,42 @@ const PaymentStatusPage: React.FC = () => {
   const phId = searchParams.get("ph_id");
   const method = searchParams.get("method"); // "transfer" | "cash" | "bayar_di_tempat"
   const invoiceNumber = searchParams.get("invoice");
+  const [cashProof, setCashProof] = useState<File | null>(null);
+  const [cashProofSending, setCashProofSending] = useState(false);
+  const [cashProofSent, setCashProofSent] = useState(false);
+  const [cashProofError, setCashProofError] = useState("");
+  const [cashPassport, setCashPassport] = useState("");
+  const [cashBirthDate, setCashBirthDate] = useState("");
+  const hasInvoiceToken = Boolean(registrationToken && currentInvoice?.invoice_number === invoiceNumber);
+
+  const submitCashProof = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!cashProof || !invoiceNumber || cashProofSending) return;
+    if (!hasInvoiceToken && (!cashPassport.trim() || !cashBirthDate)) {
+      setCashProofError("Isi nomor paspor dan tanggal lahir sesuai pendaftaran.");
+      return;
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(cashProof.type) || cashProof.size > 2 * 1024 * 1024) {
+      setCashProofError("Bukti harus berupa JPG, PNG, atau WEBP maksimal 2 MB.");
+      return;
+    }
+    setCashProofSending(true);
+    setCashProofError("");
+    try {
+      const body = new FormData();
+      body.set("invoice_number", invoiceNumber);
+      body.set("photo", cashProof);
+      if (!hasInvoiceToken) {
+        body.set("passport_number", cashPassport.trim().toUpperCase());
+        body.set("date_of_birth", cashBirthDate);
+      }
+      await publicApi.post("/v1/payment/cash-proof/", body,
+        hasInvoiceToken ? { headers: { "X-Registration-Token": registrationToken! } } : undefined);
+      setCashProofSent(true);
+    } catch {
+      setCashProofError("Bukti belum terkirim. Coba lagi atau hubungi admin dengan nomor invoice Anda.");
+    } finally { setCashProofSending(false); }
+  };
 
   const [status, setStatus] = useState<"pending" | "success" | "failed" | "expired">("pending");
   const [pollingExhausted, setPollingExhausted] = useState(false);
@@ -52,7 +90,7 @@ const PaymentStatusPage: React.FC = () => {
   }, [selectedPaket]);
 
   const effectiveWaGroupUrl = waGroupUrl || settings?.WA_GROUP_URL || settings?.DEFAULT_WA_GROUP || "";
-  const adminWaNumber = (settings?.COMPANY_WA || settings?.ADMIN_WA || "628131937564").replace(/\D/g, "");
+  const adminWaNumber = (settings?.COMPANY_WA || settings?.ADMIN_WA || "6287824111114").replace(/\D/g, "");
 
   // ─── Refs for cleanup ─────────────────────────────────────────────────────
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -161,11 +199,23 @@ const PaymentStatusPage: React.FC = () => {
   const pollProgress = Math.min((pollCount / MAX_POLL_ATTEMPTS) * 100, 100);
 
   return (
-    <div className="min-h-screen bg-white flex flex-col items-center justify-center p-8 text-center">
+    <div className="flex min-h-[100dvh] flex-col overflow-x-hidden bg-brand-bg font-sans text-slate-800">
+      <Navbar activeKey="jadwal-bus" />
+      <header className="bg-brand-primary px-4 pb-16 pt-28 text-center text-white sm:pb-20 sm:pt-32">
+        <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-amber-300">Exit By Misykat</p>
+        <h1 className="font-serif text-3xl font-bold text-white sm:text-4xl">Status Pendaftaran & Pembayaran</h1>
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-white/80">Pantau pembayaran dan simpan nomor invoice untuk tindak lanjut dengan admin.</p>
+      </header>
+      <main className="relative z-10 mx-auto -mt-8 w-full max-w-2xl flex-1 px-4 pb-16 text-center sm:px-6">
+      {invoiceNumber && <div className="mb-4 rounded-2xl border border-brand-primary/10 bg-white px-5 py-4 text-left shadow-sm">
+        <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Nomor invoice</p>
+        <p className="mt-1 break-all font-mono text-base font-bold text-brand-primary">{invoiceNumber}</p>
+        {hasInvoiceToken && <p className="mt-1 text-xs text-slate-600">Sisa tagihan: {formatMoney(currentInvoice!.remaining_amount, currentInvoice!.currency)}</p>}
+      </div>}
 
       {/* ── PENDING STATE ── */}
       {status === "pending" && (
-        <div className="space-y-6 animate-in fade-in zoom-in duration-500 w-full max-w-sm">
+        <div className="w-full space-y-6 rounded-3xl border border-brand-primary/10 bg-white p-6 shadow-lg sm:p-9">
           <div className="w-24 h-24 rounded-[32px] flex items-center justify-center mx-auto">
             {method === "cash" || method === "bayar_di_tempat" ? (
               <div className="w-24 h-24 rounded-[32px] bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -183,11 +233,11 @@ const PaymentStatusPage: React.FC = () => {
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-2xl font-black text-[#111]">
+            <h2 className="font-serif text-2xl font-bold text-brand-primary">
               {method === "cash" || method === "bayar_di_tempat"
-                ? "Menunggu Pembayaran Tunai"
+                ? "Pendaftaran Berhasil"
                 : method === "transfer"
-                ? "Menunggu Verifikasi Pembayaran"
+                ? "Pendaftaran Berhasil"
                 : "Menunggu Pembayaran"}
             </h2>
             <p className="text-gray-500 max-w-xs mx-auto text-sm leading-relaxed">
@@ -199,18 +249,24 @@ const PaymentStatusPage: React.FC = () => {
             </p>
           </div>
 
-          {/* Invoice Number Box */}
-          {invoiceNumber && (
-            <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4 text-center space-y-1">
-              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block">
-                Nomor Invoice
-              </span>
-              <span className="text-base font-black text-gray-900 font-mono tracking-wider">
-                {invoiceNumber}
-              </span>
-              {registrationToken && currentInvoice?.invoice_number === invoiceNumber && <p className="text-sm font-bold">Sisa tagihan: {formatMoney(currentInvoice.remaining_amount, currentInvoice.currency)}</p>}
-            </div>
-          )}
+          {method === "bayar_di_tempat" && invoiceNumber &&
+            <form onSubmit={submitCashProof} className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 text-left text-sm">
+              <h3 className="font-bold text-slate-900">Bukti bayar di tempat</h3>
+              <p className="text-xs leading-relaxed text-slate-600">Unggah foto bukti hanya setelah membayar kepada petugas. Bukti tetap menunggu verifikasi admin.</p>
+              {cashProofSent ? <p role="status" className="rounded-xl bg-emerald-50 p-3 text-emerald-800">Bukti diterima. Menunggu verifikasi admin.</p> : <>
+                {!hasInvoiceToken && <div className="grid gap-3">
+                  <label className="grid gap-1 font-semibold">Nomor paspor sesuai pendaftaran
+                    <input type="text" autoComplete="off" value={cashPassport} onChange={(event) => setCashPassport(event.target.value)} required className="min-h-11 rounded-xl border border-gray-300 px-3 font-normal" />
+                  </label>
+                  <label className="grid gap-1 font-semibold">Tanggal lahir
+                    <input type="date" value={cashBirthDate} onChange={(event) => setCashBirthDate(event.target.value)} required className="min-h-11 rounded-xl border border-gray-300 px-3 font-normal" />
+                  </label>
+                </div>}
+                <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Foto bukti bayar di tempat" onChange={(event) => setCashProof(event.target.files?.[0] || null)} className="block w-full text-xs" />
+                {cashProofError && <p role="alert" className="text-xs text-red-700">{cashProofError}</p>}
+                <button type="submit" disabled={!cashProof || cashProofSending} className="min-h-11 w-full rounded-xl bg-[#8B1E3F] px-4 font-bold text-white disabled:opacity-50">{cashProofSending ? "Mengirim…" : "Kirim Foto Bukti"}</button>
+              </>}
+            </form>}
 
           {/* Action buttons for manual transfer and cash */}
           {(method === "transfer" || method === "cash" || method === "bayar_di_tempat") && (
@@ -316,12 +372,12 @@ const PaymentStatusPage: React.FC = () => {
 
       {/* ── SUCCESS STATE ── */}
       {status === "success" && (
-        <div className="space-y-6 animate-in fade-in zoom-in duration-500 w-full max-w-sm">
+        <div className="w-full space-y-6 rounded-3xl border border-brand-primary/10 bg-white p-6 shadow-lg sm:p-9">
           <div className="w-24 h-24 rounded-[32px] bg-emerald-50 text-emerald-500 flex items-center justify-center mx-auto">
             <CheckCircle2 size={48} />
           </div>
           <div className="space-y-2">
-            <h2 className="text-2xl font-black text-[#111]">Pembayaran Berhasil!</h2>
+            <h2 className="font-serif text-2xl font-bold text-brand-primary">Pembayaran Berhasil!</h2>
             <p className="text-gray-500 max-w-xs mx-auto text-sm">
               Selamat! Pembayaran Anda telah kami terima. Detail keberangkatan dan tiket QR telah dikirim ke WhatsApp Anda.
             </p>
@@ -367,12 +423,12 @@ const PaymentStatusPage: React.FC = () => {
 
       {/* ── FAILED STATE ── */}
       {status === "failed" && (
-        <div className="space-y-6 animate-in fade-in zoom-in duration-500 w-full max-w-sm">
+        <div className="w-full space-y-6 rounded-3xl border border-brand-primary/10 bg-white p-6 shadow-lg sm:p-9">
           <div className="w-24 h-24 rounded-[32px] bg-red-50 text-red-500 flex items-center justify-center mx-auto">
             <XCircle size={48} />
           </div>
           <div className="space-y-2">
-            <h2 className="text-2xl font-black text-[#111]">Pembayaran Gagal</h2>
+            <h2 className="font-serif text-2xl font-bold text-brand-primary">Pembayaran Gagal</h2>
             <p className="text-gray-500 max-w-xs mx-auto text-sm">
               Maaf, terjadi kendala saat memproses pembayaran Anda. Silakan hubungi admin kami.
             </p>
@@ -400,12 +456,12 @@ const PaymentStatusPage: React.FC = () => {
 
       {/* ── EXPIRED STATE ── */}
       {status === "expired" && (
-        <div className="space-y-6 animate-in fade-in zoom-in duration-500 w-full max-w-sm">
+        <div className="w-full space-y-6 rounded-3xl border border-brand-primary/10 bg-white p-6 shadow-lg sm:p-9">
           <div className="w-24 h-24 rounded-[32px] bg-gray-50 text-gray-400 flex items-center justify-center mx-auto">
             <AlertCircle size={48} />
           </div>
           <div className="space-y-2">
-            <h2 className="text-2xl font-black text-[#111]">Sesi Pembayaran Kedaluwarsa</h2>
+            <h2 className="font-serif text-2xl font-bold text-brand-primary">Sesi Pembayaran Kedaluwarsa</h2>
             <p className="text-gray-500 max-w-xs mx-auto text-sm">
               Waktu pembayaran habis. Silakan mulai ulang proses pembayaran dengan menggunakan nomor invoice yang sama.
             </p>
@@ -431,13 +487,8 @@ const PaymentStatusPage: React.FC = () => {
         </div>
       )}
 
-      {/* Background decoration */}
-      <div className="fixed bottom-0 left-0 w-full overflow-hidden opacity-[0.03] pointer-events-none">
-        <h1 className="text-[20vw] font-black text-[#8B1E3F] whitespace-nowrap -mb-10">EXIT BY MISYKAT</h1>
-      </div>
-
-      {/* --- FOOTER --- */}
-      <Footer className="mt-16 relative z-10" />
+      </main>
+      <Footer />
     </div>
   );
 };

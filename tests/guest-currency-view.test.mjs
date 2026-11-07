@@ -12,7 +12,7 @@ async function component(path) {
     b.onResolve({filter:/stores\/|services\/(axios|guestPayment)|react-router-dom/},a=>({path:a.path,namespace:'boundary'}));
     b.onLoad({filter:/.*/,namespace:'boundary'},a=>({contents:a.path.includes('bookingStore')
       ? 'export const useBookingStore=()=>globalThis.__guestCurrencyView.booking; useBookingStore.getState=()=>globalThis.__guestCurrencyView.booking;'
-      : a.path.includes('router') ? 'export const useParams=()=>globalThis.__guestCurrencyView.params; export const useNavigate=()=>()=>{}; export const useLocation=()=>({state:{}}); export const useSearchParams=()=>[new URLSearchParams(globalThis.__guestCurrencyView.search||""),()=>{}]; export const Link=({children,...props})=>require("react").createElement("a",props,children);'
+      : a.path.includes('router') ? 'export const useParams=()=>globalThis.__guestCurrencyView.params; export const useNavigate=()=>()=>{}; export const useLocation=()=>({state:globalThis.__guestCurrencyView.locationState||{}}); export const useSearchParams=()=>[new URLSearchParams(globalThis.__guestCurrencyView.search||""),()=>{}]; export const Link=({children,...props})=>require("react").createElement("a",props,children);'
       : a.path.includes('useJamaahStore') ? 'export const useJamaahStore=()=>({selectPaymentMethod:async()=>{}});'
       : a.path.includes('settingsStore') ? 'export const useSettingsStore=()=>({settings:{},fetchSettings:()=>{}});'
       : a.path.includes('guestPayment') ? 'export const guestPaymentRequest=async()=>({});'
@@ -41,6 +41,30 @@ test('SAR payment shows only locked server amounts and cash, with no converted r
 test('IDR payment uses transfer and QRIS manual only and never presents cash selection',()=>{
   const html=render('IDR');
   assert.match(html,/Transfer/); assert.doesNotMatch(html,/Tunai|Gateway|SAR 1/);
+});
+test('new invoice confirms the payment choices from registration without asking for them again',()=>{
+  render('IDR');
+  state.booking.currentInvoice={...invoice,currency:'IDR',status:'pending',total_amount:'6900000.00',remaining_amount:'6900000.00',dp_amount:'1500000.00'};
+  state.booking.currentJamaah.package_id=1;
+  state.booking.selectedPaket.name='Exit Qatar Uji';
+  state.locationState={paymentType:'dp',dpChoice:'custom',customDp:'2000000.00',paymentMethod:'bank_transfer'};
+  const html=renderToStaticMarkup(React.createElement(Payment));
+  assert.match(html,/Exit Qatar Uji/);
+  assert.match(html,/Rp 2[.]000[.]000/);
+  assert.match(html,/Transfer Bank/);
+  assert.doesNotMatch(html,/Pilih Tipe Pembayaran|Pilihan Nominal DP|Isi Nominal Sendiri|2[.] Metode Pembayaran/);
+  assert.match(html,/Rekening Tujuan Transfer/);
+  assert.match(html,/Unggah Bukti Pembayaran/);
+  assert.doesNotMatch(html,/Kurs 1 SAR|Rp 4[.]750|1060019687964/);
+  state.locationState={};
+});
+test('a later DP-paid invoice offers the next valid payment choices',()=>{
+  render('IDR');
+  state.booking.currentInvoice={...invoice,currency:'IDR',status:'dp_paid'};
+  state.locationState={};
+  const html=renderToStaticMarkup(React.createElement(Payment));
+  assert.match(html,/Pilih Tipe Pembayaran/);
+  assert.match(html,/Cicilan/);
 });
 test('unresolved currency and missing owner context show operator guidance without a payment form',()=>{
   for(const html of [render(null),render('IDR',null)]) {

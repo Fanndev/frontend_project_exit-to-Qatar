@@ -12,12 +12,13 @@ import {
   YAxis,
 } from "recharts";
 import api from "../../services/axios";
-import { formatRupiah } from "../../utils/formatRupiah";
+import { formatMoney } from "../../utils/currency";
 import { DashboardSection } from "./OperationalDashboard";
 import {
   readPackagePerformance,
   readRevenueReport,
   type FinancialDashboard,
+  type DashboardCurrency,
   type PackagePerformance,
   type RevenueReport,
 } from "./dashboardData";
@@ -48,6 +49,7 @@ export function FinancialDashboardContent({
   refreshVersion: number;
 }) {
   const [period, setPeriod] = useState("monthly");
+  const [currency, setCurrency] = useState<DashboardCurrency>("IDR");
   const [service, setService] = useState("all");
   const [page, setPage] = useState(1);
   const [revenueResult, setRevenue] =
@@ -124,9 +126,16 @@ export function FinancialDashboardContent({
 
   const totalPages = Math.ceil((packages.data?.length || 0) / 5);
   const currentPage = Math.min(page, Math.max(1, totalPages));
+  const chartRows = revenue.data?.chart_data.map(row => ({ label: row.label, value: Number(row.by_currency[currency].value) })) ?? [];
+  const distribution = data?.payment_distribution[currency] ?? [];
   return (
     <div data-testid="dashboard-finance" className="space-y-6">
       <h2 className="admin-section-heading">Keuangan Super Admin</h2>
+      <div className="flex flex-wrap items-center gap-2" aria-label="Mata uang dashboard">
+        <span className="mr-1 text-sm font-medium">Mata uang:</span>
+        {(["IDR", "SAR"] as const).map(option => <button key={option} type="button" aria-pressed={currency === option} onClick={() => setCurrency(option)} className={`${control} ${currency === option ? "bg-primary text-primary-foreground" : "bg-muted text-foreground hover:bg-accent"}`}>{option}</button>)}
+        {data && data.unresolved_count > 0 && <span className="text-xs text-amber-800">{data.unresolved_count} pembayaran tanpa mata uang terverifikasi tidak masuk rekap.</span>}
+      </div>
       {!data && (
         <p
           role="alert"
@@ -194,7 +203,7 @@ export function FinancialDashboardContent({
                   >
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart
-                        data={revenue.data.chart_data}
+                        data={chartRows}
                         margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
                       >
                         <CartesianGrid
@@ -218,7 +227,7 @@ export function FinancialDashboardContent({
                           }
                         />
                         <Tooltip
-                          formatter={(value) => formatRupiah(Number(value))}
+                          formatter={(value) => formatMoney(Number(value), currency)}
                         />
                         <Area
                           type="monotone"
@@ -235,14 +244,14 @@ export function FinancialDashboardContent({
                 )}
                 <dl className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-3">
                   {[
-                    ["Total periode", revenue.data.summary.total_period],
-                    ["Rata-rata", revenue.data.summary.average],
-                    ["Puncak tertinggi", revenue.data.summary.highest_peak],
+                    ["Total periode", revenue.data.summary[currency].total_period],
+                    ["Rata-rata", revenue.data.summary[currency].average],
+                    ["Puncak tertinggi", revenue.data.summary[currency].highest_peak],
                   ].map(([label, value]) => (
                     <div key={label}>
                       <dt className="text-sm text-muted-foreground">{label}</dt>
                       <dd className="mt-1 break-words text-sm font-semibold tabular-nums">
-                        {formatRupiah(Number(value))}
+                        {formatMoney(String(value), currency)}
                       </dd>
                     </div>
                   ))}
@@ -258,7 +267,7 @@ export function FinancialDashboardContent({
                         className="flex flex-wrap justify-between gap-2"
                       >
                         <span>{row.label}</span>
-                        <span>{formatRupiah(row.value)}</span>
+                        <span>{formatMoney(row.by_currency[currency].value, currency)}</span>
                       </li>
                     ))}
                   </ul>
@@ -275,7 +284,7 @@ export function FinancialDashboardContent({
             <p className="py-6 text-sm text-muted-foreground">
               Data distribusi belum tersedia. Segarkan dashboard.
             </p>
-          ) : data.payment_distribution.length === 0 ? (
+          ) : distribution.length === 0 ? (
             <p className="py-6 text-sm text-muted-foreground">
               Belum ada data pembayaran.
             </p>
@@ -288,14 +297,14 @@ export function FinancialDashboardContent({
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
-                      data={data.payment_distribution}
+                      data={distribution}
                       dataKey="percentage"
                       nameKey="method"
                       innerRadius={50}
                       outerRadius={70}
                       isAnimationActive={false}
                     >
-                      {data.payment_distribution.map((item, index) => (
+                      {distribution.map((item, index) => (
                         <Cell
                           key={item.method}
                           fill={chartColors[index % chartColors.length]}
@@ -307,7 +316,7 @@ export function FinancialDashboardContent({
                 </ResponsiveContainer>
               </div>
               <ul className="space-y-3">
-                {data.payment_distribution.map((item, index) => (
+                {distribution.map((item, index) => (
                   <li
                     key={item.method}
                     className="flex justify-between gap-3 text-sm"
@@ -396,7 +405,8 @@ export function FinancialDashboardContent({
                       </p>
                     </div>
                     <p className="break-words text-base font-semibold tabular-nums">
-                      {formatRupiah(item.revenue)}
+                      <span className="block">{formatMoney(item.by_currency[currency].value, currency)}</span>
+                      {item.unresolved_count > 0 && <span className="block text-xs font-normal text-amber-800">{item.unresolved_count} pembayaran belum terverifikasi mata uangnya</span>}
                     </p>
                   </li>
                 ))}

@@ -1,4 +1,15 @@
 export const operationalFixture = {
+  cancelled_count: 4,
+  monitoring: {
+    stayCounts: [2, 1, 0, 0, 0, 0],
+    services: [
+      { name: "Exit Qatar", jamaahCount: 20, packages: [{ name: "Paket Keberangkatan Hari Ini", jamaahCount: 20, status: "departure_preparation" }] },
+      { name: "Visa Only", jamaahCount: 7, packages: [{ name: "Visa Tanpa Bus", jamaahCount: 7, status: "data_verification" }] },
+      { name: "Reactivation Visa", jamaahCount: 0, packages: [] },
+      { name: "Paket LA", jamaahCount: 0, packages: [] },
+    ],
+    visaCountdown: [{ id: 101, name: "Jamaah Visa", packageName: "Visa Tanpa Bus", expiresOn: "2026-10-16", remainingDays: 5 }],
+  },
   priority: {
     pending_approval: 11,
     pending_payment_verification: 7,
@@ -83,37 +94,38 @@ export const operationalFixture = {
 };
 export const financeFixture = {
   total_revenue: {
-    value: 10950000,
-    trend: 8,
-    trend_label: "dari periode sebelumnya",
+    value: null, by_currency: { IDR: { value: "10950000.00", trend: 8, trend_label: "dari periode sebelumnya" }, SAR: { value: "100.25", trend: null, trend_label: null } }, unresolved_count: 1,
   },
-  revenue_this_month: { value: 3200000, trend: 0, trend_label: "periode ini" },
+  revenue_this_month: { value: null, by_currency: { IDR: { value: "3200000.00" }, SAR: { value: "100.25" } }, unresolved_count: 1 },
   refund_rate: { value: 1 },
 };
 export const revenueFixture = {
   period: "monthly",
-  chart_data: [{ label: "Oktober", value: 3200000 }],
-  summary: { highest_peak: 3200000, average: 3200000, total_period: 3200000 },
+  chart_data: [{ label: "Oktober", value: null, by_currency: { IDR: { value: "3200000.00" }, SAR: { value: "100.25" } } }],
+  unresolved_count: 1,
+  summary: { highest_peak: null, average: null, total_period: null, by_currency: { IDR: { highest_peak: "3200000.00", average: "3200000.00", total_period: "3200000.00" }, SAR: { highest_peak: "100.25", average: "100.25", total_period: "100.25" } } },
 };
 export const performanceFixture = [
   {
     package_id: 12,
     name: "Paket Finansial",
     jamaah_count: 29,
-    revenue: 10950000,
+    revenue: null, by_currency: { IDR: { value: "10950000.00" }, SAR: { value: "100.25" } }, unresolved_count: 1,
     cancels: 1,
   },
   ...Array.from({ length: 6 }, (_, index) => ({
     package_id: 20 + index,
     name: `Paket Finansial ${index + 2}`,
     jamaah_count: 4,
-    revenue: 500000,
+    revenue: null, by_currency: { IDR: { value: "500000.00" }, SAR: { value: "0.00" } }, unresolved_count: 0,
     cancels: 0,
   })),
 ];
 export function emptyOperationalFixture() {
   return {
     ...structuredClone(operationalFixture),
+    cancelled_count: 0,
+    monitoring: { stayCounts: [0, 0, 0, 0, 0, 0], services: structuredClone(operationalFixture.monitoring.services).map(row => ({ ...row, jamaahCount: 0, packages: [] })), visaCountdown: [] },
     priority: {
       pending_approval: 0,
       pending_payment_verification: 0,

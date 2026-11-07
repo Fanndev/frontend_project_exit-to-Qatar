@@ -141,8 +141,8 @@ function DashboardContent({ role }: { role: AccountRole }) {
             </div>
           </div>
         )}
-        {data && <DashboardSummary operational={data} financial={role === "admin" ? snapshot?.financial ?? null : null} cancelledCount={preview?.cancelledCount ?? null} departed={preview?.departed ?? null} />}
-        {data && <DashboardMonitoring data={preview?.monitoring ?? null} />}
+        {data && <DashboardSummary operational={data} financial={role === "admin" ? snapshot?.financial ?? null : null} cancelledCount={data.cancelled_count ?? preview?.cancelledCount ?? null} />}
+        {data && <DashboardMonitoring data={data.monitoring ?? preview?.monitoring ?? null} />}
         {data && <OperationalDashboardContent data={data} />}
         {!data && <DashboardQuickActions />}
         {role === "admin" && snapshot && (

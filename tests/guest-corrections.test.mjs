@@ -277,7 +277,6 @@ test("invalid Full Package prerequisites stop submission before HTTP without fal
 });
 test("Full Package requires genuine identity fields rather than injecting dummy values", async () => {
   for (const field of [
-    "ktp_number",
     "gender",
     "place_of_birth",
     "full_name",
@@ -292,6 +291,46 @@ test("Full Package requires genuine identity fields rather than injecting dummy 
       }),
     );
   assert.equal(rt.calls.length, 0);
+});
+test("Full Package can register with both documents and no NIK or pickup address", async () => {
+  const outcome = await m.registerFullPackage({
+    ...draft(),
+    identity: { ...identity, ktp_number: "", domicile: "" },
+  });
+  const [, path, body] = rt.calls[0];
+  assert.equal(path, "/v1/jamaah/");
+  assert.equal(body.get("ktp_number"), "");
+  assert.equal(body.get("domicile"), "");
+  assert.ok(body.get("ktp_photo") instanceof File);
+  assert.ok(body.get("passport_photo") instanceof File);
+  assert.equal(outcome.paymentPath, "/package-payment/INV-QA-71");
+  assert.equal(booking.getState().registrationToken, "qa-owner");
+});
+test("optional NIK remains validated when supplied and neither image can be omitted", async () => {
+  for (const patch of [
+    { ktp_number: "invalid" },
+    { ktp_photo: null },
+    { passport_photo: null },
+  ]) {
+    await assert.rejects(
+      m.registerFullPackage({
+        ...draft(),
+        identity: { ...identity, ...patch },
+      }),
+    );
+  }
+  assert.equal(rt.calls.length, 0);
+});
+test("a verified existing document may be reused while a missing other document is still uploaded", async () => {
+  const outcome = await m.registerFullPackage({
+    ...draft(),
+    reuseExistingDocuments: { passport: true, ktp: false },
+    identity: { ...identity, passport_photo: undefined },
+  });
+  const body = rt.calls[0][2];
+  assert.equal(body.has("passport_photo"), false);
+  assert.ok(body.get("ktp_photo") instanceof File);
+  assert.equal(outcome.paymentPath, "/package-payment/INV-QA-71");
 });
 test("valid Full Package uses exact variant currency tariffs and the general endpoint, not an unrelated invoice", async () => {
   booking.getState().setRegistration({

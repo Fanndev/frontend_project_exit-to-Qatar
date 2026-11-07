@@ -329,7 +329,7 @@ export function PackageCatalogToolbar({
             <button
               type="button"
               onClick={onAdd}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#8A1538] hover:bg-[#72102c] px-4 text-xs sm:text-sm font-semibold text-white shadow-xs hover:shadow transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#8A1538] hover:bg-[#72102c] px-4 text-sm font-semibold text-white shadow-xs hover:shadow transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer"
             >
               <Plus aria-hidden="true" className="size-4" />
               <span>Tambah Data</span>

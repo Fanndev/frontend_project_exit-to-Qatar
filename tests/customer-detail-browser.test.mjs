@@ -19,7 +19,7 @@ before(async () => {
 });
 after(async () => { await browser?.close(); await server?.close(); });
 
-async function open(t, { role = 'admin', width = 360, available = false, customer = {}, failure = false, slow = false } = {}) {
+async function open(t, { role = 'admin', width = 360, available = false, customer = {}, failure = false, actionFailure = false, slow = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 900 }, acceptDownloads: true });
   t.after(() => context.close());
   const token = `e30.${Buffer.from(JSON.stringify({ user_id: 7, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url')}.fixture`;
@@ -52,6 +52,7 @@ async function open(t, { role = 'admin', width = 360, available = false, custome
     if (url.pathname.startsWith('/fixture-')) return route.fulfill({ contentType: url.pathname.endsWith('.svg') ? 'image/svg+xml' : 'application/pdf', body: url.pathname.endsWith('.svg') ? '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160"><rect width="240" height="160" fill="#e2e8f0"/><text x="30" y="80">FIXTURE</text></svg>' : '%PDF-1.4\n% safe test fixture' });
     if (!url.pathname.startsWith('/api/')) return route.continue();
     requests.push({ method: request.method(), path: url.pathname, body: request.postData(), contentType: request.headers()['content-type'] });
+    if (actionFailure && url.pathname.endsWith('/cancel/')) return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ detail: 'Pembatalan sedang tidak tersedia.' }) });
     let body = { status: true, data: [], pagination: { count: 0, num_pages: 1, next: null, previous: null }, unread_count: 0 };
     if (url.pathname.endsWith('/accounts/me/')) body = { id: 7, username: role, role, is_active: true };
     else if (/\/jamaah\/42\/?$/.test(url.pathname)) {
@@ -190,25 +191,53 @@ for (const role of ['admin', 'staff']) test(`${role}: empty values, visa modal, 
 
 for (const role of ['admin', 'staff']) test(`${role}: existing approval, reject, cancellation, invoice and upload contracts`, async t => {
   let f = await open(t, { role });
-  await Promise.all([f.page.waitForResponse(r => r.url().endsWith('/approve/')), f.page.getByRole('button', { name: 'Approve', exact: true }).click()]);
+  await f.page.getByRole('button', { name: 'Approve', exact: true }).click();
+  let dialog = f.page.getByRole('dialog');
+  await assertLayout(f.page, '[role="dialog"]');
+  await assertContrast(dialog);
+  assert.equal(f.requests.filter(r => r.path.endsWith('/approve/')).length, 0);
+  await Promise.all([f.page.waitForResponse(r => r.url().endsWith('/approve/')), dialog.getByRole('button', { name: 'Setujui Jamaah' }).click()]);
   assert.ok(f.requests.some(r => r.path === '/api/v1/jamaah/42/approve/' && r.method === 'PATCH' && !r.body));
   f = await open(t, { role });
-  f.page.once('dialog', d => d.accept('Alasan fixture'));
-  await Promise.all([f.page.waitForResponse(r => r.url().endsWith('/reject/')), f.page.getByRole('button', { name: 'Reject', exact: true }).click()]);
+  await f.page.getByRole('button', { name: 'Reject', exact: true }).click();
+  dialog = f.page.getByRole('dialog');
+  assert.equal(await dialog.getByRole('button', { name: 'Tolak Jamaah' }).isDisabled(), true);
+  await dialog.getByLabel('Alasan penolakan').fill('Alasan fixture');
+  await Promise.all([f.page.waitForResponse(r => r.url().endsWith('/reject/')), dialog.getByRole('button', { name: 'Tolak Jamaah' }).click()]);
   assert.deepEqual(JSON.parse(f.requests.find(r => r.path.endsWith('/reject/')).body), { reason: 'Alasan fixture' });
   f = await open(t, { role });
-  f.page.once('dialog', d => d.dismiss());
   await f.page.getByRole('button', { name: 'Batalkan Keberangkatan', exact: true }).click();
+  dialog = f.page.getByRole('dialog');
+  await assertLayout(f.page, '[role="dialog"]');
+  await assertContrast(dialog);
+  await dialog.getByRole('button', { name: 'Kembali' }).click();
   assert.equal(f.requests.filter(r => r.path.endsWith('/cancel/')).length, 0);
-  f.page.once('dialog', d => d.accept('Batal fixture'));
-  await Promise.all([f.page.waitForResponse(r => r.url().endsWith('/cancel/')), f.page.getByRole('button', { name: 'Batalkan Keberangkatan', exact: true }).click()]);
+  await f.page.getByRole('button', { name: 'Batalkan Keberangkatan', exact: true }).click();
+  dialog = f.page.getByRole('dialog');
+  assert.equal(await dialog.getByRole('button', { name: 'Ya, Batalkan' }).isDisabled(), true);
+  await dialog.getByLabel('Alasan pembatalan').fill('Batal fixture');
+  await Promise.all([f.page.waitForResponse(r => r.url().endsWith('/cancel/')), dialog.getByRole('button', { name: 'Ya, Batalkan' }).click()]);
   assert.deepEqual(JSON.parse(f.requests.find(r => r.path.endsWith('/cancel/')).body), { reason: 'Batal fixture' });
-  await Promise.all([f.page.waitForResponse(r => r.url().endsWith('/broadcast-whatsapp/')), f.page.getByRole('button', { name: 'Kirim Invoice WA', exact: true }).click()]);
+  await f.page.getByRole('button', { name: 'Kirim Invoice WA', exact: true }).click();
+  dialog = f.page.getByRole('dialog');
+  assert.equal(f.requests.filter(r => r.path.endsWith('/broadcast-whatsapp/')).length, 0);
+  await Promise.all([f.page.waitForResponse(r => r.url().endsWith('/broadcast-whatsapp/')), dialog.getByRole('button', { name: 'Kirim Invoice' }).click()]);
   const sent = JSON.parse(f.requests.find(r => r.path.endsWith('/broadcast-whatsapp/')).body);
-  assert.deepEqual(sent.jamaah_ids, [42]); assert.ok(sent.message.includes(longInvoice));
+  assert.deepEqual(sent.ids, [42]); assert.ok(sent.message.includes(longInvoice));
   await Promise.all([f.page.waitForResponse(r => /\/jamaah\/42\/$/.test(new URL(r.url()).pathname) && r.request().method() === 'PATCH'), f.page.locator('#upload-flight-ticket-input').setInputFiles({ name: 'fixture.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%fixture') })]);
   const upload = f.requests.find(r => r.path === '/api/v1/jamaah/42/' && r.method === 'PATCH');
   assert.match(upload.contentType, /multipart\/form-data/); assert.match(upload.body, /name="flight_ticket"/);
+});
+
+test('failed cancellation keeps the reason and shows the server error in the same dialog', async t => {
+  const f = await open(t, { actionFailure: true });
+  await f.page.getByRole('button', { name: 'Batalkan Keberangkatan', exact: true }).click();
+  const dialog = f.page.getByRole('dialog');
+  await dialog.getByLabel('Alasan pembatalan').fill('Jadwal berubah');
+  await Promise.all([f.page.waitForResponse(r => r.url().endsWith('/cancel/')), dialog.getByRole('button', { name: 'Ya, Batalkan' }).click()]);
+  await dialog.getByRole('alert').getByText('Pembatalan sedang tidak tersedia.').waitFor();
+  assert.equal(await dialog.getByLabel('Alasan pembatalan').inputValue(), 'Jadwal berubah');
+  assert.equal(await dialog.isVisible(), true);
 });
 
 test('payment verification stays local and retains the action payload', async t => {

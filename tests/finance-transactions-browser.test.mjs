@@ -149,6 +149,23 @@ test('invoice actions remain reachable and use existing endpoints with the same 
  await dialog.getByRole('button',{name:'Ajukan refund',exact:true}).click();await page.getByRole('dialog').last().getByRole('heading',{name:'Buat Pengajuan Refund',exact:true}).waitFor();await page.keyboard.press('Escape');await dialog.getByRole('button',{name:'Batalkan tagihan',exact:true}).click();await page.getByRole('dialog').last().getByRole('button',{name:'Ya, batalkan',exact:true}).click();await dialog.getByRole('button',{name:'Bayar tagihan',exact:true}).waitFor();
  assert.deepEqual(state.calls.find(c=>c.path==='/api/v1/invoice/1/'&&c.method==='PATCH').body,{due_date:'2026-11-01'});assert.ok(state.calls.some(c=>c.path==='/api/v1/invoice/1/cancel/'&&c.method==='PATCH'));
 });
+test('admin payment dialog actions remain readable and separate on desktop and mobile',async t=>{
+ for(const width of [390,1440]){
+  const {page,state}=await open(t,{width});
+  await visibleRow(page,'invoice:1').getByRole('button',{name:'Detail Jamaah belum bayar 1',exact:true}).click();
+  const dialog=page.getByRole('dialog');await dialog.getByRole('button',{name:'Bayar tagihan',exact:true}).waitFor();
+  const actions=dialog.getByRole('button',{name:/^(Unduh PDF|Simpan tenggat|Bayar tagihan|Ajukan refund|Batalkan tagihan|Blacklist jamaah|Lihat jamaah)$/});
+  for(const button of await actions.all()){
+   const box=await button.boundingBox();assert.ok(box && box.height>=40,`${width}px: ${await button.innerText()} is too small`);
+  }
+  const buttons=await dialog.getByRole('button',{name:/^(Bayar tagihan|Ajukan refund|Batalkan tagihan|Blacklist jamaah|Lihat jamaah)$/}).all();
+  const boxes=await Promise.all(buttons.map(button=>button.boundingBox()));
+  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
+   const a=boxes[i],b=boxes[j];assert.ok(!a||!b||a.x+a.width<=b.x+1||b.x+b.width<=a.x+1||a.y+a.height<=b.y+1||b.y+b.height<=a.y+1,`${width}px: payment actions overlap`);
+  }
+  assert.deepEqual(state.errors,[]);
+ }
+});
 test('pending exports are discarded when list scope changes, and pending PDFs are canceled on account change/logout',async t=>{
  const {page,state}=await open(t);const downloads=[];page.on('download',d=>downloads.push(d));
  state.delayExport=true;await page.getByRole('button',{name:'Ekspor transaksi',exact:true}).click();await gate(state,'Export');

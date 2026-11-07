@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Hourglass, Layers3 } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { DashboardSection } from "./OperationalDashboard";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import type { DashboardMonitoringData } from "./dashboardPreview";
-import { stayFilterHref } from "./stayFilter";
+import { stageLabels } from "./dashboardData";
 
 const stayBands = [
   { label: "0–20 hari", color: "#f8e8ea" },
@@ -16,21 +16,19 @@ const stayBands = [
 ];
 const services = ["Exit Qatar", "Visa Only", "Reactivation Visa", "Paket LA"];
 
-// These aggregates and Staff tasks are not in the current backend contract.
-// Keep the unavailable state explicit; never estimate from a paginated list.
+// Only render backend aggregates (or the explicit local preview), never a paginated-list estimate.
 export function DashboardMonitoring({ data = null }: { data?: DashboardMonitoringData | null }) {
   const [selectedService, setSelectedService] = useState(services[0]);
-  const navigate = useNavigate();
   const stayTotal = data?.stayCounts.reduce((total, value) => total + value, 0) ?? 0;
   const serviceData = data?.services.find(service => service.name === selectedService);
   const chart = stayBands.map((band, index) => ({ ...band, value: data?.stayCounts[index] ?? 0 }));
   return (
     <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-      <DashboardSection title="Monitoring Masa Tinggal di Saudi" description="Lama tinggal dihitung sejak keberangkatan. Countdown visa ditampilkan terpisah.">
+      <DashboardSection title="Monitoring Masa Tinggal di Saudi" description="Jamaah berstatus sudah berangkat, dihitung dari tanggal keberangkatan. Countdown visa ditampilkan terpisah.">
         <div className="grid min-w-0 items-center gap-5 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
           {data && stayTotal > 0 ? <div className="relative mx-auto h-52 w-full max-w-52" aria-label={`Total ${stayTotal} jamaah berada di Saudi; rincian kelompok hari tersedia di legenda`}>
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart><Pie data={chart} dataKey="value" nameKey="label" innerRadius={66} outerRadius={96} paddingAngle={2} isAnimationActive={false} onClick={(_sector, index) => navigate(stayFilterHref(index))} className="cursor-pointer">
+              <PieChart><Pie data={chart} dataKey="value" nameKey="label" innerRadius={66} outerRadius={96} paddingAngle={2} isAnimationActive={false}>
                 {chart.map(band => <Cell key={band.label} fill={band.color} />)}
               </Pie><Tooltip formatter={value => `${value} jamaah`} /></PieChart>
             </ResponsiveContainer>
@@ -42,7 +40,7 @@ export function DashboardMonitoring({ data = null }: { data?: DashboardMonitorin
           <ul className="space-y-2" aria-label="Kelompok lama tinggal">
             {stayBands.map((band, index) => (
               <li key={band.label} data-testid="stay-duration-band" className="rounded-lg bg-muted/60 text-xs">
-                {data ? <Link to={stayFilterHref(index)} aria-label={`Lihat jamaah ${band.label}`} className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2.5 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"><span className="flex items-center gap-2.5"><span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: band.color }} />{band.label}</span><span className="font-medium tabular-nums text-muted-foreground">{data.stayCounts[index].toLocaleString("id-ID")}</span></Link> : <div className="flex items-center justify-between gap-3 px-3 py-2.5">
+                {data ? <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2.5"><span className="flex items-center gap-2.5"><span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: band.color }} />{band.label}</span><span className="font-medium tabular-nums text-muted-foreground">{data.stayCounts[index].toLocaleString("id-ID")}</span></div> : <div className="flex items-center justify-between gap-3 px-3 py-2.5">
                 <span className="flex items-center gap-2.5"><span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: band.color }} />{band.label}</span>
                 <span className="font-medium tabular-nums text-muted-foreground" aria-label="Jumlah belum tersedia">—</span>
                 </div>}
@@ -65,7 +63,7 @@ export function DashboardMonitoring({ data = null }: { data?: DashboardMonitorin
           {!data.visaCountdown.length && <li className="py-4 text-xs text-muted-foreground">Belum ada data countdown visa.</li>}
         </ul>}
       </DashboardSection>
-      <DashboardSection title="Monitoring Jamaah per Layanan" description="Pantau jamaah berdasarkan kategori paket perjalanan.">
+      <DashboardSection title="Monitoring Jamaah per Layanan" description="Jumlah jamaah semua status, kecuali data yang dihapus.">
         <div className="flex flex-wrap gap-2" aria-label="Kategori layanan">
           {services.map(service => (
             <button key={service} type="button" aria-pressed={selectedService === service} onClick={() => setSelectedService(service)} className={`min-h-11 rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring ${selectedService === service ? "border-primary bg-primary text-primary-foreground" : "border-border bg-white text-foreground hover:bg-accent"}`}>{service}</button>
@@ -74,7 +72,7 @@ export function DashboardMonitoring({ data = null }: { data?: DashboardMonitorin
         {serviceData ? <div className="mt-5" role="status">
           <div className="rounded-xl bg-accent/60 p-4"><p className="text-xs text-muted-foreground">Total jamaah {selectedService}</p><p className="mt-2 text-3xl font-semibold tabular-nums">{serviceData.jamaahCount.toLocaleString("id-ID")}</p></div>
           <ul className="mt-4 divide-y divide-border">
-            {serviceData.packages.map(item => <li key={item.name} className="flex min-w-0 items-start justify-between gap-3 py-4"><div className="min-w-0"><p className="text-sm font-semibold [overflow-wrap:anywhere]">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.status}</p></div><span className="shrink-0 text-xs tabular-nums">{item.jamaahCount.toLocaleString("id-ID")} jamaah</span></li>)}
+            {serviceData.packages.map((item, index) => <li key={`${item.name}-${index}`} className="flex min-w-0 items-start justify-between gap-3 py-4"><div className="min-w-0"><p className="text-sm font-semibold [overflow-wrap:anywhere]">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{stageLabels[item.status] || item.status}</p></div><span className="shrink-0 text-xs tabular-nums">{item.jamaahCount.toLocaleString("id-ID")} jamaah</span></li>)}
           </ul>
         </div> : <div className="mt-5 rounded-xl border border-dashed border-input px-5 py-8 text-center" role="status">
           <span className="admin-priority-icon mx-auto"><Layers3 size={19} aria-hidden="true" /></span>

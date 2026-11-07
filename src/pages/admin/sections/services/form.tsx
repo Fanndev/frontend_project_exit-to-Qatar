@@ -1,4 +1,5 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
+import AdminLayout from "../../../../layouts/AdminLayout";
 import { MyForm, type FormFieldConfig } from "../../../../components/MyForm";
 import { useShallow } from "zustand/shallow";
 import { Button } from "../../../../components/ui/button";
@@ -371,7 +372,7 @@ export default function ServiceForm() {
   const currentFields: FormFieldConfig[] = [
     ...(packageType === "visa_only" ? VisaOnlyFields : packageType === "reactivation_visa" ? ReactivationVisaFields : FullPackageFields),
     ...catalogPriceFields(packageType).map(field => ({
-      ...field, type: "text" as const, placeholder: "Kosongkan jika belum tersedia; desimal memakai titik",
+      ...field, type: "number" as const, step: "0.01", preserveNumberText: true, placeholder: "Kosongkan jika belum tersedia; desimal memakai titik",
       validate: (_value: unknown, values: Record<string, unknown>) => {
         try { catalogPricePayload(values, packageType, false, initData ?? undefined); return null; }
         catch (failure) { return catalogFormErrors(failure)[field.name] ?? null; }
@@ -411,13 +412,20 @@ export default function ServiceForm() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto flex flex-col gap-3 p-5">
-      <div className="flex justify-start gap-2 items-center w-full mb-4">
-        <Button onClick={() => navigate(-1)} variant="outline">
-          <ChevronLeft className="w-4 h-4 mr-1" /> Kembali
+    <AdminLayout>
+    <div className="mx-auto w-full max-w-5xl space-y-6 pb-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-sm text-slate-500">Operasional / Paket Perjalanan</p>
+          <h1 className="mt-1 font-serif text-2xl font-bold text-slate-900 sm:text-3xl">{id ? "Ubah Data Paket" : "Tambah Data Paket"}</h1>
+          <p className="mt-1 text-sm text-slate-600">Kelola informasi gelombang, tarif, dan syarat paket perjalanan.</p>
+        </div>
+        <Button onClick={() => navigate(-1)} variant="outline" className="min-h-11 border-slate-300 px-4 text-sm">
+          <ChevronLeft className="mr-1 h-4 w-4" /> Kembali ke Paket
         </Button>
-        <h2 className="text-xl font-bold">{id ? "Ubah Data Paket" : "Tambah Data Paket"}</h2>
       </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
 
       {/* Package Type Selector */}
       {!id && (
@@ -464,7 +472,7 @@ export default function ServiceForm() {
         </div>
       )}
 
-      <p className="text-sm text-muted-foreground">Isi sekurangnya satu tarif SAR atau IDR secara independen. Kosongkan tarif yang belum tersedia. Visa Only dan Reactivation wajib lunas.</p>
+      <p className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">Isi sekurangnya satu tarif SAR atau IDR. Kosongkan tarif yang belum tersedia. Visa Only dan Reactivation wajib lunas.</p>
       {Object.keys(formErrors).length > 0 && <div role="alert" className="text-sm text-destructive">{Object.values(formErrors).join(" ")}</div>}
       {!dataLoaded ? (
         <div className="flex justify-center p-10">
@@ -473,6 +481,7 @@ export default function ServiceForm() {
       ) : id ? (
         <MyForm
           isLoading={isLoading}
+          submitClassName="!min-h-11 !bg-[#7a1f1f] hover:!bg-[#631818]"
           fields={currentFields}
           onSubmit={handleSave}
           initialData={initData}
@@ -480,10 +489,13 @@ export default function ServiceForm() {
       ) : (
         <MyForm
           isLoading={isLoading}
+          submitClassName="!min-h-11 !bg-[#7a1f1f] hover:!bg-[#631818]"
           fields={currentFields}
           onSubmit={handleSave}
         />
       )}
+      </div>
     </div>
+    </AdminLayout>
   );
 }

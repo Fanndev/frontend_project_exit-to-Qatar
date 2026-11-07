@@ -14,7 +14,7 @@ export function completedFullPackageRegistration(packageId: number) {
   const context = useBookingStore.getState();
   return receipt?.version === context.bookingVersion &&
     receipt.packageId === packageId &&
-    context.currentJamaah?.service_type === "full_package" &&
+    ["full_package", "plane_bus"].includes(context.currentJamaah?.service_type ?? "") &&
     context.registrationToken
     ? receipt.result
     : null;

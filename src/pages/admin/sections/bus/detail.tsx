@@ -214,6 +214,7 @@ export default function BusDetail() {
                 {/* Info rows */}
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                   <InfoRow icon={<Hash className="w-4 h-4" />} label="Nomor Bus" value={`Bus ${bus.bus_number}`} />
+                  <InfoRow icon={<UserCheck className="w-4 h-4" />} label="Koordinator / Sopir" value={bus.coordinator_name || "Belum ditentukan"} />
                   <InfoRow icon={<Users className="w-4 h-4" />} label="Kapasitas" value={`${capacity} kursi`} />
                   <InfoRow icon={<UserCheck className="w-4 h-4" />} label="Terisi" value={`${current} orang`} />
                   <InfoRow

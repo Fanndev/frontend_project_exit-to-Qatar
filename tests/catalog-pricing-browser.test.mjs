@@ -53,6 +53,8 @@ async function open(t, view, width = 1280, overrides = {}) {
 
 test("standalone package form preserves failed edits and PATCHes only changed SAR pricing", async t => {
   const { page, state } = await open(t, "form");
+  assert.equal(await page.getByLabel("Harga SAR", { exact: true }).getAttribute("type"), "number");
+  assert.equal(await page.getByLabel("Harga SAR", { exact: true }).getAttribute("step"), "0.01");
   await page.getByLabel("Harga SAR", { exact: true }).fill("1600.25");
   assert.equal(await page.getByLabel("Harga IDR", { exact: true }).inputValue(), "7200000.50");
   state.fail = true;
@@ -92,6 +94,23 @@ test("variant errors keep both original-currency inputs and associate the server
   assert.equal(await page.getByLabel("Harga IDR", { exact: true }).inputValue(), "7200000.50");
 });
 
+test("variant deletion uses an in-page confirmation and does not delete on cancel", async t => {
+  const { page, state } = await open(t, "variant", 390);
+  const nativeDialogs = [];
+  page.on("dialog", dialog => { nativeDialogs.push(dialog.type()); void dialog.dismiss(); });
+  await page.getByRole("button", { name: "Hapus", exact: true }).click();
+  let dialog = page.getByRole("dialog");
+  await dialog.getByText("Program Uji").waitFor();
+  await dialog.getByRole("button", { name: "Kembali" }).click();
+  assert.equal(state.writes.length, 0);
+  await page.getByRole("button", { name: "Hapus", exact: true }).click();
+  dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Ya, Hapus" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(nativeDialogs, []);
+  assert.equal(state.writes.filter(write => write.method === "DELETE" && write.pathname.endsWith("/variants/7/")).length, 1);
+});
+
 test("Visa variants offer hotel tariffs while Reactivation has no DP or hotel editor", async t => {
   for (const type of ["visa_only", "reactivation_visa"]) {
     const item = fixture();
@@ -128,6 +147,8 @@ test("list package dialog offers independent decimal tariffs on mobile and retai
   await page.getByRole("button", { name: "Tambah Data", exact: true }).click();
   await page.locator('input[name="name"]').fill("Paket Baru");
   await page.locator('input[name="group"]').fill("Grup Baru");
+  await page.getByLabel("Pilih tanggal keberangkatan...").fill("2026-12-31");
+  await page.locator(".ql-editor").fill("Syarat paket untuk pengujian.");
   await page.getByLabel("Harga SAR", { exact: true }).fill("1800.25");
   await page.getByLabel("Harga IDR", { exact: true }).fill("8000000.50");
   state.fail = true;
@@ -153,11 +174,13 @@ test("initial variant tariffs must match the parent per currency before one crea
   await page.getByRole("button", { name: "Tambah Data", exact: true }).click();
   await page.locator('input[name="name"]').fill("Paket Dengan Varian");
   await page.locator('input[name="group"]').fill("Grup Baru");
+  await page.getByLabel("Pilih tanggal keberangkatan...").fill("2026-12-31");
+  await page.locator(".ql-editor").fill("Syarat paket untuk pengujian.");
   await page.getByLabel("Harga SAR", { exact: true }).fill("1800.25");
   await page.getByLabel("Harga IDR", { exact: true }).fill("8000000.50");
   await page.getByRole("button", { name: "Tambah Pilihan", exact: false }).click();
   await page.getByPlaceholder("e.g. Exit Qatar + Visa Umrah BRN 85 Hari", { exact: true }).fill("Varian Baru");
-  const rates = page.getByRole("group", { name: "Tarif SAR dan IDR", exact: true }).nth(1);
+  const rates = page.locator("fieldset").filter({ has: page.getByText("Tarif SAR dan IDR", { exact: true }) }).last();
   await rates.getByLabel("Harga SAR", { exact: true }).fill("1900.25");
   await rates.getByLabel("Harga IDR", { exact: true }).fill("8000000.50");
   await page.getByRole("button", { name: "Simpan Paket", exact: true }).click();

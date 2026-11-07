@@ -153,7 +153,6 @@ export function FinanceTransactionsWorkspace({token,role}: {token:string;role:Te
         <details className="text-sm">
           <summary className="cursor-pointer font-semibold text-slate-700 flex items-center justify-between">
             <span className="flex items-center gap-2">
-              <span className={`w-2 h-2 rounded-full ${summary.data!.coverage.status === 'partial' ? 'bg-amber-500' : 'bg-emerald-500'}`}></span>
               {summary.data!.coverage.status === 'partial' ? 'Data sebagian · perlu diperiksa' : 'Cakupan ringkasan dan ekspor'}
             </span>
           </summary>
@@ -170,7 +169,6 @@ export function FinanceTransactionsWorkspace({token,role}: {token:string;role:Te
       <details className="text-sm">
         <summary className="cursor-pointer font-semibold text-slate-700 flex items-center justify-between">
           <span className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-slate-400"></span>
             Saldo kas petugas
           </span>
         </summary>
@@ -245,7 +243,6 @@ export function FinanceTransactionsWorkspace({token,role}: {token:string;role:Te
       </div>
       {role === 'admin' && (
         <p className="px-4 py-2.5 text-[11px] text-slate-500 bg-slate-50/50 border-b border-slate-100 flex items-center gap-1.5 m-0 leading-normal">
-          <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
           <span>Ringkasan dan ekspor: filter periode/paket/petugas/sumber transaksi/SAR–IDR. Pencarian dan status hanya untuk daftar.</span>
         </p>
       )}
@@ -302,12 +299,14 @@ export function FinanceTransactionsWorkspace({token,role}: {token:string;role:Te
       )}
     </section>
     <Dialog open={selected} onOpenChange={open=>{if(!open)closeDetail();}}>
-      <DialogContent className="admin-theme payment-detail-panel max-h-[90dvh] overflow-y-auto sm:max-w-xl" onCloseAutoFocus={event=>{event.preventDefault();(originFocus.current?.isConnected ? originFocus.current : detailHeading.current)?.focus();}}>
-        <DialogHeader>
-          <DialogTitle>Detail pembayaran</DialogTitle>
-          <DialogDescription>Invoice, transaksi dan sumber sesuai akses akun.</DialogDescription>
+      <DialogContent className="admin-theme payment-detail-panel max-h-[90dvh] gap-0 overflow-y-auto p-0 sm:max-w-2xl" onCloseAutoFocus={event=>{event.preventDefault();(originFocus.current?.isConnected ? originFocus.current : detailHeading.current)?.focus();}}>
+        <DialogHeader className="border-b border-slate-200 px-5 py-4 pr-12 sm:px-6">
+          <DialogTitle className="text-lg font-bold text-slate-900">Detail pembayaran</DialogTitle>
+          <DialogDescription className="text-sm text-slate-500">Invoice, transaksi, dan sumber pembayaran sesuai akses akun.</DialogDescription>
         </DialogHeader>
-        {selected && <PaymentRecordDetail key={`${identity}:${legacyInvoice}:${legacyPayment}`} api={api} identity={identity} invoiceId={legacyInvoice && /^[1-9]\d*$/.test(legacyInvoice) ? Number(legacyInvoice) : null} paymentId={legacyPayment && /^[1-9]\d*$/.test(legacyPayment) ? Number(legacyPayment) : null} changed={()=>setRetry(n=>n+1)} download={id=>void download(id)}/>}
+        <div className="min-w-0 px-5 py-5 sm:px-6">
+          {selected && <PaymentRecordDetail key={`${identity}:${legacyInvoice}:${legacyPayment}`} api={api} identity={identity} invoiceId={legacyInvoice && /^[1-9]\d*$/.test(legacyInvoice) ? Number(legacyInvoice) : null} paymentId={legacyPayment && /^[1-9]\d*$/.test(legacyPayment) ? Number(legacyPayment) : null} changed={()=>setRetry(n=>n+1)} download={id=>void download(id)}/>}
+        </div>
         {fileStatus}
       </DialogContent>
     </Dialog>

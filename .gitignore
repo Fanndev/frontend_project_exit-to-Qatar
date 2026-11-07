@@ -1,3 +1,4 @@
+
 .env
 .venv
 venv
@@ -54,3 +55,5 @@ docs/qa/account-rbac-2026-10-11/
 .codegraph
 .codex
 .qa_runtime
+
+Brief_Redesign_Website/

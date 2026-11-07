@@ -174,6 +174,11 @@ export default function CustomerDetail() {
   const [customer, setCustomer] = useState<any>(null);
   const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sendingInvoice, setSendingInvoice] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"approve" | "reject" | "cancel" | "send_invoice" | null>(null);
+  const [actionReason, setActionReason] = useState("");
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState("");
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<any>(null);
   const [visaModalOpen, setVisaModalOpen] = useState(false);
@@ -264,6 +269,78 @@ export default function CustomerDetail() {
   const pkg = customer?.package ?? {};
   const bus = customer?.bus ?? {};
   const statusEntry = STATUS_BADGE[customer?.status?.toLowerCase()] ?? null;
+  const pendingDpNeedsVerification = invoice.status === "dp_paid"
+    && Number(invoice.remaining_amount) === Number(invoice.total_amount)
+    && paymentHistory.some((ph) => ph.status === "pending" && ph.payment_type === "dp")
+    && !paymentHistory.some((ph) => ph.status === "success");
+
+  const openAction = (action: "approve" | "reject" | "cancel" | "send_invoice") => {
+    if (action === "send_invoice" && !invoice?.invoice_number) {
+      toast.error("Invoice tidak ditemukan untuk jamaah ini.");
+      return;
+    }
+    setActionReason("");
+    setActionError("");
+    setPendingAction(action);
+  };
+
+  const closeAction = () => {
+    if (actionBusy) return;
+    setPendingAction(null);
+    setActionReason("");
+    setActionError("");
+  };
+
+  const confirmAction = async () => {
+    if (!pendingAction || actionBusy || !customer?.id) return;
+    const reason = actionReason.trim();
+    if (["reject", "cancel"].includes(pendingAction) && !reason) {
+      setActionError("Alasan wajib diisi sebelum melanjutkan.");
+      return;
+    }
+    setActionBusy(true);
+    setActionError("");
+    try {
+      if (pendingAction === "approve") {
+        await api.patch(`/v1/jamaah/${id}/approve/`);
+        toast.success(`${customer.full_name} berhasil disetujui.`);
+      } else if (pendingAction === "reject") {
+        await api.patch(`/v1/jamaah/${id}/reject/`, { reason });
+        toast.success("Jamaah berhasil ditolak.");
+      } else if (pendingAction === "cancel") {
+        const response = await api.patch(`/v1/jamaah/${id}/cancel/`, { reason });
+        toast.success("Keberangkatan berhasil dibatalkan.");
+        if (response.data?.cancelled?.refund_required) {
+          toast.warn("Jamaah sudah membayar. Proses pengembalian dana melalui menu Refund.");
+        }
+      } else {
+        setSendingInvoice(true);
+        const currency = invoice.currency === "SAR" ? "SAR" : "Rp";
+        const amount = (value: unknown) => `${currency} ${Number(value ?? 0).toLocaleString("id-ID")}`;
+        const message = [
+          `Halo ${customer.full_name},`, "", "Berikut ringkasan invoice pendaftaran Anda:",
+          `Nomor invoice: ${invoice.invoice_number}`,
+          `Paket: ${pkg?.name || "Layanan Kami"}`,
+          `Total tagihan: ${amount(invoice.total_amount)}`,
+          `Sisa tagihan: ${amount(invoice.remaining_amount)}`,
+          `Status: ${String(invoice.status || "pending").replaceAll("_", " ").toUpperCase()}`,
+          "", "Silakan hubungi admin untuk bantuan pembayaran. Terima kasih.",
+        ].join("\n");
+        await api.post("/v1/jamaah/broadcast-whatsapp/", { ids: [customer.id], message });
+        toast.success("Pengiriman ringkasan invoice dijadwalkan ke WhatsApp jamaah.");
+      }
+      setPendingAction(null);
+      setActionReason("");
+      fetchData();
+    } catch (err: any) {
+      const data = err?.response?.data;
+      const detail = data?.detail ?? data?.reason ?? data?.message;
+      setActionError(Array.isArray(detail) ? detail.join(" ") : typeof detail === "string" ? detail : "Tindakan gagal diproses. Periksa data dan coba lagi.");
+    } finally {
+      setSendingInvoice(false);
+      setActionBusy(false);
+    }
+  };
 
   const paymentMethod = (
     customer?.payment_method ||
@@ -350,18 +427,7 @@ export default function CustomerDetail() {
                   size="sm"
                   variant="outline"
                   className="gap-1.5 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 hover:text-emerald-800"
-                  onClick={async () => {
-                    try {
-                      await api.patch(`/v1/jamaah/${id}/approve/`);
-                      toast.success(`${customer?.full_name || "Jamaah"} berhasil di-approve! Notifikasi dikirim.`);
-                      setTimeout(() => {
-                        window.location.reload();
-                      }, 1000);
-                    } catch (err: any) {
-                      const msg = err?.response?.data?.detail ?? "Gagal approve jamaah.";
-                      toast.error(msg);
-                    }
-                  }}
+                  onClick={() => openAction("approve")}
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   Approve
@@ -370,18 +436,7 @@ export default function CustomerDetail() {
                   size="sm"
                   variant="outline"
                   className="gap-1.5 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 hover:text-red-800"
-                  onClick={() => {
-                    const reason = window.prompt("Masukkan alasan penolakan:");
-                    if (reason && reason.trim()) {
-                      api.patch(`/v1/jamaah/${id}/reject/`, { reason }).then(() => {
-                        toast.success("Jamaah berhasil ditolak. Notifikasi dikirim.");
-                        api.get(`/v1/jamaah/${id}`).then(res => setCustomer(res.data));
-                        setTimeout(() => window.location.reload(), 1000);
-                      }).catch((err: any) => {
-                        toast.error(err?.response?.data?.detail || "Gagal menolak jamaah.");
-                      });
-                    }
-                  }}
+                  onClick={() => openAction("reject")}
                 >
                   <XCircle className="w-4 h-4" />
                   Reject
@@ -392,24 +447,9 @@ export default function CustomerDetail() {
             <Button
               size="sm"
               variant="outline"
+              disabled={sendingInvoice}
               className="gap-1.5 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 hover:text-emerald-800"
-              onClick={async () => {
-                if (!invoice?.invoice_number) {
-                  toast.error("Invoice tidak ditemukan untuk jamaah ini.");
-                  return;
-                }
-                const message = `Halo ${customer.full_name},\n\nBerikut adalah tagihan Anda untuk pendaftaran ${pkg?.name || "Layanan Kami"}:\nTotal Tagihan: Rp ${Number(invoice.total_amount).toLocaleString('id-ID')}\nStatus: ${invoice.status.replace("_", " ").toUpperCase()}\n\nSilakan klik tautan berikut untuk melihat detail dan membayar tagihan Anda:\n${window.location.origin}/package-payment/${invoice.invoice_number}\n\nTerima kasih.`;
-                
-                try {
-                  await api.post("/v1/jamaah/broadcast-whatsapp/", {
-                    jamaah_ids: [customer.id],
-                    message,
-                  });
-                  toast.success("Invoice berhasil dikirim ke WhatsApp jamaah.");
-                } catch (err: any) {
-                  toast.error(err?.response?.data?.detail ?? "Gagal mengirim invoice WhatsApp.");
-                }
-              }}
+              onClick={() => openAction("send_invoice")}
             >
               <Send className="w-4 h-4" />
               Kirim Invoice WA
@@ -420,18 +460,7 @@ export default function CustomerDetail() {
                 size="sm"
                 variant="outline"
                 className="gap-1.5 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 hover:text-red-800"
-                onClick={async () => {
-                  const reason = window.prompt("Masukkan alasan pembatalan keberangkatan:");
-                  if (reason && reason.trim()) {
-                    try {
-                      await api.patch(`/v1/jamaah/${id}/cancel/`, { reason });
-                      toast.success("Keberangkatan berhasil dibatalkan!");
-                      fetchData();
-                    } catch (err: any) {
-                      toast.error(err?.response?.data?.detail || "Gagal membatalkan keberangkatan.");
-                    }
-                  }
-                }}
+                onClick={() => openAction("cancel")}
               >
                 <XCircle className="w-4 h-4" />
                 Batalkan Keberangkatan
@@ -880,6 +909,11 @@ export default function CustomerDetail() {
               </div>
               {invoice.id && (
                 <div className="px-5 py-4 border-t border-slate-100 bg-slate-50 flex flex-col gap-3">
+                  {pendingDpNeedsVerification && (
+                    <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+                      Status invoice belum sesuai dengan bukti DP yang masih menunggu. Periksa bukti transfer, lalu verifikasi DP agar tagihan tersinkron.
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     <Button
                       size="sm"
@@ -1085,9 +1119,61 @@ export default function CustomerDetail() {
           </div>
         )}
 
+        <Dialog open={!!pendingAction} onOpenChange={(open) => { if (!open) closeAction(); }}>
+          <DialogContent className="customer-detail-dialog sm:max-w-md rounded-2xl bg-white p-5 sm:p-6">
+            <DialogHeader className="border-b border-slate-100 pb-4 pr-6">
+              <DialogTitle className="text-lg font-bold text-slate-900">
+                {pendingAction === "approve" ? "Setujui pendaftaran jamaah?" : pendingAction === "reject" ? "Tolak pendaftaran jamaah?" : pendingAction === "cancel" ? "Batalkan keberangkatan?" : "Kirim ringkasan invoice?"}
+              </DialogTitle>
+              <DialogDescription className="leading-relaxed text-slate-600">
+                {pendingAction === "approve" ? "Periksa identitas, dokumen, dan pembayaran sebelum menyetujui pendaftaran." : pendingAction === "reject" ? "Penolakan akan dicatat bersama alasan yang Anda berikan." : pendingAction === "cancel" ? "Keberangkatan jamaah akan dibatalkan dan alasan tersimpan dalam riwayat." : "Ringkasan invoice akan dikirim ke nomor WhatsApp jamaah yang terdaftar."}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-1">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm">
+                <p className="font-semibold text-slate-900 [overflow-wrap:anywhere]">{customer?.full_name || "Jamaah"}</p>
+                <p className="mt-1 text-xs text-slate-600 [overflow-wrap:anywhere]">{pkg?.name || "Paket belum tersedia"}</p>
+                {pendingAction === "send_invoice" && <p className="mt-2 text-xs font-medium text-slate-700 [overflow-wrap:anywhere]">Invoice: {invoice?.invoice_number || "—"}</p>}
+              </div>
+              {(pendingAction === "reject" || pendingAction === "cancel") && (
+                <div>
+                  <label htmlFor="customer-action-reason" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    {pendingAction === "reject" ? "Alasan penolakan" : "Alasan pembatalan"} <span className="text-red-600">*</span>
+                  </label>
+                  <textarea
+                    id="customer-action-reason"
+                    value={actionReason}
+                    onChange={(event) => { setActionReason(event.target.value); setActionError(""); }}
+                    rows={4}
+                    disabled={actionBusy}
+                    placeholder="Tuliskan alasan yang jelas untuk riwayat jamaah..."
+                    className="w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#7a1f1f] focus:ring-2 focus:ring-[#7a1f1f]/15"
+                  />
+                </div>
+              )}
+              {pendingAction === "cancel" && ["dp_paid", "fully_paid"].includes(invoice?.status) && (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">Pembayaran sudah tercatat. Setelah pembatalan, periksa proses pengembalian dana di menu Refund.</p>
+              )}
+              {actionError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{actionError}</p>}
+            </div>
+            <DialogFooter className="-mx-5 -mb-5 mt-1 rounded-b-2xl border-t border-slate-100 bg-slate-50 p-4 sm:-mx-6 sm:-mb-6 sm:px-6">
+              <Button type="button" variant="outline" onClick={closeAction} disabled={actionBusy}>Kembali</Button>
+              <Button
+                type="button"
+                onClick={() => void confirmAction()}
+                disabled={actionBusy || ((pendingAction === "reject" || pendingAction === "cancel") && !actionReason.trim())}
+                className={pendingAction === "reject" || pendingAction === "cancel" ? "bg-red-700 text-white hover:bg-red-800" : "bg-[#7a1f1f] text-white hover:bg-[#651818]"}
+              >
+                {actionBusy ? "Memproses..." : pendingAction === "approve" ? "Setujui Jamaah" : pendingAction === "reject" ? "Tolak Jamaah" : pendingAction === "cancel" ? "Ya, Batalkan" : "Kirim Invoice"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
         <VerifyPaymentModal
           contentClassName="customer-detail-dialog"
           payment={selectedPayment}
+          invoiceNumber={invoice.invoice_number}
           open={verifyOpen}
           onOpenChange={setVerifyOpen}
           onDone={() => {
@@ -1149,6 +1235,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from "../../../../components/ui/dialog";
 

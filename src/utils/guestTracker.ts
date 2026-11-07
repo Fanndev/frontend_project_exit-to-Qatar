@@ -5,7 +5,9 @@ export interface TrackerTiming {
   type?: string;
   status?: string;
   status_display?: string;
+  invoice_status?: string | null;
   package_stage?: string | null;
+  package_stage_display?: string | null;
   visa_status?: string | null;
   departure_information_stage?: string | null;
   departure_information_stage_display?: string | null;
@@ -302,7 +304,9 @@ export function trackerCountdown(
       title = `Menuju Keberangkatan (${remaining} Hari Lagi)`;
       warningLabel = `${remaining} Hari Lagi`;
       description =
-        "Pendaftaran terkonfirmasi. Persiapkan dokumen paspor dan keperluan perjalanan Anda.";
+        data.status === "pending_approval"
+          ? "Pendaftaran masih menunggu persetujuan admin. Pantau status dan siapkan dokumen perjalanan Anda."
+          : "Persiapkan dokumen paspor dan keperluan perjalanan Anda.";
     }
 
     return {
@@ -356,6 +360,14 @@ const PACKAGE_STAGES = [
   },
 ];
 
+const DEPARTURE_INFORMATION_STAGES = [
+  { key: "registration", label: "Masa Pendaftaran", description: "Pendaftaran dan data jamaah sedang dihimpun." },
+  { key: "hayya_checklist", label: "Verifikasi Hayya", description: "Dokumen dan checklist Hayya diperiksa oleh petugas." },
+  { key: "meeting_point", label: "Titik Kumpul", description: "Informasi lokasi berkumpul disiapkan untuk jamaah." },
+  { key: "itinerary", label: "Itinerary", description: "Rincian perjalanan dan waktu keberangkatan diumumkan." },
+  { key: "journey_completed", label: "Perjalanan Selesai", description: "Perjalanan telah dinyatakan selesai oleh admin." },
+];
+
 const VISA_STAGES = [
   {
     key: "form_filled",
@@ -392,18 +404,21 @@ const VISA_STAGES = [
 
 export function trackerStageProgress(data: TrackerTiming) {
   const visa = (data.type ?? data.service_type) === "visa_only";
-  const steps = visa ? VISA_STAGES : PACKAGE_STAGES;
-  const stage = visa
-    ? data.visa_status
-    : data.departure_information_stage === "journey_completed"
-      ? "journey_completed"
-      : data.package_stage;
+  const informationStage = !visa && (data.departure_completed_at || data.package_stage === "journey_completed")
+    ? "journey_completed"
+    : data.departure_information_stage;
+  const hasInformationStage = !visa && DEPARTURE_INFORMATION_STAGES.some(
+    (item) => item.key === informationStage,
+  );
+  const steps = visa ? VISA_STAGES : hasInformationStage ? DEPARTURE_INFORMATION_STAGES : PACKAGE_STAGES;
+  const stage = visa ? data.visa_status : hasInformationStage ? informationStage : data.package_stage;
   const current = steps.findIndex((item) => item.key === stage);
   return {
     steps,
     current,
+    source: visa ? "visa" : hasInformationStage ? "information" : "operational",
     title: visa
       ? "Tahapan & Progres Pembuatan Visa"
-      : "Tahapan & Progres Keberangkatan Paket",
+      : hasInformationStage ? "Tahapan Informasi Keberangkatan" : "Tahapan & Progres Keberangkatan Paket",
   };
 }

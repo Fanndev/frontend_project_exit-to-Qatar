@@ -156,7 +156,7 @@ export default function ServiceDetail() {
                   Lihat Bus
                 </Button>
                 <Button
-                  className="flex items-center gap-1.5 text-sm text-white hover:text-[#7a1f1f] transition-colors bg-emerald-600 hover:bg-emerald-700"
+                  className="flex min-h-11 items-center gap-1.5 px-4 text-sm font-semibold text-white transition-colors bg-emerald-600 hover:bg-emerald-700"
                   onClick={() => navigate(`/admin/buses?package=${id}&packageName=${encodeURIComponent(service?.name ?? "")}&bulkAdd=true`)}
                 >
                   <Plus className="w-4 h-4 text-white" />

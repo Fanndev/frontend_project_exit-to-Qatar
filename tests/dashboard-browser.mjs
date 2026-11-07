@@ -79,13 +79,13 @@ const server = await createServer({
             data.last_updated = `2026-10-11T09:${String(sequence++).padStart(2, "0")}:00Z`;
             // Intentionally inject finance into Staff's fixture too: the renderer must whitelist operational fields.
             Object.assign(data.kpi, financeFixture);
-            data.payment_distribution = [
-              { method: "Bank Transfer", percentage: 100 },
-            ];
+            data.payment_distribution = { by_currency: { IDR: [{ method: "Bank Transfer", percentage: 100 }], SAR: [{ method: "Tunai", percentage: 100 }] }, unresolved_count: 1 };
             if (mode === "empty") {
-              data.kpi.total_revenue.value = 0;
-              data.kpi.revenue_this_month.value = 0;
-              data.payment_distribution = [];
+              data.kpi.total_revenue.by_currency.IDR.value = "0.00";
+              data.kpi.total_revenue.by_currency.SAR.value = "0.00";
+              data.kpi.revenue_this_month.by_currency.IDR.value = "0.00";
+              data.kpi.revenue_this_month.by_currency.SAR.value = "0.00";
+              data.payment_distribution = { by_currency: { IDR: [], SAR: [] }, unresolved_count: 0 };
             }
             return response.end(JSON.stringify({ status: "success", data }));
           }
@@ -105,11 +105,7 @@ const server = await createServer({
                     ? {
                         ...revenueFixture,
                         chart_data: [],
-                        summary: {
-                          highest_peak: 0,
-                          average: 0,
-                          total_period: 0,
-                        },
+                        summary: revenueFixture.summary,
                       }
                     : revenueFixture,
               }),
@@ -232,7 +228,7 @@ try {
         ["Total Jamaah", "731"],
         ["Bus Aktif", "4"],
         ["Paket Aktif", "3"],
-        ["Total Batal", "—"],
+        ["Total Batal", "4"],
       ]) {
         assert.ok(
           (
@@ -324,9 +320,14 @@ try {
             );
           assert.equal(await page.getByRole("region", { name: "Ringkasan Operasional", exact: true }).count(), 1);
           const summary = page.getByTestId("dashboard-summary-card");
-          assert.equal(await summary.count(), role === "admin" ? 5 : 4);
+          assert.equal(await summary.count(), role === "admin" ? 6 : 4);
           for (const [label, value] of [["Total Jamaah", "731"], ["Paket Aktif", "3"], ["Bus Aktif", "4"]])
             assert.ok((await summary.filter({ hasText: label }).innerText()).includes(value));
+          const monitoring = page.getByRole("heading", { name: "Monitoring Jamaah per Layanan", exact: true }).locator("..");
+          assert.match(await monitoring.innerText(), /20/);
+          await monitoring.getByRole("button", { name: "Visa Only", exact: true }).click();
+          assert.match(await monitoring.innerText(), /7/);
+          await page.getByText("Jamaah Visa", { exact: true }).waitFor();
           for (const label of [
             "Kelola Jamaah",
             "Verifikasi Pembayaran",
@@ -406,8 +407,10 @@ try {
           "Pendapatan per Paket",
         ])
           assert.ok((await finance.innerText()).includes(label));
-        for (const [label, value] of [["Pendapatan Bulanan", "3.200.000"]])
+        for (const [label, value] of [["Pendapatan Bulanan IDR", "3.200.000"], ["Pendapatan Bulanan SAR", "100,25"]])
           assert.ok((await page.getByTestId("dashboard-summary-card").filter({ hasText: label }).innerText()).includes(value));
+        await finance.getByRole("button", { name: "SAR", exact: true }).click();
+        await finance.getByText("SAR 100,25", { exact: true }).first().waitFor();
         await finance
           .getByRole("button", { name: "Selanjutnya", exact: true })
           .click();
@@ -499,7 +502,7 @@ try {
               .getByText("Belum ada aktivitas operasional.", { exact: true })
               .count(),
           );
-          assert.equal(await page.getByTestId("dashboard-summary-card").count(), role === "admin" ? 5 : 4);
+          assert.equal(await page.getByTestId("dashboard-summary-card").count(), role === "admin" ? 6 : 4);
           await page.screenshot({
             path: output + `/empty-${role}-mobile.png`,
             fullPage: true,
@@ -620,7 +623,7 @@ try {
             exact: true,
           })
           .waitFor();
-        assert.equal(await page.getByTestId("dashboard-summary-card").count(), 5);
+        assert.equal(await page.getByTestId("dashboard-summary-card").count(), 6);
         mode = "success";
         await finance
           .getByRole("button", { name: "Coba Lagi Grafik", exact: true })
@@ -658,9 +661,7 @@ try {
           .getByRole("link", { name: "Verifikasi Pembayaran", exact: true })
           .click();
         await page.waitForURL(base + "/admin/payments?status=pending");
-        await page
-          .getByRole("heading", { name: "Akses halaman dibatasi", exact: true })
-          .waitFor();
+        await page.getByRole("heading", { name: "Pembayaran", exact: true }).waitFor();
       },
     );
     await check(

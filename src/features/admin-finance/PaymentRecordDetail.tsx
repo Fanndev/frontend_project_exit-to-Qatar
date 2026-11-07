@@ -63,48 +63,55 @@ export function PaymentRecordDetail({api, identity, invoiceId, paymentId, change
   if (!response) return <p role="status">Memuat detail pembayaran…</p>;
   if (response.error) return <TeamError message={response.error} retry={()=>setRevision(n=>n+1)}/>;
   const {row,invoice} = response;
-  return <div className="payment-detail space-y-4 text-sm">
-    {row && <section className="space-y-3" aria-label="Sumber catatan">
-      <p className="font-semibold">{sourceLabels[row.source]} · {kindLabels[row.kind] || row.kind}</p>
-      <p>{row.description}</p><p>{reportDate(row.occurred_on)}{row.date_timezone ? ` (${row.date_timezone})` : ''}</p>
-      <p>{row.amount === null ? 'Belum ada pembayaran; tagihan tidak masuk penerimaan.' : `${row.direction === 'in' ? 'Masuk' : 'Keluar'} ${invoiceMoney(row,row.amount)}`}</p>
-      <RecordStatus row={row}/>
+  return <div className="payment-detail space-y-4 text-sm text-slate-700">
+    {row && <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4" aria-label="Sumber catatan">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Sumber transaksi</p><p className="font-semibold text-slate-900">{sourceLabels[row.source]} · {kindLabels[row.kind] || row.kind}</p></div>
+        <RecordStatus row={row}/>
+      </div>
+      <p className="leading-relaxed">{row.description}</p>
+      <p className="text-xs text-slate-500">{reportDate(row.occurred_on)}{row.date_timezone ? ` (${row.date_timezone})` : ''}</p>
+      <p className="font-semibold text-slate-900">{row.amount === null ? 'Belum ada pembayaran; tagihan tidak masuk penerimaan.' : `${row.direction === 'in' ? 'Masuk' : 'Keluar'} ${invoiceMoney(row,row.amount)}`}</p>
       <dl className="payment-detail-list"><div><dt>Petugas</dt><dd>{row.staff?.name || 'Tidak tercatat'}</dd></div><div><dt>Paket sumber</dt><dd>{row.package?.name || 'Tidak tercatat'}</dd></div><div><dt>Cakupan rekap</dt><dd>{row.inclusion_status}</dd></div></dl>
       {row.exclusion_reasons.length > 0 && <details><summary>Penjelasan cakupan</summary><ul>{row.exclusion_reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></details>}
       {row.origin_reports.map(origin=><p key={origin.id}><Link className="underline" aria-label={`Laporan asal ${origin.id}`} to={`/admin/reports?view=team&tab=notes&report=${encodeURIComponent(origin.id)}`}>{sourceLabels[origin.report_type]} · Laporan {reportDate(origin.report_date)}</Link>{origin.staff?.name && ` · ${origin.staff.name}`}{origin.package?.name && ` · ${origin.package.name}`}</p>)}
       <small className="text-muted-foreground">{row.identity}</small>
     </section>}
     {invoice && <>
-      <section aria-label="Invoice dan tagihan" className="space-y-3 border-t pt-4">
-        <h3 className="font-semibold">{invoice.invoice_number}</h3>
+      <section aria-label="Invoice dan tagihan" className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Invoice</p><h3 className="break-all font-mono text-base font-bold text-slate-900">{invoice.invoice_number}</h3></div>
+          <Button variant="outline" onClick={()=>download(invoice.id)}>Unduh PDF</Button>
+        </div>
         <dl className="payment-detail-list">
           <div><dt>Jamaah</dt><dd>{invoice.jamaah_name}</dd></div><div><dt>Paket tagihan</dt><dd>{invoice.package_name || 'Tidak tercatat'}</dd></div>
           <div><dt>Status invoice</dt><dd>{invoiceStatus(invoice.status)}</dd></div><div><dt>Total tagihan</dt><dd>{invoiceMoney(invoice,invoice.total_amount)}</dd></div>
           <div><dt>{['cancelled','refunded'].includes(invoice.status) ? 'Sisa tercatat' : 'Sisa tagihan'}</dt><dd>{invoice.remaining_amount === null ? 'Belum tersedia' : invoiceMoney(invoice,invoice.remaining_amount)}</dd></div>
         </dl>
-        <Button variant="outline" onClick={()=>download(invoice.id)}>Unduh invoice PDF</Button>
-        <form className="flex flex-wrap items-end gap-2" onSubmit={event=>{event.preventDefault();void mutate(()=>api.update(invoice.id,{due_date:due || null}));}}>
-          <label className="min-w-0 flex-1">Tenggat pembayaran<input type="date" className="mt-1 w-full min-w-0 rounded border p-2" value={due} disabled={invoice.status === 'cancelled' || busy} onChange={event=>setDue(event.target.value)}/></label>
-          <Button type="submit" variant="outline" disabled={busy || invoice.status === 'cancelled'}>Simpan tenggat</Button>
+        <form className="grid gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end" onSubmit={event=>{event.preventDefault();void mutate(()=>api.update(invoice.id,{due_date:due || null}));}}>
+          <label className="min-w-0 text-xs font-semibold text-slate-700">Tenggat pembayaran<input type="date" className="mt-1.5 min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900" value={due} disabled={invoice.status === 'cancelled' || busy} onChange={event=>setDue(event.target.value)}/></label>
+          <Button type="submit" variant="outline" className="w-full sm:w-auto" disabled={busy || invoice.status === 'cancelled'}>Simpan tenggat</Button>
         </form>
       </section>
-      <section aria-label="Riwayat pembayaran" className="space-y-3 border-t pt-4">
-        <h3 className="font-semibold">Riwayat pembayaran</h3>
+      <section aria-label="Riwayat pembayaran" className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+        <h3 className="font-semibold text-slate-900">Riwayat pembayaran</h3>
         {!invoice.payment_histories.length && <p>Belum ada riwayat pembayaran.</p>}
-        {invoice.payment_histories.map(history=><article key={history.id} className="space-y-2 rounded-lg border p-3" data-payment-id={history.id}>
-          <div className="flex flex-wrap justify-between gap-2"><strong>{invoiceMoney(history,history.amount)}</strong><span>{statusLabels[history.status] || history.status}</span></div>
-          <p>{kindLabels[history.payment_type] || history.payment_type} · {methodLabels[history.payment_method] || history.payment_method}</p>
-          <p>{history.created_at ? reportDate(history.created_at.slice(0,10)) : 'Tanggal tidak tercatat'}{history.reference && ` · Referensi: ${history.reference}`}</p>
+        {invoice.payment_histories.map(history=><article key={history.id} className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:p-4" data-payment-id={history.id}>
+          <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-base text-slate-900">{invoiceMoney(history,history.amount)}</strong><span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold">{statusLabels[history.status] || history.status}</span></div>
+          <p className="font-medium text-slate-700">{kindLabels[history.payment_type] || history.payment_type} · {methodLabels[history.payment_method] || history.payment_method}</p>
+          <p className="text-xs text-slate-500">{history.created_at ? reportDate(history.created_at.slice(0,10)) : 'Tanggal tidak tercatat'}{history.reference && ` · Referensi: ${history.reference}`}</p>
           {history.note && <p>{history.note}</p>}
-          {history.transfer_proof && <a href={history.transfer_proof} target="_blank" rel="noopener noreferrer" className="underline">Lihat bukti pembayaran #{history.id}</a>}
-          {history.status === 'pending' && <Button variant="outline" onClick={()=>setVerify(history)}>Verifikasi pembayaran #{history.id}</Button>}
+          {(history.transfer_proof || history.status === 'pending') && <div className="flex flex-wrap gap-2 pt-1">
+            {history.transfer_proof && <Button asChild variant="outline"><a href={history.transfer_proof} target="_blank" rel="noopener noreferrer">Lihat bukti pembayaran #{history.id}</a></Button>}
+            {history.status === 'pending' && <Button variant="outline" onClick={()=>setVerify(history)}>Verifikasi pembayaran #{history.id}</Button>}
+          </div>}
         </article>)}
       </section>
-      <div className="flex flex-wrap gap-2">
-        {['pending','dp_paid'].includes(invoice.status) && <Button onClick={()=>setPay(true)}>Bayar tagihan</Button>}
-        {!['cancelled','refunded'].includes(invoice.status) && <Button variant="outline" onClick={()=>setRefund(true)}>Ajukan refund</Button>}
-        {invoice.status === 'pending' && <Button variant="destructive" onClick={()=>setOperation('cancel')}>Batalkan tagihan</Button>}
-        {invoice.jamaah && <><Button variant="outline" onClick={()=>setOperation('blacklist')}>Blacklist jamaah</Button><Link className="inline-flex min-h-11 items-center underline" to={`/admin/customers/${invoice.jamaah}`}>Lihat jamaah</Link></>}
+      <div className="grid gap-2 border-t border-slate-200 pt-4 sm:grid-cols-2">
+        {['pending','dp_paid'].includes(invoice.status) && <Button className="w-full" onClick={()=>setPay(true)}>Bayar tagihan</Button>}
+        {!['cancelled','refunded'].includes(invoice.status) && <Button className="w-full" variant="outline" onClick={()=>setRefund(true)}>Ajukan refund</Button>}
+        {invoice.status === 'pending' && <Button className="w-full" variant="destructive" onClick={()=>setOperation('cancel')}>Batalkan tagihan</Button>}
+        {invoice.jamaah && <><Button className="w-full" variant="outline" onClick={()=>setOperation('blacklist')}>Blacklist jamaah</Button><Button asChild className="w-full" variant="outline"><Link to={`/admin/customers/${invoice.jamaah}`}>Lihat jamaah</Link></Button></>}
       </div>
       {pay && <AdminPaymentModal isOpen={pay} onClose={()=>setPay(false)} invoice={invoice} onSuccess={refresh} signal={api.signal()}/>}
       {verify && <VerifyPaymentModal open={!!verify} onOpenChange={open=>{if(!open) setVerify(null);}} payment={{...verify,invoice_number:invoice.invoice_number}} onDone={refresh} signal={api.signal()}/>}

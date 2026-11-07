@@ -336,7 +336,6 @@ function ExistingAdminReportsPage() {
             <div className="flex items-center gap-2 mb-2">
               <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Laporan & Analytics</h1>
               <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-100 rounded-full px-2.5 py-0.5">
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">Live View</span>
               </div>
             </div>
@@ -558,7 +557,6 @@ function ExistingAdminReportsPage() {
                 {paymentDist.map((item, index) => (
                   <div key={index} className="flex items-center justify-between group cursor-default">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: METHOD_COLORS[item.method] || "#94a3b8" }} />
                       <span className="text-xs font-bold text-slate-600 transition-colors group-hover:text-slate-900">{item.method}</span>
                     </div>
                     <span className="text-xs font-extrabold text-slate-400 group-hover:text-slate-700">{item.percentage}%</span>

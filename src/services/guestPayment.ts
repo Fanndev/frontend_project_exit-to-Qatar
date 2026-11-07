@@ -27,10 +27,10 @@ export async function guestPaymentRequest(payload: { invoice_number?: string; in
   if (paymentPending) throw Error('Pembayaran sedang diproses. Tunggu hasil permintaan sebelumnya.');
   if (body instanceof FormData) {
     body.set('currency', owner.currency);
-    if (payload.payment_type !== 'installment') body.delete('amount');
+    if (payload.payment_type !== 'installment' && payload.payment_type !== 'dp') body.delete('amount');
   } else {
     body.currency = owner.currency;
-    if (payload.payment_type !== 'installment') delete body.amount;
+    if (payload.payment_type !== 'installment' && payload.payment_type !== 'dp') delete body.amount;
   }
   paymentPending = true;
   try {

@@ -281,6 +281,7 @@ export default function InvoiceDetail() {
           open={verifyOpen}
           onOpenChange={setVerifyOpen}
           payment={selectedPayment}
+          invoiceNumber={invoice?.invoice_number}
           onDone={fetchAll}
         />
 

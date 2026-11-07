@@ -6,6 +6,17 @@ import api from "../../../../services/axios";
 import { toast } from "react-toastify";
 import { currencyPayload, invoiceMoney } from "../../../../features/admin-finance/adminFinance";
 
+function verificationError(data: unknown): string {
+  if (!data || typeof data !== "object") return "Gagal memproses verifikasi pembayaran.";
+  const fields = data as Record<string, unknown>;
+  for (const key of ["detail", "message", "payment_type", "payment", "invoice", "amount", "currency", "non_field_errors"]) {
+    const value = fields[key];
+    if (typeof value === "string" && value.trim()) return value;
+    if (Array.isArray(value) && typeof value[0] === "string") return value[0];
+  }
+  return "Gagal memproses verifikasi pembayaran.";
+}
+
 export default function VerifyPaymentModal({
   payment,
   open,
@@ -13,6 +24,7 @@ export default function VerifyPaymentModal({
   onDone,
   signal,
   contentClassName,
+  invoiceNumber,
 }: {
   payment: any;
   open: boolean;
@@ -20,9 +32,11 @@ export default function VerifyPaymentModal({
   onDone: () => void;
   signal?: AbortSignal;
   contentClassName?: string;
+  invoiceNumber?: string | null;
 }) {
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState("");
+  const paymentInvoiceNumber = payment?.invoice_number || payment?.invoice?.invoice_number || invoiceNumber;
 
   const handleAction = async (action: "approve" | "reject") => {
     const payload = currencyPayload(payment ?? {}, { action, note: note || undefined });
@@ -36,15 +50,14 @@ export default function VerifyPaymentModal({
       if (signal?.aborted) return;
       toast.success(
         action === "approve"
-          ? `Pembayaran ${payment.invoice_number} berhasil di-approve!`
-          : `Pembayaran ${payment.invoice_number} ditolak.`
+          ? `Pembayaran${paymentInvoiceNumber ? ` invoice ${paymentInvoiceNumber}` : ""} berhasil disetujui.`
+          : `Pembayaran${paymentInvoiceNumber ? ` invoice ${paymentInvoiceNumber}` : ""} ditolak.`
       );
       onDone();
       onOpenChange(false);
     } catch (err: any) {
       if (signal?.aborted) return;
-      const msg = err?.response?.data?.message ?? err?.response?.data?.detail ?? "Gagal memproses verifikasi.";
-      toast.error(msg);
+      toast.error(verificationError(err?.response?.data));
     } finally {
       setLoading(false);
     }

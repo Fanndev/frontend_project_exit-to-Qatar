@@ -18,6 +18,7 @@ export interface Bus {
   bus_number: number;
   capacity: number;
   whatsapp_group: string;
+  coordinator_name?: string;
   current_count: number;
   is_full: boolean;
   is_active: boolean;

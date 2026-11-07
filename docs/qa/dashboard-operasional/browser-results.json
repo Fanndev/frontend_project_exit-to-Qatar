@@ -2,7 +2,7 @@
   "transport": "Real frontend and HTTP boundary fixtures (not a live backend claim)",
   "results": [
     {
-      "name": "Staff uses backend priority counts, not paginated list estimates",
+      "name": "Staff uses backend summary counts without removed priority cards or financial estimates",
       "status": "PASS"
     },
     {
@@ -10,7 +10,7 @@
       "status": "PASS"
     },
     {
-      "name": "Priority links emit existing target route/filter contract",
+      "name": "Quick action links emit existing target route/filter contract",
       "status": "PASS"
     },
     {
@@ -82,6 +82,16 @@
     {
       "role": "staff",
       "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
       "path": "/api/v1/accounts/me/"
     },
     {
@@ -100,6 +110,16 @@
       "path": "/api/v1/admin/reports/dashboard/"
     },
     {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
+    },
+    {
       "role": "admin",
       "method": "GET",
       "path": "/api/v1/accounts/me/"
@@ -118,6 +138,11 @@
       "role": "admin",
       "method": "GET",
       "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
     },
     {
       "role": "admin",
@@ -152,6 +177,11 @@
     {
       "role": "admin",
       "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
       "path": "/api/v1/admin/reports/revenue/?period=monthly"
     },
     {
@@ -178,6 +208,11 @@
       "role": "admin",
       "method": "GET",
       "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
     },
     {
       "role": "admin",
@@ -222,252 +257,12 @@
     {
       "role": "staff",
       "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
     },
     {
       "role": "staff",
       "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/revenue/?period=monthly"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
     },
     {
       "role": "staff",
@@ -497,127 +292,12 @@
     {
       "role": "staff",
       "method": "GET",
-      "path": "/api/v1/accounts/me/"
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
     },
     {
       "role": "staff",
       "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
     },
     {
       "role": "admin",
@@ -642,612 +322,7 @@
     {
       "role": "admin",
       "method": "GET",
-      "path": "/api/v1/admin/reports/revenue/?period=monthly"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/revenue/?period=monthly"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/revenue/?period=monthly"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "staff",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/revenue/?period=monthly"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/revenue/?period=monthly"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/revenue/?period=monthly"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/revenue/?period=monthly"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/revenue/?period=monthly"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/revenue/?period=monthly"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/revenue/?period=monthly"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/revenue/?period=monthly"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/revenue/?period=monthly"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/accounts/me/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/dashboard/"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/revenue/?period=monthly"
-    },
-    {
-      "role": "admin",
-      "method": "GET",
-      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
     },
     {
       "role": "admin",
@@ -1282,7 +357,82 @@
     {
       "role": "staff",
       "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
       "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
     },
     {
       "role": "staff",
@@ -1310,6 +460,136 @@
       "path": "/api/v1/admin/reports/dashboard/"
     },
     {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
+    },
+    {
       "role": "admin",
       "method": "GET",
       "path": "/api/v1/accounts/me/"
@@ -1328,6 +608,356 @@
       "role": "admin",
       "method": "GET",
       "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/revenue/?period=monthly"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/revenue/?period=monthly"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/revenue/?period=monthly"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/revenue/?period=monthly"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/revenue/?period=monthly"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/revenue/?period=monthly"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/revenue/?period=monthly"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/packages/performance/?limit=100"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/payment-records/?page=1&page_size=10"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/accounts/me/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/dashboard/"
+    },
+    {
+      "role": "admin",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/?page=1&page_size=5"
     },
     {
       "role": "admin",
@@ -1353,6 +983,11 @@
       "role": "admin",
       "method": "GET",
       "path": "/api/v1/admin/reports/packages/performance/?limit=100"
+    },
+    {
+      "role": "staff",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/staff-notes/unread-count/"
     }
   ],
   "errors": []

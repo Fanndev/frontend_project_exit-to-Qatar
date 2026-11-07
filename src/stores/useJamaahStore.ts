@@ -46,7 +46,7 @@ interface JamaahState {
 
   preCheck: (payload: { package_id: number; ktp_number: string }) => Promise<any>;
   setCurrentJamaah: (jamaah: Jamaah | null) => void;
-  selectPaymentMethod: (payload: { invoice_number: string, payment_method: string, payment_type: string, amount?: number }) => Promise<any>;
+  selectPaymentMethod: (payload: { invoice_number: string, payment_method: string, payment_type: string, amount?: string }) => Promise<any>;
 }
 
 const defaultFilters: JamaahFilterParams = {
@@ -127,7 +127,7 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       formData.append("email", payload.email);
       formData.append("domicile", payload.domicile);
       formData.append("profession_saudi", payload.profession_saudi);
-      formData.append("passport_photo", payload.passport_photo);
+      if (payload.passport_photo) formData.append("passport_photo", payload.passport_photo);
       if (payload.passport_photo_endorse) formData.append("passport_photo_endorse", payload.passport_photo_endorse);
       if (payload.flight_ticket) formData.append("flight_ticket", payload.flight_ticket);
       formData.append("payment_type", payload.payment_type);

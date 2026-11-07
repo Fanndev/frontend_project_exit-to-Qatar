@@ -118,9 +118,6 @@ const FieldValue = ({
         <div
           className={`flex items-center gap-2 text-sm font-medium ${display ? "text-emerald-600" : "text-slate-400"}`}
         >
-          <div
-            className={`w-2 h-2 rounded-full ${display ? "bg-emerald-500" : "bg-slate-300"}`}
-          />
           {display ? "Aktif" : "Non-Aktif"}
         </div>
       );

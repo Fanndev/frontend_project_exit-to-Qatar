@@ -88,6 +88,9 @@ export function CatalogPriceInputs({
                 <Input
                   id={`${id}-${field.name}`}
                   name={field.name}
+                  type="number"
+                  min="0"
+                  step="0.01"
                   inputMode="decimal"
                   value={String(values[field.name] ?? "")}
                   onChange={(event) => onChange(field.name, event.target.value)}

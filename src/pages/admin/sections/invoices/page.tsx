@@ -94,7 +94,6 @@ function StatusBadge({ status }: { status: string }) {
     <span
       className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap border ${cfg.bg} ${cfg.color} ${cfg.border}`}
     >
-      <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
       {cfg.label}
     </span>
   );
@@ -159,7 +158,6 @@ function StatusFilter({
             style={{ background: "#fff", border: "1px solid #e2e8f0" }}
           >
             {FILTER_OPTIONS.map((opt) => {
-              const cfg = STATUS_CONFIG[opt.value];
               return (
                 <button
                   key={opt.value}
@@ -171,11 +169,6 @@ function StatusFilter({
                     fontWeight: opt.value === value ? 600 : 400,
                   }}
                 >
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      cfg?.dot ?? "bg-slate-300"
-                    }`}
-                  />
                   {opt.label}
                 </button>
               );

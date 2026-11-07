@@ -119,6 +119,18 @@ test("departure states distinguish upcoming, today and past schedules without cl
   assert.equal(trackerCountdown(data, start).remaining, 1);
   assert.equal(trackerCountdown(data, start + DAY).remaining, 0);
   assert.equal(trackerCountdown(data, start + 2 * DAY).remaining, -1);
+  assert.match(trackerCountdown({ ...data, status: "pending_approval", scheduled_departure_date: "2026-12-31" }, start).description, /menunggu persetujuan admin/i);
+});
+test("tracker identity distinguishes registration approval from invoice payment", async () => {
+  const { default: GuestTrackerOverview } = await views();
+  const html = renderToStaticMarkup(React.createElement(GuestTrackerOverview, {
+    data: { id: 1, full_name: "Jamaah Uji", service_type: "full_package", status: "pending_approval", invoice_status: "pending" },
+    passport: "TEST12345",
+    onRefresh: () => {}, onBack: () => {}, onEdit: () => {}, onPhotos: () => {},
+  }));
+  assert.match(html, /Pendaftaran: Menunggu Persetujuan/);
+  assert.match(html, /Pembayaran: Belum dibayar/);
+  assert.doesNotMatch(html, /Pendaftaran: Terdaftar/);
 });
 test("cancelled registrations do not show an active stay and unknown stages never appear completed", () => {
   assert.equal(
@@ -140,6 +152,22 @@ test("cancelled registrations do not show an active stay and unknown stages neve
     }).current,
     5,
   );
+});
+test("guest progress follows the admin information stage while retaining the separate operational stage", () => {
+  const progress = trackerStageProgress({
+    service_type: "full_package",
+    package_stage: "departure_preparation",
+    departure_information_stage: "meeting_point",
+    departure_information_stage_display: "Info Titik Kumpul",
+  });
+  assert.equal(progress.source, "information");
+  assert.equal(progress.current, 2);
+  assert.equal(progress.steps[2].label, "Titik Kumpul");
+  const completedInformation = trackerStageProgress({
+    service_type: "full_package", package_stage: "preparation",
+    departure_information_stage: "registration", departure_completed_at: "2026-11-07T08:00:00Z",
+  });
+  assert.equal(completedInformation.current, 4);
 });
 
 const React = require("react");
@@ -190,4 +218,16 @@ test("completed and unknown progress states are readable without relying on colo
   );
   assert.match(missing, /Status tahap belum tersedia/);
   assert.doesNotMatch(missing, /aria-current="step"/);
+  const information = renderToStaticMarkup(
+    React.createElement(GuestTrackerProgress, {
+      data: {
+        service_type: "full_package",
+        package_stage: "departure_preparation",
+        package_stage_display: "Persiapan Keberangkatan",
+        departure_information_stage: "meeting_point",
+      },
+    }),
+  );
+  assert.match(information, /Tahapan Informasi Keberangkatan/);
+  assert.match(information, /Tahap operasional paket:.*Persiapan Keberangkatan/);
 });

@@ -47,6 +47,7 @@ import type { StoredCurrency } from '../../types/currency';
 import { moneyDifference } from '../../utils/guestPayment';
 import { toast } from "react-toastify";
 import { QRCodeSVG } from "qrcode.react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 
 interface PackageCountdownData {
   package_id: number;
@@ -93,6 +94,97 @@ interface GuestJamaahDetail extends TrackerTiming {
   pending_payment_method?: string | null;
 }
 
+function DocumentPhotoField({
+  label,
+  existingUrl,
+  selectedFile,
+  onSelect,
+  disabled,
+}: {
+  label: string;
+  existingUrl?: string | null;
+  selectedFile: File | null;
+  onSelect: (file: File | null) => void;
+  disabled: boolean;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [currentImageFailed, setCurrentImageFailed] = useState(false);
+
+  useEffect(() => {
+    if (!selectedFile) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(selectedFile);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [selectedFile]);
+
+  useEffect(() => setCurrentImageFailed(false), [existingUrl]);
+
+  const selectFile = (file: File | null) => {
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      toast.error(`${label}: pilih gambar JPG, PNG, atau WEBP.`);
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error(`${label}: ukuran foto maksimal 10 MB.`);
+      return;
+    }
+    onSelect(file);
+  };
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+      <h4 className="text-xs font-bold uppercase tracking-wide text-slate-700">{label}</h4>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="min-w-0">
+          <p className="mb-1.5 text-[11px] font-semibold text-slate-500">Foto tersimpan</p>
+          {existingUrl ? (
+            <a href={existingUrl} target="_blank" rel="noreferrer" className="block rounded-xl border border-slate-200 bg-white overflow-hidden focus-visible:outline-2 focus-visible:outline-brand-primary">
+              {currentImageFailed ? (
+                <div className="flex aspect-[4/3] items-center justify-center p-3 text-center text-xs text-slate-500">Pratinjau tidak tersedia. Buka foto.</div>
+              ) : (
+                <img src={existingUrl} alt={`${label} yang tersimpan`} onError={() => setCurrentImageFailed(true)} className="w-full aspect-[4/3] object-contain" />
+              )}
+            </a>
+          ) : (
+            <div className="flex aspect-[4/3] items-center justify-center rounded-xl border border-dashed border-slate-200 bg-white text-center text-xs text-slate-500">Belum ada foto</div>
+          )}
+        </div>
+        <div className="min-w-0">
+          <p className="mb-1.5 text-[11px] font-semibold text-slate-500">Foto pengganti</p>
+          {previewUrl ? (
+            <img src={previewUrl} alt={`Pratinjau ${label} baru`} className="w-full aspect-[4/3] rounded-xl border border-emerald-200 bg-white object-contain" />
+          ) : (
+            <div className="flex aspect-[4/3] items-center justify-center rounded-xl border border-dashed border-slate-200 bg-white text-center text-xs text-slate-500">Belum dipilih</div>
+          )}
+        </div>
+      </div>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        aria-label={`Unggah ${label.toLowerCase()} baru`}
+        className="sr-only"
+        disabled={disabled}
+        onChange={(event) => selectFile(event.target.files?.[0] ?? null)}
+      />
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => inputRef.current?.click()}
+        className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-brand-primary/25 bg-white px-4 py-2 text-xs font-bold text-brand-primary hover:bg-brand-primary/5 focus-visible:outline-2 focus-visible:outline-brand-primary disabled:opacity-60 cursor-pointer"
+      >
+        <Upload size={15} /> {existingUrl ? "Ganti foto" : "Unggah foto"}
+      </button>
+      {selectedFile && <p className="text-xs text-emerald-700 break-all">Siap diunggah: {selectedFile.name}</p>}
+    </div>
+  );
+}
+
 const INVOICE_STATUS_MAP: Record<string, { label: string; color: string; bg: string }> = {
   fully_paid: { label: "Lunas", color: "text-green-700", bg: "bg-green-100" },
   dp_paid: { label: "Bayar Sebagian (DP)", color: "text-yellow-700", bg: "bg-yellow-100" },
@@ -113,8 +205,16 @@ const CalculatorPage: React.FC = () => {
   const [trackerData, setTrackerData] = useState<GuestJamaahDetail | null>(null);
   const [isLoadingTracker, setIsLoadingTracker] = useState<boolean>(false);
   const [trackerError, setTrackerError] = useState<string | null>(null);
+  const [isRefreshingTracker, setIsRefreshingTracker] = useState(false);
+  const [trackerSyncError, setTrackerSyncError] = useState<string | null>(null);
   const [showEditModal, setShowEditModal] = useState<boolean>(false);
   const [showPhotoModal, setShowPhotoModal] = useState<boolean>(false);
+  const [paymentSessionOpen, setPaymentSessionOpen] = useState(false);
+  const [paymentCode, setPaymentCode] = useState("");
+  const [paymentCodeSent, setPaymentCodeSent] = useState(false);
+  const [demoPaymentCode, setDemoPaymentCode] = useState("");
+  const [paymentSessionBusy, setPaymentSessionBusy] = useState(false);
+  const [paymentSessionError, setPaymentSessionError] = useState("");
   const [isSavingEdit, setIsSavingEdit] = useState<boolean>(false);
   const [editFormData, setEditFormData] = useState<any>({});
   const [editPassportPhoto, setEditPassportPhoto] = useState<File | null>(null);
@@ -309,6 +409,8 @@ const CalculatorPage: React.FC = () => {
     setTrackerPassportNumber("");
     setTrackerData(null);
     setTrackerError(null);
+    setTrackerSyncError(null);
+    setIsRefreshingTracker(false);
     setChecklistData(null);
   };
 
@@ -405,6 +507,7 @@ const CalculatorPage: React.FC = () => {
     setIsLoadingChecklist(false);
     setIsLoadingTracker(true);
     setTrackerError(null);
+    setTrackerSyncError(null);
     setTrackerData(null);
 
     try {
@@ -457,6 +560,48 @@ const CalculatorPage: React.FC = () => {
       void handleCheckVisa(undefined, passport);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    const passport = trackerPassportNumber.replace(/\s+/g, "").toUpperCase();
+    if (!trackerData?.id || !passport || activeTab !== "tracker" || showEditModal || showPhotoModal || paymentSessionOpen) return;
+    const jamaahId = trackerData.id;
+    let disposed = false;
+    let inFlight = false;
+    let controller: AbortController | null = null;
+    const refresh = async () => {
+      if (disposed || inFlight || document.visibilityState !== "visible") return;
+      inFlight = true;
+      controller = new AbortController();
+      setIsRefreshingTracker(true);
+      try {
+        const response = await publicApi.post("/v1/guest/jamaah-detail/", { passport_number: passport }, { signal: controller.signal });
+        if (disposed || !response.data?.data || response.data.data.id !== jamaahId) return;
+        const data = response.data.data as GuestJamaahDetail;
+        setTrackerData({ ...data, type: response.data.type });
+        setTrackerSyncError(null);
+        if (data.invoice_id) void fetchPaymentHistories(passport, controller.signal);
+        if (!data.departure_completed_at && data.package_stage !== "journey_completed" && data.departure_information_stage !== "journey_completed") {
+          void fetchChecklistData(passport, controller.signal);
+        }
+      } catch {
+        if (!disposed && !controller.signal.aborted) setTrackerSyncError("Pembaruan otomatis belum berhasil. Data terakhir tetap ditampilkan; coba tombol Refresh.");
+      } finally {
+        if (!disposed) setIsRefreshingTracker(false);
+        inFlight = false;
+      }
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    const interval = window.setInterval(() => void refresh(), 30_000);
+    return () => {
+      disposed = true;
+      controller?.abort();
+      window.clearInterval(interval);
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [trackerData?.id, trackerPassportNumber, activeTab, showEditModal, showPhotoModal, paymentSessionOpen]);
 
   const handleUpdateData = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1144,8 +1289,12 @@ const CalculatorPage: React.FC = () => {
             {trackerData && !isLoadingTracker && (
               <div className="bg-white border border-slate-100 rounded-3xl p-4 sm:p-6 lg:p-8 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.06)]">
               <div className="space-y-8 animate-in fade-in zoom-in-95 duration-300">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500" role="status">
+                  <span>{isRefreshingTracker ? "Memperbarui data dari server…" : "Data diperbarui otomatis saat halaman aktif."}</span>
+                  {trackerSyncError && <span className="text-amber-800">{trackerSyncError}</span>}
+                </div>
                 <GuestTrackerOverview
-                  key={`${trackerData.id}:${trackerData.server_time ?? ''}`}
+                  key={trackerData.id}
                   data={trackerData}
                   passport={trackerPassportNumber}
                   onRefresh={() => void handleCheckVisa()}
@@ -1249,26 +1398,26 @@ const CalculatorPage: React.FC = () => {
                       {/* ════════════════════════════════════════════════════════════
                           KOLOM 1: STATUS TAGIHAN & KEUANGAN
                       ════════════════════════════════════════════════════════════ */}
-                      <div className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+                      <div className="min-w-0 bg-white rounded-2xl p-6 sm:p-7 border border-slate-200/90 shadow-xs flex flex-col justify-between">
                         <div className="space-y-5">
                           {/* Header Invoice */}
-                          <div className="flex items-start justify-between border-b border-slate-100 pb-4 gap-3">
-                            <div className="flex items-center gap-3">
+                          <div className="flex flex-col items-start border-b border-slate-100 pb-4 gap-3">
+                            <div className="flex items-center gap-3 min-w-0 w-full">
                               <div className="w-11 h-11 bg-brand-primary/10 text-brand-primary border border-brand-primary/20 rounded-xl flex items-center justify-center shrink-0 shadow-2xs">
                                 <CreditCard size={20} />
                               </div>
-                              <div>
+                              <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
                                   INVOICE &amp; KEUANGAN
                                 </span>
-                                <h4 className="font-serif text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                                <h4 className="font-serif text-lg font-bold text-slate-900 leading-snug break-words">
                                   Tagihan Layanan Perjalanan
                                 </h4>
                               </div>
                             </div>
 
                             {invoiceInfo ? (
-                              <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 ${invoiceInfo.bg} ${invoiceInfo.color} border border-current/20 shadow-2xs`}>
+                              <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap ${invoiceInfo.bg} ${invoiceInfo.color} border border-current/20 shadow-2xs`}>
                                 {invoiceInfo.label}
                               </span>
                             ) : (
@@ -1331,7 +1480,11 @@ const CalculatorPage: React.FC = () => {
                                     if (booking.currentInvoice?.invoice_number === trackerData.invoice_number && booking.currentJamaah?.id === trackerData.id && booking.registrationToken) {
                                       navigate('/package-payment/' + encodeURIComponent(trackerData.invoice_number!));
                                     } else {
-                                      toast.info('Sesi pemilik invoice tidak tersedia. Hubungi operator untuk melanjutkan pembayaran.');
+                                      setPaymentCode("");
+                                      setPaymentCodeSent(false);
+                                      setDemoPaymentCode("");
+                                      setPaymentSessionError("");
+                                      setPaymentSessionOpen(true);
                                     }
                                   }}
                                   className="inline-flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-bold text-white bg-brand-primary hover:bg-[#730031] shadow-xs hover:shadow transition-all cursor-pointer active:scale-[0.98]"
@@ -1387,26 +1540,26 @@ const CalculatorPage: React.FC = () => {
                       {/* ════════════════════════════════════════════════════════════
                           KOLOM 2: ALOKASI BUS & BOARDING PASS
                       ════════════════════════════════════════════════════════════ */}
-                      <div className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+                      <div className="min-w-0 bg-white rounded-2xl p-6 sm:p-7 border border-slate-200/90 shadow-xs flex flex-col justify-between">
                         <div className="space-y-5">
                           {/* Header: Bus & Kursi */}
-                          <div className="flex items-start justify-between border-b border-slate-100 pb-4 gap-3">
-                            <div className="flex items-center gap-3">
+                          <div className="flex flex-col items-start border-b border-slate-100 pb-4 gap-3">
+                            <div className="flex items-center gap-3 min-w-0 w-full">
                               <div className="w-11 h-11 bg-brand-primary/10 text-brand-primary border border-brand-primary/20 rounded-xl flex items-center justify-center shrink-0 shadow-2xs">
                                 <Bus size={20} />
                               </div>
-                              <div>
+                              <div className="min-w-0">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
                                   LOGISTIK &amp; ARMADA
                                 </span>
-                                <h4 className="font-serif text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                                <h4 className="font-serif text-lg font-bold text-slate-900 leading-snug break-words">
                                   Alokasi Bus &amp; Boarding Pass
                                 </h4>
                               </div>
                             </div>
 
                             {trackerData.bus_number && trackerData.seat_number ? (
-                              <span className="text-xs font-bold whitespace-nowrap shrink-0 bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full border border-emerald-200/80 shadow-2xs">
+                              <span className="text-xs font-bold whitespace-nowrap bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full border border-emerald-200/80 shadow-2xs">
                                 Kursi Terkonfirmasi
                               </span>
                             ) : (
@@ -1732,15 +1885,61 @@ const CalculatorPage: React.FC = () => {
       <Footer />
 
       {/* PHOTO-ONLY QUICK UPDATE MODAL */}
+      <Dialog open={paymentSessionOpen} onOpenChange={(open) => { if (!paymentSessionBusy) setPaymentSessionOpen(open); }}>
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-2xl bg-white p-5 sm:p-6">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-xl text-brand-primary">Verifikasi Pembayaran</DialogTitle>
+            <DialogDescription>Untuk membuka pelunasan invoice {trackerData?.invoice_number}, verifikasi nomor WhatsApp yang tercatat saat pendaftaran.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {!paymentCodeSent ? (
+              <button type="button" disabled={paymentSessionBusy} onClick={async () => {
+                if (!trackerData?.invoice_number) return;
+                setPaymentSessionBusy(true); setPaymentSessionError("");
+                try {
+                  const response = await publicApi.post('/v1/guest/payment-session/', { invoice_number: trackerData.invoice_number, passport_number: trackerPassportNumber.trim().toUpperCase() });
+                  setDemoPaymentCode(typeof response.data?.demo_code === 'string' ? response.data.demo_code : '');
+                  setPaymentCodeSent(true);
+                } catch (error: any) {
+                  setPaymentSessionError(error?.response?.data?.detail || 'Kode belum dapat dikirim. Hubungi operator untuk melanjutkan.');
+                } finally { setPaymentSessionBusy(false); }
+              }} className="min-h-11 w-full rounded-xl bg-brand-primary px-4 text-sm font-bold text-white disabled:opacity-60">{paymentSessionBusy ? 'Mengirim kode…' : 'Kirim Kode ke WhatsApp Saya'}</button>
+            ) : (
+              <form className="space-y-3" onSubmit={async (event) => {
+                event.preventDefault();
+                if (!trackerData?.invoice_number || paymentSessionBusy) return;
+                setPaymentSessionBusy(true); setPaymentSessionError("");
+                try {
+                  const response = await publicApi.put('/v1/guest/payment-session/', { invoice_number: trackerData.invoice_number, passport_number: trackerPassportNumber.trim().toUpperCase(), code: paymentCode.trim() });
+                  booking.setRegistration(response.data);
+                  setPaymentSessionOpen(false);
+                  navigate('/package-payment/' + encodeURIComponent(trackerData.invoice_number));
+                } catch (error: any) {
+                  setPaymentSessionError(error?.response?.data?.detail || 'Kode tidak dapat diverifikasi. Coba lagi.');
+                } finally { setPaymentSessionBusy(false); }
+              }}>
+                <label htmlFor="payment-session-code" className="block text-sm font-semibold text-slate-800">Kode verifikasi 6 angka</label>
+                <input id="payment-session-code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={paymentCode} onChange={(event) => setPaymentCode(event.target.value.replace(/\D/g, ''))} className="min-h-11 w-full rounded-xl border border-slate-300 px-4 text-center text-lg tracking-[0.4em] focus:border-brand-primary focus:outline-none" />
+                {demoPaymentCode && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">Kode pengujian lokal: <strong className="font-mono">{demoPaymentCode}</strong></p>}
+                <button type="submit" disabled={paymentSessionBusy || paymentCode.length !== 6} className="min-h-11 w-full rounded-xl bg-brand-primary px-4 text-sm font-bold text-white disabled:opacity-60">{paymentSessionBusy ? 'Memeriksa…' : 'Buka Pembayaran'}</button>
+              </form>
+            )}
+            {paymentSessionError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">{paymentSessionError}</p>}
+            <p className="text-xs leading-relaxed text-slate-600">Jika tidak dapat menerima kode, hubungi operator melalui halaman Kontak dengan menyebut nomor invoice.</p>
+          </div>
+        </DialogContent>
+      </Dialog>
       {showPhotoModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-200">
+          <div role="dialog" aria-modal="true" aria-labelledby="document-photo-title" className="bg-white rounded-3xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl animate-in zoom-in-95 duration-200 overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
               <div>
-                <h3 className="text-base font-bold text-gray-900">Perbarui Foto Dokumen</h3>
-                <p className="text-xs text-gray-500">Upload ulang foto paspor atau KTP yang buram / tidak jelas.</p>
+                <h3 id="document-photo-title" className="text-base font-bold text-gray-900">Perbarui Foto Dokumen</h3>
+                <p className="text-xs text-gray-500">Lihat foto tersimpan, lalu unggah pengganti untuk dokumen yang perlu diperbarui.</p>
               </div>
               <button
+                type="button"
+                aria-label="Tutup perbarui foto"
                 onClick={() => setShowPhotoModal(false)}
                 className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400 hover:text-gray-600"
               >
@@ -1760,9 +1959,7 @@ const CalculatorPage: React.FC = () => {
                   formData.append("auth_passport_number", trackerPassportNumber);
                   if (editPassportPhoto) formData.append("passport_photo", editPassportPhoto);
                   if (editKtpPhoto) formData.append("ktp_photo", editKtpPhoto);
-                  const response = await publicApi.patch("/v1/guest/jamaah-detail/", formData, {
-                    headers: { "Content-Type": "multipart/form-data" }
-                  });
+                  const response = await publicApi.patch("/v1/guest/jamaah-detail/", formData);
                   const { type, data, message } = response.data;
                   if (data) {
                     setTrackerData({ ...data, type });
@@ -1771,74 +1968,20 @@ const CalculatorPage: React.FC = () => {
                     setEditKtpPhoto(null);
                     toast.success(message || "Foto berhasil diperbarui.");
                     setShowPhotoModal(false);
+                  } else {
+                    toast.error(message || "Foto belum dapat diperbarui. Silakan coba lagi.");
                   }
                 } catch (err: any) {
-                  toast.error(err.response?.data?.message || "Terjadi kesalahan saat memperbarui foto.");
+                  const error = err.response?.data;
+                  toast.error(error?.passport_photo?.[0] || error?.ktp_photo?.[0] || error?.message || error?.detail || "Terjadi kesalahan saat memperbarui foto.");
                 } finally {
                   setIsSavingEdit(false);
                 }
               }}
-              className="p-6 space-y-5"
+              className="p-5 sm:p-6 space-y-5 overflow-y-auto"
             >
-              {/* Passport Photo */}
-              <div>
-                <label className="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Foto Paspor Baru</label>
-                <div className="relative">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    id="photo-modal-passport"
-                    className="hidden"
-                    onChange={e => setEditPassportPhoto(e.target.files?.[0] || null)}
-                  />
-                  <label
-                    htmlFor="photo-modal-passport"
-                    className="flex items-center gap-3 w-full p-3 border-2 border-dashed border-gray-200 hover:border-blue-400 rounded-xl bg-gray-50 cursor-pointer transition-colors group"
-                  >
-                    <div className="w-9 h-9 bg-blue-50 group-hover:bg-blue-100 rounded-xl flex items-center justify-center shrink-0 transition-colors">
-                      <Upload size={18} className="text-blue-500" />
-                    </div>
-                    <div className="overflow-hidden">
-                      <p className="text-xs font-semibold text-gray-700 group-hover:text-blue-600 truncate transition-colors">
-                        {editPassportPhoto ? editPassportPhoto.name : "Pilih foto paspor baru"}
-                      </p>
-                      {!editPassportPhoto && trackerData?.passport_photo && (
-                        <p className="text-[10px] text-emerald-600">Foto saat ini sudah ada — unggah baru untuk mengganti.</p>
-                      )}
-                    </div>
-                  </label>
-                </div>
-              </div>
-
-              {/* KTP Photo */}
-              <div>
-                <label className="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Foto KTP Baru</label>
-                <div className="relative">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    id="photo-modal-ktp"
-                    className="hidden"
-                    onChange={e => setEditKtpPhoto(e.target.files?.[0] || null)}
-                  />
-                  <label
-                    htmlFor="photo-modal-ktp"
-                    className="flex items-center gap-3 w-full p-3 border-2 border-dashed border-gray-200 hover:border-blue-400 rounded-xl bg-gray-50 cursor-pointer transition-colors group"
-                  >
-                    <div className="w-9 h-9 bg-blue-50 group-hover:bg-blue-100 rounded-xl flex items-center justify-center shrink-0 transition-colors">
-                      <Upload size={18} className="text-blue-500" />
-                    </div>
-                    <div className="overflow-hidden">
-                      <p className="text-xs font-semibold text-gray-700 group-hover:text-blue-600 truncate transition-colors">
-                        {editKtpPhoto ? editKtpPhoto.name : "Pilih foto KTP baru"}
-                      </p>
-                      {!editKtpPhoto && trackerData?.ktp_photo && (
-                        <p className="text-[10px] text-emerald-600">Foto saat ini sudah ada — unggah baru untuk mengganti.</p>
-                      )}
-                    </div>
-                  </label>
-                </div>
-              </div>
+              <DocumentPhotoField label="Foto paspor" existingUrl={trackerData?.passport_photo} selectedFile={editPassportPhoto} onSelect={setEditPassportPhoto} disabled={isSavingEdit} />
+              <DocumentPhotoField label="Foto KTP" existingUrl={trackerData?.ktp_photo} selectedFile={editKtpPhoto} onSelect={setEditKtpPhoto} disabled={isSavingEdit} />
 
               <div className="flex items-center justify-end gap-3 pt-2">
                 <button

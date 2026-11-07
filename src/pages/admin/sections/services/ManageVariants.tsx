@@ -4,7 +4,7 @@ import { Button } from "../../../../components/ui/button";
 import { Input } from "../../../../components/ui/input";
 import { Label } from "../../../../components/ui/label";
 import { Textarea } from "../../../../components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "../../../../components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "../../../../components/ui/dialog";
 import { Plus, Pencil, Trash2, Check, Layers } from "lucide-react";
 import { toast } from "react-toastify";
 import { catalogPriceFields, catalogPricePayload, catalogPriceText, catalogFormErrors } from "../../../../features/package-catalog/packageCatalog";
@@ -24,6 +24,8 @@ export default function ManageVariants({ packageId, variants, onUpdate, readOnly
   
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
+  const [deleteError, setDeleteError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const pending = useRef(false);
   const requestVersion = useRef(0);
@@ -35,6 +37,8 @@ export default function ManageVariants({ packageId, variants, onUpdate, readOnly
     pending.current = false;
     setLoading(false);
     setOpen(false);
+    setDeleteTarget(null);
+    setDeleteError("");
     resetForm();
   }, [packageId, packageType, token, role]);
 
@@ -62,16 +66,17 @@ export default function ManageVariants({ packageId, variants, onUpdate, readOnly
     setOpen(true);
   };
 
-  const handleDelete = async (id: number) => {
-    if (!canManage) return;
-    if (!confirm("Yakin ingin menghapus pilihan program ini?")) return;
-    setDeleting(id);
+  const handleDelete = async () => {
+    if (!canManage || !deleteTarget || deleting !== null) return;
+    setDeleting(deleteTarget.id);
+    setDeleteError("");
     try {
-      await api.delete(`/v1/variants/${id}/`);
+      await api.delete(`/v1/variants/${deleteTarget.id}/`);
       toast.success("Varian berhasil dihapus");
+      setDeleteTarget(null);
       onUpdate();
     } catch (error: any) {
-      toast.error(error.response?.data?.message || "Gagal menghapus varian");
+      setDeleteError(error.response?.data?.detail || error.response?.data?.message || "Gagal menghapus varian.");
     } finally {
       setDeleting(null);
     }
@@ -255,7 +260,6 @@ export default function ManageVariants({ packageId, variants, onUpdate, readOnly
                       {v.name}
                     </h3>
                     <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${v.is_active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${v.is_active ? 'bg-emerald-500' : 'bg-slate-400'}`} />
                       {v.is_active ? 'Aktif' : 'Nonaktif'}
                     </span>
                     <span className="inline-block px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] uppercase font-bold rounded-md border border-slate-200">
@@ -308,7 +312,7 @@ export default function ManageVariants({ packageId, variants, onUpdate, readOnly
                       variant="outline"
                       size="sm"
                       className="h-8 gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-200 rounded-lg cursor-pointer"
-                      onClick={() => handleDelete(v.id)}
+                      onClick={() => { setDeleteTarget(v); setDeleteError(""); }}
                       disabled={deleting === v.id}
                     >
                       <Trash2 className="w-3.5 h-3.5" /> {deleting === v.id ? "Hapus..." : "Hapus"}
@@ -326,6 +330,19 @@ export default function ManageVariants({ packageId, variants, onUpdate, readOnly
           </div>
         )}
       </div>
+      <Dialog open={!!deleteTarget} onOpenChange={value => { if (!value && deleting === null) { setDeleteTarget(null); setDeleteError(""); } }}>
+        <DialogContent className="sm:max-w-md rounded-2xl bg-white p-5 sm:p-6">
+          <DialogHeader className="pr-6">
+            <DialogTitle className="text-lg font-bold text-slate-900">Hapus pilihan program?</DialogTitle>
+            <DialogDescription className="leading-relaxed text-slate-600">Pilihan <strong className="text-slate-900">{deleteTarget?.name}</strong> akan dihapus dari paket ini. Pastikan tidak diperlukan lagi oleh pendaftaran.</DialogDescription>
+          </DialogHeader>
+          {deleteError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{deleteError}</p>}
+          <DialogFooter className="-mx-5 -mb-5 mt-2 rounded-b-2xl border-t border-slate-100 bg-slate-50 p-4 sm:-mx-6 sm:-mb-6 sm:px-6">
+            <Button type="button" variant="outline" disabled={deleting !== null} onClick={() => setDeleteTarget(null)}>Kembali</Button>
+            <Button type="button" disabled={deleting !== null} onClick={() => void handleDelete()} className="bg-red-700 text-white hover:bg-red-800">{deleting !== null ? "Menghapus..." : "Ya, Hapus"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

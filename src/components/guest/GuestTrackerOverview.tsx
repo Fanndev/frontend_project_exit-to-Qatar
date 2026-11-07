@@ -322,7 +322,7 @@ export function GuestTrackerCountdownCard({
 }
 
 export function GuestTrackerProgress({ data }: { data: TrackerTiming }) {
-  const { steps, current, title } = trackerStageProgress(data);
+  const { steps, current, title, source } = trackerStageProgress(data);
   const isAllCompleted = current >= steps.length - 1;
 
   return (
@@ -334,7 +334,7 @@ export function GuestTrackerProgress({ data }: { data: TrackerTiming }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-5 mb-8">
         <div>
           <span className="text-[10px] font-bold text-brand-primary uppercase tracking-widest bg-brand-primary/10 border border-brand-primary/20 px-2.5 py-0.5 rounded-md inline-block mb-1.5">
-            PROGRES PERJALANAN
+            {source === "information" ? "INFORMASI KEBERANGKATAN" : "PROGRES PERJALANAN"}
           </span>
           <h4
             id="tracker-progress-title"
@@ -410,7 +410,7 @@ export function GuestTrackerProgress({ data }: { data: TrackerTiming }) {
                     isCompleted
                       ? "bg-gradient-to-br from-[#BD0050] to-[#730031] text-white shadow-xs ring-4 ring-[#730031]/10"
                       : isActive
-                        ? "bg-gradient-to-br from-amber-400 to-[#D4AF37] text-slate-950 font-black ring-4 ring-amber-100 shadow-xs animate-pulse"
+                        ? "bg-gradient-to-br from-amber-400 to-[#D4AF37] text-slate-950 font-black ring-4 ring-amber-100 shadow-xs"
                         : "bg-slate-50 border-2 border-slate-200 text-slate-400"
                   }`}
                 >
@@ -466,13 +466,15 @@ export function GuestTrackerProgress({ data }: { data: TrackerTiming }) {
         </ol>
       </div>
 
-      {data.departure_information_stage_display && (
-        <div className="mt-8 pt-5 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-600">
-          <Calendar size={14} className="text-brand-primary shrink-0" />
-          <span>
-            Pembaruan tahapan informasi resmi:{" "}
-            <strong>{data.departure_information_stage_display}</strong>
-          </span>
+      {source === "information" && (
+        <div className="mt-8 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700">
+          <div className="flex items-start gap-2">
+            <Calendar size={15} className="mt-0.5 shrink-0 text-brand-primary" />
+            <div>
+              <p>Tahap operasional paket: <strong>{data.package_stage_display || data.package_stage || "Belum tersedia"}</strong></p>
+              <p className="mt-1 text-slate-500">Tahap informasi dan tahap operasional diperbarui admin secara terpisah.</p>
+            </div>
+          </div>
         </div>
       )}
     </section>
@@ -533,6 +535,27 @@ export default function GuestTrackerOverview({
       .toUpperCase() || "JM";
 
   const isFullPackage = (data.type ?? data.service_type) === "full_package";
+  const registrationLabel = data.status_display || ({
+    pending_approval: "Menunggu Persetujuan",
+    registered: "Disetujui",
+    active: "Aktif",
+    departed: "Sudah Berangkat",
+    returned: "Sudah Pulang",
+    cancelled: "Batal Keberangkatan",
+    rejected: "Ditolak",
+  } as Record<string, string>)[data.status ?? ""] || "Status belum tersedia";
+  const registrationTone = data.status === "pending_approval"
+    ? "border-amber-200 bg-amber-50 text-amber-900"
+    : ["registered", "active", "departed", "returned"].includes(data.status ?? "")
+      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+      : "border-slate-200 bg-slate-50 text-slate-700";
+  const paymentStatus = ({
+    pending: { label: "Belum dibayar", tone: "border-amber-200 bg-amber-50 text-amber-900" },
+    dp_paid: { label: "DP terbayar", tone: "border-amber-200 bg-amber-50 text-amber-900" },
+    fully_paid: { label: "Lunas", tone: "border-emerald-200 bg-emerald-50 text-emerald-800" },
+    cancelled: { label: "Dibatalkan", tone: "border-slate-200 bg-slate-50 text-slate-700" },
+    refunded: { label: "Dikembalikan", tone: "border-slate-200 bg-slate-50 text-slate-700" },
+  } as Record<string, { label: string; tone: string }>)[data.invoice_status ?? ""];
 
   return (
     <div className="space-y-6">
@@ -544,7 +567,7 @@ export default function GuestTrackerOverview({
         aria-labelledby="tracker-identity-title"
         className="rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-7 shadow-xs space-y-4"
       >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="flex flex-col gap-5 min-w-0">
           {/* Left: Avatar & Identity Details */}
           <div className="flex items-start gap-4 min-w-0 flex-1">
             {/* Avatar Initials Badge */}
@@ -561,7 +584,7 @@ export default function GuestTrackerOverview({
               </span>
               <h2
                 id="tracker-identity-title"
-                className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight break-words"
+                className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight leading-tight break-words"
               >
                 {data.full_name || "Nama Jamaah"}
               </h2>
@@ -586,13 +609,18 @@ export default function GuestTrackerOverview({
           </div>
 
           {/* Right: Status Badge & Horizontal Action Buttons */}
-          <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-3 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
-            <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-50 text-amber-900 border border-amber-200/80 shadow-2xs">
-              {data.status_display || "Terdaftar"}
-            </span>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 min-w-0 pt-4 border-t border-slate-100">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`inline-flex items-center rounded-full border px-3.5 py-1 text-xs font-bold shadow-2xs ${registrationTone}`}>
+                Pendaftaran: {registrationLabel}
+              </span>
+              {paymentStatus && <span className={`inline-flex items-center rounded-full border px-3.5 py-1 text-xs font-bold shadow-2xs ${paymentStatus.tone}`}>
+                Pembayaran: {paymentStatus.label}
+              </span>}
+            </div>
 
             {/* Horizontal Button Group */}
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap min-w-0">
               <button
                 type="button"
                 onClick={onRefresh}

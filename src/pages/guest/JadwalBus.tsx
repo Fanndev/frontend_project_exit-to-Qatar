@@ -1,4 +1,4 @@
-import {publicManifest, publicBusFleet} from "../../utils/guestManifest";
+import { publicManifest, publicBusFleet, guestManifestStatus } from "../../utils/guestManifest";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useBookingStore } from "../../stores/bookingStore";
@@ -149,18 +149,10 @@ const getInitials = (name?: string): string => {
   return parts[0] ? parts[0][0].toUpperCase() : "JM";
 };
 
-const translateStatus = (status: string): string => {
-  const map: Record<string, string> = {
-    pending_approval: "Menunggu Verifikasi",
-    registered: "Terdaftar",
-    active: "Aktif",
-    departed: "Berangkat",
-    returned: "Kembali",
-    cancelled: "Dibatalkan",
-    rejected: "Ditolak",
-    switched: "Pindah Paket",
-  };
-  return map[status] ?? status;
+const manifestBadgeClass = {
+  amber: "border-amber-200 bg-amber-50 text-amber-800",
+  emerald: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  slate: "border-slate-200 bg-slate-50 text-slate-700",
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1324,26 +1316,27 @@ const JadwalBus: React.FC = () => {
               {selectedPackage.package_type !== "full_package" ? <GuestCatalogInformation pkg={selectedPackage} onRegister={handleRegisterClick}/> : (
               <div className="px-6 sm:px-8 pt-5 pb-4 space-y-4 sm:space-y-5">
                 {/* 1. Card Jadwal Keberangkatan */}
-                <div className="bg-[#FAF6F0] border border-[#F0E6D8] rounded-2xl p-4 sm:p-4.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-sm">
-                  <div className="flex items-center gap-3.5">
+                <div className="grid gap-4 rounded-2xl border border-[#F0E6D8] bg-[#FAF6F0] p-4 shadow-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-5">
+                  <div className="flex min-w-0 items-center gap-3.5">
                     <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white border border-[#EBDCC8] flex items-center justify-center text-brand-primary shadow-sm shrink-0">
                       <Calendar className="w-5 h-5 sm:w-6 sm:h-6" />
                     </div>
-                    <div>
-                      <p className="text-[10px] sm:text-[11px] font-extrabold text-gray-400 uppercase tracking-wider">
+                    <div className="min-w-0">
+                      <p className="text-[10px] sm:text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">
                         JADWAL KEBERANGKATAN
                       </p>
-                      <h3 className="text-sm sm:text-base lg:text-lg font-black text-gray-900 leading-snug">
+                      <h3 className="mt-1 text-base font-black leading-snug text-slate-900 sm:text-lg">
                         {formatIndoDate(selectedPackage.departure_date)}
                       </h3>
                     </div>
                   </div>
 
-                  <div className="self-start sm:self-auto bg-white border border-[#EBDCC8] rounded-xl px-3.5 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2 shadow-sm shrink-0">
-                    <Clock className="w-4 h-4 text-brand-primary shrink-0" />
-                    <span className="text-xs font-bold text-gray-800 tracking-wide">
-                      JAM BERANGKAT: <span className="font-extrabold text-brand-primary">Konfirmasi admin</span>
-                    </span>
+                  <div className="flex min-w-0 items-center gap-2 rounded-xl border border-[#EBDCC8] bg-white px-3.5 py-2.5 shadow-sm sm:max-w-52">
+                    <Clock className="h-4 w-4 shrink-0 text-brand-primary" />
+                    <div className="min-w-0 text-xs leading-snug">
+                      <span className="block font-semibold text-slate-600">Jam keberangkatan</span>
+                      <span className="font-bold text-brand-primary">Menunggu konfirmasi admin</span>
+                    </div>
                   </div>
                 </div>
 
@@ -1417,11 +1410,11 @@ const JadwalBus: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <Bus className="w-4 h-4 text-brand-primary" />
                         <h3 className="text-xs sm:text-sm font-extrabold text-gray-900 uppercase tracking-wider">
-                          DETAIL JUMLAH PENUMPANG PER BUS ({popupBusFleet.length} Armada Aktif)
+                          ARMADA & PENDAFTAR ({popupBusFleet.length} Armada Aktif)
                         </h3>
                       </div>
                       <span className="text-[11px] font-bold text-gray-500 sm:hidden">
-                        Total {popupTotalOccupancy.totalFilled}/{popupTotalOccupancy.totalCap}
+                        Kursi {popupTotalOccupancy.totalFilled}/{popupTotalOccupancy.totalCap}
                       </span>
                     </div>
 
@@ -1581,7 +1574,7 @@ const JadwalBus: React.FC = () => {
                       {(selectedBusFilter !== "all" || popupSearchJamaah) && (
                         <div className="flex items-center justify-between px-2 text-xs">
                           <span className="text-gray-500 font-medium">
-                            Menampilkan <strong className="text-gray-900">{filteredPopupJamaah.length}</strong> penumpang
+                            Menampilkan <strong className="text-gray-900">{filteredPopupJamaah.length}</strong> pendaftar
                             {selectedBusFilter !== "all" ? ` di Bus ${selectedBusFilter}` : ""}
                             {popupSearchJamaah ? ` dengan kata kunci "${popupSearchJamaah}"` : ""}
                           </span>
@@ -1599,7 +1592,7 @@ const JadwalBus: React.FC = () => {
                       )}
 
                       {/* Passenger Manifest List Container */}
-                      <div className="bg-[#FAF9F6] border border-[#EBE3D5]/80 rounded-2xl p-3 sm:p-3.5 max-h-52 sm:max-h-56 overflow-y-auto space-y-2 no-scrollbar">
+                      <div className="space-y-2 rounded-2xl border border-[#EBE3D5]/80 bg-[#FAF9F6] p-3 sm:max-h-80 sm:overflow-y-auto sm:p-3.5 sm:no-scrollbar">
                         {isLoadingJamaah ? (
                           <div className="py-6 text-center flex flex-col items-center justify-center gap-2 text-xs text-gray-400">
                             <Loader2 className="animate-spin text-brand-primary" size={20} />
@@ -1634,32 +1627,29 @@ const JadwalBus: React.FC = () => {
                                     ? (jamaah as any).bus?.bus_number
                                     : (jamaah as any).bus)
                               ) || 0;
+                            const status = guestManifestStatus(jamaah);
 
                             return (
                               <div
                                 key={jamaah.jamaah_id ?? jamaah.id}
-                                className="bg-white rounded-xl p-3 border border-gray-100 flex items-center justify-between gap-3 shadow-xs hover:border-gray-200 transition-all"
+                                className="flex flex-col gap-3 rounded-xl border border-gray-100 bg-white p-3.5 shadow-xs transition-all hover:border-gray-200 sm:flex-row sm:items-center sm:justify-between"
                               >
-                                <div className="flex items-center gap-3 min-w-0">
+                                <div className="flex min-w-0 flex-1 items-start gap-3">
                                   <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-brand-primary/10 text-brand-primary font-black flex items-center justify-center shrink-0 text-xs border border-brand-primary/15">
                                     {getInitials(displayName)}
                                   </div>
-                                  <div className="min-w-0">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <p className="font-bold text-gray-900 truncate leading-tight text-xs sm:text-sm">
+                                  <div className="min-w-0 flex-1">
+                                    <p className="break-words text-sm font-bold leading-snug text-slate-900 [overflow-wrap:anywhere]">
                                         {displayName}
-                                      </p>
+                                    </p>
+                                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                                       <span
-                                        className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md ${
-                                          busNum === 1
-                                            ? "bg-blue-50 text-blue-700 border border-blue-200"
-                                            : "bg-purple-50 text-purple-700 border border-purple-200"
-                                        }`}
+                                        className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-700"
                                       >
                                         {busNum > 0 ? `Bus ${busNum}` : "Bus belum ditetapkan"}
                                       </span>
                                     </div>
-                                    <p className="text-[11px] text-gray-400 mt-0.5 leading-tight flex items-center gap-2 flex-wrap">
+                                    <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] leading-snug text-slate-500">
                                       <span>Kursi {jamaah.seat_number ?? "Belum ditetapkan"}</span>
                                       {jamaah.passport_number && (
                                         <>
@@ -1670,11 +1660,14 @@ const JadwalBus: React.FC = () => {
                                     </p>
                                   </div>
                                 </div>
-                                <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                                  {jamaah.invoice_status === "fully_paid"
-                                    ? "Lunas"
-                                    : translateStatus(jamaah.status)}
-                                </span>
+                                <div className="flex flex-wrap gap-1.5 pl-11 sm:max-w-48 sm:flex-col sm:items-end sm:pl-0">
+                                  <span className={`rounded-full border px-2.5 py-1 text-[10px] font-bold leading-tight ${manifestBadgeClass[status.registration.tone]}`}>
+                                    Pendaftaran: {status.registration.label}
+                                  </span>
+                                  <span className={`rounded-full border px-2.5 py-1 text-[10px] font-bold leading-tight ${manifestBadgeClass[status.payment.tone]}`}>
+                                    Pembayaran: {status.payment.label}
+                                  </span>
+                                </div>
                               </div>
                             );
                           })
@@ -1688,7 +1681,7 @@ const JadwalBus: React.FC = () => {
                 <div className="bg-[#FAF9F6] border border-[#EBE3D5]/80 rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 text-gray-500">
                   <Info className="w-4 h-4 text-gray-400 shrink-0" />
                   <p className="text-[11px] sm:text-xs leading-relaxed text-gray-500">
-                    Data penumpang mengikuti pembaruan admin. Hubungi layanan jika ada data yang perlu dikoreksi.
+                    Status pendaftaran dan pembayaran mengikuti data admin. Jumlah kursi terisi hanya menghitung jamaah yang sudah mendapat kursi.
                   </p>
                 </div>
               </div>

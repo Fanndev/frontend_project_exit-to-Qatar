@@ -32,6 +32,13 @@ export function guestPaymentTypes(invoice: Invoice, serviceType?: string): ('ful
 
 export function validateGuestPayment(invoice: Invoice, serviceType: string | undefined, type: string, amount?: unknown) {
   if (!guestPaymentTypes(invoice, serviceType).some(item => item === type)) throw Error('Jenis pembayaran tidak tersedia untuk invoice ini.');
+  if (type === 'dp' && amount !== undefined) {
+    const minor = moneyMinor(amount);
+    const minimum = moneyMinor(invoice.dp_amount);
+    const remaining = moneyMinor(invoice.remaining_amount);
+    if (minor === null || minimum === null || remaining === null || minor < minimum || minor >= remaining)
+      throw Error('Nominal DP khusus harus minimal sebesar DP invoice dan lebih kecil dari sisa tagihan.');
+  }
   if (type === 'installment') {
     const minor = moneyMinor(amount);
     if (minor === null || minor <= 0n || minor > moneyMinor(invoice.remaining_amount)!) throw Error('Nominal cicilan tidak valid atau melebihi sisa tagihan.');

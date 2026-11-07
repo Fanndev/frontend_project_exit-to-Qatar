@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
   ChevronLeft,
@@ -43,7 +43,6 @@ import {
   X,
   ArrowRight,
   Lock,
-  Globe,
   MessageCircle,
 } from "lucide-react";
 import { useBookingStore } from "../../stores/bookingStore";
@@ -52,7 +51,9 @@ import api, { publicApi } from "../../services/axios";
 import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
 import type { Currency } from "../../types/currency";
 import RegistrationCurrency from "../../components/guest/RegistrationCurrency";
-import { registrationRate } from "../../utils/guestPayment";
+import RegistrationDocumentUpload from "../../components/guest/RegistrationDocumentUpload";
+import { moneyMinor, registrationRate } from "../../utils/guestPayment";
+import type { BankAccount } from "../../types/bankAccount";
 import {
   eligibleFullPackage,
   fullPackageVariants,
@@ -78,6 +79,7 @@ import {
   DialogDescription,
 } from "../../components/ui/dialog";
 import { parseRegistrationError } from "../../utils/registrationError";
+import { guestPaymentRequest } from "../../services/guestPayment";
 import DuplicateDataModal from "../../components/guest/DuplicateDataModal";
 
 // ── DEFINISI TIPE PAKET KATALOG (KONSISTEN DENGAN SISTEM DESIGN MISYKAT) ──
@@ -110,7 +112,7 @@ const RegisterPage: React.FC = () => {
     };
   }, []);
 
-  const { selectedPaket: bookingPaket, setSelectedPaket } = useBookingStore();
+  const { selectedPaket: bookingPaket } = useBookingStore();
   const { isLoading } = useJamaahStore();
 
   const [isFetchingPaket, setIsFetchingPaket] = useState(true);
@@ -130,26 +132,37 @@ const RegisterPage: React.FC = () => {
     : null;
 
   // ── STEPS (1: PILIH PAKET & RINGKASAN, 2: LENGKAPI DATA & PASPOR, 3: PEMBAYARAN) ──
-  const [currentStep, setCurrentStep] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedStep = searchParams.get("step")?.trim();
+  const currentStep: 1 | 2 | 3 =
+    requestedStep === "2" ? 2 : requestedStep === "3" ? 3 : 1;
+  const setCurrentStep = (step: 1 | 2 | 3) => {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set("step", String(step));
+      return next;
+    });
+  };
   const [paymentType, setPaymentType] = useState<"dp" | "full">("full");
+  const [dpChoice, setDpChoice] = useState<"standard" | "custom">("standard");
+  const [customDp, setCustomDp] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"bank_transfer" | "manual_qris" | "cash" | "bayar_di_tempat">("bank_transfer");
+  useEffect(() => {
+    setPaymentMethod(currency === "SAR" ? "bayar_di_tempat" : "bank_transfer");
+  }, [currency]);
+  const [paymentProof, setPaymentProof] = useState<File | null>(null);
+  const [paymentBanks, setPaymentBanks] = useState<BankAccount[]>([]);
+  const [paymentBankError, setPaymentBankError] = useState("");
+  const [paymentBankLoading, setPaymentBankLoading] = useState(false);
+  const [paymentBankAttempt, setPaymentBankAttempt] = useState(0);
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
   const [registrationUncertain, setRegistrationUncertain] = useState(false);
 
   // ── DATA STEP FORM ──
   const [agreedToTerms, setAgreedToTerms] = useState(true);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
-  const [nik, setNik] = useState("");
   const [ktpPhoto, setKtpPhoto] = useState<File | null>(null);
 
-  // Step 2 Form States sesuai referensi pilihan_Lengkapi Data.png
-  const [nationality, setNationality] = useState("Indonesia (Paspor RI)");
-  const [visaType, setVisaType] = useState(
-    "Visa Umrah (Multiple / Single Entry 90 Hari)",
-  );
-  const [entryDateSaudi, setEntryDateSaudi] = useState("");
-  const [stayExpiryDate, setStayExpiryDate] = useState("");
-  const [pickupLocation, setPickupLocation] = useState("");
-  const [specialNotes, setSpecialNotes] = useState("");
   const [agreedIdentity, setAgreedIdentity] = useState(true);
   const [agreedServiceTerms, setAgreedServiceTerms] = useState(true);
 
@@ -182,16 +195,40 @@ const RegisterPage: React.FC = () => {
   // Status pengecekan paspor di database & autofill
   const [isCheckingPassport, setIsCheckingPassport] = useState(false);
   const [passportLookupStatus, setPassportLookupStatus] = useState<
-    "idle" | "found" | "not_found"
+    "idle" | "found" | "not_found" | "error"
   >("idle");
   const [passportLookupMsg, setPassportLookupMsg] = useState<string>("");
+  const [existingDocuments, setExistingDocuments] = useState<{
+    passportNumber: string; fullName: string; dateOfBirth: string;
+    passportPhoto: string; ktpPhoto: string;
+  } | null>(null);
+  const [confirmation, setConfirmation] = useState<"identity" | "package" | null>(null);
+  const [checkingEligibility, setCheckingEligibility] = useState(false);
+  const [unpaidRegistrationOpen, setUnpaidRegistrationOpen] = useState(false);
+  const [unpaidRegistration, setUnpaidRegistration] = useState<{
+    invoice_number: string; package_name: string; payment_status: string;
+  } | null>(null);
+  const [alreadyRegisteredOpen, setAlreadyRegisteredOpen] = useState(false);
+  const [registeredPackage, setRegisteredPackage] = useState<{
+    package_name: string; departure_date: string | null;
+  } | null>(null);
+  const [identityConfirmed, setIdentityConfirmed] = useState(false);
+  const [packageConfirmed, setPackageConfirmed] = useState(false);
+  useEffect(() => { setIdentityConfirmed(false); }, [formData, passportPhoto, ktpPhoto, existingDocuments]);
+  const matchingExistingIdentity = Boolean(existingDocuments &&
+    existingDocuments.passportNumber === formData.passport_number.trim().toUpperCase() &&
+    existingDocuments.fullName.toLowerCase() === formData.full_name.trim().toLowerCase() &&
+    existingDocuments.dateOfBirth === formData.date_of_birth);
+  const reusablePassport = Boolean(matchingExistingIdentity && existingDocuments?.passportPhoto);
+  const reusableKtp = Boolean(matchingExistingIdentity && existingDocuments?.ktpPhoto);
   const lastCheckedPassportRef = useRef<string>("");
+  const passportLookupVersion = useRef(0);
 
   // Pengecekan data paspor jamaah di database
   const handleCheckPassport = async (passportNo?: string) => {
     const rawNo =
       passportNo !== undefined ? passportNo : formData.passport_number;
-    const cleanNo = rawNo.trim().toUpperCase();
+    const cleanNo = rawNo.replace(/\s+/g, "").toUpperCase();
 
     if (!cleanNo || cleanNo.length < 5) {
       setPassportLookupStatus("idle");
@@ -207,12 +244,13 @@ const RegisterPage: React.FC = () => {
     }
 
     lastCheckedPassportRef.current = cleanNo;
+    const lookupVersion = ++passportLookupVersion.current;
     setIsCheckingPassport(true);
     setPassportLookupStatus("idle");
     setPassportLookupMsg("");
 
     try {
-      // 1. Coba endpoint guest jamaah detail
+      // Pencarian identitas harus membedakan paspor baru dari gangguan jaringan.
       let foundData: any = null;
       try {
         const resDetail = await publicApi.post("/v1/guest/jamaah-detail/", {
@@ -221,14 +259,23 @@ const RegisterPage: React.FC = () => {
         if (resDetail.data?.data) {
           foundData = resDetail.data.data;
         }
-      } catch {
-        // Fallback jika bukan dari guest/jamaah-detail
+      } catch (error) {
+        if ((error as { response?: { status?: number } })?.response?.status !== 404) throw error;
       }
 
-      if (foundData) {
+      if (!active.current || lookupVersion !== passportLookupVersion.current)
+        return;
+      if (
+        foundData &&
+        foundData.passport_number?.replace(/\s+/g, "").toUpperCase() === cleanNo
+      ) {
+        setExistingDocuments(foundData.service_type === "full_package" || foundData.service_type === "plane_bus"
+          ? { passportNumber: cleanNo, fullName: foundData.full_name || "", dateOfBirth: foundData.date_of_birth || "",
+              passportPhoto: foundData.passport_photo || "", ktpPhoto: foundData.ktp_photo || "" }
+          : null);
         // Autofill data identitas dari database
         setFormData((prev) =>
-          prev.passport_number.trim().toUpperCase() !== cleanNo
+          prev.passport_number.replace(/\s+/g, "").toUpperCase() !== cleanNo
             ? prev
             : {
                 ...prev,
@@ -254,10 +301,6 @@ const RegisterPage: React.FC = () => {
               },
         );
 
-        if (foundData.domicile || foundData.saudi_address) {
-          setPickupLocation(foundData.domicile || foundData.saudi_address);
-        }
-
         setPassportLookupStatus("found");
         setPassportLookupMsg(
           "Data identitas ditemukan! Formulir telah diisi otomatis dari database.",
@@ -266,18 +309,22 @@ const RegisterPage: React.FC = () => {
           "Data paspor ditemukan! Formulir data diri terisi otomatis.",
         );
       } else {
+        setExistingDocuments(null);
         setPassportLookupStatus("not_found");
         setPassportLookupMsg(
           "Data paspor belum terdaftar. Silakan lengkapi formulir identitas di bawah.",
         );
       }
     } catch {
-      setPassportLookupStatus("not_found");
+      if (!active.current || lookupVersion !== passportLookupVersion.current)
+        return;
+      setPassportLookupStatus("error");
       setPassportLookupMsg(
-        "Data paspor belum terdaftar. Silakan lengkapi formulir identitas di bawah.",
+        "Pengecekan paspor gagal. Periksa koneksi lalu coba lagi sebelum melanjutkan.",
       );
     } finally {
-      setIsCheckingPassport(false);
+      if (active.current && lookupVersion === passportLookupVersion.current)
+        setIsCheckingPassport(false);
     }
   };
 
@@ -305,19 +352,48 @@ const RegisterPage: React.FC = () => {
     return () => controller.abort();
   }, [catalogAttempt]);
 
+  useEffect(() => {
+    if (currentStep !== 3 || currency !== "IDR") return;
+    const controller = new AbortController();
+    setPaymentBankLoading(true);
+    setPaymentBankError("");
+    publicApi.get("/v1/payment/bank-accounts/", { signal: controller.signal, params: { is_active: true } })
+      .then((response) => {
+        if (controller.signal.aborted) return;
+        const rows = response.data?.results ?? response.data?.data ?? response.data;
+        if (!Array.isArray(rows)) throw Error("Daftar rekening tidak valid.");
+        setPaymentBanks(rows.filter((bank: BankAccount) => bank.is_active !== false));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPaymentBankError("Rekening belum dapat dimuat. Coba lagi atau pilih metode lain setelah invoice tersedia.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setPaymentBankLoading(false);
+      });
+    return () => controller.abort();
+  }, [currentStep, currency, paymentBankAttempt]);
+
   const variants = fullPackageVariants(selectedPaket);
+  // Mata uang DP dapat diubah pada langkah pembayaran sebelum invoice dibuat.
+  // Konfirmasi paket hanya batal jika jadwal atau variannya berubah.
+  useEffect(() => { setPackageConfirmed(false); }, [selectedPaket?.id, selectedVariant?.id]);
   useEffect(() => {
     setSelectedVariant(null);
     setSelectedPackageId("");
     setCurrency("");
     setPaymentType("full");
-    setCurrentStep(1);
+    setDpChoice("standard");
+    setCustomDp("");
+    setPaymentProof(null);
   }, [selectedPaket?.id]);
   const chooseVariant = (id: string) => {
     const item = variants.find((variant) => String(variant.id) === id) ?? null;
     if (item?.id !== selectedVariant?.id) {
       setCurrency("");
       setPaymentType("full");
+      setDpChoice("standard");
+      setCustomDp("");
+      setPaymentProof(null);
     }
     setSelectedVariant(item);
     setSelectedPackageId(item ? String(item.id) : "");
@@ -330,12 +406,48 @@ const RegisterPage: React.FC = () => {
     quoteError =
       error instanceof Error ? error.message : "Periksa pilihan paket.";
   }
+  const quotePriceMinor = quote ? moneyMinor(quote.price) : null;
+  const quoteDpMinor = quote?.dp ? moneyMinor(quote.dp) : null;
+  const quoteRemainingAfterDp = quotePriceMinor !== null && quoteDpMinor !== null
+    ? `${(quotePriceMinor - quoteDpMinor) / 100n}.${String((quotePriceMinor - quoteDpMinor) % 100n).padStart(2, "0")}`
+    : null;
+  const customDpMinor = moneyMinor(customDp);
+  const invalidCustomDp = paymentType === "dp" && dpChoice === "custom" &&
+    (customDpMinor === null || quoteDpMinor === null || quotePriceMinor === null || customDpMinor < quoteDpMinor || customDpMinor >= quotePriceMinor);
+  const displayedPaymentAmount = quote
+    ? paymentType === "dp" && dpChoice === "custom" && !invalidCustomDp
+      ? customDp
+      : paymentType === "dp" && quote.dp ? quote.dp : quote.price
+    : null;
+  const displayedRemaining = quotePriceMinor !== null && quoteDpMinor !== null && paymentType === "dp"
+    ? (() => {
+        const paid = dpChoice === "custom" && !invalidCustomDp ? customDpMinor! : quoteDpMinor;
+        const left = quotePriceMinor - paid;
+        return `${left / 100n}.${String(left % 100n).padStart(2, "0")}`;
+      })()
+    : quoteRemainingAfterDp;
+  const choosePaymentProof = (file?: File) => {
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      setError("Bukti transfer harus JPG, PNG, atau WEBP maksimal 2 MB.");
+      return;
+    }
+    setError(null);
+    setPaymentProof(file);
+  };
   const packageOptions: PackageOption[] = variants.map((variant) => ({
     id: String(variant.id),
-    categoryTag: "Full Package",
-    categoryTagClass: "bg-brand-primary/10 text-brand-primary",
+    categoryTag:
+      variant.variant_type === "plane_bus"
+        ? "Udara & Darat"
+        : "Lengkap Bus + Visa",
+    categoryTagClass:
+      variant.variant_type === "plane_bus"
+        ? "bg-sky-50 text-sky-700 border border-sky-100"
+        : "bg-amber-50 text-amber-700 border border-amber-100",
     name: variant.name,
-    subTypeBadge: "Bus & Visa",
+    subTypeBadge:
+      variant.variant_type === "plane_bus" ? "Pesawat + Bus" : "Bus & Visa",
     description: selectedPaket?.description || "",
     priceFormatted: currency
       ? formatMoney(registrationRate(variant, currency), currency)
@@ -358,7 +470,7 @@ const RegisterPage: React.FC = () => {
     categoryTagClass: "",
     name: selectedPaket?.name || "Pilih Paket Full Package",
     subTypeBadge: "Pilihan belum lengkap",
-    description: "Pilih varian dan mata uang dengan tarif yang tersedia.",
+    description: "Pilih program dengan tarif yang tersedia.",
     priceFormatted: "Tarif belum dipilih",
     priceUnit: "Biaya / Jamaah",
     features: [],
@@ -387,6 +499,10 @@ const RegisterPage: React.FC = () => {
       setError("File harus berupa gambar (JPG, PNG, atau WEBP).");
       return false;
     }
+    if (file.size === 0) {
+      setError("Berkas gambar kosong. Pilih foto yang valid.");
+      return false;
+    }
     if (file.size > 10 * 1024 * 1024) {
       setError("Ukuran file maksimal adalah 10MB sesuai batas server (Nginx).");
       return false;
@@ -412,11 +528,11 @@ const RegisterPage: React.FC = () => {
 
   // ── STEP 1 VALIDATION (DATA DIRI & PASPOR JAMAAH) ──────────────────────────
   const validateStep1 = () => {
-    if (!quote) return quoteError;
-    if (!/^\d{16}$/.test(nik)) return "NIK asli sesuai KTP wajib 16 digit.";
+    if (passportLookupStatus === "error" || isCheckingPassport)
+      return "Pengecekan paspor belum berhasil. Coba lagi sebelum melanjutkan.";
     if (!formData.place_of_birth.trim())
       return "Tempat lahir sesuai identitas wajib diisi.";
-    if (!ktpPhoto) return "Foto KTP wajib diunggah, terpisah dari foto paspor.";
+    if (!ktpPhoto && !reusableKtp) return "Foto KTP wajib diunggah, terpisah dari foto paspor.";
     if (!formData.full_name.trim())
       return "Nama lengkap sesuai lembar identitas paspor wajib diisi.";
     if (!formData.passport_number.trim())
@@ -432,10 +548,7 @@ const RegisterPage: React.FC = () => {
     if (!formData.gender) return "Jenis kelamin wajib dipilih.";
     if (!formData.phone.trim())
       return "Nomor WhatsApp aktif untuk koordinasi wajib diisi.";
-    if (!pickupLocation.trim())
-      return "Lokasi titik kumpul / nama hotel di Makkah wajib diisi.";
-    if (!passportPhoto)
-      return "Unggah berkas foto paspor & lembar visa wajib dilampirkan.";
+    if (!passportPhoto && !reusablePassport) return "Foto paspor wajib diunggah.";
     if (!agreedIdentity)
       return "Anda wajib mencentang pernyataan kebenaran data identitas paspor.";
     if (!agreedServiceTerms)
@@ -447,6 +560,8 @@ const RegisterPage: React.FC = () => {
   };
 
   // ── STEP 1 (LENGKAPI DATA) TO STEP 2 (PILIH PAKET) ───────────────────────────
+  const isDataComplete = validateStep1() === null;
+
   const handleProceedToStep2 = () => {
     setError(null);
     const err = validateStep1();
@@ -455,25 +570,83 @@ const RegisterPage: React.FC = () => {
       window.scrollTo({ top: 420, behavior: "smooth" });
       return;
     }
-    setCurrentStep(2);
-    window.scrollTo({ top: 400, behavior: "smooth" });
+    setConfirmation("identity");
+  };
+
+  const confirmIdentity = async () => {
+    if (checkingEligibility) return;
+    setCheckingEligibility(true);
+    setError(null);
+    try {
+      const response = await publicApi.post("/v1/guest/exit-qatar-eligibility/", {
+        passport_number: formData.passport_number.trim().toUpperCase(),
+        date_of_birth: formData.date_of_birth,
+      });
+      if (!active.current) return;
+      setConfirmation(null);
+      if (response.data?.eligible !== true) {
+        if (response.data?.reason === "already_registered") {
+          setRegisteredPackage(response.data?.registered_package ?? null);
+          setAlreadyRegisteredOpen(true);
+          return;
+        }
+        setUnpaidRegistration(response.data?.unpaid_registration ?? null);
+        setUnpaidRegistrationOpen(true);
+        return;
+      }
+      setIdentityConfirmed(true);
+      setCurrentStep(2);
+      window.scrollTo({ top: 400, behavior: "smooth" });
+    } catch {
+      if (active.current) setError("Belum dapat memeriksa tagihan lama. Periksa koneksi lalu coba lagi.");
+    } finally {
+      if (active.current) setCheckingEligibility(false);
+    }
   };
 
   // ── STEP 2 (PILIH PAKET) TO STEP 3 (PEMBAYARAN) ─────────────────────────────
   const handleProceedToStep3 = () => {
     setError(null);
-    if (!quote || !selectedVariant) {
-      setError(quoteError || "Pilih varian Full Package dan mata uang.");
+    if (!identityConfirmed) {
+      handleProceedToStep2();
+      return;
+    }
+    if (!selectedVariant) {
+      setError("Pilih program Full Package terlebih dahulu.");
       window.scrollTo({ top: 420, behavior: "smooth" });
       return;
     }
-    setCurrentStep(3);
-    window.scrollTo({ top: 400, behavior: "smooth" });
+    setConfirmation("package");
   };
 
   // ── SUBMIT STEP 3 (FINAL PAYMENT & REGISTRATION) ─────────────────────────────
   const handleFinalPaymentSubmit = async () => {
     if (saving.current || registrationUncertain) return;
+    if (!identityConfirmed) {
+      setError("Data jamaah belum dikonfirmasi atau telah berubah. Kembali ke langkah 1 untuk memeriksa dan mengonfirmasinya.");
+      return;
+    }
+    if (!packageConfirmed) {
+      setError("Pilihan paket belum dikonfirmasi atau telah berubah. Kembali ke langkah 2 untuk mengonfirmasinya.");
+      return;
+    }
+    if (!agreedToTerms) {
+      setError("Setujui pernyataan dan kebijakan layanan sebelum melanjutkan.");
+      return;
+    }
+    if (invalidCustomDp) {
+      setError("Nominal DP khusus harus minimal sebesar DP paket dan lebih kecil dari harga paket.");
+      return;
+    }
+    if (currency === "IDR" && paymentMethod === "bank_transfer" && !paymentProof) {
+      setError("Unggah bukti transfer sebelum menyelesaikan pembayaran.");
+      return;
+    }
+    if (currency === "IDR" && paymentMethod === "bank_transfer" &&
+        (paymentBankLoading || paymentBankError || !paymentBanks.length)) {
+      setError("Rekening resmi belum tersedia. Coba muat ulang sebelum membayar.");
+      return;
+    }
     const invalid = validateStep1();
     if (invalid) {
       setError(invalid);
@@ -482,33 +655,66 @@ const RegisterPage: React.FC = () => {
     saving.current = true;
     setIsSubmittingPayment(true);
     setError(null);
+    let registeredPath: string | null = null;
     try {
       const result = await registerFullPackage({
         package: selectedPaket,
         variant: selectedVariant,
         currency,
         payment_type: paymentType,
+        reuseExistingDocuments: { passport: reusablePassport, ktp: reusableKtp },
         identity: {
           full_name: formData.full_name.trim(),
-          ktp_number: nik,
-          ktp_photo: ktpPhoto!,
-          passport_photo: passportPhoto!,
+          ktp_number: "",
+          ktp_photo: ktpPhoto || undefined,
+          passport_photo: passportPhoto || undefined,
           phone: formData.phone.trim(),
           email: formData.email.trim(),
           gender: formData.gender,
           passport_number: formData.passport_number.trim().toUpperCase(),
           place_of_birth: formData.place_of_birth.trim(),
           date_of_birth: formData.date_of_birth,
-          domicile: pickupLocation.trim(),
+          domicile: "",
           profession_saudi: formData.profession_saudi.trim(),
           social_media_link: formData.social_media_link.trim(),
           emergency_contact_indonesia:
             formData.emergency_contact_indonesia.trim(),
         },
       });
-      if (result && active.current) navigate(result.paymentPath);
+      if (!result || !active.current) return;
+      registeredPath = result.paymentPath;
+      const invoiceNumber = useBookingStore.getState().currentInvoice?.invoice_number;
+      if (!invoiceNumber) throw Error("Invoice belum lengkap. Hubungi operator sebelum mendaftar ulang.");
+      if (paymentMethod === "manual_qris") {
+        navigate(result.paymentPath, { state: { paymentType, dpChoice, customDp, paymentMethod } });
+        return;
+      }
+      const amount = paymentType === "dp" && dpChoice === "custom" ? customDp : undefined;
+      let paymentResult: unknown;
+      if (currency === "IDR") {
+        const body = new FormData();
+        body.set("invoice_number", invoiceNumber);
+        body.set("payment_type", paymentType);
+        body.set("payment_method", "bank_transfer");
+        body.set("photo", paymentProof!);
+        if (amount) body.set("amount", amount);
+        paymentResult = await guestPaymentRequest({ invoice_number: invoiceNumber, payment_type: paymentType,
+          payment_method: "bank_transfer", amount }, "/v1/payment/upload-proof/", body);
+      } else {
+        const body = { invoice_number: invoiceNumber, payment_type: paymentType,
+          payment_method: paymentMethod, ...(amount ? { amount } : {}) };
+        paymentResult = await guestPaymentRequest(body, "/v1/jamaah/payment/select/", body);
+      }
+      if (!paymentResult || !active.current || useBookingStore.getState().currentInvoice?.invoice_number !== invoiceNumber) return;
+      navigate("/payment-status?method=" + (currency === "IDR" ? "transfer" : paymentMethod) +
+        "&invoice=" + encodeURIComponent(invoiceNumber));
     } catch (error) {
       if (active.current) {
+        if (registeredPath) {
+          toast.error("Pendaftaran tersimpan, tetapi pembayaran belum selesai. Lanjutkan melalui invoice yang sama.");
+          navigate(registeredPath, { state: { paymentType, dpChoice, customDp, paymentMethod, paymentProof } });
+          return;
+        }
         if (
           error instanceof Error &&
           error.message.startsWith("Pendaftaran tersimpan")
@@ -587,18 +793,6 @@ const RegisterPage: React.FC = () => {
                     <Ticket size={13} className="text-white/80" />
                     <span>PAKET TERPILIH</span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      document
-                        .getElementById("pilihan-paket-section")
-                        ?.scrollIntoView({ behavior: "smooth" });
-                    }}
-                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-medium text-white transition-all active:scale-95 cursor-pointer"
-                  >
-                    <span>Ubah Paket</span>
-                    <ChevronDown size={14} />
-                  </button>
                 </div>
 
                 {/* Package Name & Badge */}
@@ -677,16 +871,24 @@ const RegisterPage: React.FC = () => {
                     : "bg-gray-100 text-gray-400"
                 }`}
               >
-                {currentStep > 1 ? <Check size={16} strokeWidth={3} /> : "1"}
+                {currentStep > 1 && isDataComplete ? (
+                  <Check size={16} strokeWidth={3} />
+                ) : (
+                  "1"
+                )}
               </div>
               <div className="text-left">
                 <p className="text-xs sm:text-sm font-bold text-gray-900 leading-tight">
                   1. Lengkapi Data
                 </p>
                 <p
-                  className={`text-[11px] font-bold leading-tight mt-0.5 ${currentStep === 1 ? "text-[#B85D00]" : "text-emerald-700"}`}
+                  className={`text-[11px] font-bold leading-tight mt-0.5 ${currentStep === 1 ? "text-[#B85D00]" : isDataComplete ? "text-emerald-700" : "text-gray-400"}`}
                 >
-                  {currentStep === 1 ? "Sedang Diisi" : "Selesai"}
+                  {currentStep === 1
+                    ? "Sedang Diisi"
+                    : isDataComplete
+                      ? "Selesai"
+                      : "Belum Diisi"}
                 </p>
               </div>
             </div>
@@ -695,7 +897,9 @@ const RegisterPage: React.FC = () => {
             <div className="flex-1 mx-4 sm:mx-8 lg:mx-12 h-[2px] rounded-full bg-gray-200 overflow-hidden">
               <div
                 className={`h-full transition-all duration-300 ${
-                  currentStep >= 2 ? "bg-brand-primary w-full" : "w-0"
+                  currentStep >= 2 && isDataComplete
+                    ? "bg-brand-primary w-full"
+                    : "w-0"
                 }`}
               />
             </div>
@@ -719,7 +923,11 @@ const RegisterPage: React.FC = () => {
                     : "bg-gray-100 text-gray-500"
                 }`}
               >
-                {currentStep > 2 ? <Check size={16} strokeWidth={3} /> : "2"}
+                {currentStep > 2 && quote ? (
+                  <Check size={16} strokeWidth={3} />
+                ) : (
+                  "2"
+                )}
               </div>
               <div className="text-left">
                 <p
@@ -731,7 +939,7 @@ const RegisterPage: React.FC = () => {
                   className={`text-[11px] leading-tight mt-0.5 ${
                     currentStep === 2
                       ? "text-[#B85D00] font-bold"
-                      : currentStep > 2
+                      : currentStep > 2 && quote
                         ? "text-emerald-700 font-bold"
                         : "text-gray-400 font-medium"
                   }`}
@@ -739,7 +947,9 @@ const RegisterPage: React.FC = () => {
                   {currentStep === 2
                     ? "Sedang Diproses"
                     : currentStep > 2
-                      ? "Selesai"
+                      ? quote
+                        ? "Selesai"
+                        : "Belum Dipilih"
                       : "Selanjutnya"}
                 </p>
               </div>
@@ -749,7 +959,9 @@ const RegisterPage: React.FC = () => {
             <div className="flex-1 mx-4 sm:mx-8 lg:mx-12 h-[2px] rounded-full bg-gray-200 overflow-hidden">
               <div
                 className={`h-full transition-all duration-300 ${
-                  currentStep >= 3 ? "bg-brand-primary w-full" : "w-0"
+                  currentStep >= 3 && isDataComplete && quote
+                    ? "bg-brand-primary w-full"
+                    : "w-0"
                 }`}
               />
             </div>
@@ -764,8 +976,7 @@ const RegisterPage: React.FC = () => {
                     window.scrollTo({ top: 420, behavior: "smooth" });
                     return;
                   }
-                  setCurrentStep(3);
-                  window.scrollTo({ top: 400, behavior: "smooth" });
+                  handleProceedToStep2();
                 } else if (currentStep === 2) {
                   handleProceedToStep3();
                 } else {
@@ -833,7 +1044,11 @@ const RegisterPage: React.FC = () => {
                     : "bg-gray-100 text-gray-400 ring-4 ring-white"
                 }`}
               >
-                {currentStep > 1 ? <Check size={14} strokeWidth={3} /> : "1"}
+                {currentStep > 1 && isDataComplete ? (
+                  <Check size={14} strokeWidth={3} />
+                ) : (
+                  "1"
+                )}
               </div>
               <p
                 className={`text-[11px] font-bold leading-tight mt-1.5 ${currentStep === 1 ? "text-gray-900" : "text-gray-600"}`}
@@ -841,9 +1056,13 @@ const RegisterPage: React.FC = () => {
                 1. Data Diri
               </p>
               <p
-                className={`text-[10px] font-bold leading-tight mt-0.5 ${currentStep === 1 ? "text-[#B85D00]" : "text-emerald-700"}`}
+                className={`text-[10px] font-bold leading-tight mt-0.5 ${currentStep === 1 ? "text-[#B85D00]" : isDataComplete ? "text-emerald-700" : "text-gray-400"}`}
               >
-                {currentStep === 1 ? "Sedang Diisi" : "Selesai"}
+                {currentStep === 1
+                  ? "Sedang Diisi"
+                  : isDataComplete
+                    ? "Selesai"
+                    : "Belum Diisi"}
               </p>
             </div>
 
@@ -866,7 +1085,11 @@ const RegisterPage: React.FC = () => {
                     : "bg-gray-100 text-gray-400 ring-4 ring-white"
                 }`}
               >
-                {currentStep > 2 ? <Check size={14} strokeWidth={3} /> : "2"}
+                {currentStep > 2 && quote ? (
+                  <Check size={14} strokeWidth={3} />
+                ) : (
+                  "2"
+                )}
               </div>
               <p
                 className={`text-[11px] font-bold leading-tight mt-1.5 ${currentStep === 2 ? "text-gray-900" : "text-gray-500"}`}
@@ -877,7 +1100,7 @@ const RegisterPage: React.FC = () => {
                 className={`text-[10px] leading-tight mt-0.5 ${
                   currentStep === 2
                     ? "text-[#B85D00] font-bold"
-                    : currentStep > 2
+                    : currentStep > 2 && quote
                       ? "text-emerald-700 font-bold"
                       : "text-gray-400 font-medium"
                 }`}
@@ -885,7 +1108,9 @@ const RegisterPage: React.FC = () => {
                 {currentStep === 2
                   ? "Diproses"
                   : currentStep > 2
-                    ? "Selesai"
+                    ? quote
+                      ? "Selesai"
+                      : "Belum Dipilih"
                     : "Selanjutnya"}
               </p>
             </div>
@@ -900,8 +1125,7 @@ const RegisterPage: React.FC = () => {
                     window.scrollTo({ top: 420, behavior: "smooth" });
                     return;
                   }
-                  setCurrentStep(3);
-                  window.scrollTo({ top: 400, behavior: "smooth" });
+                  handleProceedToStep2();
                 } else if (currentStep === 2) {
                   handleProceedToStep3();
                 } else {
@@ -944,108 +1168,26 @@ const RegisterPage: React.FC = () => {
         id="pilihan-paket-section"
         className="max-w-[1280px] w-full mx-auto px-5 sm:px-8 lg:px-12 mt-10 mb-20 flex-1"
       >
-        <section
-          className="bg-white border border-gray-200 rounded-[26px] p-5 sm:p-6 mb-6 space-y-4"
-          aria-label="Pilihan Full Package"
-        >
-          <h2 className="font-serif font-bold text-xl text-brand-primary">
-            Pilih Paket, Program & Mata Uang
-          </h2>
-          {isFetchingPaket ? (
-            <p role="status" className="text-sm text-gray-500">
-              Memuat paket yang tersedia…
+        {currentStep > 1 && !isDataComplete && !existingRegistration && (
+          <section
+            role="status"
+            className="mb-6 flex flex-col gap-3 rounded-2xl border border-amber-200/70 bg-amber-50/80 p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <p className="text-xs leading-relaxed text-amber-900">
+              Anda dapat meninjau tahap ini. Lengkapi data jamaah serta pilihan
+              paket dan mata uang sebelum mengirim pendaftaran.
             </p>
-          ) : catalogError ? (
-            <div role="alert" className="text-sm text-rose-700 space-y-3">
-              <p>{catalogError}</p>
+            <div className="flex shrink-0 flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => setCatalogAttempt(catalogAttempt + 1)}
-                className="px-4 py-2 rounded-xl bg-brand-primary text-white"
+                onClick={() => setCurrentStep(1)}
+                className="min-h-11 rounded-xl bg-white px-4 py-2 text-xs font-bold text-brand-primary"
               >
-                Coba Lagi
+                Lengkapi Data Jamaah
               </button>
             </div>
-          ) : !eligiblePackages.length ? (
-            <div role="status" className="space-y-3 text-sm">
-              <p>
-                Belum ada paket Full Package aktif yang tersedia untuk
-                pendaftaran.
-              </p>
-              <button
-                type="button"
-                onClick={() => navigate("/jadwal-bus")}
-                className="px-4 py-3 rounded-xl bg-brand-primary text-white"
-              >
-                Pilih Layanan Lain
-              </button>
-            </div>
-          ) : (
-            <>
-              <label className="block font-bold text-xs text-gray-600">
-                Paket Full Package
-                <select
-                  aria-label="Paket Full Package"
-                  disabled={isSubmittingPayment}
-                  value={selectedPaket?.id ?? ""}
-                  onChange={(event) => {
-                    const item = eligiblePackages.find(
-                      (pkg) => String(pkg.id) === event.target.value,
-                    );
-                    if (item) setSelectedPaket(item);
-                  }}
-                  className="mt-2 w-full border border-gray-200 rounded-xl p-3 text-sm"
-                >
-                  <option value="" disabled>
-                    Pilih paket yang tersedia
-                  </option>
-                  {eligiblePackages.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {selectedPaket && (
-                <label className="block font-bold text-xs text-gray-600">
-                  Program Full Package
-                  <select
-                    aria-label="Program Full Package"
-                    disabled={isSubmittingPayment}
-                    value={selectedVariant?.id ?? ""}
-                    onChange={(event) => chooseVariant(event.target.value)}
-                    className="mt-2 w-full border border-gray-200 rounded-xl p-3 text-sm"
-                  >
-                    <option value="" disabled>
-                      Pilih varian aktif
-                    </option>
-                    {variants.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {selectedVariant && (
-                <RegistrationCurrency
-                  variant={selectedVariant}
-                  value={currency}
-                  onChange={(value) => {
-                    setCurrency(value);
-                    setPaymentType("full");
-                  }}
-                  disabled={isSubmittingPayment}
-                />
-              )}
-              {quoteError && (
-                <p role="status" className="text-xs text-amber-800">
-                  {quoteError}
-                </p>
-              )}
-            </>
-          )}
-        </section>
+          </section>
+        )}
         {existingRegistration ? (
           <section className="bg-white border border-gray-200 rounded-3xl p-6 space-y-4">
             <h2 className="font-serif font-bold text-xl text-brand-primary">
@@ -1063,17 +1205,13 @@ const RegisterPage: React.FC = () => {
               Lanjut ke Invoice
             </button>
           </section>
-        ) : !selectedPaket ? (
-          <p role="status" className="text-sm text-gray-600">
-            Pilih paket yang tersedia untuk melengkapi pendaftaran.
-          </p>
         ) : currentStep === 1 ? (
           /* ── STEP 1: FORMULIR LENGKAPI DATA DIRI & PASPOR JAMAAH (SESUAI REFERENSI PILIHAN_LENGKAPI DATA.PNG) ── */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-in fade-in duration-300">
             {/* ── KOLOM KIRI (7 SPAN): FORMULIR DATA JAMAAH (4 CARD) ── */}
             <div className="lg:col-span-7 space-y-6">
               {/* Header Step 2 (Konsisten dengan Header Step 1 & Tata Letak Halaman) */}
-              <div className="flex items-center justify-between pb-1">
+              <div className="flex items-center justify-between gap-3 pb-1">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-brand-primary/10 flex items-center justify-center text-brand-primary">
                     <FileText size={18} />
@@ -1082,74 +1220,11 @@ const RegisterPage: React.FC = () => {
                     Lengkapi Data Diri & Paspor
                   </h2>
                 </div>
-                <span className="text-xs font-semibold text-gray-500 bg-gray-100 px-3 py-1 rounded-full border border-gray-200/60">
+                <span className="shrink-0 whitespace-nowrap text-[10px] sm:text-xs font-semibold text-gray-500 bg-gray-100 px-2.5 sm:px-3 py-1 rounded-full border border-gray-200/60">
                   Langkah 1 dari 3
                 </span>
               </div>
 
-              <section
-                className="bg-white border border-gray-200 rounded-[26px] p-6 space-y-4"
-                aria-label="Identitas sesuai KTP"
-              >
-                <label className="block text-xs font-bold text-gray-600">
-                  NIK sesuai KTP
-                  <input
-                    aria-label="NIK sesuai KTP"
-                    value={nik}
-                    onChange={(event) =>
-                      setNik(event.target.value.replace(/\D/g, ""))
-                    }
-                    inputMode="numeric"
-                    maxLength={16}
-                    className="mt-2 w-full border border-gray-200 rounded-xl p-3"
-                  />
-                </label>
-                <label className="block text-xs font-bold text-gray-600">
-                  Tempat lahir sesuai identitas
-                  <input
-                    aria-label="Tempat lahir sesuai identitas"
-                    value={formData.place_of_birth}
-                    onChange={(event) =>
-                      setFormData({
-                        ...formData,
-                        place_of_birth: event.target.value,
-                      })
-                    }
-                    className="mt-2 w-full border border-gray-200 rounded-xl p-3"
-                  />
-                </label>
-                <label className="block text-xs font-bold text-gray-600">
-                  Email (opsional)
-                  <input
-                    type="email"
-                    aria-label="Email (opsional)"
-                    value={formData.email}
-                    onChange={(event) =>
-                      setFormData({ ...formData, email: event.target.value })
-                    }
-                    className="mt-2 w-full border border-gray-200 rounded-xl p-3"
-                  />
-                </label>
-                <label className="block text-xs font-bold text-gray-600">
-                  Foto KTP asli (JPG/PNG/WEBP, maksimal 10 MB)
-                  <input
-                    aria-label="Foto KTP asli"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (file && validateImage(file)) setKtpPhoto(file);
-                      event.target.value = "";
-                    }}
-                    className="mt-2 block w-full text-sm"
-                  />
-                </label>
-                {ktpPhoto && (
-                  <p className="text-xs text-emerald-700 break-all">
-                    {ktpPhoto.name}
-                  </p>
-                )}
-              </section>
               {/* CARD 1: DATA IDENTITAS JAMAAH */}
               <div className="bg-white rounded-[26px] p-6 sm:p-7 border border-gray-200/80 shadow-[0_10px_30px_rgba(0,0,0,0.04)] space-y-5">
                 {/* Header Card 1 */}
@@ -1170,20 +1245,20 @@ const RegisterPage: React.FC = () => {
 
                 {/* Form Fields Card 1 */}
                 <div className="space-y-4 pt-1">
-                  {/* Field 1 (Paling Atas): Nomor Paspor & Tombol Cek Database */}
-                  <div className="space-y-1.5 p-4 rounded-2xl bg-gradient-to-br from-amber-50/50 via-white to-brand-primary/5 border border-brand-primary/20 shadow-xs">
+                  {/* Nomor Paspor & Pengecekan Database */}
+                  <div className="space-y-1.5">
                     <div className="flex items-center justify-between flex-wrap gap-1">
                       <label className="text-[11px] font-bold text-gray-800 uppercase tracking-wider flex items-center gap-1.5">
                         <FileText size={14} className="text-brand-primary" />
                         Nomor Paspor *
                       </label>
-                      <span className="text-[11px] text-gray-500 font-medium">
+                      <span className="sr-only">
                         Cek otomatis identitas di database
                       </span>
                     </div>
 
                     <div className="flex gap-2">
-                      <div className="relative flex-1">
+                      <div className="relative flex-1 min-w-0">
                         <FileText
                           size={18}
                           className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
@@ -1194,8 +1269,16 @@ const RegisterPage: React.FC = () => {
                           className="w-full bg-white border border-gray-200 rounded-xl py-3.5 pl-11 pr-4 outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all text-sm font-semibold text-gray-900 placeholder:text-gray-400 uppercase tracking-wider"
                           value={formData.passport_number}
                           onChange={(e) => {
-                            const val = e.target.value.toUpperCase();
-                            setFormData({ ...formData, passport_number: val });
+                            const val = e.target.value
+                              .replace(/\s+/g, "")
+                              .toUpperCase();
+                            passportLookupVersion.current += 1;
+                            setIsCheckingPassport(false);
+                            setExistingDocuments(null);
+                            setFormData({
+                              ...formData,
+                              passport_number: val,
+                            });
                             if (passportLookupStatus !== "idle") {
                               setPassportLookupStatus("idle");
                               setPassportLookupMsg("");
@@ -1218,6 +1301,7 @@ const RegisterPage: React.FC = () => {
 
                       <button
                         type="button"
+                        title="Cek data paspor"
                         onClick={() => handleCheckPassport()}
                         disabled={
                           isCheckingPassport || !formData.passport_number.trim()
@@ -1227,14 +1311,12 @@ const RegisterPage: React.FC = () => {
                         {isCheckingPassport ? (
                           <>
                             <Loader2 size={16} className="animate-spin" />
-                            <span className="hidden sm:inline">
-                              Memeriksa...
-                            </span>
+                            <span className="sm:sr-only">Memeriksa...</span>
                           </>
                         ) : (
                           <>
                             <Sparkles size={15} />
-                            <span>Cek Data</span>
+                            <span className="sm:sr-only">Cek Data</span>
                           </>
                         )}
                       </button>
@@ -1259,7 +1341,7 @@ const RegisterPage: React.FC = () => {
                           <div>
                             <p className="font-bold">{passportLookupMsg}</p>
                             <p className="text-[11px] text-emerald-700/90 mt-0.5">
-                              Data nama, tanggal lahir, kontak, dan alamat telah
+                              Data nama, tanggal lahir, dan kontak telah
                               disinkronkan. Anda dapat langsung melanjutkan atau
                               memperbarui jika diperlukan.
                             </p>
@@ -1284,70 +1366,60 @@ const RegisterPage: React.FC = () => {
                           </div>
                         </div>
                       )}
+                    {passportLookupStatus === "error" && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{passportLookupMsg}</p>}
                   </div>
 
-                  {/* 2 Kolom: Nama Lengkap & Kewarganegaraan */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {/* Nama Lengkap */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between flex-wrap gap-1">
-                        <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">
-                          Nama Lengkap (Sesuai Paspor) *
-                        </label>
-                      </div>
+                  {/* Nama Lengkap */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between flex-wrap gap-1">
+                      <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">
+                        Nama Lengkap (Sesuai Paspor) *
+                      </label>
+                    </div>
+                    <div className="relative">
+                      <User
+                        size={18}
+                        className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Contoh: MUHAMMAD FARHAN RIYADI"
+                        className="w-full bg-white border border-gray-200 rounded-xl py-3.5 pl-11 pr-4 outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all text-sm font-medium text-gray-900 placeholder:text-gray-400 uppercase"
+                        value={formData.full_name}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            full_name: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  <label className="block space-y-1.5">
+                      <span className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">
+                        Tempat lahir sesuai identitas *
+                      </span>
                       <div className="relative">
-                        <User
+                        <MapPin
+                          aria-hidden="true"
                           size={18}
                           className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
                         />
                         <input
-                          type="text"
-                          placeholder="Contoh: MUHAMMAD FARHAN RIYADI"
-                          className="w-full bg-white border border-gray-200 rounded-xl py-3.5 pl-11 pr-4 outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all text-sm font-medium text-gray-900 placeholder:text-gray-400 uppercase"
-                          value={formData.full_name}
-                          onChange={(e) =>
+                          aria-label="Tempat lahir sesuai identitas"
+                          value={formData.place_of_birth}
+                          onChange={(event) =>
                             setFormData({
                               ...formData,
-                              full_name: e.target.value,
+                              place_of_birth: event.target.value,
                             })
                           }
+                          placeholder="Kota tempat lahir"
+                          className="w-full bg-white border border-gray-200 rounded-xl py-3.5 pl-11 pr-4 outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all text-sm font-medium text-gray-900 placeholder:text-gray-400"
                         />
                       </div>
-                    </div>
-
-                    {/* Kewarganegaraan */}
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">
-                        Kewarganegaraan *
-                      </label>
-                      <div className="relative">
-                        <Globe
-                          size={18}
-                          className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                        />
-                        <select
-                          value={nationality}
-                          onChange={(e) => setNationality(e.target.value)}
-                          className="w-full bg-white border border-gray-200 rounded-xl py-3.5 pl-11 pr-10 outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all text-sm font-medium text-gray-900 appearance-none cursor-pointer"
-                        >
-                          <option value="Indonesia (Paspor RI)">
-                            Indonesia (Paspor RI)
-                          </option>
-                          <option value="Malaysia (Paspor Malaysia)">
-                            Malaysia (Paspor Malaysia)
-                          </option>
-                          <option value="Singapura (Paspor Singapura)">
-                            Singapura (Paspor Singapura)
-                          </option>
-                          <option value="Lainnya">Lainnya / WNA</option>
-                        </select>
-                        <ChevronDown
-                          size={16}
-                          className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                        />
-                      </div>
-                    </div>
-                  </div>
+                  </label>
 
                   {/* 2 Kolom: Tanggal Lahir & Jenis Kelamin */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
@@ -1440,6 +1512,35 @@ const RegisterPage: React.FC = () => {
                     </div>
                   </div>
 
+                  <label className="block space-y-1.5">
+                    <span className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">
+                      Email{" "}
+                      <span className="font-normal text-gray-400 normal-case">
+                        (opsional)
+                      </span>
+                    </span>
+                    <div className="relative">
+                      <Mail
+                        aria-hidden="true"
+                        size={18}
+                        className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                      />
+                      <input
+                        type="email"
+                        aria-label="Email (opsional)"
+                        value={formData.email}
+                        onChange={(event) =>
+                          setFormData({
+                            ...formData,
+                            email: event.target.value,
+                          })
+                        }
+                        placeholder="nama@email.com"
+                        className="w-full bg-white border border-gray-200 rounded-xl py-3.5 pl-11 pr-4 outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all text-sm font-medium text-gray-900 placeholder:text-gray-400"
+                      />
+                    </div>
+                  </label>
+
                   {/* Nomor WhatsApp */}
                   <div className="space-y-1.5">
                     <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">
@@ -1461,255 +1562,39 @@ const RegisterPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* CARD 2: INFORMASI DOKUMEN & VISA KSA */}
+              {/* CARD 2: UNGGAH DOKUMEN IDENTITAS */}
               <div className="bg-white rounded-[26px] p-6 sm:p-7 border border-gray-200/80 shadow-[0_10px_30px_rgba(0,0,0,0.04)] space-y-5">
-                {/* Header Card 2 */}
                 <div className="flex items-center gap-3.5 pb-3 border-b border-gray-100">
                   <div className="w-10 h-10 rounded-full bg-brand-primary flex items-center justify-center text-white shrink-0 shadow-sm">
                     <FileCheck size={20} />
                   </div>
                   <div>
                     <h2 className="text-lg sm:text-xl font-serif font-bold text-gray-900 tracking-tight">
-                      Informasi Dokumen & Visa KSA
+                      Unggah Dokumen Paspor & KTP
                     </h2>
-                    <p className="text-xs text-gray-500 font-light mt-0.5">
-                      Digunakan oleh petugas perbatasan Salwa untuk verifikasi
-                      kepatuhan overstay.
+                    <p className="text-xs text-gray-500 mt-0.5">
+                      Unggah foto paspor dan KTP secara terpisah untuk
+                      verifikasi identitas.
                     </p>
                   </div>
                 </div>
-
-                {/* Form Fields Card 2 */}
                 <div className="space-y-4 pt-1">
-                  {/* Tipe Visa KSA */}
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">
-                      Tipe Visa KSA Saat Ini *
-                    </label>
-                    <div className="relative">
-                      <FileText
-                        size={18}
-                        className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                      />
-                      <select
-                        value={visaType}
-                        onChange={(e) => setVisaType(e.target.value)}
-                        className="w-full bg-white border border-gray-200 rounded-xl py-3.5 pl-11 pr-10 outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all text-sm font-medium text-gray-900 appearance-none cursor-pointer"
-                      >
-                        <option value="Visa Umrah (Multiple / Single Entry 90 Hari)">
-                          Visa Umrah (Multiple / Single Entry 90 Hari)
-                        </option>
-                        <option value="Visa Turis (Tourist eVisa 90 Hari / 1 Tahun)">
-                          Visa Turis (Tourist eVisa 90 Hari / 1 Tahun)
-                        </option>
-                        <option value="Visa Kunjungan Pribadi (Personal Visit Visa)">
-                          Visa Kunjungan Pribadi (Personal Visit Visa)
-                        </option>
-                        <option value="Visa Ziarah Keluarga (Family Visit Visa)">
-                          Visa Ziarah Keluarga (Family Visit Visa)
-                        </option>
-                        <option value="Visa Kerja / Iqama Resmi">
-                          Visa Kerja / Iqama Resmi
-                        </option>
-                      </select>
-                      <ChevronDown
-                        size={16}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                      />
-                    </div>
-                  </div>
-
-                  {/* 2 Kolom: Tanggal Masuk Saudi & Estimasi Habis Stay */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-                    {/* Tanggal Masuk */}
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">
-                        Tanggal Masuk Saudi Terakhir *
-                      </label>
-                      <div className="relative">
-                        <Calendar
-                          size={18}
-                          className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                        />
-                        <input
-                          type="date"
-                          value={entryDateSaudi}
-                          onChange={(e) => setEntryDateSaudi(e.target.value)}
-                          className="w-full bg-white border border-gray-200 rounded-xl py-3.5 pl-11 pr-4 outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all text-sm font-medium text-gray-900"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Estimasi Habis Masa Stay */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-1">
-                        <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider truncate">
-                          Estimasi Habis Masa Stay *
-                        </label>
-                        <span className="text-[9px] font-bold text-[#A35D08] bg-[#FFF4E5] border border-[#FCE1B6] px-1.5 py-0.5 rounded tracking-wider shrink-0 uppercase">
-                          Cek Stempel Imigrasi
-                        </span>
-                      </div>
-                      <div className="relative">
-                        <Clock
-                          size={18}
-                          className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                        />
-                        <input
-                          type="date"
-                          value={stayExpiryDate}
-                          onChange={(e) => setStayExpiryDate(e.target.value)}
-                          className="w-full bg-white border border-gray-200 rounded-xl py-3.5 pl-11 pr-4 outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all text-sm font-medium text-gray-900"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Upload Foto Paspor & Lembar Visa */}
-                  <div className="space-y-2 pt-1">
-                    <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">
-                      Unggah Foto Paspor & Lembar Visa KSA *
-                    </label>
-
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      aria-label="Unggah foto paspor"
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          document
-                            .getElementById("passport_photo_step2")
-                            ?.click();
-                        }
-                      }}
-                      onClick={() =>
-                        document.getElementById("passport_photo_step2")?.click()
-                      }
-                      className={`relative rounded-2xl border-2 border-dashed p-7 text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
-                        passportPhoto
-                          ? "border-emerald-500/50 bg-emerald-50/20"
-                          : "border-gray-200 bg-[#FAF8F5] hover:bg-[#FAF5EC] hover:border-brand-primary/40"
-                      }`}
-                    >
-                      {passportPhoto ? (
-                        <div className="flex flex-col items-center">
-                          <div className="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center mb-2 shadow-md shadow-emerald-500/20">
-                            <CheckCircle2 size={24} />
-                          </div>
-                          <span className="text-sm font-bold text-emerald-900 max-w-sm truncate">
-                            {passportPhoto.name}
-                          </span>
-                          <span className="text-xs text-gray-500 mt-0.5">
-                            {(passportPhoto.size / 1024 / 1024).toFixed(2)} MB •
-                            Berkas Terpilih
-                          </span>
-                          <button
-                            type="button"
-                            className="mt-3 px-4 py-1.5 bg-brand-primary text-white rounded-lg text-xs font-bold hover:brightness-110 active:scale-95 transition-all"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setPassportPhoto(null);
-                            }}
-                          >
-                            Ganti Berkas
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="flex flex-col items-center text-center">
-                          <div className="w-12 h-12 rounded-full bg-brand-primary text-white flex items-center justify-center mb-3 shadow-md">
-                            <Upload size={22} />
-                          </div>
-                          <p className="text-sm font-medium text-gray-800">
-                            Tarik berkas foto paspor ke sini, atau{" "}
-                            <span className="text-brand-primary font-bold underline">
-                              Pilih File
-                            </span>
-                          </p>
-                          <p className="text-[11px] text-gray-400 mt-1 max-w-md">
-                            Dukungan format: JPG, PNG, atau WEBP (Ukuran
-                            maksimal 10 MB). Pastikan halaman identitas terbaca
-                            terang.
-                          </p>
-                        </div>
-                      )}
-
-                      <input
-                        id="passport_photo_step2"
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file && validateImage(file))
-                            setPassportPhoto(file);
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* CARD 3: TITIK JEMPUT & KEBUTUHAN KHUSUS */}
-              <div className="bg-white rounded-[26px] p-6 sm:p-7 border border-gray-200/80 shadow-[0_10px_30px_rgba(0,0,0,0.04)] space-y-5">
-                {/* Header Card 3 */}
-                <div className="flex items-center gap-3.5 pb-3 border-b border-gray-100">
-                  <div className="w-10 h-10 rounded-full bg-brand-primary flex items-center justify-center text-white shrink-0 shadow-sm">
-                    <MapPin size={20} />
-                  </div>
-                  <div>
-                    <h2 className="text-lg sm:text-xl font-serif font-bold text-gray-900 tracking-tight">
-                      Titik Jemput & Kebutuhan Khusus
-                    </h2>
-                    <p className="text-xs text-gray-500 font-light mt-0.5">
-                      Koordinasi penjemputan bagasi dan kesiapan kursi
-                      rombongan.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Form Fields Card 3 */}
-                <div className="space-y-4 pt-1">
-                  {/* Lokasi Titik Kumpul / Nama Hotel di Makkah */}
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">
-                      Lokasi Titik Kumpul / Nama Hotel di Makkah *
-                    </label>
-                    <div className="relative">
-                      <Building2
-                        size={18}
-                        className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Contoh: Hotel Retaj Al-Rayan / Basecamp Aziziyah Depan Masjid Bin Baz"
-                        className="w-full bg-white border border-gray-200 rounded-xl py-3.5 pl-11 pr-4 outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all text-sm font-medium text-gray-900 placeholder:text-gray-400"
-                        value={pickupLocation}
-                        onChange={(e) => setPickupLocation(e.target.value)}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Catatan Khusus / Permintaan Tambahan */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">
-                        Catatan Khusus / Permintaan Tambahan
-                      </label>
-                      <span className="text-[10px] font-bold text-gray-400 uppercase">
-                        OPSIONAL
-                      </span>
-                    </div>
-                    <textarea
-                      rows={3}
-                      disabled
-                      placeholder="Contoh: Membawa lansia dengan kursi roda lipat, kebutuhan menu bebas garam, atau konfirmasi koper ekstra..."
-                      className="w-full bg-white border border-gray-200 rounded-xl p-4 outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all text-sm font-medium text-gray-900 placeholder:text-gray-400 resize-none"
-                      value={specialNotes}
-                      onChange={(e) => setSpecialNotes(e.target.value)}
-                    />
-                    <p className="text-xs text-slate-500">Untuk menyampaikan catatan khusus, silakan hubungi admin melalui halaman <a href="/kontak" className="text-brand-primary underline">Kontak</a>.</p>
-                  </div>
+                  <RegistrationDocumentUpload
+                    label="Foto paspor"
+                    file={passportPhoto}
+                    existingUrl={reusablePassport ? existingDocuments?.passportPhoto : null}
+                    onSelect={(file) => {
+                      if (validateImage(file)) setPassportPhoto(file);
+                    }}
+                  />
+                  <RegistrationDocumentUpload
+                    label="Foto KTP asli"
+                    file={ktpPhoto}
+                    existingUrl={reusableKtp ? existingDocuments?.ktpPhoto : null}
+                    onSelect={(file) => {
+                      if (validateImage(file)) setKtpPhoto(file);
+                    }}
+                  />
                 </div>
               </div>
 
@@ -1799,6 +1684,21 @@ const RegisterPage: React.FC = () => {
 
             {/* ── KOLOM KANAN (5 SPAN): PANDUAN PENGISIAN & TRUST BADGES ── */}
             <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
+              {catalogError && (
+                <div
+                  role="alert"
+                  className="rounded-2xl border border-rose-100 bg-rose-50 p-4 text-xs text-rose-700"
+                >
+                  <p>{catalogError}</p>
+                  <button
+                    type="button"
+                    onClick={() => setCatalogAttempt((attempt) => attempt + 1)}
+                    className="mt-2 font-semibold underline"
+                  >
+                    Coba Muat Jadwal Lagi
+                  </button>
+                </div>
+              )}
               {/* CARD PANDUAN & SYARAT BERKAS */}
               <div className="bg-white rounded-[26px] p-6 sm:p-7 border border-gray-200/80 shadow-[0_10px_30px_rgba(0,0,0,0.04)] relative overflow-hidden space-y-5">
                 {/* Top Accent Bar */}
@@ -1962,7 +1862,7 @@ const RegisterPage: React.FC = () => {
             /* ── KOLOM KIRI (7 SPAN): PILIHAN PAKET TERSEDIA ── */}
             <div className="lg:col-span-7 space-y-5">
               {/* Header List */}
-              <div className="flex items-center justify-between pb-1">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-1">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-brand-primary/10 flex items-center justify-center text-brand-primary">
                     <SlidersHorizontal size={18} />
@@ -1976,15 +1876,67 @@ const RegisterPage: React.FC = () => {
                 </span>
               </div>
 
-              {/* Grid 4 Kartu Paket Atas (2 Kolom) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Kartu program dari katalog backend */}
+              {isFetchingPaket ? (
+                <p role="status" className="text-sm text-gray-500">
+                  Memuat program untuk jadwal terpilih…
+                </p>
+              ) : catalogError ? (
+                <div
+                  role="alert"
+                  className="rounded-2xl border border-rose-100 bg-rose-50 p-5 text-sm text-rose-700 space-y-3"
+                >
+                  <p>{catalogError}</p>
+                  <button
+                    type="button"
+                    onClick={() => setCatalogAttempt((attempt) => attempt + 1)}
+                    className="font-bold underline"
+                  >
+                    Coba Lagi
+                  </button>
+                </div>
+              ) : !selectedPaket ? (
+                <div className="rounded-[22px] border border-gray-200 bg-white p-5 space-y-4">
+                  <p className="text-sm text-gray-600">
+                    Pilih jadwal Exit Qatar terlebih dahulu agar program yang
+                    tersedia sesuai dengan tanggal keberangkatan Anda.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/jadwal-bus")}
+                    className="rounded-xl bg-brand-primary px-4 py-3 text-sm font-bold text-white"
+                  >
+                    Pilih Jadwal Keberangkatan
+                  </button>
+                </div>
+              ) : null}
+              <div
+                className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+                role="radiogroup"
+                aria-label="Pilihan program Full Package"
+              >
                 {packageOptions.map((pkg) => {
                   const isSelected = selectedPackageId === pkg.id;
+                  const isWideCard =
+                    packageOptions.length > 2 &&
+                    packageOptions.length % 2 === 1 &&
+                    pkg.id === packageOptions.at(-1)?.id;
                   return (
                     <div
                       key={pkg.id}
+                      role="radio"
+                      aria-checked={isSelected}
+                      aria-label={pkg.name}
+                      tabIndex={0}
                       onClick={() => chooseVariant(pkg.id)}
-                      className={`relative rounded-[22px] p-5 cursor-pointer transition-all duration-200 border-2 flex flex-col justify-between ${
+                      onKeyDown={(event) => {
+                        if (event.target !== event.currentTarget) return;
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          chooseVariant(pkg.id);
+                        }
+                      }}
+                      className={`relative min-w-0 min-h-[340px] rounded-[22px] p-5 cursor-pointer transition-all duration-200 border-2 flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-primary ${isWideCard ? "sm:col-span-2" : ""} ${
                         isSelected
                           ? "bg-white border-brand-primary shadow-lg shadow-brand-primary/10 ring-2 ring-brand-primary/15"
                           : "bg-white border-gray-200/80 hover:border-gray-300 hover:shadow-sm"
@@ -2029,7 +1981,14 @@ const RegisterPage: React.FC = () => {
                         </p>
 
                         {/* Fitur Fasilitas (Grid Box Abu Lembut) */}
-                        <div className="bg-[#FAF8F5] rounded-xl p-3 mt-4 space-y-2 border border-gray-100">
+                        <div className="bg-[#FAF8F5] rounded-xl p-3 mt-4 min-h-[112px] space-y-2 border border-gray-100">
+                          {pkg.features.length === 0 && (
+                            <p className="text-xs text-gray-500 leading-relaxed">
+                              Rincian fasilitas belum dicantumkan oleh operator.
+                              Hubungi kami untuk memastikan layanan dalam
+                              program ini.
+                            </p>
+                          )}
                           {pkg.features.map((feat, idx) => (
                             <div
                               key={idx}
@@ -2037,7 +1996,7 @@ const RegisterPage: React.FC = () => {
                             >
                               <span className="shrink-0">{feat.icon}</span>
                               <span
-                                className={`font-medium truncate ${
+                                className={`font-medium leading-relaxed break-words ${
                                   feat.isCross
                                     ? "text-gray-400 line-through"
                                     : "text-gray-700"
@@ -2066,8 +2025,8 @@ const RegisterPage: React.FC = () => {
                               {pkg.bottomRightTag}
                             </span>
                           ) : (
-                            <span className="text-xs font-semibold text-gray-500 hover:text-gray-800 flex items-center gap-0.5">
-                              Rincian <ChevronDown size={14} />
+                            <span className="text-[10px] font-semibold text-gray-500">
+                              {isSelected ? "Terpilih" : "Pilih program"}
                             </span>
                           )}
                         </div>
@@ -2082,7 +2041,7 @@ const RegisterPage: React.FC = () => {
             <div className="lg:col-span-5 lg:sticky lg:top-24">
               <div className="bg-white rounded-[26px] p-6 sm:p-7 border border-gray-200/80 shadow-[0_10px_30px_rgba(0,0,0,0.04)] space-y-5">
                 {/* Header Ringkasan */}
-                <div className="flex items-center justify-between pb-4 border-b border-gray-100">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-100">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-brand-primary/10 flex items-center justify-center text-brand-primary">
                       <FileText size={20} />
@@ -2150,6 +2109,13 @@ const RegisterPage: React.FC = () => {
                     FASILITAS TERMASUK
                   </p>
                   <div className="grid grid-cols-2 gap-2 text-xs">
+                    {currentPackageOption.includedFacilities.length === 0 && (
+                      <p className="col-span-2 rounded-xl bg-[#FAF8F5] p-3 text-xs leading-relaxed text-gray-500">
+                        {selectedVariant
+                          ? "Rincian fasilitas belum tersedia dari operator. Silakan konfirmasi sebelum mendaftar."
+                          : "Pilih program untuk melihat fasilitas yang disediakan operator."}
+                      </p>
+                    )}
                     {currentPackageOption.includedFacilities.map((fac, idx) => (
                       <div
                         key={idx}
@@ -2159,13 +2125,18 @@ const RegisterPage: React.FC = () => {
                           size={14}
                           className="text-emerald-600 shrink-0"
                         />
-                        <span className="truncate font-medium">{fac}</span>
+                        <span className="min-w-0 break-words leading-relaxed font-medium">
+                          {fac}
+                        </span>
                       </div>
                     ))}
                   </div>
                 </div>
 
                 {/* Rincian Harga & Total */}
+                <p className="text-xs leading-relaxed text-slate-600">
+                  Mata uang tagihan dipilih pada langkah pembayaran. Tarif SAR dan IDR yang tersedia ditampilkan pada kartu program.
+                </p>
                 <div className="border-t border-gray-100 pt-4 space-y-2 text-xs">
                   <div className="flex justify-between items-center text-gray-600">
                     <span>Harga Paket (1 Orang)</span>
@@ -2230,7 +2201,7 @@ const RegisterPage: React.FC = () => {
                       setCurrentStep(1);
                       window.scrollTo({ top: 400, behavior: "smooth" });
                     }}
-                    className="w-full py-2 text-xs font-semibold text-gray-500 text-white transition-colors text-center block cursor-pointer"
+                    className="w-full rounded-lg bg-brand-primary py-3 px-3 text-xs font-semibold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary transition-colors text-center block cursor-pointer"
                   >
                     ← Kembali ke Lengkapi Data
                   </button>
@@ -2239,105 +2210,185 @@ const RegisterPage: React.FC = () => {
             </div>
           </div>
         ) : (
-          <section className="max-w-2xl mx-auto bg-white border border-gray-200 rounded-[26px] p-6 sm:p-7 space-y-5 shadow-sm">
-            <h2 className="text-2xl font-serif font-bold text-brand-primary">
-              Konfirmasi Pendaftaran Full Package
-            </h2>
-            <p className="font-bold text-gray-900">
-              {selectedPaket?.name} — {selectedVariant?.name}
-            </p>
-            <p className="text-sm text-gray-600">
-              {formData.full_name} • {formData.passport_number}
-            </p>
-            <dl className="space-y-3 text-sm">
-              <div className="flex justify-between gap-4">
-                <dt>Estimasi harga varian ({currency})</dt>
-                <dd className="font-bold">
-                  {quote
-                    ? formatMoney(quote.price, quote.currency)
-                    : "Tarif belum tersedia"}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt>DP sesuai tarif backend</dt>
-                <dd className="font-bold">
-                  {quote?.dp
-                    ? formatMoney(quote.dp, quote.currency)
-                    : "Tidak tersedia"}
-                </dd>
-              </div>
-            </dl>
-            <fieldset
-              disabled={isSubmittingPayment || isLoading}
-              className="space-y-3"
-            >
-              <legend className="font-bold text-sm mb-3">
-                Rencana pembayaran
-              </legend>
-              <label className="flex items-center gap-3 text-sm">
-                <input
-                  type="radio"
-                  name="full-package-payment"
-                  checked={paymentType === "full"}
-                  onChange={() => setPaymentType("full")}
-                />
-                Lunas sesuai invoice
-              </label>
-              {quote?.dp && (
-                <label className="flex items-center gap-3 text-sm">
-                  <input
-                    type="radio"
-                    name="full-package-payment"
-                    checked={paymentType === "dp"}
-                    onChange={() => setPaymentType("dp")}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start animate-in fade-in duration-300">
+            <div className="lg:col-span-7 space-y-5">
+              {selectedVariant && (
+                <section className="rounded-[26px] border border-gray-200/80 bg-white p-5 sm:p-7 shadow-[0_10px_30px_rgba(0,0,0,0.04)]">
+                  <RegistrationCurrency
+                    variant={selectedVariant}
+                    value={currency}
+                    onChange={(value) => {
+                      setCurrency(value);
+                      setPaymentType("full");
+                      setDpChoice("standard");
+                      setCustomDp("");
+                      setPaymentMethod(value === "SAR" ? "cash" : "bank_transfer");
+                      setPaymentProof(null);
+                      setError(null);
+                    }}
+                    disabled={isSubmittingPayment}
                   />
-                  DP sesuai invoice ({formatMoney(quote.dp, quote.currency)})
-                </label>
+                  {!quote && <p role="status" className="mt-3 text-xs text-amber-800">{currency ? quoteError : "Pilih mata uang tagihan untuk melihat nominal pembayaran."}</p>}
+                </section>
               )}
-            </fieldset>
-            <p className="text-xs text-gray-500 leading-relaxed">
-              Estimasi dari tarif backend untuk varian dan mata uang yang
-              dipilih. Invoice server menjadi acuan final. Setelah pendaftaran
-              diterima, pilih metode pembayaran yang tersedia di halaman
-              invoice: tunai untuk SAR, transfer/QRIS manual untuk IDR.
-            </p>
-            {error && (
-              <p
-                role="alert"
-                className="text-sm text-rose-700 bg-rose-50 border border-rose-100 rounded-xl p-4"
-              >
-                {error}
-              </p>
-            )}
-            <button
-              type="button"
-              disabled={
-                isSubmittingPayment ||
-                isLoading ||
-                !quote ||
-                registrationUncertain
-              }
-              onClick={handleFinalPaymentSubmit}
-              className="w-full btn-gradient-primary text-white rounded-2xl px-6 py-4 font-bold disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              {isSubmittingPayment ? (
-                <>
-                  <Loader2 className="animate-spin" size={18} />
-                  Memproses…
-                </>
-              ) : (
-                "Daftar & Buka Invoice"
-              )}
-            </button>
-            <button
-              type="button"
-              disabled={isSubmittingPayment}
-              onClick={() => setCurrentStep(2)}
-              className="w-full py-3 text-sm font-semibold text-gray-700"
-            >
-              Kembali ke pilihan paket
-            </button>
-          </section>
+              <section className="rounded-[26px] border border-gray-200/80 bg-white p-5 sm:p-7 shadow-[0_10px_30px_rgba(0,0,0,0.04)] space-y-5">
+                <div className="flex items-start gap-3.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-primary text-xs font-bold text-white">1</span>
+                  <div>
+                    <h2 className="font-serif text-lg font-bold text-gray-900 sm:text-xl">Pilih Tipe Pembayaran</h2>
+                    <p className="mt-1 text-xs leading-relaxed text-gray-500">Pilih pembayaran lunas atau uang muka sesuai tarif program.</p>
+                  </div>
+                </div>
+                <fieldset disabled={isSubmittingPayment || isLoading} className={`grid gap-3 ${quote?.dp ? "sm:grid-cols-2" : "grid-cols-1"}`}>
+                  <legend className="sr-only">Rencana pembayaran</legend>
+                  {quote?.dp && (
+                    <label className={`flex min-h-32 cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 transition-colors focus-within:ring-2 focus-within:ring-brand-primary/30 ${paymentType === "dp" ? "border-brand-primary bg-[#FFFDF9]" : "border-gray-200 bg-white hover:border-brand-primary/40"}`}>
+                      <input type="radio" name="full-package-payment" checked={paymentType === "dp"} onChange={() => setPaymentType("dp")} className="mt-1 accent-brand-primary" />
+                      <span className="space-y-2">
+                        <span className="block text-sm font-bold text-gray-900">Bayar DP</span>
+                        <span className="block text-xs leading-relaxed text-gray-500">Pembayaran awal sesuai nominal DP yang ditetapkan untuk program ini.</span>
+                        <span className="block text-sm font-bold text-brand-primary">{formatMoney(quote.dp, quote.currency)}</span>
+                      </span>
+                    </label>
+                  )}
+                  <label className={`flex min-h-32 cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 transition-colors focus-within:ring-2 focus-within:ring-brand-primary/30 ${paymentType === "full" ? "border-brand-primary bg-[#FFFDF9]" : "border-gray-200 bg-white hover:border-brand-primary/40"}`}>
+                    <input type="radio" name="full-package-payment" checked={paymentType === "full"} onChange={() => setPaymentType("full")} className="mt-1 accent-brand-primary" />
+                    <span className="space-y-2">
+                      <span className="block text-sm font-bold text-gray-900">Bayar Lunas</span>
+                      <span className="block text-xs leading-relaxed text-gray-500">Selesaikan seluruh tagihan melalui invoice resmi setelah mendaftar.</span>
+                      <span className="block text-sm font-bold text-brand-primary">{quote ? formatMoney(quote.price, quote.currency) : "Tarif belum tersedia"}</span>
+                    </span>
+                  </label>
+                </fieldset>
+                {!quote?.dp && quote && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">Opsi DP tidak tersedia untuk varian dan mata uang ini.</p>}
+                <div className="space-y-3 rounded-2xl border border-amber-200 bg-[#FFFBF2] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 pb-3">
+                    <h3 className="text-xs font-bold uppercase tracking-wide text-brand-primary">Nominal Pembayaran Uang Muka</h3>
+                    <span className="rounded-full bg-white px-2 py-1 text-[10px] font-semibold text-gray-500">Sesuai tarif invoice</span>
+                  </div>
+                  {quote?.dp && paymentType === "dp" ? <>
+                    <div className="grid gap-2">
+                      <label className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border-2 bg-white p-3 text-xs ${dpChoice === "standard" ? "border-brand-primary" : "border-gray-200"}`}>
+                        <span className="flex items-center gap-2"><input type="radio" name="dp-choice" checked={dpChoice === "standard"} onChange={() => { setPaymentType("dp"); setDpChoice("standard"); setCustomDp(""); }} className="accent-brand-primary" /> DP Standar</span>
+                        <strong>{formatMoney(quote.dp, quote.currency)}</strong>
+                      </label>
+                      <label className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 bg-white p-3 text-xs ${dpChoice === "custom" ? "border-brand-primary" : "border-gray-200"}`}>
+                        <input type="radio" name="dp-choice" checked={dpChoice === "custom"} onChange={() => { setPaymentType("dp"); setDpChoice("custom"); if (currency === "IDR") setPaymentMethod("bank_transfer"); }} className="accent-brand-primary" /> Nominal DP Lainnya
+                      </label>
+                    </div>
+                    {dpChoice === "custom" && <>
+                      <fieldset className="space-y-2"><legend className="text-xs font-bold text-gray-700">Mata uang DP dan invoice</legend><p className="text-[11px] text-gray-500">Mata uang terkunci setelah pendaftaran dikirim. Tarif mengikuti pilihan paket pada setiap mata uang.</p>
+                        <div className="grid gap-2 sm:grid-cols-2">{(["IDR", "SAR"] as const).map((choice) => {
+                          const rate = registrationRate(selectedVariant, choice);
+                          const minimum = selectedVariant?.[choice === "IDR" ? "dp_amount_idr" : "dp_amount_sar"];
+                          return <label key={choice} className={`flex items-center gap-2 rounded-xl border p-3 text-xs ${currency === choice ? "border-brand-primary bg-white" : "border-gray-200"}`}><input type="radio" name="custom-dp-currency" checked={currency === choice} disabled={!rate || !minimum} onChange={() => { setCurrency(choice); setCustomDp(""); setPaymentProof(null); }} className="accent-brand-primary" />{choice} {minimum ? `· min. ${formatMoney(minimum, choice)}` : "· tidak tersedia"}</label>;
+                        })}</div>
+                      </fieldset>
+                      <label className="block text-xs font-semibold text-gray-700">Nominal DP ({quote.currency})<input type="text" inputMode="decimal" value={customDp} onChange={(event) => setCustomDp(event.target.value)} placeholder={`Minimal ${formatMoney(quote.dp, quote.currency)}`} className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 outline-none focus:border-brand-primary" />{invalidCustomDp && customDp && <span className="mt-1 block text-red-700">Minimal DP sesuai tarif dan lebih kecil dari harga paket.</span>}</label>
+                    </>}
+                    <div className="space-y-2 border-t border-amber-100 pt-3 text-xs text-gray-600">
+                      <div className="flex justify-between gap-3"><span>DP dibayar setelah invoice tersedia</span><strong className="text-brand-primary">{invalidCustomDp ? "Periksa nominal" : formatMoney(displayedPaymentAmount, quote.currency)}</strong></div>
+                      <div className="flex justify-between gap-3"><span>Sisa tagihan setelah DP terverifikasi</span><strong>{invalidCustomDp || !displayedRemaining ? "—" : formatMoney(displayedRemaining, quote.currency)}</strong></div>
+                    </div>
+                  </> : <p className="text-xs text-gray-600">{quote?.dp ? "Pilih Bayar DP untuk mengatur nominal uang muka." : quote ? "DP tidak tersedia untuk pilihan ini. Gunakan pembayaran lunas." : "Pilih varian dan mata uang untuk melihat tarif DP."}</p>}
+                </div>
+              </section>
+
+              <section className="rounded-[26px] border border-gray-200/80 bg-white p-5 sm:p-7 shadow-[0_10px_30px_rgba(0,0,0,0.04)] space-y-5">
+                <div className="flex items-start gap-3.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-primary text-xs font-bold text-white">2</span>
+                  <div>
+                    <h2 className="font-serif text-lg font-bold text-gray-900 sm:text-xl">Metode Pembayaran</h2>
+                    <p className="mt-1 text-xs leading-relaxed text-gray-500">Pilih metode yang tersedia untuk mata uang tagihan Anda.</p>
+                  </div>
+                </div>
+                {currency ? <div className="space-y-3">
+                  {(currency === "IDR" ? [
+                    { id: "bank_transfer" as const, title: "Transfer Bank Manual", description: "Gunakan rekening resmi dan kirim bukti pada invoice.", icon: Building2 },
+                    ...(paymentType === "dp" && dpChoice === "custom" ? [] : [{ id: "manual_qris" as const, title: "QRIS Manual", description: "QRIS dibuat dari nominal invoice setelah pendaftaran.", icon: QrCode }]),
+                  ] : [
+                    { id: "cash" as const, title: "Tunai di Kantor", description: "Bayar kepada petugas setelah invoice tersedia.", icon: Banknote },
+                    { id: "bayar_di_tempat" as const, title: "Bayar di Tempat Keberangkatan", description: "Bayar kepada petugas, lalu unggah foto bukti setelah pembayaran dilakukan.", icon: Banknote },
+                  ]).map((option) => <label key={option.id} className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 transition-colors ${paymentMethod === option.id ? "border-brand-primary bg-[#FFFDF9]" : "border-gray-200 bg-white hover:border-brand-primary/40"}`}>
+                    <input type="radio" name="payment-method-preview" checked={paymentMethod === option.id} onChange={() => { setPaymentMethod(option.id); setPaymentProof(null); }} className="mt-1 accent-brand-primary" />
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-primary"><option.icon size={18} /></span>
+                    <span><strong className="block text-sm text-gray-900">{option.title}</strong><span className="mt-1 block text-xs leading-relaxed text-gray-500">{option.description}</span></span>
+                  </label>)}
+                </div> : <p className="rounded-xl bg-[#FAF8F5] p-4 text-sm text-gray-600">Pilih mata uang pada langkah sebelumnya untuk melihat metode pembayaran.</p>}
+                <p className="flex gap-2 rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900"><AlertCircle size={16} className="shrink-0" /> Instruksi dan nominal final selalu mengikuti invoice dari server.</p>
+              </section>
+
+              <section className="rounded-[26px] border border-gray-200/80 bg-white p-5 sm:p-7 shadow-[0_10px_30px_rgba(0,0,0,0.04)] space-y-4">
+                <div className="flex items-start gap-3.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-primary text-xs font-bold text-white">3</span>
+                  <div>
+                    <h2 className="font-serif text-lg font-bold text-gray-900 sm:text-xl">Rekening Resmi Misykat Group</h2>
+                    <p className="mt-1 text-xs leading-relaxed text-gray-500">Nomor rekening aktif diambil langsung dari backend.</p>
+                  </div>
+                </div>
+                {currency === "IDR" ? paymentBankLoading ? <p role="status" className="text-sm text-gray-500">Memuat rekening…</p> : paymentBankError ? <div className="space-y-2 text-sm text-red-700"><p role="alert">{paymentBankError}</p><button type="button" onClick={() => setPaymentBankAttempt((value) => value + 1)} className="font-bold underline">Coba lagi</button></div> : paymentBanks.length ? <div className="space-y-3">{paymentBanks.map((bank) => <div key={bank.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"><div className="min-w-0"><p className="text-[11px] font-bold uppercase text-gray-500">{bank.display_bank_name || bank.bank_name}</p><p className="mt-1 break-all font-mono text-base font-bold tracking-wide text-gray-900">{bank.account_number}</p><p className="mt-1 text-[11px] text-gray-500">a.n. {bank.account_holder_name}</p></div><button type="button" aria-label={`Salin rekening ${bank.display_bank_name || bank.bank_name}`} onClick={() => navigator.clipboard.writeText(bank.account_number).catch(() => setError("Gagal menyalin nomor rekening. Salin secara manual."))} className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-2 text-[11px] font-semibold text-gray-700 hover:border-brand-primary"><Copy size={13} /> Salin No. Rek</button></div>)}</div> : <p className="text-sm text-amber-900">Belum ada rekening aktif. Pilih metode lain atau hubungi operator.</p>
+                  : <p className="rounded-xl bg-[#FAF8F5] p-4 text-xs leading-relaxed text-gray-600">{currency === "SAR" ? "Pembayaran SAR dilakukan tunai sesuai instruksi pada invoice, tanpa rekening transfer." : "Pilih mata uang IDR untuk melihat rekening transfer."}</p>}
+                <p className="flex gap-2 rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900"><AlertCircle size={16} className="shrink-0" /> Pastikan nama penerima dan nominal pada instruksi invoice sebelum melakukan transfer.</p>
+              </section>
+
+              <section className="rounded-[26px] border border-gray-200/80 bg-white p-5 sm:p-7 shadow-[0_10px_30px_rgba(0,0,0,0.04)] space-y-4">
+                <div className="flex items-start gap-3.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-primary text-xs font-bold text-white">4</span>
+                  <div>
+                    <h2 className="font-serif text-lg font-bold text-gray-900 sm:text-xl">Unggah Bukti Transfer</h2>
+                    <p className="mt-1 text-xs leading-relaxed text-gray-500">Siapkan gambar bukti transfer; pengiriman dilakukan setelah invoice dibuat.</p>
+                  </div>
+                </div>
+                {currency === "IDR" && paymentMethod === "bank_transfer" ? <label className={`flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center focus-within:ring-2 focus-within:ring-brand-primary/30 ${paymentProof ? "border-emerald-300 bg-emerald-50" : "border-gray-200 bg-[#FAF8F5]"}`} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); choosePaymentProof(event.dataTransfer.files[0]); }}><Upload size={24} className={paymentProof ? "text-emerald-700" : "text-brand-primary"} /><strong className="text-xs text-gray-800">{paymentProof ? paymentProof.name : "Pilih atau seret bukti transfer ke sini"}</strong><span className="text-[11px] text-gray-500">JPG, PNG, atau WEBP maksimal 2 MB</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => choosePaymentProof(event.target.files?.[0])} className="mt-2 max-w-full text-xs" aria-label="Pilih bukti transfer" /></label> : <div className="rounded-2xl border border-dashed border-gray-200 bg-[#FAF8F5] p-6 text-center text-xs leading-relaxed text-gray-500">{currency === "SAR" ? "Pembayaran tunai tidak memerlukan unggah bukti transfer di halaman ini." : currency === "IDR" ? "Bukti QRIS dapat diunggah setelah QRIS invoice dibuat." : "Pilih mata uang dan metode pembayaran untuk menyiapkan bukti."}</div>}
+                <p className="text-[11px] leading-relaxed text-gray-500">Bukti transfer dikirim setelah invoice resmi dibuat. Pembayaran baru lunas setelah diverifikasi admin.</p>
+              </section>
+
+              <section className="rounded-[26px] border border-gray-200/80 bg-white p-5 sm:p-7 shadow-[0_10px_30px_rgba(0,0,0,0.04)] space-y-4">
+                <div className="flex items-start gap-3.5"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-primary text-xs font-bold text-white">5</span><div><h2 className="font-serif text-lg font-bold text-gray-900 sm:text-xl">Pernyataan & Kebijakan Layanan</h2><p className="mt-1 text-xs text-gray-500">Konfirmasi Pendaftaran Full Package</p></div></div>
+                <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-gray-700"><input type="checkbox" checked={agreedToTerms} onChange={(event) => setAgreedToTerms(event.target.checked)} className="mt-0.5 accent-brand-primary" /> Saya memastikan identitas, paket, mata uang, dan rencana pembayaran sudah benar. Saya akan mengikuti nominal serta instruksi resmi pada invoice server.</label>
+                <p className="text-xs font-semibold text-gray-900">{formData.full_name || "Nama jamaah belum diisi"} · {formData.passport_number || "Paspor belum diisi"}</p>
+              </section>
+            </div>
+
+            <aside className="lg:col-span-5 space-y-4 lg:sticky lg:top-24">
+              <section className="relative overflow-hidden rounded-[26px] border border-gray-200/80 bg-white shadow-[0_10px_30px_rgba(0,0,0,0.04)]">
+                <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-brand-gradient-top via-brand-gold to-brand-gradient-down" />
+                <div className="space-y-5 p-5 pt-7 sm:p-7">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                    <h2 className="font-serif text-lg font-bold text-gray-900">Ringkasan Tagihan</h2>
+                    <span className="rounded-md bg-brand-primary/10 px-2.5 py-1 text-[11px] font-semibold text-brand-primary">Invoice setelah daftar</span>
+                  </div>
+                  <div className="rounded-xl bg-[#FAF8F5] p-4 text-xs leading-relaxed">
+                    <p className="font-semibold text-gray-500">PROGRAM TERPILIH</p>
+                    <p className="mt-1 font-bold text-gray-900">{selectedPaket?.name || "Paket belum dipilih"}</p>
+                    <p className="mt-1 text-gray-600">{selectedVariant?.name || "Varian belum dipilih"}</p>
+                  </div>
+                  <dl className="space-y-3 text-xs">
+                    <div className="flex justify-between gap-4"><dt className="text-gray-600">Harga Paket (1 Jamaah)</dt><dd className="text-right font-bold text-gray-900">{quote ? formatMoney(quote.price, quote.currency) : "Tarif belum tersedia"}</dd></div>
+                    <div className="flex justify-between gap-4"><dt className="text-gray-600">Layanan dalam paket</dt><dd className="text-right font-bold text-emerald-700">Mengikuti varian</dd></div>
+                    <div className="flex justify-between gap-4"><dt className="text-gray-600">Tipe Pembayaran</dt><dd className="text-right font-bold text-brand-primary">{paymentType === "dp" ? "DP Uang Muka" : "Lunas Penuh"}</dd></div>
+                    <div className="flex justify-between gap-4"><dt className="text-gray-600">Metode Direncanakan</dt><dd className="text-right font-bold text-gray-900">{currency === "SAR" ? paymentMethod === "bayar_di_tempat" ? "Tunai di tempat" : "Tunai di kantor" : currency === "IDR" ? paymentMethod === "manual_qris" ? "QRIS manual" : "Transfer bank" : "Belum dipilih"}</dd></div>
+                  </dl>
+                  <div className="border-t border-dashed border-gray-200 pt-4">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Estimasi dibayar melalui invoice</p>
+                    <p className="mt-1 font-serif text-2xl font-bold text-brand-primary sm:text-3xl">{invalidCustomDp ? "Periksa nominal DP" : quote && displayedPaymentAmount ? formatMoney(displayedPaymentAmount, quote.currency) : "Tarif belum tersedia"}</p>
+                    {paymentType === "dp" && quote && displayedRemaining && !invalidCustomDp && <div className="mt-2 flex justify-between gap-3 text-xs"><span className="text-gray-500">Sisa tagihan setelah DP terverifikasi</span><strong>{formatMoney(displayedRemaining, quote.currency)}</strong></div>}
+                    <p className="mt-2 text-xs leading-relaxed text-gray-500">Nominal akhir, metode, dan rincian tagihan mengikuti invoice dari server.</p>
+                  </div>
+                  {error && <p role="alert" className="rounded-xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
+                  <div className="space-y-2 pt-1">
+                    <button type="button" disabled={isSubmittingPayment || isLoading || !quote || !isDataComplete || invalidCustomDp || !agreedToTerms || registrationUncertain} onClick={handleFinalPaymentSubmit} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-gradient-top to-brand-gradient-down px-6 py-4 text-sm font-bold text-white shadow-lg shadow-brand-primary/20 transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50">
+                      {isSubmittingPayment ? <><Loader2 className="animate-spin" size={18} /> Memproses…</> : <>{paymentMethod === "manual_qris" ? "Daftar & Tampilkan QRIS" : "Selesaikan Pendaftaran"} <ArrowRight size={18} /></>}
+                    </button>
+                    <button type="button" disabled={isSubmittingPayment} onClick={() => { setCurrentStep(2); window.scrollTo({ top: 400, behavior: "smooth" }); }} className="w-full rounded-xl bg-brand-primary px-4 py-3 text-xs font-semibold text-white transition-colors hover:brightness-110 disabled:opacity-50">← Kembali ke Pilihan Paket</button>
+                  </div>
+                </div>
+              </section>
+              <div className="flex items-start gap-3 rounded-2xl border border-amber-100 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900"><AlertCircle size={18} className="mt-0.5 shrink-0" /><p>Jangan melakukan pembayaran sebelum melihat instruksi dan nominal pada invoice resmi.</p></div>
+              <div className="flex items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4 text-xs leading-relaxed text-gray-600"><Lock size={17} className="mt-0.5 shrink-0 text-brand-primary" /><p>Data identitas dan dokumen Anda digunakan untuk proses pendaftaran yang dipilih.</p></div>
+              <div className="rounded-2xl border border-gray-200 bg-white p-4 text-center"><p className="text-xs font-bold text-gray-900">Butuh Bantuan Pengisian / Pembayaran?</p><p className="mt-1 text-[11px] text-gray-500">Hubungi tim melalui halaman kontak.</p><button type="button" onClick={() => navigate("/kontak")} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800"><MessageCircle size={14} /> Hubungi Kami</button></div>
+            </aside>
+          </div>
         )}
       </main>
 
@@ -2345,6 +2396,83 @@ const RegisterPage: React.FC = () => {
       <Footer />
 
       {/* ── MODALS (BLACKLIST & DUPLICATE) ── */}
+      <Dialog open={confirmation !== null} onOpenChange={(open) => { if (!open && !checkingEligibility) setConfirmation(null); }}>
+        <DialogContent className="sm:max-w-md rounded-3xl p-6">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-xl text-brand-primary">
+              {confirmation === "identity" ? "Periksa Data Jamaah" : "Periksa Pilihan Paket"}
+            </DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed">
+              {confirmation === "identity"
+                ? "Pastikan identitas dan kedua dokumen sesuai paspor serta KTP asli sebelum memilih paket."
+                : "Pastikan jadwal dan program telah sesuai sebelum melanjutkan ke pembayaran. Mata uang tagihan dapat disesuaikan sebelum pendaftaran dikirim."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 rounded-xl bg-[#FAF8F5] p-4 text-sm">
+            {confirmation === "identity" ? <>
+              <p><strong>Nama:</strong> {formData.full_name}</p>
+              <p><strong>Paspor:</strong> {formData.passport_number}</p>
+              <p><strong>Dokumen:</strong> {passportPhoto || reusablePassport ? "Paspor siap" : "Paspor belum ada"} · {ktpPhoto || reusableKtp ? "KTP siap" : "KTP belum ada"}</p>
+            </> : <>
+              <p><strong>Jadwal:</strong> {formatDepartureDate(selectedPaket?.departure_date)}</p>
+              <p><strong>Program:</strong> {selectedVariant?.name}</p>
+              <p><strong>Tarif tersedia:</strong> {selectedVariant ? catalogPriceText(selectedVariant as unknown as Record<string, unknown>, "price") : "Belum tersedia"}</p>
+            </>}
+          </div>
+          {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <button type="button" disabled={checkingEligibility} onClick={() => setConfirmation(null)} className="min-h-11 rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold">Periksa Lagi</button>
+            <button type="button" disabled={checkingEligibility} onClick={confirmation === "identity" ? confirmIdentity : () => { setPackageConfirmed(true); setConfirmation(null); setCurrentStep(3); window.scrollTo({ top: 400, behavior: "smooth" }); }} className="min-h-11 rounded-xl bg-brand-primary px-4 text-sm font-bold text-white disabled:opacity-50">{checkingEligibility ? "Memeriksa…" : "Ya, Sudah Sesuai"}</button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={unpaidRegistrationOpen} onOpenChange={setUnpaidRegistrationOpen}>
+        <DialogContent className="sm:max-w-md rounded-3xl p-6 text-center">
+          <DialogHeader><DialogTitle className="font-serif text-xl text-brand-primary">Ada Pendaftaran Belum Dibayar</DialogTitle>
+            <DialogDescription>Paspor ini memiliki tagihan pendaftaran yang belum menerima DP atau pelunasan. Hubungi admin untuk menyelesaikan tagihan tersebut sebelum memilih paket baru.</DialogDescription>
+          </DialogHeader>
+          {unpaidRegistration && <dl className="space-y-2 rounded-2xl border border-brand-primary/10 bg-brand-bg p-4 text-left text-sm">
+            <div><dt className="text-xs text-slate-500">Nomor invoice</dt><dd className="break-all font-bold text-brand-primary">{unpaidRegistration.invoice_number}</dd></div>
+            <div><dt className="text-xs text-slate-500">Paket pilihan</dt><dd className="font-semibold text-slate-800">{unpaidRegistration.package_name}</dd></div>
+            <div><dt className="text-xs text-slate-500">Status pembayaran</dt><dd className="font-semibold text-amber-700">{unpaidRegistration.payment_status === 'pending' ? 'Belum dibayar' : unpaidRegistration.payment_status}</dd></div>
+          </dl>}
+          <a href={`https://wa.me/6287824111114?text=${encodeURIComponent(`Halo admin, saya mau konfirmasi pembayaran saya ${unpaidRegistration?.invoice_number || 'nomor invoice belum tersedia'} - ${unpaidRegistration?.package_name || selectedPaket?.name || 'paket Exit Qatar'} - ${unpaidRegistration?.payment_status === 'pending' ? 'Belum dibayar' : unpaidRegistration?.payment_status || 'Belum dibayar'}`)}`} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white"><MessageCircle size={17} /> Hubungi Admin</a>
+          <button type="button" onClick={() => { setUnpaidRegistrationOpen(false); navigate("/jadwal-bus"); }} className="min-h-11 rounded-xl border border-gray-200 px-4 text-sm font-bold text-brand-primary">Kembali ke Layanan</button>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={alreadyRegisteredOpen} onOpenChange={setAlreadyRegisteredOpen}>
+        <DialogContent className="sm:max-w-md rounded-3xl p-6 text-center">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-xl text-brand-primary">Anda Sudah Mendaftar Layanan Ini</DialogTitle>
+            <DialogDescription>
+              Pendaftaran Exit Qatar Anda sudah dibayar dan disetujui admin. Pendaftaran aktif tidak perlu diulang.
+            </DialogDescription>
+          </DialogHeader>
+          {registeredPackage ? (
+            <div className="rounded-2xl border border-brand-primary/10 bg-brand-bg p-4 text-left">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Paket terdaftar</p>
+              <p className="mt-1 font-bold text-brand-primary">{registeredPackage.package_name}</p>
+              <p className="mt-1 text-sm text-slate-700">
+                Keberangkatan: {formatDepartureDate(registeredPackage.departure_date ?? undefined)}
+              </p>
+            </div>
+          ) : (
+            <p className="rounded-xl bg-brand-bg p-4 text-sm text-slate-700">
+              Untuk melihat rincian paket, periksa kembali tanggal lahir sesuai data pendaftaran atau hubungi admin.
+            </p>
+          )}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <button type="button" onClick={() => { setAlreadyRegisteredOpen(false); navigate("/calculator"); }}
+              className="min-h-11 rounded-xl bg-brand-primary px-4 text-sm font-bold text-white">
+              Cek Pendaftaran
+            </button>
+            <button type="button" onClick={() => { setAlreadyRegisteredOpen(false); navigate("/jadwal-bus"); }}
+              className="min-h-11 rounded-xl border border-gray-200 px-4 text-sm font-bold text-brand-primary">
+              Kembali ke Layanan
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <Dialog open={blacklistModalOpen} onOpenChange={setBlacklistModalOpen}>
         <DialogContent className="sm:max-w-md rounded-3xl p-6">
           <DialogHeader className="flex flex-col items-center text-center space-y-3">

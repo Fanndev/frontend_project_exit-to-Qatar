@@ -268,12 +268,6 @@ export function TeamReportToolbar({
                   {cat.description}
                 </span>
               </div>
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-3 right-3 size-2.5 rounded-full bg-[#8A1538] ring-4 ring-[#8A1538]/15 shrink-0"
-                />
-              )}
             </button>
           );
         })}

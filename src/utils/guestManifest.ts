@@ -1,7 +1,30 @@
 interface ManifestRow {
   status?: string;
+  invoice_status?: string | null;
   bus_number?: number | null;
   seat_number?: number | string | null;
+}
+type ManifestTone = "amber" | "emerald" | "slate";
+export function guestManifestStatus(row: ManifestRow): {
+  registration: { label: string; tone: ManifestTone };
+  payment: { label: string; tone: ManifestTone };
+} {
+  const registration: Record<string, { label: string; tone: ManifestTone }> = {
+    pending_approval: { label: "Menunggu persetujuan", tone: "amber" },
+    registered: { label: "Terdaftar", tone: "emerald" },
+    active: { label: "Aktif", tone: "emerald" },
+    departed: { label: "Berangkat", tone: "emerald" },
+    returned: { label: "Kembali", tone: "slate" },
+  };
+  const payment: Record<string, { label: string; tone: ManifestTone }> = {
+    pending: { label: "Belum dibayar", tone: "amber" },
+    dp_paid: { label: "DP terbayar", tone: "amber" },
+    fully_paid: { label: "Lunas", tone: "emerald" },
+  };
+  return {
+    registration: registration[row.status ?? ""] ?? { label: "Status belum tersedia", tone: "slate" },
+    payment: payment[row.invoice_status ?? ""] ?? { label: "Tagihan belum tersedia", tone: "slate" },
+  };
 }
 interface FleetRow {
   bus_number?: number | string;
@@ -9,6 +32,7 @@ interface FleetRow {
   current_count?: number | string;
   status?: string;
   is_active?: boolean;
+  coordinator_name?: string | null;
 }
 export function publicManifest<T extends ManifestRow>(rows: T[]): T[] {
   return rows.filter(
@@ -60,8 +84,8 @@ export function publicBusFleet(buses: FleetRow[], passengers: ManifestRow[]) {
             ? "Penuh"
             : "Tersedia"
           : "Kapasitas belum tersedia",
-        driverName: "Koordinator belum tersedia",
-        driverRole: "Hubungi tim layanan",
+        driverName: bus.coordinator_name?.trim() || "Koordinator belum tersedia",
+        driverRole: bus.coordinator_name?.trim() ? "Koordinator bus / sopir" : "Hubungi tim layanan",
         driverPhone: "Kontak layanan",
         exteriorImg: `/assets/popup/bus${busNumber === 2 ? 2 : 1}_exterior.webp`,
         interiorImg: `/assets/popup/bus${busNumber === 2 ? 2 : 1}_interior.webp`,

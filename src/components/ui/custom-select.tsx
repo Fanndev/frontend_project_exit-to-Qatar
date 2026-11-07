@@ -320,9 +320,6 @@ export function CustomSelect({
                       ].join(" ")}
                     >
                       <span className="flex items-center gap-1.5 truncate">
-                        {opt.dotColor && (
-                          <span className={`w-1.5 h-1.5 rounded-full ${opt.dotColor} shrink-0`} />
-                        )}
                         {opt.icon && <span className="shrink-0">{opt.icon}</span>}
                         {opt.label}
                       </span>
@@ -357,9 +354,6 @@ export function CustomSelect({
                 ].join(" ")}
               >
                 <span className="flex items-center gap-1.5 truncate">
-                  {opt.dotColor && (
-                    <span className={`w-1.5 h-1.5 rounded-full ${opt.dotColor} shrink-0`} />
-                  )}
                   {opt.icon && <span className="shrink-0">{opt.icon}</span>}
                   {opt.label}
                 </span>
@@ -415,9 +409,6 @@ export function CustomSelect({
           </div>
         ) : (
           <span className="flex items-center gap-1.5 truncate">
-            {selectedOptions[0]?.dotColor && (
-              <span className={`w-1.5 h-1.5 rounded-full ${selectedOptions[0].dotColor} shrink-0`} />
-            )}
             {selectedOptions[0]?.icon && <span className="shrink-0">{selectedOptions[0].icon}</span>}
             <span className="truncate">
               {selectedOptions[0] ? selectedOptions[0].label : placeholder}

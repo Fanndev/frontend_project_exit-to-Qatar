@@ -46,13 +46,14 @@ test("backend counters remain authoritative even when KPI/page counts differ", (
     active_packages: 3,
     active_buses: 4,
   });
+  assert.equal(operational.cancelled_count, 4);
+  assert.deepEqual(operational.monitoring.stayCounts, [2, 1, 0, 0, 0, 0]);
+  assert.equal(operational.monitoring.visaCountdown[0].remainingDays, 5);
 });
 test("Staff snapshot never retains financial fields, rankings, or financial activities", () => {
   const input = response();
-  Object.assign(input.data.kpi, financeFixture);
-  input.data.payment_distribution = [
-    { method: "Bank Transfer", percentage: 100 },
-  ];
+  Object.assign(input.data.kpi, structuredClone(financeFixture));
+  input.data.payment_distribution = { by_currency: { IDR: [{ method: "Bank Transfer", percentage: 100 }], SAR: [] }, unresolved_count: 1 };
   input.data.upcoming_departures[0].revenue = 987654321;
   input.data.active_packages[0].profit = 987654321;
   input.data.operational_activity.push({
@@ -91,6 +92,9 @@ test("missing, invalid and failed counters throw instead of silently becoming ze
   const input = response();
   input.data.last_updated = "not-a-time";
   assert.throws(() => readDashboardSnapshot(input, "staff"));
+  const monitoring = response();
+  monitoring.data.monitoring.stayCounts = [2, -1];
+  assert.throws(() => readDashboardSnapshot(monitoring, "staff"));
 });
 test("today-only check-in fields are copied only when server supplies both; busless stays null", () => {
   const snapshot = readDashboardSnapshot(response(), "staff");
@@ -113,21 +117,22 @@ test("incomplete seat pair is rejected rather than inventing capacity", () => {
 });
 test("Admin retains supplied finance while absent finance does not block operations", () => {
   const input = response();
-  Object.assign(input.data.kpi, financeFixture);
-  input.data.payment_distribution = [
-    { method: "Bank Transfer", percentage: 100 },
-  ];
+  Object.assign(input.data.kpi, structuredClone(financeFixture));
+  input.data.payment_distribution = { by_currency: { IDR: [{ method: "Bank Transfer", percentage: 100 }], SAR: [] }, unresolved_count: 1 };
   assert.equal(
-    readDashboardSnapshot(input, "admin").financial.total_revenue.value,
-    10950000,
+    readDashboardSnapshot(input, "admin").financial.total_revenue.IDR.value,
+    "10950000.00",
   );
+  assert.equal(readDashboardSnapshot(input, "admin").financial.total_revenue.SAR.value, "100.25");
+  input.data.kpi.total_revenue.by_currency.IDR.value = "invalid";
+  assert.throws(() => readDashboardSnapshot(input, "admin"));
   assert.equal(readDashboardSnapshot(response(), "admin").financial, null);
 });
 test("financial reports follow existing contract and accept a valid empty chart", () => {
   assert.equal(
     readRevenueReport({ status: "success", data: revenueFixture }).summary
-      .total_period,
-    3200000,
+      .IDR.total_period,
+    "3200000.00",
   );
   assert.deepEqual(
     readRevenueReport({
@@ -138,8 +143,8 @@ test("financial reports follow existing contract and accept a valid empty chart"
   );
   assert.equal(
     readPackagePerformance({ status: "success", data: performanceFixture })[0]
-      .revenue,
-    10950000,
+      .by_currency.IDR.value,
+    "10950000.00",
   );
   assert.throws(() => readPackagePerformance({ status: "error", data: [] }));
 });

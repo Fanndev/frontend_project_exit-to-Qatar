@@ -53,16 +53,28 @@ export function createFeedbackInternalApi(token: string, role: 'admin' | 'staff'
       const result = await request('post', base + `invitations/${encodeURIComponent(id)}/retry/`, signal, {});
       if (result.status !== 202 || result.data?.status !== true) throw new Error('Penjadwalan ulang belum dikonfirmasi server. Muat ulang detail.');
     },
-    async packages(signal: AbortSignal) {
-      const items: PackageChoice[] = [];
-      let current = 1, pages = 1, count = 0;
-      do {
-        const result = readFeedbackPage((await request('get', '/v1/paket/', signal, undefined, { page: current, page_size: 100 })).data, readPackageChoice);
-        if (current > 1 && (result.pages !== pages || result.count !== count)) throw new Error('Daftar paket berubah. Muat ulang pilihan paket.');
-        pages = result.pages; count = result.count; items.push(...result.items); current++;
-      } while (current <= pages);
-      if (items.length !== count || new Set(items.map(item => item.id)).size !== count) throw new Error('Daftar paket tidak lengkap. Muat ulang pilihan paket.');
-      return items;
+    async packages(signal: AbortSignal): Promise<PackageChoice[]> {
+      try {
+        const response = await request('get', '/v1/paket/', signal, undefined, { page_size: 100 });
+        const raw = response.data;
+        const list = Array.isArray(raw)
+          ? raw
+          : Array.isArray(raw?.data)
+            ? raw.data
+            : Array.isArray(raw?.results)
+              ? raw.results
+              : [];
+        return list
+          .map((item: any) => ({
+            id: Number(item.id),
+            name: String(item.name || ''),
+            group: String(item.group || ''),
+          }))
+          .filter((item: PackageChoice) => Boolean(item.id && item.name));
+      } catch (err) {
+        if (!active(signal)) throw err;
+        return [];
+      }
     },
   };
 }

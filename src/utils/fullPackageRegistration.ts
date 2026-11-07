@@ -31,6 +31,7 @@ export interface FullPackageDraft {
     "currency" | "package_id" | "variant_id" | "payment_type" | "service_type"
   >;
   payment_type: "dp" | "full";
+  reuseExistingDocuments?: { passport: boolean; ktp: boolean };
 }
 export function eligibleFullPackage(pkg: FullPackageCatalog) {
   return (
@@ -107,11 +108,10 @@ export function prepareFullPackageRegistration(
     ["phone", "Nomor WhatsApp"],
     ["passport_number", "Nomor paspor"],
     ["place_of_birth", "Tempat lahir"],
-    ["domicile", "Lokasi penjemputan"],
   ] as const)
     if (!identity[key]?.trim())
       throw Error(`${label} wajib diisi sesuai identitas sebenarnya.`);
-  if (!/^\d{16}$/.test(identity.ktp_number))
+  if (identity.ktp_number && !/^\d{16}$/.test(identity.ktp_number))
     throw Error("NIK sesuai KTP wajib berisi 16 digit.");
   if (!["male", "female"].includes(identity.gender ?? ""))
     throw Error("Jenis kelamin wajib dipilih.");
@@ -138,15 +138,14 @@ export function prepareFullPackageRegistration(
       ? 1
       : 0);
   if (age > 50) throw Error("Batas usia pendaftaran adalah 50 tahun.");
-  for (const [file, label] of [
-    [identity.passport_photo, "Foto paspor"],
-    [identity.ktp_photo, "Foto KTP"],
+  for (const [file, label, canReuse] of [
+    [identity.passport_photo, "Foto paspor", draft.reuseExistingDocuments?.passport],
+    [identity.ktp_photo, "Foto KTP", draft.reuseExistingDocuments?.ktp],
   ] as const)
     if (
-      !file ||
-      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-      file.size === 0 ||
-      file.size > 10 * 1024 * 1024
+      (!file && !canReuse) ||
+      (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      file.size === 0 || file.size > 10 * 1024 * 1024))
     )
       throw Error(`${label} wajib berupa gambar JPG/PNG/WEBP maksimal 10 MB.`);
   return {

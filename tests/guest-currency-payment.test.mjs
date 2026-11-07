@@ -50,6 +50,20 @@ test('selection uses an invoice-bound header, locks currency, and omits client f
   assert.equal(config.headers['X-Registration-Token'],'owner-one');
   assert.equal(body.payment_method,'cash');
 });
+test('custom Full Package DP keeps the exact invoice-currency amount for transfer proof', async () => {
+  bind();
+  await payment.getState().uploadGenericProof({invoice_number:'INV-70',payment_method:'bank_transfer',payment_type:'dp',amount:'2000000.25',photo:new File(['p'],'proof.png')});
+  const [,body,config]=runtime.calls[0];
+  assert.equal(body.get('amount'),'2000000.25');
+  assert.equal(body.get('currency'),'IDR');
+  assert.equal(config.headers['X-Registration-Token'],'owner-one');
+});
+test('custom DP below invoice minimum or above remaining is rejected before payment HTTP', async () => {
+  bind();
+  for (const amount of ['999999.99','7500000.26'])
+    await assert.rejects(payment.getState().uploadGenericProof({invoice_number:'INV-70',payment_method:'bank_transfer',payment_type:'dp',amount,photo:new File(['p'],'proof.png')}));
+  assert.equal(runtime.calls.length,0);
+});
 test('cash IDR, transfer SAR, gateway and unresolved currency never reach payment endpoints', async () => {
   for(const [currency,method] of [['IDR','cash'],['SAR','manual_transfer'],['IDR','payment_gateway'],[null,'cash']]) {
     booking.getState().setRegistration(response(currency));

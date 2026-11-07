@@ -274,9 +274,6 @@ function FilterDropdown({
               onMouseEnter={(e) => { if (opt.value !== value) (e.currentTarget as HTMLDivElement).style.background = "#f8fafc"; }}
               onMouseLeave={(e) => { if (opt.value !== value) (e.currentTarget as HTMLDivElement).style.background = "transparent"; }}
             >
-              {opt.value === value
-                ? <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#7a1f1f", flexShrink: 0, display: "inline-block" }} />
-                : <span style={{ width: 6, height: 6, flexShrink: 0, display: "inline-block" }} />}
               {opt.label}
             </div>
           ))}
@@ -567,7 +564,6 @@ function PaketFilterDropdown({
                     : "bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-50"
                 }`}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 <span>Mendatang</span>
                 <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${filterTab === "upcoming" ? "bg-white/20 text-white" : "bg-emerald-100 text-emerald-800"}`}>
                   {tabCounts.upcoming}
@@ -640,7 +636,6 @@ function PaketFilterDropdown({
 
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-[#7a1f1f] shrink-0" />}
                           <span className="font-semibold text-gray-900 text-xs truncate leading-snug">{p.name}</span>
                         </div>
                         <div className="flex items-center gap-2 flex-wrap mt-0.5">
@@ -709,6 +704,7 @@ function UpdateStatusModal({
   onDone: () => void;
 }) {
   const [newStatus, setNewStatus] = useState<string>(item.status ?? "active");
+  const [cancelReason, setCancelReason] = useState("");
   const [loading, setLoading] = useState(false);
 
   // Sync state when item changes
@@ -717,23 +713,34 @@ function UpdateStatusModal({
   }, [item.id, item.status]);
 
   const handleSubmit = async () => {
+    if (newStatus === item.status) {
+      onOpenChange(false);
+      return;
+    }
+    if (item.service_type !== "visa_only" && newStatus === "cancelled" && !cancelReason.trim()) {
+      toast.error("Alasan pembatalan wajib diisi.");
+      return;
+    }
     setLoading(true);
     try {
-      const payload: any = {
-        id: item.id,
-        status: newStatus,
-      };
-
       if (item.service_type === "visa_only") {
-        await api.patch(`/v1/jamaah/${item.id}/`, payload);
+        await api.patch(`/v1/jamaah/${item.id}/`, { status: newStatus });
+      } else if (newStatus === "registered") {
+        await api.patch(`/v1/jamaah/${item.id}/approve/`);
+      } else if (newStatus === "cancelled") {
+        const response = await api.patch(`/v1/jamaah/${item.id}/cancel/`, { reason: cancelReason.trim() });
+        if (response.data?.cancelled?.refund_required) {
+          toast.warn("Ada pembayaran terverifikasi. Proses pengembalian dana melalui menu Refund.");
+        }
       } else {
-        await api.patch("/v1/jamaah/bulk-update-status/", [payload]);
+        toast.error("Status ini memerlukan tindakan khusus pada detail jamaah.");
+        return;
       }
       toast.success(`Status ${item.full_name} berhasil diperbarui!`);
       onDone();
       onOpenChange(false);
-    } catch {
-      toast.error("Gagal memperbarui status.");
+    } catch (error: any) {
+      toast.error(error?.response?.data?.detail || "Gagal memperbarui status.");
     } finally {
       setLoading(false);
     }
@@ -789,7 +796,16 @@ function UpdateStatusModal({
             <div>
               <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">Status Jamaah</label>
               <div className="flex flex-col gap-2">
-                {FULL_PACKAGE_JAMAAH_STATUSES.map((s) => (
+                {item.status && !FULL_PACKAGE_JAMAAH_STATUSES.some((status) => status.value === item.status) && (
+                  <div className="w-full rounded-lg border-2 border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-600">
+                    {item.status.replaceAll("_", " ")} (saat ini)
+                  </div>
+                )}
+                {FULL_PACKAGE_JAMAAH_STATUSES.filter((s) =>
+                  s.value === item.status ||
+                  (item.status === "pending_approval" && s.value === "registered") ||
+                  (!["cancelled", "rejected", "blacklist", "departed", "returned"].includes(item.status ?? "") && s.value === "cancelled")
+                ).map((s) => (
                   <button
                     key={s.value}
                     type="button"
@@ -806,6 +822,15 @@ function UpdateStatusModal({
                   </button>
                 ))}
               </div>
+              {newStatus === "cancelled" && newStatus !== item.status && (
+                <textarea
+                  value={cancelReason}
+                  onChange={(event) => setCancelReason(event.target.value)}
+                  placeholder="Alasan pembatalan *"
+                  aria-label="Alasan pembatalan"
+                  className="mt-3 min-h-20 w-full rounded-lg border border-slate-200 p-3 text-sm"
+                />
+              )}
             </div>
           )}
         </div>
@@ -1481,7 +1506,6 @@ function PindahPaketModal({
                       : "bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-50"
                   }`}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                   <span>Mendatang / Aktif</span>
                   <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${filterSchedule === "upcoming" ? "bg-white/20 text-white" : "bg-emerald-100 text-emerald-800"}`}>
                     {scheduleCounts.upcoming}
@@ -1649,7 +1673,7 @@ function PindahPaketModal({
                               isVarSelected ? "border-[#7a1f1f] bg-[#7a1f1f]" : "border-slate-300 bg-white"
                             }`}
                           >
-                            {isVarSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                            {isVarSelected && <Check className="h-3 w-3 text-white" />}
                           </div>
                         </div>
                         <div className="flex items-baseline justify-between mt-auto">
@@ -2839,7 +2863,7 @@ function ActionCell({
 
   return (
     <>
-      <div className="flex gap-1.5 items-center" onClick={(e) => e.stopPropagation()}>
+      <div className="flex w-full max-w-[260px] flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
         {/* Approve / Reject quick buttons for pending items */}
         {isPending && (
           <>
@@ -3022,38 +3046,6 @@ function ActionCell({
               </>
             )}
 
-            {verificationStatus === "cancelled" && (
-              <DropdownMenuItem
-                className="text-emerald-600 hover:bg-emerald-50 focus:bg-emerald-50 cursor-pointer rounded-lg"
-                onSelect={(e) => {
-                  e.preventDefault();
-                  Swal.fire({
-                    title: 'Pulihkan Data?',
-                    text: "Data jamaah ini akan dikembalikan ke status antrean aktif.",
-                    icon: 'question',
-                    showCancelButton: true,
-                    confirmButtonColor: '#10B981',
-                    cancelButtonColor: '#EF4444',
-                    confirmButtonText: 'Ya, Pulihkan!',
-                    cancelButtonText: 'Batal'
-                  }).then(async (result) => {
-                    if (result.isConfirmed) {
-                      setDropdownOpen(false);
-                      try {
-                        await api.patch(`/v1/jamaah/${item.id}/`, { status: "registered" });
-                        toast.success("Data jamaah berhasil dipulihkan.");
-                        onRefresh();
-                      } catch (err) {
-                        toast.error("Gagal memulihkan data. Pastikan nomor KTP jamaah tidak ganda.");
-                      }
-                    }
-                  });
-                }}
-              >
-                <RefreshCw className="mr-2 h-4 w-4" /> Pulihkan Keberangkatan
-              </DropdownMenuItem>
-            )}
-
             {verificationStatus !== "verified" && (
               <>
                 <DropdownMenuSeparator className="bg-slate-100/50" />
@@ -3063,7 +3055,7 @@ function ActionCell({
                 e.preventDefault();
                 Swal.fire({
                   title: 'Hapus Data Jamaah?',
-                  text: "Apakah Anda yakin ingin menghapus data ini? Data yang dihapus tidak dapat dikembalikan secara permanen.",
+                  text: "Data akan dipindahkan ke arsip. Jamaah dengan pembayaran terverifikasi harus melalui pembatalan dan refund.",
                   icon: 'warning',
                   showCancelButton: true,
                   confirmButtonColor: '#EF4444',
@@ -3078,8 +3070,8 @@ function ActionCell({
                       await api.delete(`/v1/jamaah/${item.id}/`);
                       toast.success("Data jamaah berhasil dihapus.");
                       onRefresh();
-                    } catch (err) {
-                      toast.error("Gagal menghapus data jamaah.");
+                    } catch (err: any) {
+                      toast.error(err?.response?.data?.detail || "Gagal menghapus data jamaah.");
                     }
                   }
                 });
@@ -3151,8 +3143,11 @@ function ActionCell({
                 if (!cancelReason.trim()) { toast.warn("Alasan pembatalan wajib diisi."); return; }
                 setCancelLoading(true);
                 try {
-                  await api.patch(`/v1/jamaah/${item.id}/cancel/`, { reason: cancelReason });
+                  const response = await api.patch(`/v1/jamaah/${item.id}/cancel/`, { reason: cancelReason });
                   toast.success("Keberangkatan berhasil dibatalkan.");
+                  if (response.data?.cancelled?.refund_required) {
+                    toast.warn("Ada pembayaran terverifikasi. Proses pengembalian dana melalui menu Refund.");
+                  }
                   setCancelOpen(false);
                   onRefresh();
                 } catch (err: any) {
@@ -3795,13 +3790,16 @@ function ExistingAdminCustomerPage() {
       };
       const endpoint = endpointMap[action] || action;
       
-      await api.patch(`/v1/jamaah/${id}/${endpoint}/`, { reason });
+      const response = await api.patch(`/v1/jamaah/${id}/${endpoint}/`, { reason });
       const successMsg: Record<string, string> = {
         cancelled: "Jamaah berhasil dibatalkan.",
         blacklist: "Jamaah berhasil di-blacklist.",
         rejected: "Jamaah berhasil ditolak.",
       };
       toast.success(successMsg[action] || "Status berhasil diperbarui.");
+      if (action === "cancelled" && response.data?.cancelled?.refund_required) {
+        toast.warn("Jamaah sudah membayar. Proses pengembalian dana melalui menu Refund.");
+      }
       await handleRefresh();
       setReasonModalOpen(false);
     } catch (err: any) {
@@ -3817,6 +3815,7 @@ function ExistingAdminCustomerPage() {
     { value: "dp_paid", label: "💰 DP LUNAS", dotColor: "bg-blue-500" },
     { value: "fully_paid", label: "✅ LUNAS (FULLY PAID)", dotColor: "bg-emerald-500" },
     { value: "cancelled", label: "❌ DIBATALKAN", dotColor: "bg-red-500" },
+    { value: "refunded", label: "↩️ DIREFUND", dotColor: "bg-purple-500" },
   ];
 
   const handleInvoiceStatusChange = async (item: Customer, newStatus: string) => {
@@ -3824,18 +3823,37 @@ function ExistingAdminCustomerPage() {
       toast.error("Data invoice tidak ditemukan untuk jamaah ini.");
       return;
     }
-    try {
-      await api.patch(`/v1/invoice/${item.invoice.id}/`, { status: newStatus });
-      toast.success(`Status pembayaran berhasil diubah.`);
-      await handleRefresh();
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || "Gagal mengubah status pembayaran.");
-    } finally {
-      setUpdatingStatusIds(prev => ({ ...prev, [Number(item.id)]: false }));
+    const currentStatus = item.invoice.status ?? "pending";
+    if (newStatus === currentStatus) return;
+    if (["fully_paid", "cancelled", "refunded"].includes(currentStatus)) {
+      toast.info("Status invoice ini sudah final. Pembayaran lunas tidak dapat dikembalikan menjadi DP atau belum lunas; gunakan alur refund bila diperlukan.");
+      return;
+    }
+    if (newStatus === "pending" || newStatus === "cancelled" || newStatus === "refunded") {
+      toast.info("Perubahan ini memerlukan alur pembatalan atau refund pada detail invoice.");
+      return;
+    }
+    if (newStatus === "dp_paid") {
+      toast.info("Setujui bukti pembayaran DP melalui halaman detail jamaah.");
+      navigate(`/admin/customers/${item.id}`);
+      return;
+    }
+    if (newStatus === "fully_paid") {
+      toast.info("Verifikasi transaksi atau catat pembayaran tunai di halaman detail jamaah. Status lunas akan diperbarui otomatis.");
+      navigate(`/admin/customers/${item.id}`);
     }
   };
 
   const handleJamaahStatusChange = async (item: Customer, newStatus: string) => {
+    if (newStatus === item.status) return;
+    if (["cancelled", "rejected", "blacklist", "departed", "returned"].includes(item.status ?? "")) {
+      toast.info("Status akhir jamaah tidak dapat dipulihkan dari tabel. Periksa detail dan riwayat pembayaran.");
+      return;
+    }
+    if (newStatus === "pending_approval" || newStatus === "switched") {
+      toast.info("Status ini tidak dapat dipilih langsung. Gunakan proses pendaftaran atau pindah paket.");
+      return;
+    }
     // Status yang butuh alasan
     if (newStatus === "cancelled" || newStatus === "blacklist" || newStatus === "rejected") {
       setReasonModalData({ id: Number(item.id), name: item.full_name || "Jamaah", action: newStatus });
@@ -4307,7 +4325,7 @@ function ExistingAdminCustomerPage() {
       {
         label: "🚌 Assign Bus Otomatis",
         onAction: async (items: Customer[]) => {
-          const fullPackageItems = items.filter(i => i.service_type === 'full_package');
+          const fullPackageItems = items.filter(i => i.service_type === 'full_package' || i.service_type === 'plane_bus');
           if (fullPackageItems.length === 0) {
             toast.warn("Tidak ada jamaah Full Paket yang dipilih.");
             return;
@@ -4382,7 +4400,7 @@ function ExistingAdminCustomerPage() {
       render: (item) => {
         const isRecentlyApproved = recentlyApprovedIds.some(id => String(id) === String(item.id));
         return (
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-[190px] items-center gap-3">
             <div className={`h-9 w-9 min-w-[36px] rounded-full flex items-center justify-center text-white text-sm font-bold uppercase shadow-sm ${
               isRecentlyApproved
                 ? "bg-gradient-to-br from-emerald-600 to-teal-700 ring-2 ring-emerald-400"
@@ -4390,17 +4408,17 @@ function ExistingAdminCustomerPage() {
             }`}>
               {item.full_name?.charAt(0) ?? "?"}
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-semibold text-gray-900 text-sm leading-tight max-w-[220px] break-words whitespace-normal">{item.full_name}</span>
                 {isRecentlyApproved && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-sm animate-pulse">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-sm">
                     ✨ Baru Disetujui
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2 mt-1">
-                <span className="text-xs text-gray-400">{item.phone || "-"}</span>
+              <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2">
+                <span className="break-all text-xs text-gray-500">{item.phone || "-"}</span>
                 {item.can_edit_data && (
                   <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-black tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
                     🔓 OPEN
@@ -4426,9 +4444,9 @@ function ExistingAdminCustomerPage() {
         const stage = item.package?.package_stage || item.package_stage;
         
         return (
-          <div className="max-w-[220px] break-words whitespace-normal">
-            <div className="text-sm font-semibold text-gray-800">{item.package?.name ?? item.package_name ?? "-"}</div>
-            <div className="text-xs text-gray-400">
+          <div className="min-w-[190px] max-w-[250px] break-words whitespace-normal">
+            <div className="text-sm font-semibold leading-snug text-gray-800">{item.package?.name ?? item.package_name ?? "-"}</div>
+            <div className="mt-1 text-xs leading-snug text-gray-500">
               {activeService === 'paket'
                 ? `Tahapan: ${getStageLabel(stage || 'preparation')}`
                 : (item.package_group ?? item.package?.group ?? "Reguler")}
@@ -4457,31 +4475,37 @@ function ExistingAdminCustomerPage() {
           return "bg-slate-50 text-slate-700 border-slate-200";
         };
 
-        let options = PAYMENT_STATUS_OPTIONS;
-        if (activeService === 'visa-only') {
-          // No-DP billing: strictly fully_paid or pending (No-DP)
-          options = PAYMENT_STATUS_OPTIONS.filter(o => o.value === "pending" || o.value === "fully_paid");
-        }
+        const isFinalStatus = ["fully_paid", "cancelled", "refunded"].includes(currentStatus);
+        const options = PAYMENT_STATUS_OPTIONS.filter(o =>
+          o.value === currentStatus || (!isFinalStatus && o.value === "fully_paid") ||
+          (currentStatus === "pending" && activeService !== "visa-only" && o.value === "dp_paid")
+        );
 
         const method = getCustomerPaymentMethod(item);
 
         return (
-          <div className="flex flex-col gap-1.5 min-w-[180px]" onClick={(e) => e.stopPropagation()}>
+          <div className="flex min-w-[190px] flex-col items-start gap-2" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-1.5">
               {isLoading ? (
                 <span className="w-4 h-4 border-2 border-[#7a1f1f]/30 border-t-[#7a1f1f] rounded-full animate-spin shrink-0" />
               ) : (
                 <span className="text-xs shrink-0">💳</span>
               )}
-              <CustomSelect
-                value={currentStatus}
-                options={options}
-                disabled={isLoading || !item.invoice?.id}
-                onChange={(val) => handleInvoiceStatusChange(item, val)}
-                getBadgeClass={getPaymentBadgeClass}
-              />
+              {isFinalStatus ? (
+                <span className={`inline-flex min-h-9 items-center rounded-2xl border px-4 py-2 text-xs font-bold ${getPaymentBadgeClass(currentStatus)}`}>
+                  {PAYMENT_STATUS_OPTIONS.find(option => option.value === currentStatus)?.label ?? currentStatus}
+                </span>
+              ) : (
+                <CustomSelect
+                  value={currentStatus}
+                  options={options}
+                  disabled={isLoading || !item.invoice?.id}
+                  onChange={(val) => handleInvoiceStatusChange(item, val)}
+                  getBadgeClass={getPaymentBadgeClass}
+                />
+              )}
             </div>
-            <div className="pl-5 flex items-center">
+            <div className="flex items-center">
               {renderPaymentMethodBadge(method)}
             </div>
           </div>
@@ -4493,18 +4517,18 @@ function ExistingAdminCustomerPage() {
       render: (item) => {
         const hasBus = item.bus?.id || item.bus?.bus_number || item.bus_number;
         const hasSeat = item.seat_number;
-        const isFullPackage = item.service_type === "full_package";
+        const isFullPackage = item.service_type === "full_package" || item.service_type === "plane_bus";
 
         if (!isFullPackage) {
           return null;
         }
 
         return (
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="flex min-w-[150px] items-center gap-1.5 text-xs">
             <Bus className="w-3.5 h-3.5 text-slate-400" />
             {!hasBus ? (
-              <span className="text-rose-600 font-bold flex items-center gap-1">
-                ⚠️ Belum masuk Bus
+              <span className={`font-semibold ${item.status === "pending_approval" ? "text-amber-700" : "text-rose-600"}`}>
+                {item.status === "pending_approval" ? "Menunggu penempatan bus" : "Belum masuk bus"}
               </span>
             ) : !hasSeat ? (
               <span className="text-rose-600 font-bold flex items-center gap-1">
@@ -4649,12 +4673,14 @@ function ExistingAdminCustomerPage() {
             ];
           }
         } else {
-          // Full Package: selalu tampilkan 4 status yang mungkin
+          const isTerminal = ["cancelled", "rejected", "blacklist", "departed", "returned"].includes(currentStatus);
           statusOptions = [
-            { value: "pending_approval", label: "⏳ Menunggu Persetujuan", dotColor: "bg-amber-500" },
-            { value: "registered",       label: "✅ Disetujui",           dotColor: "bg-blue-500" },
-            { value: "rejected",         label: "🚫 Tidak Disetujui",     dotColor: "bg-rose-500" },
-            { value: "cancelled",        label: "❌ Dibatalkan",           dotColor: "bg-red-500" },
+            { value: currentStatus, label: item.status_display || currentStatus, dotColor: "bg-slate-400", disabled: isTerminal },
+            ...(currentStatus === "pending_approval" ? [
+              { value: "registered", label: "✅ Disetujui", dotColor: "bg-blue-500" },
+              { value: "rejected", label: "🚫 Tidak Disetujui", dotColor: "bg-rose-500" },
+            ] : []),
+            ...(!isTerminal ? [{ value: "cancelled", label: "❌ Dibatalkan", dotColor: "bg-red-500" }] : []),
           ];
         }
 
@@ -4675,7 +4701,7 @@ function ExistingAdminCustomerPage() {
             <CustomSelect
               value={currentStatus}
               options={flatStatusOptions}
-              disabled={isLoading}
+              disabled={isLoading || flatStatusOptions.length === 1}
               onChange={(val) => handleJamaahStatusChange(item, val)}
               getBadgeClass={getBadgeClass}
             />
@@ -4812,7 +4838,7 @@ function ExistingAdminCustomerPage() {
           );
         } else if (days >= 0) {
           return (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap animate-pulse">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
               {days === 0 ? "Hari Ini" : `${days} Hari`}
             </span>
           );
@@ -4832,12 +4858,10 @@ function ExistingAdminCustomerPage() {
         const isIssued = item.is_visa_issued || item.visa_status === "visa_issued";
         return isIssued ? (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             Terbit
           </span>
         ) : (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
             Belum
           </span>
         );
@@ -5014,12 +5038,6 @@ function ExistingAdminCustomerPage() {
                   Manajemen jamaah full travel package
                 </span>
               </div>
-              {activeService === 'paket' && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-3 right-3 size-2.5 rounded-full bg-[#8A1538] ring-4 ring-[#8A1538]/15 shrink-0"
-                />
-              )}
             </button>
 
             {/* Tab 2: Visa Only */}
@@ -5049,12 +5067,6 @@ function ExistingAdminCustomerPage() {
                   Tracking progres pengajuan visa
                 </span>
               </div>
-              {activeService === 'visa-only' && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-3 right-3 size-2.5 rounded-full bg-amber-500 ring-4 ring-amber-500/20 shrink-0"
-                />
-              )}
             </button>
 
             {/* Tab 3: Reactivation Visa */}
@@ -5084,12 +5096,6 @@ function ExistingAdminCustomerPage() {
                   Layanan reaktivasi visa
                 </span>
               </div>
-              {activeService === 'reactivation' && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-3 right-3 size-2.5 rounded-full bg-indigo-600 ring-4 ring-indigo-600/20 shrink-0"
-                />
-              )}
             </button>
 
             {/* Tab 4: Paket LA */}
@@ -5122,12 +5128,6 @@ function ExistingAdminCustomerPage() {
               <span className="absolute top-2.5 right-2.5 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 shrink-0">
                 Ditunda
               </span>
-              {activeService === 'paket-la' && (
-                <span
-                  aria-hidden="true"
-                  className="absolute bottom-3 right-3 size-2 rounded-full bg-rose-600 ring-4 ring-rose-600/15 shrink-0"
-                />
-              )}
             </button>
           </div>
 
@@ -5317,7 +5317,7 @@ function ExistingAdminCustomerPage() {
                 <button
                   type="button"
                   onClick={() => setAddJamaahModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-bold bg-[#7a1f1f] text-white hover:bg-[#631818] transition-all shadow-sm cursor-pointer"
+                  className="inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-bold bg-[#7a1f1f] text-white hover:bg-[#631818] transition-all shadow-sm cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   Tambah Data
@@ -5483,15 +5483,17 @@ function ExistingAdminCustomerPage() {
           </div>
 
           {/* ── Table ── */}
-          <MyTable
-            columns={CustomerColumn}
-            data={displayedData}
-            bulkActions={myBulkActions}
-            showAddButton={false}
-            detailURL="/admin/customers"
-            rowClassName={getRowClassName}
-            onRowClick={(item) => navigate(`/admin/customers/${item.id}`)}
-          />
+          <div className="min-w-0 [&_table]:min-w-[1120px] [&_thead_th]:px-4 [&_tbody_td]:px-4 [&_tbody_td]:py-4 [&_tbody_td]:align-top [&_tbody_td:last-child]:min-w-[300px] [&_thead_th:last-child]:min-w-[300px]">
+            <MyTable
+              columns={CustomerColumn}
+              data={displayedData}
+              bulkActions={myBulkActions}
+              showAddButton={false}
+              detailURL="/admin/customers"
+              rowClassName={getRowClassName}
+              onRowClick={(item) => navigate(`/admin/customers/${item.id}`)}
+            />
+          </div>
         </div>
         <MyPagination
           prevUrl={pagination.prevUrl}

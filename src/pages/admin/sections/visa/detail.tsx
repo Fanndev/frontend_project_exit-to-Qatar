@@ -378,7 +378,6 @@ export default function AdminVisaDetail() {
               </div>
               <div className="p-6">
                 <div className="flex items-center gap-3">
-                  <div className={`w-3 h-3 rounded-full ${data.is_departed ? "bg-emerald-500" : "bg-amber-500"}`} />
                   <span className="font-semibold">{data.is_departed ? "Sudah Berangkat" : "Belum Berangkat"}</span>
                 </div>
                 {data.departed_at && (
@@ -486,7 +485,6 @@ export default function AdminVisaDetail() {
                     {timeline.map((t, idx) => (
                       <div key={idx} className="flex gap-4">
                         <div className="flex flex-col items-center">
-                          <div className="w-2.5 h-2.5 rounded-full bg-[#7a1f1f] mt-1.5" />
                           {idx !== timeline.length - 1 && <div className="w-px h-full bg-slate-200 my-1" />}
                         </div>
                         <div className="pb-4">
