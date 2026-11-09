@@ -322,8 +322,10 @@ export function GuestTrackerCountdownCard({
 }
 
 export function GuestTrackerProgress({ data }: { data: TrackerTiming }) {
-  const { steps, current, title, source } = trackerStageProgress(data);
-  const isAllCompleted = current >= steps.length - 1;
+  const { steps, current, stepStates, title, source } = trackerStageProgress(data);
+  const isAllCompleted = source === "information"
+    ? stepStates.every((state) => state === "completed")
+    : current >= steps.length - 1;
 
   return (
     <section
@@ -366,13 +368,12 @@ export function GuestTrackerProgress({ data }: { data: TrackerTiming }) {
       <div className="relative">
         <ol className="grid grid-cols-1 md:grid-cols-5 gap-6 md:gap-3 items-stretch">
           {steps.map((step, index) => {
-            const isCompleted =
-              current > index || (isAllCompleted && index === steps.length - 1);
-            const isActive = current === index && !isAllCompleted;
+            const isCompleted = stepStates[index] === "completed" || (source !== "information" && isAllCompleted && index === steps.length - 1);
+            const isActive = stepStates[index] === "active";
 
             return (
               <li
-                aria-current={current === index ? "step" : undefined}
+                aria-current={isActive ? "step" : undefined}
                 key={step.key}
                 className="relative flex md:flex-col items-start md:items-center gap-3.5 md:gap-0 text-left md:text-center h-full"
               >
@@ -384,7 +385,7 @@ export function GuestTrackerProgress({ data }: { data: TrackerTiming }) {
                   >
                     <div
                       className={`h-full transition-all duration-500 ${
-                        current > index ? "bg-[#730031]" : "bg-slate-200"
+                        isCompleted ? "bg-[#730031]" : "bg-slate-200"
                       }`}
                     />
                   </div>
@@ -398,7 +399,7 @@ export function GuestTrackerProgress({ data }: { data: TrackerTiming }) {
                   >
                     <div
                       className={`w-full h-full ${
-                        current > index ? "bg-[#730031]" : "bg-slate-200"
+                        isCompleted ? "bg-[#730031]" : "bg-slate-200"
                       }`}
                     />
                   </div>
@@ -472,7 +473,7 @@ export function GuestTrackerProgress({ data }: { data: TrackerTiming }) {
             <Calendar size={15} className="mt-0.5 shrink-0 text-brand-primary" />
             <div>
               <p>Tahap operasional paket: <strong>{data.package_stage_display || data.package_stage || "Belum tersedia"}</strong></p>
-              <p className="mt-1 text-slate-500">Tahap informasi dan tahap operasional diperbarui admin secara terpisah.</p>
+              <p className="mt-1 text-slate-500">Verifikasi Hayya dicatat petugas pada detail jamaah. Titik kumpul dan itinerary mengikuti informasi keberangkatan paket.</p>
             </div>
           </div>
         </div>

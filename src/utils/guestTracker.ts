@@ -11,6 +11,7 @@ export interface TrackerTiming {
   visa_status?: string | null;
   departure_information_stage?: string | null;
   departure_information_stage_display?: string | null;
+  hayya_verified_at?: string | null;
   departure_completed_at?: string | null;
   duration_of_stay_ends_at?: string | null;
   scheduled_departure_date?: string | null;
@@ -412,10 +413,25 @@ export function trackerStageProgress(data: TrackerTiming) {
   );
   const steps = visa ? VISA_STAGES : hasInformationStage ? DEPARTURE_INFORMATION_STAGES : PACKAGE_STAGES;
   const stage = visa ? data.visa_status : hasInformationStage ? informationStage : data.package_stage;
-  const current = steps.findIndex((item) => item.key === stage);
+  const informationIndex = DEPARTURE_INFORMATION_STAGES.findIndex((item) => item.key === informationStage);
+  const informationCompleted = hasInformationStage ? [
+    true,
+    Boolean(data.hayya_verified_at),
+    informationIndex >= 2,
+    informationIndex >= 3,
+    informationIndex >= 4,
+  ] : [];
+  const firstIncomplete = informationCompleted.findIndex((done) => !done);
+  const current = hasInformationStage
+    ? firstIncomplete === -1 ? 4 : firstIncomplete
+    : steps.findIndex((item) => item.key === stage);
+  const stepStates: ("completed" | "active" | "upcoming")[] = hasInformationStage
+    ? informationCompleted.map((done, index) => done ? "completed" : index === firstIncomplete ? "active" : "upcoming")
+    : steps.map((_, index) => index < current ? "completed" : index === current ? "active" : "upcoming");
   return {
     steps,
     current,
+    stepStates,
     source: visa ? "visa" : hasInformationStage ? "information" : "operational",
     title: visa
       ? "Tahapan & Progres Pembuatan Visa"

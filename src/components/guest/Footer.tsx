@@ -1,151 +1,76 @@
-import React from "react";
 import { Link } from "react-router-dom";
-import { Instagram, Building2 } from "lucide-react";
+import { Mail, MapPin, MessageCircle } from "lucide-react";
+import { company } from "../../config/company";
 
 interface FooterProps {
+  mobileNavigation?: boolean;
   className?: string;
 }
 
-const Footer: React.FC<FooterProps> = ({ className = "" }) => {
+const informationLinks = [
+  { to: "/tentang-kami", label: "Tentang Kami" },
+  { to: "/kontak", label: "Kontak" },
+  { to: "/syarat-ketentuan", label: "Syarat & Ketentuan" },
+  { to: "/kebijakan-privasi", label: "Kebijakan Privasi" },
+  { to: "/kebijakan-pembatalan", label: "Kebijakan Pembatalan & Pengembalian Dana" },
+];
+
+export default function Footer({ mobileNavigation = true, className = "" }: FooterProps) {
   return (
-    <footer className={`bg-brand-primary text-white pt-14 pb-8 sm:pb-10 relative overflow-hidden ${className}`}>
-      <div className="max-w-[1280px] mx-auto px-6 sm:px-8 lg:px-12">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-14 items-start">
-          {/* Kolom 1: Brand & Info */}
-          <div className="md:col-span-5 lg:col-span-5 space-y-4">
-            <Link to="/" className="inline-block p-0 m-0">
-              <img
-                src="/images/Logo_Website-ExitByMisykat-Light.png"
-                alt="ExitByMisykat"
-                className="h-9 sm:h-10 w-auto object-contain"
-                loading="lazy"
-                decoding="async"
-              />
+    <footer className={`guest-footer relative overflow-hidden bg-[#4D0021] pt-10 text-white ${mobileNavigation ? "pb-24 lg:pb-8" : "pb-7 sm:pb-8"} ${className}`}>
+      <div className="mx-auto max-w-[1280px] px-6 sm:px-8 lg:px-12">
+        <div className="grid grid-cols-1 items-start gap-7 md:grid-cols-12 lg:gap-10">
+          <div className="space-y-3 md:col-span-5">
+            <Link to="/" aria-label={company.brand} className="inline-block">
+              <img src="/images/Logo_Website-ExitByMisykat-Light.png" alt={company.brand} className="h-9 w-auto object-contain sm:h-10" loading="lazy" decoding="async" />
             </Link>
-            <p className="text-white/85 text-xs sm:text-[13px] leading-relaxed max-w-sm font-sans pt-1 m-0">
-              Misykat Group menghadirkan layanan pendukung perjalanan yang personal, terpercaya, dan terintegrasi untuk memastikan keberangkatan Anda dari Qatar berjalan lebih tenang dan aman.
+            <p className="m-0 max-w-sm text-xs leading-relaxed text-white/85 sm:text-[13px]">
+              {company.brand} adalah brand perjalanan yang dikelola oleh {company.legalName}.
             </p>
-            {/* Social Icons */}
-            <div className="flex items-center gap-3 pt-3">
-              <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram ExitByMisykat"
-                className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-brand-primary hover:opacity-90 active:scale-95 transition-all shadow-sm"
-              >
-                <Instagram className="w-5 h-5 stroke-[2]" />
+            <div className="flex items-center gap-3 pt-1">
+              <a href="https://instagram.com/exitbymisykat/" target="_blank" rel="noopener noreferrer" aria-label="Instagram Exit By Misykat" className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#4D0021] shadow-sm transition-all hover:opacity-90 active:scale-95">
+                <svg className="h-5 w-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077" />
+                </svg>
               </a>
-              <a
-                href="https://tiktok.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="TikTok ExitByMisykat"
-                className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-brand-primary hover:opacity-90 active:scale-95 transition-all shadow-sm"
-              >
-                <svg
-                  className="w-5 h-5 fill-current"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.52a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15.2a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V7.81a8.16 8.16 0 0 0 4.76 1.52v-3.45a4.85 4.85 0 0 1-1-.19z" />
+              <a href="https://tiktok.com/@exitbymisykat" target="_blank" rel="noopener noreferrer" aria-label="TikTok Exit By Misykat" className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#4D0021] shadow-sm transition-all hover:opacity-90 active:scale-95">
+                <svg className="h-5 w-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" />
                 </svg>
               </a>
             </div>
           </div>
 
-          {/* Kolom 2: Layanan (4 Layanan, no left margin/padding) */}
-          <div className="md:col-span-4 lg:col-span-4">
-            <h3 className="text-white text-base sm:text-lg font-medium tracking-normal mb-4 sm:mb-5 p-0 m-0">
-              Layanan
-            </h3>
-            <ul className="m-0 p-0 list-none space-y-3 font-sans">
-              <li>
-                <Link
-                  to="/jadwal-bus"
-                  className="text-white/70 hover:text-white text-xs sm:text-[13px] font-medium transition-colors block p-0 m-0"
-                >
-                  Exit To Qatar ( Bus &amp; Visa )
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/jadwal-bus?tab=visa_only"
-                  className="text-white/70 hover:text-white text-xs sm:text-[13px] font-medium transition-colors block p-0 m-0"
-                >
-                  Visa Umrah Only (Long Stay)
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/kontak"
-                  className="text-white/70 hover:text-white text-xs sm:text-[13px] font-medium transition-colors block p-0 m-0"
-                >
-                  Re-Activation Visa
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/kontak"
-                  className="text-white/70 hover:text-white text-xs sm:text-[13px] font-medium transition-colors block p-0 m-0"
-                >
-                  Paket LA Group
-                </Link>
-              </li>
+          <nav aria-label="Informasi perusahaan" className="md:col-span-3">
+            <h2 className="mb-3 font-sans text-base font-medium text-white sm:text-lg">Informasi</h2>
+            <ul className="m-0 list-none space-y-2 p-0">
+              {informationLinks.map(({ to, label }) => (
+                <li key={to}><Link to={to} className="text-xs leading-relaxed text-white/80 transition-colors hover:text-white sm:text-[13px]">{label}</Link></li>
+              ))}
             </ul>
-          </div>
+          </nav>
 
-          {/* Kolom 3: Informasi Lokasi (No left margin/padding) */}
-          <div className="md:col-span-3 lg:col-span-3">
-            <h3 className="text-white text-base sm:text-lg font-medium tracking-normal mb-4 sm:mb-5 p-0 m-0">
-              Informasi Lokasi
-            </h3>
-            <ul className="m-0 p-0 list-none space-y-3.5 font-sans">
-              <li className="m-0 p-0">
-                <Link
-                  to="/kontak"
-                  className="inline-flex items-center gap-3 text-white/70 hover:text-white text-xs sm:text-[13px] font-medium transition-colors group p-0 m-0"
-                >
-                  {/* Icon Map in Rounded Rect sesuai referensi footer.png */}
-                  <svg
-                    className="w-5 h-5 text-white shrink-0 stroke-[1.8]"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <rect width="18" height="18" x="3" y="3" rx="4" />
-                    <path d="M3 11 12 20" />
-                    <circle cx="14" cy="8.5" r="2.5" />
-                    <path d="M14 11v3" />
-                  </svg>
-                  <span className="font-bold">Titik Kumpul</span>
-                </Link>
-              </li>
-              <li className="m-0 p-0">
-                <Link
-                  to="/kontak"
-                  className="inline-flex items-center gap-3 text-white/70 hover:text-white text-xs sm:text-[13px] font-medium transition-colors group p-0 m-0"
-                >
-                  <Building2 className="w-5 h-5 text-white shrink-0 stroke-[1.8]" />
-                  <span className="font-bold">Basecamp Misykat</span>
-                </Link>
-              </li>
-            </ul>
+          <div className="min-w-0 space-y-3 md:col-span-4">
+            <h2 className="font-sans text-base font-medium text-white sm:text-lg">Alamat & Kontak</h2>
+            <div className="flex items-start gap-3 text-xs leading-relaxed text-white/80 sm:text-[13px]">
+              <MapPin className="mt-0.5 size-5 shrink-0 text-white" aria-hidden="true" />
+              <p className="m-0 text-white/80"><strong className="text-white">Alamat Kantor:</strong><br />{company.address}</p>
+            </div>
+            <div className="flex items-start gap-3 text-xs sm:text-[13px]">
+              <Mail className="size-5 shrink-0 text-white" aria-hidden="true" />
+              <a className="break-all text-white/80 hover:text-white" href={`mailto:${company.email}`}>Email: {company.email}</a>
+            </div>
+            <div className="flex items-start gap-3 text-xs sm:text-[13px]">
+              <MessageCircle className="size-5 shrink-0 text-white" aria-hidden="true" />
+              <a className="text-white/80 hover:text-white" href={company.whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp: {company.whatsappDisplay}</a>
+            </div>
           </div>
         </div>
 
-        {/* Separator Line & Copyright */}
-        <div className="border-t border-white/20 mt-12 sm:mt-14 pt-6 sm:pt-7 text-center">
-          <p className="text-white/70 text-xs sm:text-[13px] font-normal tracking-wide m-0">
-            &copy; 2026 Misykat Group
-          </p>
+        <div className="mt-8 border-t border-white/20 pt-4 text-center sm:mt-9 sm:pt-5">
+          <p className="m-0 text-xs text-white/70 sm:text-[13px]">© {new Date().getFullYear()} {company.legalName}. All rights reserved.</p>
         </div>
       </div>
     </footer>
   );
-};
-
-export default Footer;
+}

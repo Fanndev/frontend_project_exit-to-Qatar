@@ -144,7 +144,7 @@ test("cancelled registrations do not show an active stay and unknown stages neve
     }).current,
     -1,
   );
-  assert.equal(trackerStageProgress(completed).current, 4);
+  assert.equal(trackerStageProgress({ ...completed, hayya_verified_at: "2026-11-06T08:00:00Z" }).current, 4);
   assert.equal(
     trackerStageProgress({
       service_type: "visa_only",
@@ -161,13 +161,35 @@ test("guest progress follows the admin information stage while retaining the sep
     departure_information_stage_display: "Info Titik Kumpul",
   });
   assert.equal(progress.source, "information");
-  assert.equal(progress.current, 2);
+  assert.equal(progress.current, 1);
+  assert.equal(progress.stepStates[2], "completed");
+  assert.equal(progress.stepStates[1], "active");
   assert.equal(progress.steps[2].label, "Titik Kumpul");
   const completedInformation = trackerStageProgress({
     service_type: "full_package", package_stage: "preparation",
     departure_information_stage: "registration", departure_completed_at: "2026-11-07T08:00:00Z",
+    hayya_verified_at: "2026-11-06T08:00:00Z",
   });
   assert.equal(completedInformation.current, 4);
+});
+
+test("Hayya verification is completed only after staff records it, independent of the H-2 reminder", () => {
+  const reminder = trackerStageProgress({
+    service_type: "full_package",
+    status: "registered",
+    departure_information_stage: "hayya_checklist",
+    hayya_verified_at: null,
+  });
+  assert.equal(reminder.stepStates[1], "active");
+  const verified = trackerStageProgress({
+    service_type: "full_package",
+    status: "registered",
+    departure_information_stage: "registration",
+    hayya_verified_at: "2026-11-07T08:00:00+00:00",
+  });
+  assert.equal(verified.stepStates[1], "completed");
+  assert.equal(verified.stepStates[2], "active");
+  assert.equal(verified.current, 2);
 });
 
 const React = require("react");
@@ -206,10 +228,10 @@ test("stay warning UI shows the deadline and an actionable message, with an acce
 test("completed and unknown progress states are readable without relying on color alone", async () => {
   const { GuestTrackerProgress } = await views();
   const html = renderToStaticMarkup(
-    React.createElement(GuestTrackerProgress, { data: completed }),
+    React.createElement(GuestTrackerProgress, { data: { ...completed, hayya_verified_at: "2026-11-06T08:00:00Z" } }),
   );
   assert.match(html, /<ol/);
-  assert.match(html, /aria-current="step"/);
+  assert.doesNotMatch(html, /aria-current="step"/);
   assert.match(html, /5 dari 5/);
   const missing = renderToStaticMarkup(
     React.createElement(GuestTrackerProgress, {

@@ -175,7 +175,7 @@ export default function CustomerDetail() {
   const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [sendingInvoice, setSendingInvoice] = useState(false);
-  const [pendingAction, setPendingAction] = useState<"approve" | "reject" | "cancel" | "send_invoice" | null>(null);
+  const [pendingAction, setPendingAction] = useState<"approve" | "reject" | "cancel" | "send_invoice" | "verify_hayya" | "undo_hayya" | null>(null);
   const [actionReason, setActionReason] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -274,7 +274,7 @@ export default function CustomerDetail() {
     && paymentHistory.some((ph) => ph.status === "pending" && ph.payment_type === "dp")
     && !paymentHistory.some((ph) => ph.status === "success");
 
-  const openAction = (action: "approve" | "reject" | "cancel" | "send_invoice") => {
+  const openAction = (action: "approve" | "reject" | "cancel" | "send_invoice" | "verify_hayya" | "undo_hayya") => {
     if (action === "send_invoice" && !invoice?.invoice_number) {
       toast.error("Invoice tidak ditemukan untuk jamaah ini.");
       return;
@@ -313,6 +313,10 @@ export default function CustomerDetail() {
         if (response.data?.cancelled?.refund_required) {
           toast.warn("Jamaah sudah membayar. Proses pengembalian dana melalui menu Refund.");
         }
+      } else if (pendingAction === "verify_hayya" || pendingAction === "undo_hayya") {
+        const verified = pendingAction === "verify_hayya";
+        await api.patch(`/v1/jamaah/${id}/verify-hayya/`, { verified });
+        toast.success(verified ? "Dokumen Hayya berhasil diverifikasi." : "Verifikasi Hayya berhasil dibatalkan.");
       } else {
         setSendingInvoice(true);
         const currency = invoice.currency === "SAR" ? "SAR" : "Rp";
@@ -719,6 +723,32 @@ export default function CustomerDetail() {
                    </div>
                  </div>
 
+                 {customer.service_type === 'full_package' && (
+                   <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                     <SectionTitle>Verifikasi Dokumen Hayya</SectionTitle>
+                     <p className="mt-2 text-sm leading-relaxed text-slate-600">Periksa dokumen dan checklist Hayya jamaah sebelum mencatat hasil verifikasi. Pengingat otomatis H-2 tidak menandai dokumen sebagai terverifikasi.</p>
+                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                       <div>
+                         <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-bold ${customer.hayya_verified_at ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
+                           {customer.hayya_verified_at ? 'Hayya terverifikasi' : 'Hayya belum diverifikasi'}
+                         </span>
+                         {customer.hayya_verified_at && <p className="mt-2 text-xs text-slate-600">Dicatat pada {new Date(customer.hayya_verified_at).toLocaleString('id-ID')}</p>}
+                       </div>
+                       <Button
+                         type="button"
+                         variant={customer.hayya_verified_at ? 'outline' : 'default'}
+                         className={customer.hayya_verified_at ? 'min-h-11 px-4' : 'min-h-11 bg-[#7a1f1f] px-4 text-white hover:bg-[#651818]'}
+                         disabled={!['registered', 'manasik', 'active', 'departed'].includes(customer.status)}
+                         onClick={() => openAction(customer.hayya_verified_at ? 'undo_hayya' : 'verify_hayya')}
+                       >
+                         <ShieldCheck className="mr-2 h-4 w-4" />
+                         {customer.hayya_verified_at ? 'Batalkan Verifikasi' : 'Verifikasi Hayya'}
+                       </Button>
+                     </div>
+                     {!['registered', 'manasik', 'active', 'departed'].includes(customer.status) && <p className="mt-2 text-xs text-amber-900">Setujui pendaftaran jamaah terlebih dahulu.</p>}
+                   </div>
+                 )}
+
                  {String(customer.id) === id && customer.service_type === 'visa_only' && (
                    <VisaHandoverPanel jamaah={customer} />
                  )}
@@ -1123,10 +1153,10 @@ export default function CustomerDetail() {
           <DialogContent className="customer-detail-dialog sm:max-w-md rounded-2xl bg-white p-5 sm:p-6">
             <DialogHeader className="border-b border-slate-100 pb-4 pr-6">
               <DialogTitle className="text-lg font-bold text-slate-900">
-                {pendingAction === "approve" ? "Setujui pendaftaran jamaah?" : pendingAction === "reject" ? "Tolak pendaftaran jamaah?" : pendingAction === "cancel" ? "Batalkan keberangkatan?" : "Kirim ringkasan invoice?"}
+                {pendingAction === "approve" ? "Setujui pendaftaran jamaah?" : pendingAction === "reject" ? "Tolak pendaftaran jamaah?" : pendingAction === "cancel" ? "Batalkan keberangkatan?" : pendingAction === "verify_hayya" ? "Verifikasi dokumen Hayya?" : pendingAction === "undo_hayya" ? "Batalkan verifikasi Hayya?" : "Kirim ringkasan invoice?"}
               </DialogTitle>
               <DialogDescription className="leading-relaxed text-slate-600">
-                {pendingAction === "approve" ? "Periksa identitas, dokumen, dan pembayaran sebelum menyetujui pendaftaran." : pendingAction === "reject" ? "Penolakan akan dicatat bersama alasan yang Anda berikan." : pendingAction === "cancel" ? "Keberangkatan jamaah akan dibatalkan dan alasan tersimpan dalam riwayat." : "Ringkasan invoice akan dikirim ke nomor WhatsApp jamaah yang terdaftar."}
+                {pendingAction === "approve" ? "Periksa identitas, dokumen, dan pembayaran sebelum menyetujui pendaftaran." : pendingAction === "reject" ? "Penolakan akan dicatat bersama alasan yang Anda berikan." : pendingAction === "cancel" ? "Keberangkatan jamaah akan dibatalkan dan alasan tersimpan dalam riwayat." : pendingAction === "verify_hayya" ? "Pastikan dokumen dan checklist Hayya telah diperiksa. Hasil ini akan tampil pada pelacakan jamaah." : pendingAction === "undo_hayya" ? "Status Hayya jamaah akan kembali menjadi belum diverifikasi pada halaman pelacakan." : "Ringkasan invoice akan dikirim ke nomor WhatsApp jamaah yang terdaftar."}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-1">
@@ -1164,7 +1194,7 @@ export default function CustomerDetail() {
                 disabled={actionBusy || ((pendingAction === "reject" || pendingAction === "cancel") && !actionReason.trim())}
                 className={pendingAction === "reject" || pendingAction === "cancel" ? "bg-red-700 text-white hover:bg-red-800" : "bg-[#7a1f1f] text-white hover:bg-[#651818]"}
               >
-                {actionBusy ? "Memproses..." : pendingAction === "approve" ? "Setujui Jamaah" : pendingAction === "reject" ? "Tolak Jamaah" : pendingAction === "cancel" ? "Ya, Batalkan" : "Kirim Invoice"}
+                {actionBusy ? "Memproses..." : pendingAction === "approve" ? "Setujui Jamaah" : pendingAction === "reject" ? "Tolak Jamaah" : pendingAction === "cancel" ? "Ya, Batalkan" : pendingAction === "verify_hayya" ? "Ya, Verifikasi Hayya" : pendingAction === "undo_hayya" ? "Ya, Batalkan Verifikasi" : "Kirim Invoice"}
               </Button>
             </DialogFooter>
           </DialogContent>

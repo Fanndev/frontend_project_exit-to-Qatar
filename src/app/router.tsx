@@ -57,6 +57,7 @@ import { AdminRouteGuard } from "../features/admin-navigation/AdminRouteGuard";
 import { LegacyInvoiceRedirect } from "../features/admin-finance/LegacyInvoiceRedirect";
 import ScrollToTop from "../components/ScrollToTop";
 import RouteLoadingIndicator from "../components/RouteLoadingIndicator";
+import PolicyPage from "../pages/guest/PolicyPage";
 
 export default function Router() {
   useEffect(() => {
@@ -82,6 +83,9 @@ export default function Router() {
             <Route path="/payment-status" element={<PaymentStatusPage />} />
             <Route path="/check-in" element={<CheckInPage />} />
             <Route path="/tentang-kami" element={<TentangKamiPage />} />
+            <Route path="/syarat-ketentuan" element={<PolicyPage kind="terms" />} />
+            <Route path="/kebijakan-privasi" element={<PolicyPage kind="privacy" />} />
+            <Route path="/kebijakan-pembatalan" element={<PolicyPage kind="cancellation" />} />
             <Route path="/refund" element={<RefundPage />} />
             <Route path="/daftar-visa" element={<VisaRegistrationPage />} />
             <Route path="/visa-payment/:id" element={<VisaPaymentPage />} />

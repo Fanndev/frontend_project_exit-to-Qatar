@@ -15,6 +15,7 @@ import {
   Utensils,
   Newspaper,
   FileText,
+  Plus,
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 import Footer from "../../components/guest/Footer";
@@ -24,6 +25,31 @@ import { feedbackPreviewEnabled } from '../../features/feedback/feedbackTranspor
 import { PublicTestimonials } from '../../features/feedback/PublicTestimonials';
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { publicApi } from "../../services/axios";
+import { formatRupiah } from "../../utils/currency";
+
+type LandingPackage = {
+  package_type?: string;
+  is_active?: boolean;
+  is_archived?: boolean;
+  is_open?: boolean;
+  price_idr?: string | number | null;
+  visa_price_idr?: string | number | null;
+  variants?: { variant_type?: string; price_idr?: string | number | null }[];
+};
+
+function startingPrice(packages: LandingPackage[], type: "full_package" | "visa_only") {
+  const prices = packages
+    .filter((pkg) => pkg.package_type === type && pkg.is_active && !pkg.is_archived && pkg.is_open)
+    .flatMap((pkg) => {
+      const variants = pkg.variants?.filter((variant) => variant.variant_type === type) ?? [];
+      return variants.length
+        ? variants.map((variant) => Number(variant.price_idr))
+        : [Number(type === "visa_only" ? pkg.visa_price_idr : pkg.price_idr)];
+    })
+    .filter((price) => Number.isFinite(price) && price > 0);
+  return prices.length ? Math.min(...prices) : null;
+}
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
@@ -31,9 +57,39 @@ const Home: React.FC = () => {
     useDestinationStore();
 
   const [passportQuery, setPassportQuery] = useState("");
+  const [servicePrices, setServicePrices] = useState<{ full_package: number | null; visa_only: number | null }>({ full_package: null, visa_only: null });
   const infoSliderRef = useRef<HTMLDivElement>(null);
   const [infoCanScroll, setInfoCanScroll] = useState(false);
   const mainContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadServicePrices() {
+      try {
+        const packages: LandingPackage[] = [];
+        for (let page = 1; page <= 20; page++) {
+          const { data } = await publicApi.get("/v1/paket/", {
+            signal: controller.signal,
+            params: { page, page_size: 100 },
+          });
+          const rows = Array.isArray(data) ? data : data?.results ?? data?.data;
+          if (!Array.isArray(rows)) break;
+          packages.push(...rows);
+          if (!(data?.pagination?.next ?? data?.next) || !rows.length) break;
+        }
+        if (!controller.signal.aborted) {
+          setServicePrices({
+            full_package: startingPrice(packages, "full_package"),
+            visa_only: startingPrice(packages, "visa_only"),
+          });
+        }
+      } catch {
+        // The cards remain useful links while the public catalog is unavailable.
+      }
+    }
+    void loadServicePrices();
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -226,6 +282,35 @@ const Home: React.FC = () => {
     }
   };
 
+  const faqItems = [
+    {
+      question: "Berapa harga paket Exit Qatar?",
+      answer: servicePrices.full_package
+        ? `Tarif paket lengkap yang tersedia saat ini mulai dari ${formatRupiah(servicePrices.full_package)} per jamaah. Harga mengikuti jadwal, fasilitas, dan varian paket yang Anda pilih. Rincian biaya terbaru terlihat saat memilih paket, sedangkan jumlah yang harus dibayar mengikuti invoice resmi setelah pendaftaran.`
+        : "Harga paket lengkap mengikuti jadwal, fasilitas, dan varian yang Anda pilih. Silakan lihat tarif terbaru pada daftar paket sebelum mendaftar. Rincian akhir yang harus dibayar akan tercantum pada invoice resmi setelah pendaftaran.",
+    },
+    {
+      question: "Berapa lama perjalanan dari Makkah sampai kembali ke Makkah?",
+      answer: "Rencana perjalanan yang diinformasikan berlangsung sekitar 3 hari 3 malam sejak keberangkatan dari Makkah hingga kembali lagi. Waktu sebenarnya dapat menyesuaikan jadwal bus, proses perbatasan, dan kondisi perjalanan. Periksa itinerary pada paket yang dipilih untuk tanggal serta titik kumpul yang pasti.",
+    },
+    {
+      question: "Apa nama hotel tempat menginap di Qatar?",
+      answer: "Hotel yang disebut dalam informasi perjalanan adalah Al Liwan Residence. Penempatan kamar dan hotel akhir mengikuti ketersediaan pada tanggal keberangkatan. Tim kami akan mengonfirmasi rincian akomodasi untuk paket Anda sebelum perjalanan.",
+    },
+    {
+      question: "Apakah aman melakukan exit pada hari ke-85 masa tinggal?",
+      answer: "Perjalanan pada hari ke-85 perlu diperiksa terhadap tanggal akhir izin tinggal yang tercantum pada dokumen Anda. Jangan menunda keberangkatan melewati batas yang berlaku, dan siapkan waktu cadangan untuk perubahan jadwal atau pemeriksaan imigrasi. Hubungi tim kami lebih awal agar jadwal serta dokumen dapat ditinjau; keputusan akhir tetap mengikuti otoritas terkait.",
+    },
+    {
+      question: "Berapa biaya paket dengan tambahan penginapan 90 hari?",
+      answer: "Informasi awal untuk pilihan paket dengan tambahan penginapan menyebut sekitar Rp 7.500.000 per jamaah. Harga dan fasilitas penginapan dapat berubah menurut paket serta ketersediaan. Pilih varian yang sesuai pada daftar layanan dan periksa rincian biaya sebelum mendaftar; total pada invoice resmi adalah jumlah akhir yang berlaku.",
+    },
+    {
+      question: "Di mana hotel untuk menginap di Makkah?",
+      answer: "Hotel di Makkah yang disebut dalam informasi paket adalah Zad Almajd. Lokasi, tanggal menginap, dan penempatan kamar akan dikonfirmasi sesuai jadwal serta ketersediaan paket yang Anda pilih. Pastikan rincian hotel tercantum pada informasi perjalanan dari tim sebelum keberangkatan.",
+    },
+  ];
+
   return (
     <div ref={mainContainerRef} className="bg-brand-bg font-sans overflow-x-hidden selection:bg-brand-primary selection:text-white pb-24 lg:pb-0">
       <Navbar activeKey="beranda" />
@@ -270,14 +355,14 @@ const Home: React.FC = () => {
             </p>
 
             <div className="flex flex-row flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-4 gsap-hero-anim will-change-transform">
-              <Link
-                to="/jadwal-bus"
+              <a
+                href="#layanan"
                 className="btn-gradient-primary text-white font-bold px-6 sm:px-8 py-3 sm:py-3.5 rounded-full text-sm sm:text-[15px] shadow-lg shadow-brand-gradient-down/40 border border-white/20 hover:scale-[1.03] active:scale-[0.98] transition-all duration-200"
               >
                 Pilih Pelayanan
-              </Link>
+              </a>
               <Link
-                to="/admin/login"
+                to="/kontak"
                 className="font-bold px-6 sm:px-8 py-3 sm:py-3.5 rounded-full text-sm sm:text-[15px] text-white bg-white/15 hover:bg-white/25 backdrop-blur-2xl border border-white/25 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] hover:scale-[1.03] active:scale-[0.98] transition-all duration-200 inline-flex items-center justify-center select-none"
               >
                 Profile Admin
@@ -387,7 +472,7 @@ const Home: React.FC = () => {
       </section>
 
       {/* --- SERVICES SECTION (PILIH PELAYANAN ANDA) --- */}
-      <section className="py-10 lg:py-14 bg-brand-bg">
+      <section id="layanan" className="scroll-mt-20 py-10 lg:py-14 bg-brand-bg">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           {/* Header */}
           <div className="text-center mb-6 sm:mb-8 gsap-header-reveal will-change-transform">
@@ -404,99 +489,45 @@ const Home: React.FC = () => {
             </p>
           </div>
 
-          {/* 4 Cards Grid (2x2) */}
-          <div className="max-w-[1140px] mx-auto grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5 gsap-stagger-parent">
-            {/* Card 1: Exit To Qatar ( Bus & Visa ) */}
-            <Link
-              to="/jadwal-bus"
-              className="group relative h-[175px] sm:h-[210px] lg:h-[225px] rounded-2xl lg:rounded-[24px] overflow-hidden shadow-md hover:shadow-xl transition-all duration-500 block gsap-stagger-child will-change-transform"
-            >
-              <img
-                src="/images/Exit To Qatar ( Bus & Visa ).webp"
-                alt="Exit To Qatar ( Bus & Visa )"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                loading="lazy"
-                decoding="async"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent z-10" />
-              <div className="absolute bottom-3 sm:bottom-5 left-3 sm:left-6 right-3 sm:right-6 z-20 text-left">
-                <h3 className="font-serif font-bold text-white text-xs sm:text-lg lg:text-xl mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
-                  Exit To Qatar ( Bus &amp; Visa )
-                </h3>
-                <p className="text-white/85 text-[10px] sm:text-[11.5px] leading-tight sm:leading-relaxed drop-shadow-sm line-clamp-2 sm:line-clamp-3">
-                  Nikmati perjalanan Exit Qatar yang praktis dan nyaman dalam satu paket lengkap. Sudah termasuk bus premium pulang-pergi, pengurusan Visa Umroh resmi, akomodasi hotel, konsumsi makanan Indonesia, city tour Doha, serta pendampingan tim profesional dari awal hingga perjalanan selesai.
-                </p>
+          <div className="mx-auto grid max-w-[1140px] grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6 gsap-stagger-parent">
+            <Link to="/jadwal-bus" aria-label="Lihat paket Exit To Qatar" className="group relative flex min-h-[330px] flex-col overflow-hidden rounded-[24px] bg-[#690e30] p-5 shadow-lg transition-shadow duration-300 hover:shadow-2xl focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-brand-gold sm:min-h-[350px] sm:p-6 gsap-stagger-child">
+              <img src="/images/Exit To Qatar ( Bus & Visa ).webp" alt="" className="absolute inset-0 h-full w-full object-cover object-[58%_center] transition-transform duration-500 group-hover:scale-[1.04]" loading="lazy" decoding="async" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#5c092c]/95 via-[#5c092c]/78 to-[#4b0a28]/20" />
+              <div className="relative z-10 max-w-[70%] text-left text-white sm:max-w-[62%]">
+                <span className="inline-flex rounded-full bg-[#fff0c8] px-3 py-1 text-[10px] font-extrabold tracking-wider text-[#9a6924] uppercase sm:text-xs">Paket Lengkap</span>
+                <h3 className="mt-3 font-serif text-[25px] font-bold leading-[1.08] text-white sm:text-[31px]">Exit To Qatar<br />(Bus &amp; Visa)</h3>
+                <p className="mt-3 text-[12px] leading-[1.45] text-white/95 sm:text-sm">Perjalanan Exit Qatar dalam satu paket: bus, visa Umrah, hotel, konsumsi, city tour Doha, dan pendampingan tim.</p>
+              </div>
+              <div className="relative z-10 mt-auto flex min-h-[72px] items-center justify-between gap-3 rounded-2xl bg-[#fffaf1] px-4 py-3 text-left shadow-md sm:px-5">
+                <span className="min-w-0"><span className="block text-xs text-[#8d7265]">Mulai dari</span><span className="block font-serif text-[24px] font-bold leading-tight text-[#720d37] sm:text-[27px]">{servicePrices.full_package ? formatRupiah(servicePrices.full_package) : "Lihat tarif paket"}</span></span>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#bd8a29] text-white transition-transform group-hover:translate-x-1" aria-hidden="true"><ArrowRight size={21} /></span>
               </div>
             </Link>
 
-            {/* Card 2: Visa Umrah Only (Long Stay) */}
-            <Link
-              to="/jadwal-bus?tab=visa_only"
-              className="group relative h-[175px] sm:h-[210px] lg:h-[225px] rounded-2xl lg:rounded-[24px] overflow-hidden shadow-md hover:shadow-xl transition-all duration-500 block gsap-stagger-child will-change-transform"
-            >
-              <img
-                src="/images/Visa Umrah Only (Long Stay).webp"
-                alt="Visa Umrah Only (Long Stay)"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                loading="lazy"
-                decoding="async"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent z-10" />
-              <div className="absolute bottom-3 sm:bottom-5 left-3 sm:left-6 right-3 sm:right-6 z-20 text-left">
-                <h3 className="font-serif font-bold text-white text-xs sm:text-lg lg:text-xl mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
-                  Visa Umrah Only (Long Stay)
-                </h3>
-                <p className="text-white/85 text-[10px] sm:text-[11.5px] leading-tight sm:leading-relaxed drop-shadow-sm line-clamp-2 sm:line-clamp-3">
-                  Layanan pengurusan Visa Umroh Longstay bagi jamaah yang membutuhkan visa sesuai dengan rencana perjalanan, tersedia pilihan masa visa 12 hari, 30 hari, atau 85 hari. Proses pengajuan dilakukan secara aman, resmi, transparan, dan didampingi hingga visa terbit.
-                </p>
+            <Link to="/jadwal-bus?tab=visa_only" aria-label="Lihat paket Visa Only" className="group relative flex min-h-[330px] flex-col overflow-hidden rounded-[24px] bg-[#f5efe6] p-5 shadow-lg transition-shadow duration-300 hover:shadow-2xl focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-brand-gold sm:min-h-[350px] sm:p-6 gsap-stagger-child">
+              <img src="/images/Visa Umrah Only (Long Stay).webp" alt="" className="absolute inset-y-0 right-0 h-full w-[66%] object-cover object-[80%_center] opacity-90 transition-transform duration-500 group-hover:scale-[1.04]" loading="lazy" decoding="async" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#f8f3eb] via-[#f8f3eb]/95 via-[46%] to-[#f8f3eb]/10" />
+              <div className="relative z-10 max-w-[70%] text-left text-[#211e1d] sm:max-w-[62%]">
+                <span className="inline-flex rounded-full bg-[#f7e4b8] px-3 py-1 text-[10px] font-extrabold tracking-wider text-[#9a6924] uppercase sm:text-xs">Visa Only</span>
+                <h3 className="mt-3 font-serif text-[25px] font-bold leading-[1.08] text-[#211e1d] sm:text-[31px]">Pengurusan<br />Visa Only</h3>
+                <p className="mt-3 text-[12px] leading-[1.45] text-[#433b39] sm:text-sm">Untuk jamaah yang sudah memiliki tiket perjalanan dan membutuhkan pengurusan visa Umrah. Pilih masa visa sesuai kebutuhan.</p>
+              </div>
+              <div className="relative z-10 mt-auto flex min-h-[72px] items-center justify-between gap-3 rounded-2xl bg-white/95 px-4 py-3 text-left shadow-md sm:px-5">
+                <span className="min-w-0"><span className="block text-xs text-[#8d7265]">Mulai dari</span><span className="block font-serif text-[24px] font-bold leading-tight text-[#720d37] sm:text-[27px]">{servicePrices.visa_only ? formatRupiah(servicePrices.visa_only) : "Lihat tarif paket"}</span></span>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#bd8a29] text-white transition-transform group-hover:translate-x-1" aria-hidden="true"><ArrowRight size={21} /></span>
               </div>
             </Link>
 
-            {/* Card 3: Re-Activation Visa */}
-            <Link
-              to="/kontak"
-              className="group relative h-[175px] sm:h-[210px] lg:h-[225px] rounded-2xl lg:rounded-[24px] overflow-hidden shadow-md hover:shadow-xl transition-all duration-500 block gsap-stagger-child will-change-transform"
-            >
-              <img
-                src="/images/Re-Activation Visa.webp"
-                alt="Re-Activation Visa"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                loading="lazy"
-                decoding="async"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent z-10" />
-              <div className="absolute bottom-3 sm:bottom-5 left-3 sm:left-6 right-3 sm:right-6 z-20 text-left">
-                <h3 className="font-serif font-bold text-white text-xs sm:text-lg lg:text-xl mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
-                  Re-Activation Visa
-                </h3>
-                <p className="text-white/85 text-[10px] sm:text-[11.5px] leading-tight sm:leading-relaxed drop-shadow-sm line-clamp-2 sm:line-clamp-3">
-                  Nikmati perjalanan Exit Qatar yang praktis dan nyaman dalam satu paket lengkap. Sudah termasuk bus premium pulang-pergi, pengurusan Visa Umroh resmi, akomodasi hotel, konsumsi makanan Indonesia, city tour Doha, serta pendampingan tim profesional dari awal hingga perjalanan selesai.
-                </p>
+            {[
+              { title: "Re-Activation Visa", image: "/images/Re-Activation Visa.webp", description: "Layanan pengaktifan kembali visa." },
+              { title: "Paket LA Group", image: "/images/Paket LA Group.webp", description: "Layanan perjalanan untuk kebutuhan grup." },
+            ].map((service) => (
+              <div key={service.title} className="relative flex min-h-[190px] flex-col overflow-hidden rounded-[24px] bg-[#2d1b20] p-5 text-left shadow-md sm:p-6 gsap-stagger-child" aria-label={`${service.title}, segera hadir`}>
+                <img src={service.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" loading="lazy" decoding="async" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#2e1421]/95 via-[#2e1421]/70 to-transparent" />
+                <div className="relative z-10 max-w-[75%] text-white"><span className="inline-flex rounded-full bg-[#fff0c8] px-3 py-1 text-[10px] font-extrabold tracking-wider text-[#9a6924] uppercase sm:text-xs">Segera hadir</span><h3 className="mt-3 font-serif text-2xl font-bold text-white">{service.title}</h3><p className="mt-2 text-sm text-white/85">{service.description}</p></div>
               </div>
-            </Link>
-
-            {/* Card 4: Paket LA Group */}
-            <Link
-              to="/kontak"
-              className="group relative h-[175px] sm:h-[210px] lg:h-[225px] rounded-2xl lg:rounded-[24px] overflow-hidden shadow-md hover:shadow-xl transition-all duration-500 block gsap-stagger-child will-change-transform"
-            >
-              <img
-                src="/images/Paket LA Group.webp"
-                alt="Paket LA Group"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                loading="lazy"
-                decoding="async"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent z-10" />
-              <div className="absolute bottom-3 sm:bottom-5 left-3 sm:left-6 right-3 sm:right-6 z-20 text-left">
-                <h3 className="font-serif font-bold text-white text-xs sm:text-lg lg:text-xl mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
-                  Paket LA Group
-                </h3>
-                <p className="text-white/85 text-[10px] sm:text-[11.5px] leading-tight sm:leading-relaxed drop-shadow-sm line-clamp-2 sm:line-clamp-3">
-                  Nikmati perjalanan Exit Qatar yang praktis dan nyaman dalam satu paket lengkap. Sudah termasuk bus premium pulang-pergi, pengurusan Visa Umroh resmi, akomodasi hotel, konsumsi makanan Indonesia, city tour Doha, serta pendampingan tim profesional dari awal hingga perjalanan selesai.
-                </p>
-              </div>
-            </Link>
+            ))}
           </div>
         </div>
       </section>
@@ -909,8 +940,31 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* --- FOOTER SECTION --- */}
       </>}
+      <section aria-labelledby="faq-heading" className="bg-brand-bg py-16 sm:py-20 lg:py-24">
+        <div className="mx-auto max-w-[960px] px-6 sm:px-8">
+          <header className="mb-9 text-center sm:mb-12">
+            <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-brand-gold sm:text-sm">Bantuan untuk Anda</span>
+            <h2 id="faq-heading" className="font-serif text-[28px] font-bold leading-tight text-gray-950 sm:text-4xl lg:text-[42px]">Pertanyaan Umum <span className="italic text-brand-primary">(FAQ)</span></h2>
+            <p className="mx-auto mt-4 max-w-[660px] text-sm leading-relaxed text-gray-600 sm:text-base">Temukan jawaban seputar paket Exit Qatar, perjalanan, hotel, dan masa tinggal. Jika masih ada yang ingin ditanyakan, tim kami siap membantu.</p>
+          </header>
+
+          <div className="border-t border-[#e8e0d9]">
+            {faqItems.map(({ question, answer }) => (
+              <details key={question} className="group border-b border-[#e8e0d9]">
+                <summary className="flex min-h-[72px] cursor-pointer list-none items-center justify-between gap-5 py-4 text-left marker:content-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold [&::-webkit-details-marker]:hidden">
+                  <span className="text-[15px] font-semibold leading-snug text-gray-950 transition-colors group-hover:text-brand-primary sm:text-[17px]">{question}</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-brand-gold text-brand-gold" aria-hidden="true"><Plus className="h-5 w-5 transition-transform duration-200 group-open:rotate-45" strokeWidth={1.8} /></span>
+                </summary>
+                <p className="max-w-[790px] pb-6 pr-10 text-sm leading-7 text-gray-600 sm:text-[15px]">{answer}</p>
+              </details>
+            ))}
+          </div>
+          <p className="mt-8 text-center text-sm text-gray-600">Masih punya pertanyaan? <Link to="/kontak" className="font-semibold text-brand-primary underline underline-offset-4 hover:text-brand-gold">Hubungi tim kami</Link>.</p>
+        </div>
+      </section>
+
+      {/* --- FOOTER SECTION --- */}
       <Footer />
 
       {/* --- MOBILE BOTTOM NAVIGATION --- REMOVED (Navbar component handles it) */}
