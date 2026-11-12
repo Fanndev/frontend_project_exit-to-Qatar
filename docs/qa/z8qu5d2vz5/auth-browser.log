@@ -1,6 +1,0 @@
-PASS admin login response, refresh, restricted URLs and logout
-PASS staff login response, refresh, restricted URLs and logout
-PASS legacy session requires a fresh role-bearing login
-PASS mismatched session requires a fresh role-bearing login
-PASS expired session requires a fresh role-bearing login
-PASS unknown-role session requires a fresh role-bearing login
