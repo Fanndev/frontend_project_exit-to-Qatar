@@ -168,6 +168,7 @@ const RegisterPage: React.FC = () => {
 
   const [formData, setFormData] = useState({
     full_name: "",
+    ktp_number: "",
     phone: "",
     email: "",
     domicile: "",
@@ -530,6 +531,8 @@ const RegisterPage: React.FC = () => {
   const validateStep1 = () => {
     if (passportLookupStatus === "error" || isCheckingPassport)
       return "Pengecekan paspor belum berhasil. Coba lagi sebelum melanjutkan.";
+    if (!/^\d{16}$/.test(formData.ktp_number.trim()))
+      return "NIK sesuai KTP wajib berisi 16 digit.";
     if (!formData.place_of_birth.trim())
       return "Tempat lahir sesuai identitas wajib diisi.";
     if (!ktpPhoto && !reusableKtp) return "Foto KTP wajib diunggah, terpisah dari foto paspor.";
@@ -665,7 +668,7 @@ const RegisterPage: React.FC = () => {
         reuseExistingDocuments: { passport: reusablePassport, ktp: reusableKtp },
         identity: {
           full_name: formData.full_name.trim(),
-          ktp_number: "",
+          ktp_number: formData.ktp_number.trim(),
           ktp_photo: ktpPhoto || undefined,
           passport_photo: passportPhoto || undefined,
           phone: formData.phone.trim(),
@@ -1367,6 +1370,15 @@ const RegisterPage: React.FC = () => {
                         </div>
                       )}
                     {passportLookupStatus === "error" && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{passportLookupMsg}</p>}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="register-ktp-number" className="text-[11px] font-bold uppercase tracking-wider text-gray-700">NIK sesuai KTP *</label>
+                    <div className="relative">
+                      <FileText size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+                      <input id="register-ktp-number" type="text" inputMode="numeric" autoComplete="off" maxLength={16} required pattern="[0-9]{16}" placeholder="16 digit NIK sesuai KTP" className="w-full rounded-xl border border-gray-200 bg-white py-3.5 pl-11 pr-4 text-sm font-medium text-gray-900 outline-none transition-all focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20" value={formData.ktp_number} onChange={(event) => setFormData((current) => ({ ...current, ktp_number: event.target.value.replace(/\D/g, "").slice(0, 16) }))} />
+                    </div>
+                    <p className="text-xs text-gray-500">Masukkan NIK dari KTP asli untuk verifikasi pendaftaran.</p>
                   </div>
 
                   {/* Nama Lengkap */}

@@ -212,7 +212,6 @@ const CalculatorPage: React.FC = () => {
   const [paymentSessionOpen, setPaymentSessionOpen] = useState(false);
   const [paymentCode, setPaymentCode] = useState("");
   const [paymentCodeSent, setPaymentCodeSent] = useState(false);
-  const [demoPaymentCode, setDemoPaymentCode] = useState("");
   const [paymentSessionBusy, setPaymentSessionBusy] = useState(false);
   const [paymentSessionError, setPaymentSessionError] = useState("");
   const [isSavingEdit, setIsSavingEdit] = useState<boolean>(false);
@@ -1053,41 +1052,14 @@ const CalculatorPage: React.FC = () => {
                         />
                       </div>
 
-                      {/* Petunjuk pencarian & Quick test chips */}
+                      {/* Petunjuk pencarian */}
                       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 text-xs text-slate-500 pt-1">
                         <div className="flex items-center gap-1.5 text-slate-500">
                           <span className="text-slate-400 font-bold">ⓘ</span>
                           <span>Gunakan nomor paspor terdaftar.</span>
                         </div>
 
-                        {/* Quick test chips per reference mockup */}
-                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                          <span className="text-slate-400 font-medium">Coba:</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              resetTracker();
-                              setTrackerPassportNumber("DEMO010002");
-                              void handleCheckVisa(undefined, "DEMO010002");
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition-colors border border-slate-200/80 cursor-pointer"
-                          >
-                            <span className="font-semibold text-slate-900">DEMO010002</span>
-                            <span className="text-[10px] text-emerald-700 font-semibold">(Lunas)</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              resetTracker();
-                              setTrackerPassportNumber("DEMO010001");
-                              void handleCheckVisa(undefined, "DEMO010001");
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition-colors border border-slate-200/80 cursor-pointer"
-                          >
-                            <span className="font-semibold text-slate-900">DEMO010001</span>
-                            <span className="text-[10px] text-amber-700 font-semibold">(Menunggu)</span>
-                          </button>
-                        </div>
+
                       </div>
 
                       {trackerError && (
@@ -1482,7 +1454,6 @@ const CalculatorPage: React.FC = () => {
                                     } else {
                                       setPaymentCode("");
                                       setPaymentCodeSent(false);
-                                      setDemoPaymentCode("");
                                       setPaymentSessionError("");
                                       setPaymentSessionOpen(true);
                                     }
@@ -1897,8 +1868,7 @@ const CalculatorPage: React.FC = () => {
                 if (!trackerData?.invoice_number) return;
                 setPaymentSessionBusy(true); setPaymentSessionError("");
                 try {
-                  const response = await publicApi.post('/v1/guest/payment-session/', { invoice_number: trackerData.invoice_number, passport_number: trackerPassportNumber.trim().toUpperCase() });
-                  setDemoPaymentCode(typeof response.data?.demo_code === 'string' ? response.data.demo_code : '');
+                  await publicApi.post('/v1/guest/payment-session/', { invoice_number: trackerData.invoice_number, passport_number: trackerPassportNumber.trim().toUpperCase() });
                   setPaymentCodeSent(true);
                 } catch (error: any) {
                   setPaymentSessionError(error?.response?.data?.detail || 'Kode belum dapat dikirim. Hubungi operator untuk melanjutkan.');
@@ -1920,7 +1890,6 @@ const CalculatorPage: React.FC = () => {
               }}>
                 <label htmlFor="payment-session-code" className="block text-sm font-semibold text-slate-800">Kode verifikasi 6 angka</label>
                 <input id="payment-session-code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={paymentCode} onChange={(event) => setPaymentCode(event.target.value.replace(/\D/g, ''))} className="min-h-11 w-full rounded-xl border border-slate-300 px-4 text-center text-lg tracking-[0.4em] focus:border-brand-primary focus:outline-none" />
-                {demoPaymentCode && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">Kode pengujian lokal: <strong className="font-mono">{demoPaymentCode}</strong></p>}
                 <button type="submit" disabled={paymentSessionBusy || paymentCode.length !== 6} className="min-h-11 w-full rounded-xl bg-brand-primary px-4 text-sm font-bold text-white disabled:opacity-60">{paymentSessionBusy ? 'Memeriksa…' : 'Buka Pembayaran'}</button>
               </form>
             )}

@@ -292,22 +292,23 @@ test("Full Package requires genuine identity fields rather than injecting dummy 
     );
   assert.equal(rt.calls.length, 0);
 });
-test("Full Package can register with both documents and no NIK or pickup address", async () => {
+test("Full Package sends the required NIK and both documents without a pickup address", async () => {
   const outcome = await m.registerFullPackage({
     ...draft(),
-    identity: { ...identity, ktp_number: "", domicile: "" },
+    identity: { ...identity, domicile: "" },
   });
   const [, path, body] = rt.calls[0];
   assert.equal(path, "/v1/jamaah/");
-  assert.equal(body.get("ktp_number"), "");
+  assert.equal(body.get("ktp_number"), identity.ktp_number);
   assert.equal(body.get("domicile"), "");
   assert.ok(body.get("ktp_photo") instanceof File);
   assert.ok(body.get("passport_photo") instanceof File);
   assert.equal(outcome.paymentPath, "/package-payment/INV-QA-71");
   assert.equal(booking.getState().registrationToken, "qa-owner");
 });
-test("optional NIK remains validated when supplied and neither image can be omitted", async () => {
+test("missing or invalid NIK and missing identity images stop Full Package registration", async () => {
   for (const patch of [
+    { ktp_number: "" },
     { ktp_number: "invalid" },
     { ktp_photo: null },
     { passport_photo: null },

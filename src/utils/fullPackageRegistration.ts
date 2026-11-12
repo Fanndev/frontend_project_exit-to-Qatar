@@ -111,7 +111,7 @@ export function prepareFullPackageRegistration(
   ] as const)
     if (!identity[key]?.trim())
       throw Error(`${label} wajib diisi sesuai identitas sebenarnya.`);
-  if (identity.ktp_number && !/^\d{16}$/.test(identity.ktp_number))
+  if (!/^\d{16}$/.test(identity.ktp_number?.trim() ?? ""))
     throw Error("NIK sesuai KTP wajib berisi 16 digit.");
   if (!["male", "female"].includes(identity.gender ?? ""))
     throw Error("Jenis kelamin wajib dipilih.");
@@ -151,6 +151,7 @@ export function prepareFullPackageRegistration(
   return {
     ...identity,
     full_name: identity.full_name.trim(),
+    ktp_number: identity.ktp_number!.trim(),
     email: identity.email.trim(),
     gender: identity.gender,
     place_of_birth: identity.place_of_birth!.trim(),

@@ -158,7 +158,7 @@ export default function CustomerForm() {
 
     // Validations
     if (!formData.full_name.trim()) { toast.error("Nama lengkap wajib diisi."); return; }
-    if (formData.ktp_number && formData.ktp_number.length !== 16) { toast.error("Nomor KTP, jika diisi, harus 16 digit."); return; }
+    if ((!id || formData.ktp_number) && !/^\d{16}$/.test(formData.ktp_number)) { toast.error("NIK sesuai KTP wajib berisi 16 digit."); return; }
     if (!formData.phone.trim()) { toast.error("Nomor HP wajib diisi."); return; }
     if (!formData.passport_number.trim()) { toast.error("Nomor Paspor wajib diisi."); return; }
 
@@ -272,7 +272,7 @@ export default function CustomerForm() {
                 onChange={e => set("full_name", e.target.value)}
               />
             </FormField>
-            <FormField label="Nomor KTP (NIK)">
+            <FormField label="Nomor KTP (NIK)" required={!id}>
               <input
                 type="text"
                 maxLength={16}

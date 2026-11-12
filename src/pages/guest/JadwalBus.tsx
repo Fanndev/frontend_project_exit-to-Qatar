@@ -380,7 +380,7 @@ const JadwalBus: React.FC = () => {
 
   const initialSearch = new URLSearchParams(location.search).get("search") || "";
   const [searchQuery, setSearchQuery] = useState(initialSearch);
-  const initialTab = (new URLSearchParams(location.search).get("tab") as CategoryTab) || "full_package";
+  const initialTab: CategoryTab = new URLSearchParams(location.search).get("tab") === "visa_only" ? "visa_only" : "full_package";
   const [activeTab, setActiveTab] = useState<CategoryTab>(initialTab);
   const [selectedMonth, setSelectedMonth] = useState<string>("all");
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
@@ -944,27 +944,21 @@ const JadwalBus: React.FC = () => {
               {/* Tab 3: Re-Activation Visa */}
               <button
                 type="button"
-                onClick={() => setActiveTab("reactivation_visa")}
-                className={`py-2 px-3.5 sm:px-5 font-sans text-xs sm:text-[14px] transition-all whitespace-nowrap cursor-pointer select-none ${
-                  activeTab === "reactivation_visa"
-                    ?  "bg-white rounded-t-lg border-b-2 border-solid border-brand-primary text-brand-primary font-bold"
-                    : "bg-transparent border-0 border-b-[3px] border-transparent text-gray-400 hover:text-gray-600 font-semibold"
-                }`}
+                disabled
+                title="Layanan sedang dipersiapkan"
+                className="cursor-not-allowed whitespace-nowrap border-b-[3px] border-transparent px-3.5 py-2 font-sans text-xs font-semibold text-gray-400 sm:px-5 sm:text-[14px]"
               >
-                Re-Activation Visa ({packages.filter(p => guestTabMatches(p, "reactivation_visa")).length})
+                Re-Activation Visa · Segera hadir
               </button>
 
               {/* Tab 4: Paket LA */}
               <button
                 type="button"
-                onClick={() => setActiveTab("paket_la")}
-                className={`py-2 px-3.5 sm:px-5 font-sans text-xs sm:text-[14px] transition-all whitespace-nowrap cursor-pointer select-none ${
-                  activeTab === "paket_la"
-                    ?  "bg-white rounded-t-lg border-b-2 border-solid border-brand-primary text-brand-primary font-bold"
-                    : "bg-transparent border-0 border-b-[3px] border-transparent text-gray-400 hover:text-gray-600 font-semibold"
-                }`}
+                disabled
+                title="Layanan sedang dipersiapkan"
+                className="cursor-not-allowed whitespace-nowrap border-b-[3px] border-transparent px-3.5 py-2 font-sans text-xs font-semibold text-gray-400 sm:px-5 sm:text-[14px]"
               >
-                Paket LA ({packages.filter(p => guestTabMatches(p, "paket_la")).length})
+                Paket LA · Segera hadir
               </button>
             </div>
           </div>

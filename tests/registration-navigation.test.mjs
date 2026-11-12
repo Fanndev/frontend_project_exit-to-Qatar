@@ -72,9 +72,10 @@ test("identity form checks the passport first and only collects the requested id
     html.indexOf('placeholder="CONTOH: A12345678"') <
       html.indexOf('placeholder="Contoh: MUHAMMAD FARHAN RIYADI"'),
   );
+  assert.match(html, /NIK sesuai KTP/);
   assert.doesNotMatch(
     html,
-    /NIK sesuai KTP|Tipe Visa KSA Saat Ini|Tanggal Masuk Saudi Terakhir|Estimasi Habis Masa Stay|Titik Jemput &amp; Kebutuhan Khusus/,
+    /Tipe Visa KSA Saat Ini|Tanggal Masuk Saudi Terakhir|Estimasi Habis Masa Stay|Titik Jemput &amp; Kebutuhan Khusus/,
   );
   assert.match(html, /Unggah Dokumen Paspor &amp; KTP/);
   assert.match(html, /aria-label="Foto paspor"/);
