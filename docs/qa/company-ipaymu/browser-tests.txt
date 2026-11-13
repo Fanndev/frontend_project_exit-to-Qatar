@@ -1,0 +1,18 @@
+✔ selected schedule survives reload outside catalog first page (1280) (6868.8923ms)
+✔ public company contact and FAQ navigation (1280) (2479.1893ms)
+✔ selected schedule survives reload outside catalog first page (390) (2875.0635ms)
+✔ public company contact and FAQ navigation (390) (2577.0957ms)
+✔ Visa Only restores the explicit schedule and never silently substitutes another (2329.4863ms)
+✔ catalog → preview → synthetic identity → payment choices (1280) (8696.6608ms)
+✔ catalog → preview → synthetic identity → payment choices (390) (12866.7185ms)
+✔ all information pages are public, share the operator identity and refund terms (7256.3297ms)
+✔ invalid or wrong-service schedule IDs never substitute an available package (3994.0325ms)
+✔ changing Visa variant preserves the new variant and its own currency on reload (3712.8057ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 54855.0126

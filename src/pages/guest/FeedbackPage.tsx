@@ -1,12 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   MessageCircleHeart,
-  Star,
   ShieldCheck,
   CheckCircle2,
   MessageCircle,
-  Building2,
   Heart,
   Sparkles,
   ArrowRight,
@@ -16,67 +14,19 @@ import Navbar from "../../components/guest/Navbar";
 import Footer from "../../components/guest/Footer";
 import { GuestFeedbackForm } from "../../features/feedback/GuestFeedbackForm";
 import { readFeedbackToken } from "../../features/feedback/feedbackPublicData";
-import { useSettingsStore } from "../../stores/settingsStore";
-
-interface TestimonialHighlight {
-  name: string;
-  role: string;
-  service: string;
-  rating: number;
-  message: string;
-  date: string;
-}
-
-const TESTIMONIALS: TestimonialHighlight[] = [
-  {
-    name: "H. Ahmad Rozikin",
-    role: "Mukimin Jeddah",
-    service: "Exit To Qatar (Bus & Visa)",
-    rating: 5,
-    message:
-      "Alhamdulillah perjalanan exit ke Qatar berjalan sangat tertib dan nyaman. Armada bus eksekutif luas, fasilitas hotel di Doha bersih, dan pendampingan di perbatasan Abu Samra sangat profesional.",
-    date: "Oktober 2026"
-  },
-  {
-    name: "Ibu Siti Rahmawati",
-    role: "Jamaah Umrah",
-    service: "Visa Umrah Only (Long Stay)",
-    rating: 5,
-    message:
-      "Pengurusan visa sangat cepat dan transparan. Bisa dipantau langsung lewat website tanpa rasa was-was. Tim Misykat juga sangat responsif saat ditanya via WhatsApp.",
-    date: "September 2026"
-  },
-  {
-    name: "Ust. Fathurrahman",
-    role: "Koordinator Rombongan",
-    service: "Paket LA Group Organizer",
-    rating: 5,
-    message:
-      "Koordinasi manifes rombongan kami terkelola dengan rapi. Muthawwif sangat ramah dan menguasai rute lintas batas. Makanan cita rasa Nusantara di perjalanan sangat mengobati rindu.",
-    date: "Agustus 2026"
-  }
-];
+import { company } from "../../config/company";
 
 export default function FeedbackPage() {
   const location = useLocation();
-  const { settings, fetchSettings } = useSettingsStore();
 
   // Cek apakah ada token undangan di URL hash (#token=...)
   const token = readFeedbackToken(location.hash);
   const hasToken = Boolean(token);
 
-  useEffect(() => {
-    fetchSettings();
-  }, [fetchSettings]);
-
-  const adminWhatsAppNumber = (
-    settings?.ADMIN_WA ||
-    settings?.COMPANY_WA ||
-    "628131937564"
-  ).replace(/\D/g, "");
+  const adminWhatsAppNumber = company.whatsappNumber;
 
   const directFeedbackWhatsAppUrl = `https://wa.me/${adminWhatsAppNumber}?text=${encodeURIComponent(
-    "Halo Manajemen MisyKat Group, saya ingin menyampaikan pesan, saran, atau apresiasi terkait pengalaman layanan perjalanan saya..."
+    "Halo Manajemen Exit By Misykat, saya ingin menyampaikan pesan, saran, atau apresiasi terkait pengalaman layanan perjalanan saya..."
   )}`;
 
   return (
@@ -123,7 +73,7 @@ export default function FeedbackPage() {
 
             {/* Main Headline */}
             <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[50px] font-serif font-bold text-white tracking-tight leading-[1.15] drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]">
-              Pesan &amp; Kesan Jamaah<br className="hidden sm:inline" /> MisyKat Group
+              Pesan &amp; Kesan Jamaah<br className="hidden sm:inline" /> Exit By Misykat
             </h1>
 
             {/* Subtitle */}
@@ -257,59 +207,14 @@ export default function FeedbackPage() {
               </div>
             </div>
 
-            {/* Testimoni Pengalaman Jamaah */}
-            <div className="space-y-6 text-left">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/70 pb-4">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-brand-gold block mb-1">
-                    TESTIMONI TERPILIH
-                  </span>
-                  <h3 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-                    Cerita Perjalanan Bersama Misykat Group
-                  </h3>
-                </div>
-                <Link
-                  to="/tentang-kami"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-primary hover:underline shrink-0"
-                >
-                  <span>Mengenal Profil Misykat</span>
-                  <ArrowRight size={14} />
-                </Link>
+            <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 text-left">
+              <h3 className="font-serif text-2xl font-bold text-slate-900">Kenali layanan Exit By Misykat</h3>
+              <p className="text-sm leading-relaxed text-slate-600">Lihat informasi pengelola dan rincian layanan sebelum memilih jadwal. Anda dapat menyampaikan masukan melalui kontak resmi perusahaan.</p>
+              <div className="flex flex-wrap gap-4 text-sm font-semibold text-brand-primary">
+                <Link to="/tentang-kami" className="underline">Profil pengelola</Link>
+                <Link to="/kontak" className="underline">Kontak perusahaan</Link>
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {TESTIMONIALS.map((testi, idx) => (
-                  <div
-                    key={idx}
-                    className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-4 hover:shadow-md transition-shadow"
-                  >
-                    <div className="space-y-3">
-                      {/* Rating Stars */}
-                      <div className="flex items-center gap-1 text-amber-500">
-                        {Array.from({ length: testi.rating }).map((_, i) => (
-                          <Star key={i} size={15} fill="currentColor" />
-                        ))}
-                      </div>
-
-                      {/* Quote */}
-                      <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed italic font-normal">
-                        “{testi.message}”
-                      </p>
-                    </div>
-
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                      <div>
-                        <h4 className="font-bold text-slate-900">{testi.name}</h4>
-                        <span className="text-[11px] text-slate-500">{testi.service}</span>
-                      </div>
-                      <span className="text-[10px] font-medium text-slate-400 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200/60">
-                        {testi.date}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            </section>
 
           </div>
         )}
@@ -332,7 +237,7 @@ export default function FeedbackPage() {
             </h2>
 
             <p className="text-xs sm:text-sm text-white/85 font-normal leading-relaxed mb-7 sm:mb-8 max-w-xl mx-auto">
-              Daftarkan diri Anda untuk jadwal bus keberangkatan berikutnya atau konsultasikan kebutuhan visa Anda bersama tim Misykat Group.
+              Daftarkan diri Anda untuk jadwal bus keberangkatan berikutnya atau konsultasikan kebutuhan visa Anda bersama tim Exit By Misykat.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">

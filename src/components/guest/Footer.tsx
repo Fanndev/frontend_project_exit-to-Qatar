@@ -10,6 +10,7 @@ interface FooterProps {
 const informationLinks = [
   { to: "/tentang-kami", label: "Tentang Kami" },
   { to: "/kontak", label: "Kontak" },
+  { to: "/#faq", label: "FAQ" },
   { to: "/syarat-ketentuan", label: "Syarat & Ketentuan" },
   { to: "/kebijakan-privasi", label: "Kebijakan Privasi" },
   { to: "/kebijakan-pembatalan", label: "Kebijakan Pembatalan & Pengembalian Dana" },

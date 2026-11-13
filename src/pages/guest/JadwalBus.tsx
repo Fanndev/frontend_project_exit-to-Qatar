@@ -4,15 +4,11 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useBookingStore } from "../../stores/bookingStore";
 import {
   Search,
-  MapPin,
-  ChevronRight,
-  ChevronDown,
   Bus,
   CalendarCheck,
   Loader2,
   Users,
   AlertCircle,
-  FileText,
   CheckCircle2,
   Clock,
   Package,
@@ -23,7 +19,6 @@ import {
   ShieldCheck,
   Utensils,
   MessageCircle,
-  SlidersHorizontal,
   Info,
   Calendar,
   User,
@@ -746,7 +741,7 @@ const JadwalBus: React.FC = () => {
     const path = selectedPackage && guestRegistrationPath(selectedPackage);
     if (selectedPackage && path) {
       setSelectedPaket(selectedPackage as any);
-      navigate(path);
+      navigate(`${path}?package=${selectedPackage.id}`);
     }
   };
 

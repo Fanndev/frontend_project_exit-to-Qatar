@@ -9,8 +9,8 @@ const state={params:{invoice:'INV-70'},booking:{}};
 globalThis.__guestCurrencyView=state;
 async function component(path) {
   const result=await build({entryPoints:[path],bundle:true,write:false,platform:'node',format:'cjs',jsx:'automatic',external:['react','react/jsx-runtime','react-dom'],plugins:[{name:'view-boundary',setup(b){
-    b.onResolve({filter:/stores\/|services\/(axios|guestPayment)|react-router-dom/},a=>({path:a.path,namespace:'boundary'}));
-    b.onLoad({filter:/.*/,namespace:'boundary'},a=>({contents:a.path.includes('bookingStore')
+    b.onResolve({filter:/components\/guest\/(Navbar|Footer)$|stores\/|services\/(axios|guestPayment)|react-router-dom/},a=>({path:a.path,namespace:'boundary'}));
+    b.onLoad({filter:/.*/,namespace:'boundary'},a=>({contents:/components\/guest\/(Navbar|Footer)$/.test(a.path) ? "export default () => null;" : a.path.includes('bookingStore')
       ? 'export const useBookingStore=()=>globalThis.__guestCurrencyView.booking; useBookingStore.getState=()=>globalThis.__guestCurrencyView.booking;'
       : a.path.includes('router') ? 'export const useParams=()=>globalThis.__guestCurrencyView.params; export const useNavigate=()=>()=>{}; export const useLocation=()=>({state:globalThis.__guestCurrencyView.locationState||{}}); export const useSearchParams=()=>[new URLSearchParams(globalThis.__guestCurrencyView.search||""),()=>{}]; export const Link=({children,...props})=>require("react").createElement("a",props,children);'
       : a.path.includes('useJamaahStore') ? 'export const useJamaahStore=()=>({selectPaymentMethod:async()=>{}});'
@@ -35,7 +35,7 @@ function render(currency='SAR',token='owner') {
 test('SAR payment shows only locked server amounts and cash, with no converted rupiah or custom DP',()=>{
   const html=render();
   assert.match(html,/SAR 1[.]500,25/); assert.match(html,/SAR 1[.]000,25/);
-  assert.match(html,/Tunai/); assert.match(html,/terkunci/i);
+  assert.match(html,/Tunai/); assert.doesNotMatch(html,/Mata uang tagihan/);
   assert.doesNotMatch(html,/Rp |999[.]999|888[.]888|Kustom|Gateway|Virtual Account/);
 });
 test('IDR payment uses transfer and QRIS manual only and never presents cash selection',()=>{

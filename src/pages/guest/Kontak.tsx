@@ -4,7 +4,6 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   Bot,
   Send,
-  Phone,
   Mail,
   Clock,
   Info,
@@ -13,12 +12,10 @@ import {
   Luggage,
   Compass,
   MessageSquare,
-  ChevronRight,
-  ShieldAlert,
-  Headphones,
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 import Footer from "../../components/guest/Footer";
+import { company } from "../../config/company";
 import useStaffContactStore from "../../stores/staffContactStore";
 
 interface ChatMessage {
@@ -107,7 +104,7 @@ const Kontak: React.FC = () => {
 
   useEffect(() => {
     getAllContacts();
-  }, []);
+  }, [getAllContacts]);
 
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [inputValue, setInputValue] = useState("");
@@ -232,7 +229,7 @@ const Kontak: React.FC = () => {
           {/* System Status Pill Indicator */}
           <div className="flex items-center gap-2 self-start sm:self-auto px-3.5 py-1.5 rounded-full bg-white border border-slate-200/80 shadow-2xs">
             <span className="text-xs text-slate-700 font-medium">
-              Semua Kanal Dukungan Beroperasi Normal
+              Kanal bantuan pelanggan
             </span>
           </div>
         </div>
@@ -240,81 +237,25 @@ const Kontak: React.FC = () => {
 
       {/* ── 4. MAIN CONTENT CONTAINER (2 COLUMNS: LIST ADMIN KIRI, CHATBOT KANAN) ── */}
       <main className="max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-20 pb-16 sm:pb-20">
+        <section aria-label="Kontak perusahaan" className="mb-8 rounded-2xl border border-brand-primary/15 bg-white p-6 shadow-xs sm:p-8">
+          <h2 className="font-serif text-2xl font-bold text-brand-primary">Kontak perusahaan</h2>
+          <p className="mt-3 text-sm leading-relaxed text-slate-700">{company.brand} adalah brand perjalanan yang dikelola oleh <strong>{company.legalName}</strong>.</p>
+          <address className="mt-4 space-y-3 text-sm not-italic text-slate-700">
+            <p><strong>Alamat kantor terdaftar:</strong> {company.address}</p>
+            <p><a className="font-semibold text-brand-primary underline" href={`mailto:${company.email}`}>{company.email}</a></p>
+            <p><a className="font-semibold text-brand-primary underline" href={company.whatsappUrl} target="_blank" rel="noopener noreferrer">{company.whatsappDisplay}</a></p>
+          </address>
+          <p className="mt-4 text-xs leading-relaxed text-slate-600">Kontak perusahaan melayani pertanyaan layanan dan kebijakan. Kontak admin pendaftaran tercantum pada direktori di bawah; koordinasi lapangan mengikuti petugas yang dikonfirmasi untuk jadwal Anda.</p>
+        </section>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
 
           {/* ── LEFT COLUMN: OFFICIAL CONTACT DIRECTORY (5 COLS) ── */}
           <div className="lg:col-span-5 space-y-5">
-            {/* ── CARD 1: HOTLINE PETUGAS LAPANGAN (DARURAT & 24 JAM) ── */}
-            <div className="bg-white border border-amber-200/80 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4 relative overflow-hidden">
-              <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200/80 text-amber-900 text-[10px] font-bold tracking-wider uppercase">
-                  <span>DARURAT &amp; 24 JAM</span>
-                </div>
-                <span className="text-[11px] font-semibold text-amber-800">Prioritas Perbatasan</span>
-              </div>
-
-              <div>
-                <h3 className="font-serif font-bold text-lg text-slate-900">
-                  Hotline Petugas Lapangan
-                </h3>
-                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Jalur cepat khusus kendala paspor/visa di perbatasan Abu Samra atau tertinggal rombongan bus.
-                </p>
-              </div>
-
-              {/* Contacts List */}
-              <div className="space-y-2.5 pt-1">
-                {/* Petugas Doha */}
-                <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 hover:border-brand-primary/30 transition-all">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                      <Phone size={16} />
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                        PETUGAS DOHA, QATAR
-                      </p>
-                      <span className="font-bold text-slate-900 text-xs sm:text-sm font-mono block">
-                        +974 5512 8901
-                      </span>
-                    </div>
-                  </div>
-                  <a
-                    href="https://wa.me/97455128901?text=Halo%20Petugas%20Doha%20Exit%20to%20Qatar,%20saya%20membutuhkan%20bantuan%20lapangan%20segera..."
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-2xs active:scale-95 transition-all"
-                  >
-                    <span>Hubungi</span>
-                  </a>
-                </div>
-
-                {/* Koordinator Saudi */}
-                <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 hover:border-brand-primary/30 transition-all">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                      <Phone size={16} />
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                        KOORDINATOR SAUDI ARABIA
-                      </p>
-                      <span className="font-bold text-slate-900 text-xs sm:text-sm font-mono block">
-                        +966 54 812 3904
-                      </span>
-                    </div>
-                  </div>
-                  <a
-                    href="https://wa.me/966548123904?text=Halo%20Koordinator%20Saudi%20Exit%20to%20Qatar,%20saya%20membutuhkan%20bantuan%20lapangan%20segera..."
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-2xs active:scale-95 transition-all"
-                  >
-                    <span>Hubungi</span>
-                  </a>
-                </div>
-              </div>
-            </div>
+            <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
+              <h3 className="font-serif text-lg font-bold">Petugas lapangan</h3>
+              <p className="mt-2 text-xs leading-relaxed">Gunakan kontak petugas pada informasi keberangkatan atau grup jadwal Anda. Jika belum menerima kontak tersebut, hubungi layanan pelanggan perusahaan.</p>
+              <a href={company.whatsappUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex font-semibold underline">Minta kontak petugas</a>
+            </section>
 
             {/* ── CARD 2: TIM ADMIN MISYKAT (WHATSAPP RESMI) ── */}
             <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">

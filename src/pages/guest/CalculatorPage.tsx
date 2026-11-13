@@ -1824,7 +1824,7 @@ const CalculatorPage: React.FC = () => {
 
             {/* Description */}
             <p className="text-xs sm:text-sm text-white/85 font-normal leading-relaxed mb-7 sm:mb-8 max-w-xl mx-auto">
-              Jika paspor Anda belum terdaftar atau terdapat kendala pencarian data pembayaran dan jadwal bus, tim support MisyKat Group siap membantu Anda 24 jam.
+              Jika paspor Anda belum terdaftar atau terdapat kendala pencarian data pembayaran dan jadwal bus, tim layanan pelanggan Exit By Misykat dapat dihubungi melalui kontak resmi.
             </p>
 
             {/* CTA Buttons */}

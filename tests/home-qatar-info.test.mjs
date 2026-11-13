@@ -11,9 +11,10 @@ const bundle = await build({
   entryPoints: ["src/pages/guest/Home.tsx"], bundle: true, write: false, platform: "node", format: "esm",
   plugins: [{ name: "home-boundaries", setup(builder) {
     builder.onResolve({filter: /^(react|react-router-dom|lucide-react)$/}, args => ({path: pathToFileURL(require.resolve(args.path)).href, external: true}));
-    builder.onResolve({filter: /destinationStore|feedbackTransport|PublicTestimonials|components\/guest\/(Navbar|Footer|FloatingTrust)$|^gsap/}, args => ({path: args.path, namespace: "boundary"}));
+    builder.onResolve({filter: /services\/axios|destinationStore|feedbackTransport|PublicTestimonials|components\/guest\/(Navbar|Footer|FloatingTrust)$|^gsap/}, args => ({path: args.path, namespace: "boundary"}));
     builder.onLoad({filter: /.*/, namespace: "boundary"}, args => ({contents:
-      args.path.includes("destinationStore") ? "export default () => globalThis.homeQatarTest;"
+      args.path.includes("axios") ? "export const publicApi = { get: async () => ({ data: [] }) };"
+      : args.path.includes("destinationStore") ? "export default () => globalThis.homeQatarTest;"
       : args.path.includes("feedbackTransport") ? "export const feedbackPreviewEnabled = () => false;"
       : args.path.includes("PublicTestimonials") ? "export const PublicTestimonials = () => null;"
       : args.path.includes("ScrollTrigger") ? "export const ScrollTrigger = {};"

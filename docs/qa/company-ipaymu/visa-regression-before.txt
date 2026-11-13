@@ -1,0 +1,22 @@
+✖ changing Visa variant preserves the new variant and its own currency on reload (16688.3043ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17627.2344
+
+✖ failing tests:
+
+test at tests\company-booking-browser.test.mjs:178:1
+✖ changing Visa variant preserves the new variant and its own currency on reload (16688.3043ms)
+  page.waitForURL: Timeout 12000ms exceeded.
+  =========================== logs ===========================
+  waiting for navigation until "load"
+  ============================================================
+      at TestContext.<anonymous> (C:\DEV\madalikaSofware\frontend_project_exit-to-Qatar\tests\company-booking-browser.test.mjs:181:14) {
+    name: 'TimeoutError',
+    log: []
+  }

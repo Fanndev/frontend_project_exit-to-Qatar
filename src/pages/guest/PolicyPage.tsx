@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import GuestPageHero from "../../components/guest/GuestPageHero";
 import Footer from "../../components/guest/Footer";
 import { company } from "../../config/company";
+import { refundPolicy } from "../../config/refundPolicy";
 import { ArrowRight, FileText, Mail, MessageCircle, ShieldCheck } from "lucide-react";
 
 type PolicyKind = "terms" | "privacy" | "cancellation";
@@ -53,7 +54,8 @@ const termsSections = [
     title: "Perubahan dan pembatalan",
     points: [
       "Sampaikan permintaan perubahan atau pembatalan melalui kontak resmi dengan menyebutkan nomor invoice atau pendaftaran.",
-      "Permintaan pengembalian dana ditinjau berdasarkan ketentuan paket, status pembayaran, dan layanan yang telah diproses. Rincian pengajuannya tersedia pada halaman Kebijakan Pembatalan & Pengembalian Dana.",
+      refundPolicy.summary,
+      refundPolicy.reschedule,
     ],
   },
 ] as const;
@@ -118,22 +120,26 @@ const policies = {
     summary: "Data yang Anda kirim membantu tim memproses layanan perjalanan dan visa yang dipilih. Jika ada informasi yang perlu diperiksa, gunakan kanal resmi kami dengan nomor pendaftaran atau invoice.",
     highlights: ["Data pendaftaran", "Proses layanan", "Bantuan koreksi"],
     sections: [
-      { id: "data-pendaftaran", title: "Data yang Anda berikan", text: "Saat menggunakan layanan, Anda dapat mengirim identitas, informasi kontak, dokumen perjalanan, pilihan paket, serta bukti pembayaran melalui formulir yang tersedia. Jenis data yang diminta mengikuti layanan yang dipilih dan petunjuk pada setiap formulir." },
+      { id: "pengelola-data", title: "Pengelola data", text: `${company.legalName} mengelola data untuk layanan brand ${company.brand}. Alamat kantor terdaftar: ${company.address} Pertanyaan dan permintaan mengenai data dapat disampaikan ke ${company.email} atau WhatsApp ${company.whatsappDisplay}.` },
+      { id: "data-pendaftaran", title: "Data yang Anda berikan", text: "Saat menggunakan layanan, Anda dapat mengirim nama, NIK, nomor paspor, tanggal dan tempat lahir, jenis kelamin, alamat, informasi kontak dan kontak darurat, foto KTP/paspor, tiket penerbangan sesuai layanan, pilihan paket, serta invoice dan bukti pembayaran melalui formulir yang tersedia. Jenis data yang diminta mengikuti layanan yang dipilih dan petunjuk pada setiap formulir." },
       { id: "tujuan-penggunaan", title: "Tujuan penggunaan data", text: "Data pendaftaran digunakan untuk memproses layanan perjalanan atau visa yang Anda pilih, memeriksa kelengkapan dokumen, memverifikasi pembayaran, dan menyampaikan informasi terkait pendaftaran. Informasi kontak juga membantu tim menanggapi pertanyaan Anda." },
       { id: "dokumen-pembayaran", title: "Dokumen dan pembayaran", text: "Dokumen perjalanan dan bukti pembayaran yang diunggah menjadi bagian dari proses pemeriksaan layanan. Pastikan berkas yang Anda kirim jelas dan sesuai dengan identitas pendaftar agar tim dapat menindaklanjutinya dengan tepat." },
-      { id: "pemeriksaan-data", title: "Pemeriksaan dan perbaikan data", text: "Jika Anda menemukan data pendaftaran yang perlu diperiksa atau diperbaiki, hubungi layanan pelanggan melalui email atau WhatsApp resmi di bawah. Sertakan nomor invoice atau nomor pendaftaran agar tim dapat memverifikasi permintaan dan menemukan data yang dimaksud." },
+      { id: "penerima-data", title: "Pihak yang memproses data", text: "Tim administrasi, operasional, dan keuangan memproses data yang diperlukan untuk pendaftaran, perjalanan, serta pembayaran. Layanan notifikasi WhatsApp dan email digunakan untuk mengirim informasi pendaftaran; bank atau penyedia pembayaran memproses informasi transaksi sesuai metode yang dipilih pada invoice. Dokumen perjalanan dipakai untuk memproses layanan visa yang Anda pesan. Jangan mengirim dokumen pribadi melalui kanal selain kanal resmi." },
+      { id: "penyimpanan", title: "Penyimpanan data", text: "Data pendaftaran, dokumen yang diunggah, invoice, dan riwayat pembayaran disimpan dalam sistem layanan. Permintaan penghapusan dan pertanyaan mengenai penyimpanan dapat diajukan melalui kontak resmi. Tim akan memeriksa data yang dimaksud serta menyampaikan tindak lanjut permintaan Anda." },
+      { id: "pemeriksaan-data", title: "Koreksi dan penghapusan data", text: "Untuk meminta akses, koreksi, atau penghapusan data, hubungi email atau WhatsApp resmi di bawah dengan nomor invoice atau pendaftaran dan jelaskan permintaan Anda. Tim akan memverifikasi identitas pemohon sebelum menindaklanjuti. Hindari mengirim foto dokumen tambahan kecuali diminta untuk pemeriksaan melalui kontak resmi." },
     ],
   },
   cancellation: {
     title: "Kebijakan Pembatalan & Pengembalian Dana",
     intro: "Panduan mengajukan pembatalan, memahami proses peninjauan, dan mengikuti tindak lanjut pengembalian dana untuk layanan yang Anda pesan.",
     label: "Panduan permintaan",
-    summary: "Permintaan pembatalan ditinjau berdasarkan paket yang dipilih, status pembayaran, dan layanan yang sudah diproses. Siapkan nomor invoice agar tim dapat memeriksa pendaftaran Anda dengan tepat.",
+    summary: refundPolicy.summary,
     highlights: ["Hubungi tim", "Peninjauan", "Tindak lanjut"],
     sections: [
       { id: "sebelum-mengajukan", title: "Sebelum mengajukan", text: "Periksa kembali rincian paket dan invoice Anda. Catat nomor invoice, layanan yang dipesan, serta status pembayaran saat ini agar permintaan pembatalan dapat ditelusuri tanpa tertukar dengan pendaftaran lain." },
       { id: "pengajuan", title: "Cara mengajukan pembatalan", text: "Hubungi layanan pelanggan melalui WhatsApp atau email resmi yang tercantum di halaman ini. Sampaikan nomor invoice, identitas pendaftar, dan alasan pembatalan. Tim dapat meminta informasi tambahan untuk memverifikasi permintaan Anda." },
-      { id: "peninjauan", title: "Peninjauan pengembalian dana", text: "Tim akan meninjau status pembayaran, ketentuan paket yang Anda pilih, dan layanan yang sudah diproses. Setelah pemeriksaan selesai, tim menyampaikan hasil peninjauan serta nilai pengembalian yang berlaku untuk pendaftaran tersebut." },
+      { id: "peninjauan", title: "Peninjauan pengembalian dana", text: `${refundPolicy.summary} ${refundPolicy.components}` },
+      { id: "perubahan-jadwal", title: "Perubahan jadwal", text: refundPolicy.reschedule },
       { id: "tindak-lanjut", title: "Tindak lanjut permintaan", text: "Ikuti petunjuk petugas apabila diperlukan dokumen tambahan atau informasi untuk proses pengembalian. Jangan mengirim data rekening atau dokumen pribadi melalui kanal selain kontak resmi yang tercantum di halaman ini." },
     ],
   },

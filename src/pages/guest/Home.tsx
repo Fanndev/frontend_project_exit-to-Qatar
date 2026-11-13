@@ -1,24 +1,22 @@
 import React, { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  Calendar,
   MapPin,
   ImageIcon,
   Star,
   ArrowRight,
   ArrowLeft,
-  AlertCircle,
   Users,
   Bus,
-  Headset,
   ShieldCheck,
   Utensils,
-  Newspaper,
   FileText,
   Plus,
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 import Footer from "../../components/guest/Footer";
+import { company } from "../../config/company";
+import { refundPolicy } from "../../config/refundPolicy";
 import FloatingTrust from "../../components/guest/FloatingTrust";
 import useDestinationStore from "../../stores/destinationStore";
 import { feedbackPreviewEnabled } from '../../features/feedback/feedbackTransport';
@@ -283,6 +281,7 @@ const Home: React.FC = () => {
   };
 
   const faqItems = [
+    { question: "Bagaimana ketentuan pembatalan dan refund?", answer: refundPolicy.summary },
     {
       question: "Berapa harga paket Exit Qatar?",
       answer: servicePrices.full_package
@@ -291,11 +290,11 @@ const Home: React.FC = () => {
     },
     {
       question: "Berapa lama perjalanan dari Makkah sampai kembali ke Makkah?",
-      answer: "Rencana perjalanan yang diinformasikan berlangsung sekitar 3 hari 3 malam sejak keberangkatan dari Makkah hingga kembali lagi. Waktu sebenarnya dapat menyesuaikan jadwal bus, proses perbatasan, dan kondisi perjalanan. Periksa itinerary pada paket yang dipilih untuk tanggal serta titik kumpul yang pasti.",
+      answer: "Durasi, rute, dan titik kumpul mengikuti itinerary jadwal yang Anda pilih. Periksa rincian paket sebelum mendaftar; waktu perjalanan dapat menyesuaikan jadwal bus, pemeriksaan perbatasan, dan kondisi perjalanan.",
     },
     {
       question: "Apa nama hotel tempat menginap di Qatar?",
-      answer: "Hotel yang disebut dalam informasi perjalanan adalah Al Liwan Residence. Penempatan kamar dan hotel akhir mengikuti ketersediaan pada tanggal keberangkatan. Tim kami akan mengonfirmasi rincian akomodasi untuk paket Anda sebelum perjalanan.",
+      answer: "Nama hotel dan fasilitas menginap mengikuti rincian paket pada tanggal yang dipilih. Jika belum tercantum, hubungi layanan pelanggan untuk memastikan akomodasi yang termasuk sebelum mendaftar.",
     },
     {
       question: "Apakah aman melakukan exit pada hari ke-85 masa tinggal?",
@@ -303,11 +302,11 @@ const Home: React.FC = () => {
     },
     {
       question: "Berapa biaya paket dengan tambahan penginapan 90 hari?",
-      answer: "Informasi awal untuk pilihan paket dengan tambahan penginapan menyebut sekitar Rp 7.500.000 per jamaah. Harga dan fasilitas penginapan dapat berubah menurut paket serta ketersediaan. Pilih varian yang sesuai pada daftar layanan dan periksa rincian biaya sebelum mendaftar; total pada invoice resmi adalah jumlah akhir yang berlaku.",
+      answer: "Tarif tambahan penginapan mengikuti varian dan mata uang pada katalog aplikasi. Periksa fasilitas serta tarif tambahan yang tersedia sebelum mendaftar atau hubungi layanan pelanggan; nominal akhir tercantum pada invoice.",
     },
     {
       question: "Di mana hotel untuk menginap di Makkah?",
-      answer: "Hotel di Makkah yang disebut dalam informasi paket adalah Zad Almajd. Lokasi, tanggal menginap, dan penempatan kamar akan dikonfirmasi sesuai jadwal serta ketersediaan paket yang Anda pilih. Pastikan rincian hotel tercantum pada informasi perjalanan dari tim sebelum keberangkatan.",
+      answer: "Penginapan di Makkah mengikuti pilihan paket dan tambahan hotel yang tersedia. Pastikan nama hotel, lokasi, tanggal menginap, dan biaya tercantum pada rincian layanan yang dikonfirmasi sebelum mendaftar.",
     },
   ];
 
@@ -438,7 +437,7 @@ const Home: React.FC = () => {
               </h2>
               <div className="space-y-3.5 text-gray-700/90 text-xs sm:text-[13.5px] leading-relaxed">
                 <p className="text-justify sm:text-left">
-                  <strong>MISYKAT GROUP</strong> hadir memberikan solusi terpadu perjalanan lintas batas dan pengurusan visa yang profesional, terorganisir, dan terpercaya. Melalui layanan utama <strong>Exit Qatar by Misykat</strong>, kami memfasilitasi kebutuhan pembaruan visa jamaah dan ekspatriat dengan transportasi bus eksekutif, akomodasi nyaman di Doha, serta asistensi dokumen resmi.
+                  <strong>{company.brand}</strong> adalah brand perjalanan yang dikelola oleh <strong>{company.legalName}</strong>. Pilihan jadwal, fasilitas perjalanan, dan layanan pengajuan visa mengikuti rincian paket yang tersedia.
                 </p>
                 <p className="text-justify sm:text-left">
                   Didukung tim lapangan berpengalaman dan sistem manifest real-time, kami siap mendampingi perjalanan Anda dari keberangkatan hingga proses re-entry ke Arab Saudi dengan aman, efisien, dan lancar.
@@ -462,7 +461,7 @@ const Home: React.FC = () => {
               <div className="relative overflow-hidden rounded-[24px] shadow-[0_16px_40px_rgba(0,0,0,0.1)] border border-brand-primary/10 max-w-[500px] w-full aspect-[4/3] sm:aspect-[1.28/1]">
                 <img
                   src="/images/Team.jpeg"
-                  alt="Tim Misykat Group"
+                  alt="Dokumentasi kegiatan perjalanan Exit By Misykat"
                   className="w-full h-full object-cover object-[center_32%]"
                 />
               </div>
@@ -941,7 +940,7 @@ const Home: React.FC = () => {
       </section>
 
       </>}
-      <section aria-labelledby="faq-heading" className="bg-brand-bg py-16 sm:py-20 lg:py-24">
+      <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-24 bg-brand-bg py-16 sm:py-20 lg:py-24">
         <div className="mx-auto max-w-[960px] px-6 sm:px-8">
           <header className="mb-9 text-center sm:mb-12">
             <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-brand-gold sm:text-sm">Bantuan untuk Anda</span>
