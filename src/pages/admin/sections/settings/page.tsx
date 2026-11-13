@@ -8,14 +8,15 @@ import AdminLayout from "../../../../layouts/AdminLayout";
 import { TemplateSection } from "../../../../components/admin/TemplateSection";
 import { SendPreparationBroadcastModal } from "../../../../components/admin/SendPreparationBroadcastModal";
 import { DEFAULT_SAR_RATE, formatRupiah, formatSar, convertIdrToSar } from "../../../../utils/currency";
+import { company } from "../../../../config/company";
 
 const DEFAULT_WA_REGISTRATION = "Assalamualaikum, {{name}} 🕌\n\n✅ PENDAFTARAN BERHASIL!\n\n📋 DETAIL PENDAFTARAN\n* Paket: {{package_name}}\n* No. Invoice: {{invoice_number}}\n\n💳 TAGIHAN PEMBAYARAN\n* Total: {{total_amount}}\n* Down Payment: {{dp_amount}}\n\n{{bank_info}}📌 CARA PEMBAYARAN\n1. Transfer sesuai nominal ke rekening di atas.\n2. Simpan bukti transfer.\n3. Upload bukti transfer melalui website untuk proses konfirmasi.\n\n💵 PEMBAYARAN DI TEMPAT\nJika memilih pembayaran di tempat, mohon menyiapkan uang pas sesuai nominal pembayaran agar proses pembayaran lebih cepat dan tidak perlu menunggu kembalian.\n\n⚠️ Segera lakukan pembayaran agar pendaftaran dan kursi Anda dapat segera dikonfirmasi.\n\nJazakumullahu khairan 🙏\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
-const DEFAULT_WA_PROOF_UPLOADED = "Assalamualaikum, {{name}}! 🙏\n\n📋 BUKTI TRANSFER TELAH DITERIMA 📄\n\n* Invoice: {{invoice_number}}\n* Nominal: {{amount}}\n* Status: ⏳ Menunggu Verifikasi\n\nTerima kasih telah mengirimkan bukti transfer. 🙏\n\n📌 Selanjutnya:\nTim Exit By Misykat akan segera melakukan verifikasi pembayaran.\n\nJika membutuhkan bantuan, silakan hubungi:\n\n👤 Fita Apriliyanti\n💬 https://wa.me/628131937564\n\nTerima kasih atas perhatian dan kerja samanya.🙏😇\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
+const DEFAULT_WA_PROOF_UPLOADED = "Assalamualaikum, {{name}}! 🙏\n\n📋 BUKTI TRANSFER TELAH DITERIMA 📄\n\n* Invoice: {{invoice_number}}\n* Nominal: {{amount}}\n* Status: ⏳ Menunggu Verifikasi\n\nTerima kasih telah mengirimkan bukti transfer. 🙏\n\n📌 Selanjutnya:\nTim Exit By Misykat akan segera melakukan verifikasi pembayaran.\n\nJika membutuhkan bantuan, silakan hubungi:\n\n👤 Tim Admin Exit By Misykat\n💬 https://wa.me/6287824111114\n\nTerima kasih atas perhatian dan kerja samanya.🙏😇\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
 const DEFAULT_WA_PAYMENT_DP = "Assalamu'alaikum, *{{name}}*! 🕌\n\n✅ *DP berhasil diterima!*\n\n📋 *Detail Pembayaran:*\n• Invoice: {{invoice_number}}\n• Nominal: *{{amount}}*\n• Tipe: DP\n\n💳 Sisa pembayaran: *{{remaining_amount}}*\nSilakan lunasi sebelum jatuh tempo.\n\n{{whatsapp_group}}\nJazakumullah khairan 🙏\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 const DEFAULT_WA_PAYMENT_FULL = "PENDAFTARAN ANDA TELAH DISETUJUI & DIKONFIRMASI!\n\n📋 DETAIL PENDAFTARAN\n* Paket: {{package_name}}\n* Tanggal Keberangkatan: {{departure_date}}\n* No. Invoice: {{invoice_number}}\n* Bus: {{bus_name}}\n* No. Kursi: {{seat_number}}\n\n✅ PEMBAYARAN TELAH DIKONFIRMASI\n\nPembayaran Anda telah berhasil diverifikasi oleh sistem.\n\n📋 INFORMASI KEBERANGKATAN\n\n📍 Titik Kumpul:\nhttps://maps.app.goo.gl/cygDdk65iAyzfhJBA?g_st=ic\n\n🕔 Jam Keberangkatan:\n17.00 SLT (Saudi Local Time) 🇸🇦\n\n⏳ Wajib Tiba:\n1 jam sebelum keberangkatan, paling lambat 16.00 SLT\n\n🕌 PERSIAPAN SEBELUM BERANGKAT\n\nJangan lupa menunaikan shalat Ashar terlebih dahulu sebelum berangkat. 🤲\n\n📱 GRUP WHATSAPP KEBERANGKATAN\n\n🔗 Link Grup WhatsApp:\n{{whatsapp_group}}\n\nMohon hadir tepat waktu.\n\nJazakumullahu khairan 🙏\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 const DEFAULT_WA_INSTALLMENT = "Assalamu'alaikum, *{{name}}*! 🕌\n\n✅ *Pembayaran Cicilan Berhasil Diterima!*\n\n📋 *Detail Transaksi:*\n• Paket: {{package_name}}\n• Invoice: {{invoice_number}}\n• Nominal Cicilan: *{{amount}}*\n• Sisa Tagihan: *{{remaining_amount}}*\n\nTerima kasih atas pembayaran Anda.\n\nJazakumullah khairan 🙏\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
-const DEFAULT_WA_PAYMENT_FAILED = "Assalamu'alaikum, {{name}}.\n\n❌ PENDAFTARAN BELUM TERKONFIRMASI\n\nMohon maaf, pendaftaran Anda untuk:\n\n📋 Paket: {{package_name}}\n\nbelum dapat kami konfirmasi.\n\n📝 Keterangan:\n{{reason}}\n\n➡️ LANJUTAN:\nSilakan buka data pribadi Anda di Lacak Visa untuk melakukan perbaikan.\n\nJika membutuhkan bantuan:\n👤 Fita Apriliyanti\n💬 https://wa.me/628131937564\n\nTerima kasih.🙏\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
-const DEFAULT_WA_CANCELLED = "Assalamualaikum, *{{name}}*.\n\n❌ PENDAFTARAN BELUM TERKONFIRMASI\n\nMohon maaf, pendaftaran Anda untuk:\n\n📋 Paket: {{package_name}}\n\nbelum dapat kami konfirmasi.\n\n📝 Keterangan:\n{{reason}}\n\n➡️ LANJUTAN:\nSilakan buka data pribadi Anda di Lacak Visa.\n\nJika membutuhkan bantuan:\n👤 Fita Apriliyanti\n💬 https://wa.me/628131937564\n\nTerima kasih.🙏\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
+const DEFAULT_WA_PAYMENT_FAILED = "Assalamu'alaikum, {{name}}.\n\n❌ PENDAFTARAN BELUM TERKONFIRMASI\n\nMohon maaf, pendaftaran Anda untuk:\n\n📋 Paket: {{package_name}}\n\nbelum dapat kami konfirmasi.\n\n📝 Keterangan:\n{{reason}}\n\n➡️ LANJUTAN:\nSilakan buka data pribadi Anda di Lacak Visa untuk melakukan perbaikan.\n\nJika membutuhkan bantuan:\n👤 Tim Admin Exit By Misykat\n💬 https://wa.me/6287824111114\n\nTerima kasih.🙏\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
+const DEFAULT_WA_CANCELLED = "Assalamualaikum, *{{name}}*.\n\n❌ PENDAFTARAN BELUM TERKONFIRMASI\n\nMohon maaf, pendaftaran Anda untuk:\n\n📋 Paket: {{package_name}}\n\nbelum dapat kami konfirmasi.\n\n📝 Keterangan:\n{{reason}}\n\n➡️ LANJUTAN:\nSilakan buka data pribadi Anda di Lacak Visa.\n\nJika membutuhkan bantuan:\n👤 Tim Admin Exit By Misykat\n💬 https://wa.me/6287824111114\n\nTerima kasih.🙏\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
 const DEFAULT_WA_TRANSFER = "Assalamu'alaikum, *{{name}}*! 🕌\n\n✅ *Pindah Paket Berhasil!*\n\n📋 *Detail Perubahan:*\n• Paket Lama: {{old_package_name}}\n• Paket Baru: *{{new_package_name}}*\n• Tanggal Berangkat: {{new_departure_date}}\n• Nomor Bus: {{bus_number}}\n• Nomor Kursi: {{seat_number}}\n\n💳 *Info Pembayaran:*\n• Total: {{total_amount}}\n• Sisa: *{{remaining_amount}}*\n\nSegera lunasi pembayaran Anda untuk mendapatkan QR Code.\n\nJazakumullah khairan 🙏\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 const DEFAULT_WA_REFUND_APPROVED = "Assalamu'alaikum, *{{name}}*! 🕌\n\n✅ *Permintaan Refund Disetujui!*\n\n📋 *Detail Refund:*\n• Invoice: {{invoice_number}}\n• Jumlah Refund: *{{amount}}*\n\nDana akan segera dikembalikan.\n\nJazakumullah khairan 🙏\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 const DEFAULT_WA_REFUND_REJECTED = "Assalamu'alaikum, *{{name}}*.\n\n❌ Mohon maaf, permintaan refund Anda *tidak dapat diproses.*\n\n📋 *Detail:*\n• Invoice: {{invoice_number}}\n• Jumlah yang Diminta: {{amount}}\n\n📝 *Alasan:* {{reason}}\n\nJika ada pertanyaan:\n📞 {{company_wa}}\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
@@ -81,7 +82,7 @@ const SettingsPage = () => {
 
   const [formData, setFormData] = useState({
     SAR_EXCHANGE_RATE: String(DEFAULT_SAR_RATE),
-    ADMIN_WA: "628131937564",
+    ADMIN_WA: String(company.whatsappNumber),
     DEFAULT_VISA_DAYS: "85",
     VISA_REMINDER_DAYS_LEVEL_1: "30",
     VISA_REMINDER_DAYS_LEVEL_2: "20",
@@ -123,7 +124,7 @@ const SettingsPage = () => {
     if (Object.keys(settings).length > 0) {
       setFormData({
         SAR_EXCHANGE_RATE: settings.SAR_EXCHANGE_RATE || settings.KURS_SAR_TO_IDR || String(DEFAULT_SAR_RATE),
-        ADMIN_WA: settings.ADMIN_WA || settings.COMPANY_WA || "628131937564",
+        ADMIN_WA: settings.ADMIN_WA || settings.COMPANY_WA || company.whatsappNumber,
         DEFAULT_VISA_DAYS: settings.DEFAULT_VISA_DAYS || "85",
         VISA_REMINDER_DAYS_LEVEL_1: settings.VISA_REMINDER_DAYS_LEVEL_1 || "30",
         VISA_REMINDER_DAYS_LEVEL_2: settings.VISA_REMINDER_DAYS_LEVEL_2 || "20",
@@ -369,12 +370,12 @@ const SettingsPage = () => {
                           const raw = e.target.value.replace(/[^\d]/g, "");
                           setFormData({ ...formData, ADMIN_WA: raw });
                         }}
-                        placeholder="628131937564"
+                        placeholder={company.whatsappNumber}
                         className="w-full pl-20 pr-4 py-3 rounded-2xl border-2 border-green-300 focus:border-green-600 focus:ring-4 focus:ring-green-500/10 text-gray-900 font-bold bg-white shadow-2xs outline-none transition-all"
                       />
                     </div>
                     <p className="text-[11px] text-gray-500 mt-1.5">
-                      💡 Contoh: <b>628131937564</b> (untuk +62 813-1937-564)
+                      💡 Contoh: <b>{company.whatsappNumber}</b> (untuk {company.whatsappDisplay})
                     </p>
                   </div>
                   <div className="bg-white rounded-2xl p-4 border border-green-200/70 shadow-xs">
@@ -383,7 +384,7 @@ const SettingsPage = () => {
                       Preview Link WA
                     </div>
                     <div className="text-xs text-gray-500 font-mono break-all bg-gray-50 p-2 rounded-lg border border-gray-100">
-                      https://wa.me/<span className="text-green-700 font-bold">{formData.ADMIN_WA.replace(/\D/g, "") || "628131937564"}</span>
+                      https://wa.me/<span className="text-green-700 font-bold">{formData.ADMIN_WA.replace(/\D/g, "") || company.whatsappNumber}</span>
                     </div>
                     <p className="text-[10px] text-gray-400 mt-2">
                       Nomor ini tampil di halaman: Status Pembayaran, Refund, Konfirmasi Data Duplikat, dan template WA.

@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Info, Eye, EyeOff, AlertTriangle, Plus, Sparkles } from "lucide-react";
+import { company } from "../../config/company";
 
 interface TemplateSectionProps {
   label: string;
@@ -49,7 +50,7 @@ const SAMPLE_DATA: Record<string, string> = {
   whatsapp_group: "https://chat.whatsapp.com/sample",
   visa_expiry_date: "31-12-2026",
   days_remaining: "30",
-  company_wa: "628131937564",
+  company_wa: company.whatsappNumber,
   reason: "Dokumen belum lengkap",
 };
 

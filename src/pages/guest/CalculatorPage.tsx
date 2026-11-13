@@ -1158,7 +1158,7 @@ const CalculatorPage: React.FC = () => {
                     </div>
                     <button
                       type="button"
-                      onClick={() => navigate('/infoterkini')}
+                      onClick={() => navigate('/syarat-ketentuan')}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold !text-slate-700 !bg-white hover:!bg-slate-50 transition-colors shrink-0 cursor-pointer shadow-2xs"
                     >
                       <span>Baca FAQ Selengkapnya</span>
