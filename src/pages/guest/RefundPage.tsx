@@ -1,24 +1,19 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   MessageCircle,
-  FileText,
   AlertCircle,
-  CheckCircle2,
   Clock,
-  ShieldCheck,
-  Calendar,
   HelpCircle,
   ChevronDown,
-  ArrowRight,
-  Send,
   Building2,
   Copy,
   Check
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 import Footer from "../../components/guest/Footer";
-import { useSettingsStore } from "../../stores/settingsStore";
+import { company } from "../../config/company";
+import { refundPolicy } from "../../config/refundPolicy";
 
 interface FaqItem {
   question: string;
@@ -26,30 +21,13 @@ interface FaqItem {
 }
 
 const FAQS: FaqItem[] = [
-  {
-    question: "Berapa lama proses verifikasi hingga pencairan dana refund?",
-    answer:
-      "Proses verifikasi dokumen hingga pencairan dana ke rekening bank Anda membutuhkan waktu estimasi 3 hingga 5 hari kerja setelah data pengajuan dinyatakan lengkap dan terverifikasi oleh bagian keuangan Misykat Group."
-  },
-  {
-    question: "Apakah komponen visa yang sudah terbit dapat di-refund?",
-    answer:
-      "Komponen e-visa Qatar resmi yang sudah diproses dan disetujui oleh sistem imigrasi negara tujuan bersifat non-refundable (tidak dapat ditarik kembali). Namun, biaya transportasi bus dan fasilitas hotel yang belum terpakai dapat dihitung pengembaliannya sesuai tenggat waktu pengajuan."
-  },
-  {
-    question: "Bisakah saya mengajukan Reschedule (Pindah Tanggal) sebagai ganti Refund?",
-    answer:
-      "Tentu saja. Kami sangat menyarankan opsi Reschedule jika jadwal perjalanan Anda tertunda. Pengajuan pindah tanggal dapat dikoordinasikan langsung ke admin sebelum manifes armada ditutup, sehingga Anda terhindar dari pemotongan biaya pembatalan."
-  },
-  {
-    question: "Dokumen apa saja yang wajib saya sertakan saat pengajuan?",
-    answer:
-      "Anda hanya perlu menyiapkan foto KTP atau halaman depan Paspor terdaftar, Nomor Invoice resmi pendaftaran Misykat, serta nomor rekening bank tujuan pencairan atas nama jemaah yang bersangkutan."
-  }
+  { question: "Berapa lama dana dikembalikan?", answer: refundPolicy.summary },
+  { question: "Apakah komponen visa atau biaya lainnya dipotong?", answer: refundPolicy.components },
+  { question: "Bisakah saya mengajukan perubahan jadwal?", answer: refundPolicy.reschedule },
+  { question: "Apa yang perlu disiapkan untuk pengajuan?", answer: "Sampaikan nomor invoice atau pendaftaran, nama jamaah, dan permintaan pengembalian melalui kontak resmi. Tim akan mencocokkan pembayaran serta mengonfirmasi rekening tujuan kepada Anda." },
 ];
 
 const RefundPage: React.FC = () => {
-  const { settings, fetchSettings } = useSettingsStore();
 
   const [faqOpenIndex, setFaqOpenIndex] = useState<number | null>(0);
   const [copiedTemplate, setCopiedTemplate] = useState<boolean>(false);
@@ -61,20 +39,12 @@ const RefundPage: React.FC = () => {
   const [alasanRefund, setAlasanRefund] = useState("");
   const [rekeningTujuan, setRekeningTujuan] = useState("");
 
-  useEffect(() => {
-    fetchSettings();
-  }, [fetchSettings]);
-
-  const adminWhatsAppNumber = (
-    settings?.ADMIN_WA ||
-    settings?.COMPANY_WA ||
-    "628131937564"
-  ).replace(/\D/g, "");
+  const adminWhatsAppNumber = company.whatsappNumber;
 
   // Buat isi pesan WA terstruktur
   const generateMessage = () => {
     return (
-      `Halo Bagian Keuangan MisyKat Group, saya ingin mengajukan proses Refund / Pembatalan tiket pendaftaran Exit to Qatar.\n\n` +
+      `Halo Bagian Keuangan Exit By Misykat, saya ingin mengajukan proses Refund / Pembatalan tiket pendaftaran Exit to Qatar.\n\n` +
       `*DATA PENGAJUAN REFUND:*\n` +
       `• Nama Jamaah: ${namaJamaah.trim() || "-"}\n` +
       `• No. Invoice / Paspor: ${nomorInvoice.trim() || "-"}\n` +
@@ -149,7 +119,7 @@ const RefundPage: React.FC = () => {
 
             {/* Subtitle */}
             <p className="text-white/90 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto font-normal drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">
-              Informasi resmi terkait prosedur pembatalan, validasi berkas identitas, perhitungan biaya, serta alur pencairan dana secara transparan melalui tim keuangan MisyKat Group.
+              Informasi resmi terkait prosedur pembatalan, validasi berkas identitas, perhitungan biaya, serta alur pencairan dana secara transparan melalui tim keuangan Exit By Misykat.
             </p>
           </div>
         </div>
@@ -168,7 +138,7 @@ const RefundPage: React.FC = () => {
               Ketentuan Pelayanan Pengembalian Dana
             </h4>
             <p className="text-xs sm:text-[13px] text-amber-900/90 leading-relaxed font-normal">
-              Demi keamanan transaksi dan pencegahan fraud, pengajuan refund diproses secara resmi melalui verifikasi tim keuangan MisyKat Group. Pastikan rekening tujuan pencairan dana sama dengan nama jemaah yang terdaftar di invoice.
+              Demi keamanan transaksi dan pencegahan fraud, pengajuan refund diproses secara resmi melalui verifikasi tim keuangan Exit By Misykat. Pastikan rekening tujuan pencairan dana sama dengan nama jemaah yang terdaftar di invoice.
             </p>
           </div>
         </div>
@@ -191,7 +161,7 @@ const RefundPage: React.FC = () => {
                 </div>
                 <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-500 font-medium">
                   <Clock size={14} className="text-slate-400" />
-                  <span>Estimasi 3–5 Hari Kerja</span>
+                  <span>Maksimal 1×24 jam</span>
                 </div>
               </div>
 
@@ -221,7 +191,7 @@ const RefundPage: React.FC = () => {
                       Hubungi Admin Keuangan via WhatsApp
                     </h3>
                     <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed font-normal">
-                      Kirimkan data permohonan melalui form template di bawah ini langsung ke WhatsApp Helpdesk Keuangan resmi MisyKat Group.
+                      Kirimkan data permohonan melalui form template di bawah ini langsung ke WhatsApp Helpdesk Keuangan resmi Exit By Misykat.
                     </p>
                   </div>
                 </div>
@@ -342,75 +312,13 @@ const RefundPage: React.FC = () => {
           {/* ─── RIGHT COLUMN: KEBIJAKAN WAKTU, RESCHEDULE & FAQ ─── */}
           <div className="lg:col-span-5 space-y-6 text-left">
 
-            {/* Card 1: Kebijakan Waktu Pengajuan */}
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 shadow-xs space-y-4">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-200/80 inline-block mb-1.5">
-                  KETENTUAN WAKTU
-                </span>
-                <h3 className="font-serif text-lg sm:text-xl font-bold text-slate-900">
-                  Kebijakan Pembatalan Perjalanan
-                </h3>
-                <p className="text-xs text-slate-500 font-normal">
-                  Besaran potongan ditentukan berdasarkan jeda waktu pengajuan sebelum tanggal keberangkatan bus:
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                <div className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/70 flex items-start gap-3">
-                  <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
-                    &gt;7
-                  </div>
-                  <div>
-                    <h5 className="text-xs font-bold text-slate-900">
-                      Lebih dari 7 Hari Sebelum Keberangkatan
-                    </h5>
-                    <p className="text-[11px] text-slate-500 leading-relaxed font-normal">
-                      Potongan biaya administrasi minimal untuk pemrosesan tiket bus dan sistem.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/70 flex items-start gap-3">
-                  <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
-                    3-7
-                  </div>
-                  <div>
-                    <h5 className="text-xs font-bold text-slate-900">
-                      3 hingga 7 Hari Sebelum Keberangkatan
-                    </h5>
-                    <p className="text-[11px] text-slate-500 leading-relaxed font-normal">
-                      Potongan komponen biaya akomodasi dan reservasi kursi bus yang telah terkonfirmasi.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-slate-50/70 border border-slate-200/70 flex items-start gap-3">
-                  <div className="w-7 h-7 rounded-lg bg-rose-100 text-rose-800 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
-                    &lt;3
-                  </div>
-                  <div>
-                    <h5 className="text-xs font-bold text-slate-900">
-                      Kurang dari 3 Hari Sebelum Keberangkatan
-                    </h5>
-                    <p className="text-[11px] text-slate-500 leading-relaxed font-normal">
-                      E-Visa Qatar dan manifes resmi telah diterbitkan ke perbatasan (non-refundable).
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Opsi Reschedule Recommendation */}
-              <div className="p-4 rounded-xl bg-gradient-to-br from-amber-50 to-[#FFF9EE] border border-amber-200/70 text-xs text-amber-950 space-y-1.5">
-                <div className="flex items-center gap-1.5 font-bold text-amber-900">
-                  <Calendar size={15} />
-                  <span>Lebih Hemat dengan Opsi Reschedule</span>
-                </div>
-                <p className="text-[11px] text-slate-700 leading-relaxed font-normal">
-                  Jika Anda terkendala waktu, kami sarankan untuk mengajukan pergeseran tanggal keberangkatan tanpa pemotongan biaya tiket pokok.
-                </p>
-              </div>
-            </div>
+            <section className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-7">
+              <h3 className="font-serif text-xl font-bold text-slate-900">Kebijakan Pembatalan Perjalanan</h3>
+              <p className="text-sm leading-relaxed text-slate-700">{refundPolicy.summary}</p>
+              <p className="text-sm leading-relaxed text-slate-700">{refundPolicy.components}</p>
+              <p className="text-xs leading-relaxed text-slate-600">{refundPolicy.reschedule}</p>
+              <Link to="/kebijakan-pembatalan" className="inline-flex text-sm font-semibold text-brand-primary underline">Baca kebijakan pembatalan dan pengembalian dana</Link>
+            </section>
 
             {/* Card 2: FAQ Accordion */}
             <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 shadow-xs space-y-4">
@@ -471,7 +379,7 @@ const RefundPage: React.FC = () => {
           <div className="relative z-10 max-w-2xl mx-auto">
             <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/10 text-white text-[11px] font-bold mb-4 backdrop-blur-xs border border-white/15">
               <MessageCircle size={13} className="text-brand-gold" />
-              <span>Helpdesk Finansial MisyKat Group</span>
+              <span>Helpdesk Finansial Exit By Misykat</span>
             </div>
 
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-white tracking-tight leading-snug mb-3">

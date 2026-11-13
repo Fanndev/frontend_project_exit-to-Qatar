@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { isAxiosError } from "axios";
 import {
@@ -30,6 +30,8 @@ import {
   HelpCircle,
   ArrowRight,
 } from "lucide-react";
+import PackagePreview from "../../components/guest/PackagePreview";
+import { company } from "../../config/company";
 import Navbar from "../../components/guest/Navbar";
 import Footer from "../../components/guest/Footer";
 import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
@@ -37,7 +39,6 @@ import { useBookingStore } from "../../stores/bookingStore";
 import { publicApi } from "../../services/axios";
 import {
   completedVisaOnlyRegistration,
-  loadVisaOnlyPackages,
   registerVisaOnly,
   type VisaOnlyRegistrationResult,
 } from "../../services/visaOnlyRegistration";
@@ -292,48 +293,42 @@ const emptyDraft = (packageId: number): VisaOnlyDraft => ({
 
 // ── MAIN ENTRY COMPONENT (HANDLES DIRECT NAVIGATION GRACEFULLY) ─────────────
 export default function VisaRegistrationPage() {
-  const selected = useBookingStore((state) => state.selectedPaket);
-  const setSelectedPaket = useBookingStore((state) => state.setSelectedPaket);
+  const booking = useBookingStore(state => state.selectedPaket);
+  const [params, setParams] = useSearchParams();
+  const requested = params.get("package");
+  const packageId = requested === null ? booking?.id : Number(requested);
   const navigate = useNavigate();
-
-  const selectedIsVisa =
-    selected?.package_type === "visa_only" &&
-    availableVisaOnlyPackage(selected);
-  const [isLoadingPackage, setIsLoadingPackage] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
-
-  // Jika user membuka /daftar-visa secara langsung tanpa data paket di Zustand,
-  // fetch paket aktif tipe visa_only secara otomatis.
+  const [result, setResult] = useState<{ id: number; attempt: number; item: Paket | null; error: string | null } | null>(null);
+  const validId = Number.isSafeInteger(packageId) && !!packageId && packageId > 0;
+  const resolved = result?.id === packageId && result?.attempt === loadAttempt;
+  const selected = resolved ? result.item : null;
+  const selectedIsVisa = !!selected && selected.package_type === "visa_only" && availableVisaOnlyPackage(selected);
+  const isLoadingPackage = validId && !resolved;
+  const loadError = validId ? (resolved ? result.error : null) : "Pilih jadwal Visa Only terlebih dahulu dari halaman layanan.";
   useEffect(() => {
-    if (selectedIsVisa) return;
-
+    if (!validId || !packageId) return;
     const controller = new AbortController();
-
-    loadVisaOnlyPackages(controller.signal)
-      .then((list) => {
+    if (useBookingStore.getState().selectedPaket?.id !== packageId) useBookingStore.getState().resetBooking();
+    publicApi.get(`/v1/paket/${packageId}/`, { signal: controller.signal })
+      .then(response => {
         if (controller.signal.aborted) return;
-        if (list[0]) {
-          setSelectedPaket(list[0]);
-        } else {
-          setLoadError(
-            "Belum ada jadwal pendaftaran Visa Only yang dibuka saat ini.",
-          );
-        }
+        const item = response.data?.data ?? response.data;
+        if (item?.id !== packageId || item.package_type !== "visa_only" || !availableVisaOnlyPackage(item))
+          throw Error("Jadwal Visa Only tidak tersedia.");
+        if (useBookingStore.getState().selectedPaket?.id !== item.id) useBookingStore.getState().setSelectedPaket(item);
+        setResult({ id: packageId, attempt: loadAttempt, item, error: null });
       })
       .catch(() => {
-        if (!controller.signal.aborted) {
-          setLoadError(
-            "Gagal memuat katalog layanan Visa Only. Silakan coba lagi.",
-          );
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setIsLoadingPackage(false);
+        if (!controller.signal.aborted) setResult({ id: packageId, attempt: loadAttempt, item: null, error: "Jadwal Visa Only terpilih tidak dapat dimuat atau sudah ditutup. Coba lagi atau pilih jadwal lain." });
       });
-
     return () => controller.abort();
-  }, [selectedIsVisa, setSelectedPaket, loadAttempt]);
+  }, [packageId, loadAttempt, validId]);
+  useEffect(() => {
+    if (requested === null && packageId) {
+      setParams(previous => { const next = new URLSearchParams(previous); next.set("package", String(packageId)); return next; }, { replace: true });
+    }
+  }, [packageId, requested, setParams]);
 
   if (isLoadingPackage && !selectedIsVisa) {
     return (
@@ -376,8 +371,6 @@ export default function VisaRegistrationPage() {
             <button
               type="button"
               onClick={() => {
-                setIsLoadingPackage(true);
-                setLoadError(null);
                 setLoadAttempt((value) => value + 1);
               }}
               className="text-sm font-bold text-brand-primary underline"
@@ -410,7 +403,15 @@ function VisaRegistrationForm({ selected }: { selected: Paket }) {
 
   // Stepper state
   const [step, setStep] = useState(1);
-  const [draft, setDraft] = useState(() => emptyDraft(selected.id));
+  const [query, setQuery] = useSearchParams();
+  const [draftData, setDraft] = useState(() => emptyDraft(selected.id));
+  // Public selections follow navigation; identity and files stay in memory only.
+  const draft: VisaOnlyDraft = {
+    ...draftData,
+    variant: query.has("variant") ? Number(query.get("variant")) || 0 : draftData.variant,
+    currency: query.get("currency") === "IDR" ? "IDR" : query.get("currency") === "SAR" ? "SAR" : "",
+    include_hotel_aziziyyah: query.get("hotel") === "true",
+  };
   const [agreed, setAgreed] = useState(false);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -507,6 +508,16 @@ function VisaRegistrationForm({ selected }: { selected: Paket }) {
         [9, 12, 16, 30, 60, 90].includes(item.duration_days ?? 0),
     ) ?? [];
   const variant = variants.find((item) => item.id === draft.variant) ?? null;
+  useEffect(() => {
+    if (!query.has("variant") && variant) {
+      setQuery(previous => {
+        if (previous.has("variant")) return previous;
+        const next = new URLSearchParams(previous);
+        next.set("variant", String(variant.id));
+        return next;
+      }, { replace: true });
+    }
+  }, [query, setQuery, variant]);
 
   // Kalkulasi Quote Biaya
   let quote: ReturnType<typeof visaOnlyQuote> | null = null;
@@ -541,6 +552,15 @@ function VisaRegistrationForm({ selected }: { selected: Paket }) {
       setPassportLookupMsg("");
     }
     setDraft((current) => ({ ...current, [key]: value }));
+    if (key === "variant" || key === "currency" || key === "include_hotel_aziziyyah") {
+      setQuery(previous => {
+        const next = new URLSearchParams(previous);
+        if (key === "variant") { next.delete("currency"); next.delete("hotel"); }
+        const param = key === "include_hotel_aziziyyah" ? "hotel" : key;
+        if (value === "" || value === false) next.delete(param); else next.set(param, String(value));
+        return next;
+      }, { replace: true });
+    }
     const errorKey =
       key === "flight_local_departure" ? "visa_flight_departure_at" : key;
     setErrors((current) => {
@@ -1088,6 +1108,7 @@ function VisaRegistrationForm({ selected }: { selected: Paket }) {
 
       {/* ── 4. MAIN FORM LAYOUT ──────────────────────────────────────────────── */}
       <main className="max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-20 mt-8 sm:mt-10 pb-20">
+        {pkg && <PackagePreview pkg={pkg} />}
         {/* State: Selesai / Registrasi Berhasil */}
         {completed ? (
           <div className="max-w-2xl mx-auto bg-white border border-gray-200/80 rounded-3xl p-6 sm:p-10 shadow-xl text-center space-y-6">
@@ -1216,7 +1237,6 @@ function VisaRegistrationForm({ selected }: { selected: Paket }) {
                                     checked={isSelected}
                                     onChange={() => {
                                       change("variant", item.id);
-                                      change("currency", "");
                                     }}
                                     className="accent-brand-primary mt-1 w-4 h-4 cursor-pointer"
                                   />
@@ -1428,7 +1448,7 @@ function VisaRegistrationForm({ selected }: { selected: Paket }) {
                             >
                               Syarat & Ketentuan Layanan Visa
                             </button>{" "}
-                            yang berlaku di Exit by MisyKat.
+                            yang berlaku di {company.brand}. <Link to="/kebijakan-privasi" target="_blank" rel="noopener noreferrer" className="text-brand-primary underline">Kebijakan Privasi</Link> dan <Link to="/kebijakan-pembatalan" target="_blank" rel="noopener noreferrer" className="text-brand-primary underline">Kebijakan Pembatalan</Link>.
                           </span>
                         </label>
                       </div>
@@ -2134,7 +2154,7 @@ function VisaRegistrationForm({ selected }: { selected: Paket }) {
                     <div className="border-t border-gray-100 pt-4 space-y-2 text-[11px] text-gray-500 leading-relaxed">
                       <div className="flex items-center gap-1.5 text-emerald-700 font-semibold">
                         <ShieldCheck size={14} className="shrink-0" />
-                        <span>Tarif resmi tanpa biaya tersembunyi</span>
+                        <span>Tarif mengikuti varian yang dipilih</span>
                       </div>
                       <p>
                         Pembayaran wajib lunas tanpa sistem DP. Nilai tagihan
@@ -2151,11 +2171,11 @@ function VisaRegistrationForm({ selected }: { selected: Paket }) {
                     </div>
                     <p className="text-gray-500 leading-relaxed">
                       Tim customer support kami siap membantu pengecekan masa
-                      aktif paspor dan syarat transit Anda 24/7.
+                      aktif paspor dan persyaratan layanan Anda.
                     </p>
                     <div className="pt-1">
                       <a
-                        href="https://wa.me/628131937564"
+                        href={company.whatsappUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 text-brand-primary font-bold hover:underline"

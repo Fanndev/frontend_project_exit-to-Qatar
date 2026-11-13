@@ -1158,7 +1158,7 @@ const CalculatorPage: React.FC = () => {
                     </div>
                     <button
                       type="button"
-                      onClick={() => navigate('/infoterkini')}
+                      onClick={() => navigate('/syarat-ketentuan')}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold !text-slate-700 !bg-white hover:!bg-slate-50 transition-colors shrink-0 cursor-pointer shadow-2xs"
                     >
                       <span>Baca FAQ Selengkapnya</span>
@@ -1824,7 +1824,7 @@ const CalculatorPage: React.FC = () => {
 
             {/* Description */}
             <p className="text-xs sm:text-sm text-white/85 font-normal leading-relaxed mb-7 sm:mb-8 max-w-xl mx-auto">
-              Jika paspor Anda belum terdaftar atau terdapat kendala pencarian data pembayaran dan jadwal bus, tim support MisyKat Group siap membantu Anda 24 jam.
+              Jika paspor Anda belum terdaftar atau terdapat kendala pencarian data pembayaran dan jadwal bus, tim layanan pelanggan Exit By Misykat dapat dihubungi melalui kontak resmi.
             </p>
 
             {/* CTA Buttons */}

@@ -1,21 +1,14 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronDown,
-  Camera,
   CheckCircle2,
   Check,
   Loader2,
   AlertCircle,
-  CreditCard,
   User,
-  Phone,
   Mail,
   MapPin,
-  Briefcase,
   Upload,
   ShieldCheck,
   IdCard,
@@ -26,28 +19,22 @@ import {
   Building2,
   QrCode,
   Banknote,
-  RefreshCw,
   ShieldAlert,
   Users,
   Sparkles,
-  Plane,
-  Bus,
   FileCheck,
-  Utensils,
-  Hotel,
-  Wifi,
-  Clock,
-  Compass,
   FileText,
   SlidersHorizontal,
-  X,
   ArrowRight,
   Lock,
   MessageCircle,
 } from "lucide-react";
+import PackagePreview from "../../components/guest/PackagePreview";
+import { company } from "../../config/company";
+import { refundPolicy } from "../../config/refundPolicy";
 import { useBookingStore } from "../../stores/bookingStore";
 import { useJamaahStore } from "../../stores/useJamaahStore";
-import api, { publicApi } from "../../services/axios";
+import { publicApi } from "../../services/axios";
 import { InternationalPhoneInput } from "../../components/guest/PhoneInput";
 import type { Currency } from "../../types/currency";
 import RegistrationCurrency from "../../components/guest/RegistrationCurrency";
@@ -119,13 +106,10 @@ const RegisterPage: React.FC = () => {
   const [selectedPackageId, setSelectedPackageId] = useState<string>("");
   const [currency, setCurrency] = useState<Currency | "">("");
 
-  const [eligiblePackages, setEligiblePackages] = useState<
-    (Paket & FullPackageCatalog)[]
-  >([]);
+  const [loadedPackage, setLoadedPackage] = useState<(Paket & FullPackageCatalog) | null>(null);
   const [catalogError, setCatalogError] = useState("");
   const [catalogAttempt, setCatalogAttempt] = useState(0);
-  const selectedPaket =
-    eligiblePackages.find((item) => item.id === bookingPaket?.id) ?? null;
+  const selectedPaket = loadedPackage;
   const saving = useRef(false);
   const existingRegistration = selectedPaket
     ? completedFullPackageRegistration(selectedPaket.id)
@@ -133,6 +117,10 @@ const RegisterPage: React.FC = () => {
 
   // ── STEPS (1: PILIH PAKET & RINGKASAN, 2: LENGKAPI DATA & PASPOR, 3: PEMBAYARAN) ──
   const [searchParams, setSearchParams] = useSearchParams();
+  const requestedPackage = searchParams.get("package");
+  const packageId = requestedPackage === null ? bookingPaket?.id : Number(requestedPackage);
+  const requestedVariant = searchParams.get("variant");
+  const requestedCurrency = searchParams.get("currency");
   const requestedStep = searchParams.get("step")?.trim();
   const currentStep: 1 | 2 | 3 =
     requestedStep === "2" ? 2 : requestedStep === "3" ? 3 : 1;
@@ -159,12 +147,11 @@ const RegisterPage: React.FC = () => {
   const [registrationUncertain, setRegistrationUncertain] = useState(false);
 
   // ── DATA STEP FORM ──
-  const [agreedToTerms, setAgreedToTerms] = useState(true);
-  const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [ktpPhoto, setKtpPhoto] = useState<File | null>(null);
 
-  const [agreedIdentity, setAgreedIdentity] = useState(true);
-  const [agreedServiceTerms, setAgreedServiceTerms] = useState(true);
+  const [agreedIdentity, setAgreedIdentity] = useState(false);
+  const [agreedServiceTerms, setAgreedServiceTerms] = useState(false);
 
   const [formData, setFormData] = useState({
     full_name: "",
@@ -186,10 +173,10 @@ const RegisterPage: React.FC = () => {
   // Validasi pendaftaran
   const [error, setError] = useState<string | null>(null);
   const [blacklistModalOpen, setBlacklistModalOpen] = useState(false);
-  const [blacklistMsg, setBlacklistMsg] = useState("");
+  const [blacklistMsg] = useState("");
   const [duplicateModalOpen, setDuplicateModalOpen] = useState(false);
-  const [duplicateMsg, setDuplicateMsg] = useState("");
-  const [duplicateField, setDuplicateField] = useState("");
+  const [duplicateMsg] = useState("");
+  const [duplicateField] = useState("");
   const [selectedVariant, setSelectedVariant] =
     useState<FullPackageVariant | null>(null);
 
@@ -252,7 +239,7 @@ const RegisterPage: React.FC = () => {
 
     try {
       // Pencarian identitas harus membedakan paspor baru dari gangguan jaringan.
-      let foundData: any = null;
+      let foundData: Record<string, string> | null = null;
       try {
         const resDetail = await publicApi.post("/v1/guest/jamaah-detail/", {
           passport_number: cleanNo,
@@ -329,29 +316,44 @@ const RegisterPage: React.FC = () => {
     }
   };
 
-  // A direct visit loads eligible choices without silently choosing a package.
+  // Resolve the exact schedule independently of list pagination and in-memory state.
   useEffect(() => {
     const controller = new AbortController();
-    setIsFetchingPaket(true);
+    setLoadedPackage(null);
     setCatalogError("");
-    publicApi
-      .get("/v1/paket/", { signal: controller.signal })
-      .then((response) => {
+    setIsFetchingPaket(true);
+    if (!Number.isSafeInteger(packageId) || !packageId || packageId < 1) {
+      setCatalogError("Pilih jadwal keberangkatan terlebih dahulu dari halaman layanan.");
+      setIsFetchingPaket(false);
+      return () => controller.abort();
+    }
+    if (useBookingStore.getState().selectedPaket?.id !== packageId) useBookingStore.getState().resetBooking();
+    publicApi.get(`/v1/paket/${packageId}/`, { signal: controller.signal })
+      .then(response => {
         if (controller.signal.aborted) return;
-        const list =
-          response.data?.results ?? response.data?.data ?? response.data;
-        if (!Array.isArray(list)) throw Error("Daftar paket tidak valid.");
-        setEligiblePackages(list.filter(eligibleFullPackage));
+        const item = response.data?.data ?? response.data;
+        if (item?.id !== packageId || !eligibleFullPackage(item))
+          throw Error("Jadwal ini sudah ditutup atau belum memiliki varian dengan tarif yang tersedia. Pilih jadwal lain.");
+        if (useBookingStore.getState().selectedPaket?.id !== item.id) useBookingStore.getState().setSelectedPaket(item);
+        setLoadedPackage(item);
       })
-      .catch(() => {
+      .catch(failure => {
         if (!controller.signal.aborted)
-          setCatalogError("Gagal memuat pilihan paket. Silakan coba lagi.");
+          setCatalogError(failure instanceof Error && !('isAxiosError' in failure) ? failure.message : "Gagal memuat jadwal terpilih. Coba lagi tanpa memilih jadwal lain secara otomatis.");
       })
-      .finally(() => {
-        if (!controller.signal.aborted) setIsFetchingPaket(false);
-      });
+      .finally(() => { if (!controller.signal.aborted) setIsFetchingPaket(false); });
     return () => controller.abort();
-  }, [catalogAttempt]);
+  }, [packageId, catalogAttempt]);
+
+  useEffect(() => {
+    if (requestedPackage === null && packageId) {
+      setSearchParams(previous => {
+        const next = new URLSearchParams(previous);
+        next.set("package", String(packageId));
+        return next;
+      }, { replace: true });
+    }
+  }, [packageId, requestedPackage, setSearchParams]);
 
   useEffect(() => {
     if (currentStep !== 3 || currency !== "IDR") return;
@@ -387,6 +389,17 @@ const RegisterPage: React.FC = () => {
     setCustomDp("");
     setPaymentProof(null);
   }, [selectedPaket?.id]);
+  useEffect(() => {
+    const item = fullPackageVariants(selectedPaket).find(value => String(value.id) === requestedVariant) ?? null;
+    setSelectedVariant(item);
+    setSelectedPackageId(item ? String(item.id) : "");
+    setCurrency(item && (requestedCurrency === "SAR" || requestedCurrency === "IDR") && registrationRate(item, requestedCurrency) ? requestedCurrency : "");
+    setPaymentProof(null);
+  }, [selectedPaket, requestedVariant, requestedCurrency]);
+  const chooseCurrency = (value: Currency) => {
+    setCurrency(value);
+    setSearchParams(previous => { const next = new URLSearchParams(previous); next.set("currency", value); return next; }, { replace: true });
+  };
   const chooseVariant = (id: string) => {
     const item = variants.find((variant) => String(variant.id) === id) ?? null;
     if (item?.id !== selectedVariant?.id) {
@@ -398,6 +411,12 @@ const RegisterPage: React.FC = () => {
     }
     setSelectedVariant(item);
     setSelectedPackageId(item ? String(item.id) : "");
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      if (item) next.set("variant", String(item.id)); else next.delete("variant");
+      if (item?.id !== selectedVariant?.id) next.delete("currency");
+      return next;
+    }, { replace: true });
   };
   let quote: ReturnType<typeof fullPackageQuote> | null = null;
   let quoteError = "";
@@ -774,7 +793,7 @@ const RegisterPage: React.FC = () => {
                 <div className="w-4 h-4 rounded-full bg-white/25 flex items-center justify-center text-white">
                   <Check size={11} strokeWidth={3} />
                 </div>
-                <span>PORTAL REGISTRASI RESMI MISYKAT GROUP</span>
+                <span>PENDAFTARAN EXIT BY MISYKAT</span>
               </div>
 
               <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[54px] font-serif font-bold text-white tracking-tight leading-[1.14] drop-shadow-[0_2px_12px_rgba(0,0,0,0.55)]">
@@ -818,13 +837,13 @@ const RegisterPage: React.FC = () => {
                   <div className="flex items-center gap-2.5 text-white/90">
                     <Calendar size={15} className="text-brand-gold shrink-0" />
                     <span className="font-medium">
-                      {formatDepartureDate(selectedPaket?.departure_date)}
+                      {isFetchingPaket ? "Memuat jadwal terpilih…" : formatDepartureDate(selectedPaket?.departure_date)}
                     </span>
                   </div>
                   <div className="flex items-center gap-2.5 text-white/90">
                     <MapPin size={15} className="text-brand-gold shrink-0" />
                     <span className="font-medium">
-                      Titik Kumpul: Aziziyah, Mekkah Mukarramah
+                      Rincian rute mengikuti jadwal terpilih
                     </span>
                   </div>
                 </div>
@@ -836,7 +855,7 @@ const RegisterPage: React.FC = () => {
                       TARIF RESMI
                     </p>
                     <p className="text-xs text-white/80 font-medium mt-0.5">
-                      All-in transparan
+                      Sesuai varian terpilih
                     </p>
                   </div>
                   <div className="text-right">
@@ -1171,6 +1190,7 @@ const RegisterPage: React.FC = () => {
         id="pilihan-paket-section"
         className="max-w-[1280px] w-full mx-auto px-5 sm:px-8 lg:px-12 mt-10 mb-20 flex-1"
       >
+        {isFetchingPaket ? <p role="status" className="mb-6 text-sm text-gray-600">Memuat rincian jadwal terpilih…</p> : selectedPaket ? <PackagePreview pkg={selectedPaket} /> : <div role="alert" className="mb-6 space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900"><p>{catalogError}</p><Link to="/jadwal-bus" className="font-bold underline">Pilih jadwal keberangkatan</Link><button type="button" onClick={() => setCatalogAttempt(value => value + 1)} className="ml-4 font-bold underline">Coba lagi</button></div>}
         {currentStep > 1 && !isDataComplete && !existingRegistration && (
           <section
             role="status"
@@ -1649,13 +1669,9 @@ const RegisterPage: React.FC = () => {
                     />
                     <span className="text-xs text-gray-600 leading-relaxed group-hover:text-gray-900 transition-colors">
                       Saya menyetujui{" "}
-                      <span className="text-brand-primary font-semibold underline underline-offset-2">
-                        Syarat & Ketentuan Transit Perbatasan Salwa-Qatar
-                      </span>
+                      <Link to="/syarat-ketentuan" target="_blank" rel="noopener noreferrer" className="text-brand-primary font-semibold underline underline-offset-2">Syarat & Ketentuan</Link>
                       , ketentuan bagasi kabin resmi, serta{" "}
-                      <span className="text-brand-primary font-semibold underline underline-offset-2">
-                        Kebijakan Privasi Penanganan Dokumen Misykat Group
-                      </span>
+                      <Link to="/kebijakan-privasi" target="_blank" rel="noopener noreferrer" className="text-brand-primary font-semibold underline underline-offset-2">Kebijakan Privasi</Link>
                       .
                     </span>
                   </label>
@@ -1812,13 +1828,13 @@ const RegisterPage: React.FC = () => {
                     className="text-brand-primary shrink-0"
                   />
                   <span className="font-medium">
-                    Garansi Pendampingan Petugas Imigrasi Salwa 24/7
+                    Bantuan perjalanan melalui kontak resmi
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Lock size={16} className="text-brand-primary shrink-0" />
                   <span className="font-medium">
-                    Enkripsi Data Pribadi & Berkas Paspor Terlindungi
+                    Penggunaan data mengikuti Kebijakan Privasi
                   </span>
                 </div>
               </div>
@@ -2098,7 +2114,7 @@ const RegisterPage: React.FC = () => {
                       <span>Jadwal Keberangkatan</span>
                     </div>
                     <p className="font-bold text-gray-900 text-[13px]">
-                      {formatDepartureDate(selectedPaket?.departure_date)}
+                      {isFetchingPaket ? "Memuat jadwal terpilih…" : formatDepartureDate(selectedPaket?.departure_date)}
                     </p>
                     <p className="text-[11px] text-gray-500 mt-0.5">
                       Waktu keberangkatan mengikuti konfirmasi operator.
@@ -2173,7 +2189,7 @@ const RegisterPage: React.FC = () => {
                         Total Estimasi
                       </p>
                       <p className="text-[10px] text-gray-400">
-                        All-in transparan
+                        Sesuai varian terpilih
                       </p>
                     </div>
                     <div className="text-right">
@@ -2230,7 +2246,7 @@ const RegisterPage: React.FC = () => {
                     variant={selectedVariant}
                     value={currency}
                     onChange={(value) => {
-                      setCurrency(value);
+                      chooseCurrency(value);
                       setPaymentType("full");
                       setDpChoice("standard");
                       setCustomDp("");
@@ -2293,7 +2309,7 @@ const RegisterPage: React.FC = () => {
                         <div className="grid gap-2 sm:grid-cols-2">{(["IDR", "SAR"] as const).map((choice) => {
                           const rate = registrationRate(selectedVariant, choice);
                           const minimum = selectedVariant?.[choice === "IDR" ? "dp_amount_idr" : "dp_amount_sar"];
-                          return <label key={choice} className={`flex items-center gap-2 rounded-xl border p-3 text-xs ${currency === choice ? "border-brand-primary bg-white" : "border-gray-200"}`}><input type="radio" name="custom-dp-currency" checked={currency === choice} disabled={!rate || !minimum} onChange={() => { setCurrency(choice); setCustomDp(""); setPaymentProof(null); }} className="accent-brand-primary" />{choice} {minimum ? `· min. ${formatMoney(minimum, choice)}` : "· tidak tersedia"}</label>;
+                          return <label key={choice} className={`flex items-center gap-2 rounded-xl border p-3 text-xs ${currency === choice ? "border-brand-primary bg-white" : "border-gray-200"}`}><input type="radio" name="custom-dp-currency" checked={currency === choice} disabled={!rate || !minimum} onChange={() => { chooseCurrency(choice); setCustomDp(""); setPaymentProof(null); }} className="accent-brand-primary" />{choice} {minimum ? `· min. ${formatMoney(minimum, choice)}` : "· tidak tersedia"}</label>;
                         })}</div>
                       </fieldset>
                       <label className="block text-xs font-semibold text-gray-700">Nominal DP ({quote.currency})<input type="text" inputMode="decimal" value={customDp} onChange={(event) => setCustomDp(event.target.value)} placeholder={`Minimal ${formatMoney(quote.dp, quote.currency)}`} className="mt-2 w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 outline-none focus:border-brand-primary" />{invalidCustomDp && customDp && <span className="mt-1 block text-red-700">Minimal DP sesuai tarif dan lebih kecil dari harga paket.</span>}</label>
@@ -2356,7 +2372,7 @@ const RegisterPage: React.FC = () => {
               </section>
 
               <section className="rounded-[26px] border border-gray-200/80 bg-white p-5 sm:p-7 shadow-[0_10px_30px_rgba(0,0,0,0.04)] space-y-4">
-                <div className="flex items-start gap-3.5"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-primary text-xs font-bold text-white">5</span><div><h2 className="font-serif text-lg font-bold text-gray-900 sm:text-xl">Pernyataan & Kebijakan Layanan</h2><p className="mt-1 text-xs text-gray-500">Konfirmasi Pendaftaran Full Package</p></div></div>
+                <div className="flex items-start gap-3.5"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-primary text-xs font-bold text-white">5</span><div><h2 className="font-serif text-lg font-bold text-gray-900 sm:text-xl">Pernyataan & Kebijakan Layanan</h2><p className="mt-1 text-xs text-gray-500">Konfirmasi Pendaftaran Full Package</p><p className="mt-3 text-xs leading-relaxed text-gray-700">{company.brand} dikelola oleh {company.legalName}. {refundPolicy.summary} <Link to="/kebijakan-pembatalan" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-primary underline">Baca kebijakan pembatalan</Link>.</p></div></div>
                 <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-gray-700"><input type="checkbox" checked={agreedToTerms} onChange={(event) => setAgreedToTerms(event.target.checked)} className="mt-0.5 accent-brand-primary" /> Saya memastikan identitas, paket, mata uang, dan rencana pembayaran sudah benar. Saya akan mengikuti nominal serta instruksi resmi pada invoice server.</label>
                 <p className="text-xs font-semibold text-gray-900">{formData.full_name || "Nama jamaah belum diisi"} · {formData.passport_number || "Paspor belum diisi"}</p>
               </section>
@@ -2426,7 +2442,7 @@ const RegisterPage: React.FC = () => {
               <p><strong>Paspor:</strong> {formData.passport_number}</p>
               <p><strong>Dokumen:</strong> {passportPhoto || reusablePassport ? "Paspor siap" : "Paspor belum ada"} · {ktpPhoto || reusableKtp ? "KTP siap" : "KTP belum ada"}</p>
             </> : <>
-              <p><strong>Jadwal:</strong> {formatDepartureDate(selectedPaket?.departure_date)}</p>
+              <p><strong>Jadwal:</strong> {isFetchingPaket ? "Memuat jadwal terpilih…" : formatDepartureDate(selectedPaket?.departure_date)}</p>
               <p><strong>Program:</strong> {selectedVariant?.name}</p>
               <p><strong>Tarif tersedia:</strong> {selectedVariant ? catalogPriceText(selectedVariant as unknown as Record<string, unknown>, "price") : "Belum tersedia"}</p>
             </>}

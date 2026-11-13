@@ -4,7 +4,6 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   Bot,
   Send,
-  Phone,
   Mail,
   Clock,
   Info,
@@ -13,12 +12,10 @@ import {
   Luggage,
   Compass,
   MessageSquare,
-  ChevronRight,
-  ShieldAlert,
-  Headphones,
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
 import Footer from "../../components/guest/Footer";
+import { company } from "../../config/company";
 import useStaffContactStore from "../../stores/staffContactStore";
 
 interface ChatMessage {
@@ -96,6 +93,14 @@ const isDemoContact = (c: { name: string; phone?: string; title?: string }) => {
   );
 };
 
+// Kontak resmi mengikuti direktori V3 saat API belum menyediakan kontak aktif.
+const officialContacts = [
+  { id: -1, name: "Lalu Dhika Ido Sukmajati", title: "Direktur Operasional", phone: company.whatsappNumber, saudi_shift: "" },
+  { id: -2, name: "Alya Fathiah Lestari", title: "Admin Operasional Visa dan Sistem", phone: "6282148578305", saudi_shift: "Saudi : 08.00 – 16.00" },
+  { id: -3, name: "Desi Nurbaeni", title: "Admin Hotel dan Akomodasi", phone: "201508929659", saudi_shift: "Saudi : 16.00 – 00.00" },
+  { id: -4, name: "Nurmasyithah", title: "Admin Tiketing, Siskopatuh & Vaksin", phone: "6281909672020", saudi_shift: "Saudi : 00.00 – 08.00" },
+];
+
 const INITIAL_MESSAGES: ChatMessage[] = [{
   id: 'welcome', sender: 'bot',
   text: 'Halo! Silakan tanyakan informasi layanan, paket, atau jadwal perjalanan Anda.',
@@ -105,9 +110,12 @@ const Kontak: React.FC = () => {
   const navigate = useNavigate();
   const { contacts, getAllContacts } = useStaffContactStore();
 
+  const activeContacts = contacts.filter((c) => c.is_active && !isDemoContact(c));
+  const displayContacts = activeContacts.length > 0 ? activeContacts : officialContacts;
+
   useEffect(() => {
     getAllContacts();
-  }, []);
+  }, [getAllContacts]);
 
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [inputValue, setInputValue] = useState("");
@@ -232,7 +240,7 @@ const Kontak: React.FC = () => {
           {/* System Status Pill Indicator */}
           <div className="flex items-center gap-2 self-start sm:self-auto px-3.5 py-1.5 rounded-full bg-white border border-slate-200/80 shadow-2xs">
             <span className="text-xs text-slate-700 font-medium">
-              Semua Kanal Dukungan Beroperasi Normal
+              Kanal bantuan pelanggan
             </span>
           </div>
         </div>
@@ -240,81 +248,25 @@ const Kontak: React.FC = () => {
 
       {/* ── 4. MAIN CONTENT CONTAINER (2 COLUMNS: LIST ADMIN KIRI, CHATBOT KANAN) ── */}
       <main className="max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-20 pb-16 sm:pb-20">
+        <section aria-label="Kontak perusahaan" className="mb-8 rounded-2xl border border-brand-primary/15 bg-white p-6 shadow-xs sm:p-8">
+          <h2 className="font-serif text-2xl font-bold text-brand-primary">Kontak perusahaan</h2>
+          <p className="mt-3 text-sm leading-relaxed text-slate-700">{company.brand} adalah brand perjalanan yang dikelola oleh <strong>{company.legalName}</strong>.</p>
+          <address className="mt-4 space-y-3 text-sm not-italic text-slate-700">
+            <p><strong>Alamat kantor terdaftar:</strong> {company.address}</p>
+            <p><a className="font-semibold text-brand-primary underline" href={`mailto:${company.email}`}>{company.email}</a></p>
+            <p><a className="font-semibold text-brand-primary underline" href={company.whatsappUrl} target="_blank" rel="noopener noreferrer">{company.whatsappDisplay}</a></p>
+          </address>
+          <p className="mt-4 text-xs leading-relaxed text-slate-600">Kontak perusahaan melayani pertanyaan layanan dan kebijakan. Kontak admin pendaftaran tercantum pada direktori di bawah; koordinasi lapangan mengikuti petugas yang dikonfirmasi untuk jadwal Anda.</p>
+        </section>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
 
           {/* ── LEFT COLUMN: OFFICIAL CONTACT DIRECTORY (5 COLS) ── */}
           <div className="lg:col-span-5 space-y-5">
-            {/* ── CARD 1: HOTLINE PETUGAS LAPANGAN (DARURAT & 24 JAM) ── */}
-            <div className="bg-white border border-amber-200/80 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4 relative overflow-hidden">
-              <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200/80 text-amber-900 text-[10px] font-bold tracking-wider uppercase">
-                  <span>DARURAT &amp; 24 JAM</span>
-                </div>
-                <span className="text-[11px] font-semibold text-amber-800">Prioritas Perbatasan</span>
-              </div>
-
-              <div>
-                <h3 className="font-serif font-bold text-lg text-slate-900">
-                  Hotline Petugas Lapangan
-                </h3>
-                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Jalur cepat khusus kendala paspor/visa di perbatasan Abu Samra atau tertinggal rombongan bus.
-                </p>
-              </div>
-
-              {/* Contacts List */}
-              <div className="space-y-2.5 pt-1">
-                {/* Petugas Doha */}
-                <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 hover:border-brand-primary/30 transition-all">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                      <Phone size={16} />
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                        PETUGAS DOHA, QATAR
-                      </p>
-                      <span className="font-bold text-slate-900 text-xs sm:text-sm font-mono block">
-                        +974 5512 8901
-                      </span>
-                    </div>
-                  </div>
-                  <a
-                    href="https://wa.me/97455128901?text=Halo%20Petugas%20Doha%20Exit%20to%20Qatar,%20saya%20membutuhkan%20bantuan%20lapangan%20segera..."
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-2xs active:scale-95 transition-all"
-                  >
-                    <span>Hubungi</span>
-                  </a>
-                </div>
-
-                {/* Koordinator Saudi */}
-                <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/80 border border-slate-200/70 hover:border-brand-primary/30 transition-all">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                      <Phone size={16} />
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                        KOORDINATOR SAUDI ARABIA
-                      </p>
-                      <span className="font-bold text-slate-900 text-xs sm:text-sm font-mono block">
-                        +966 54 812 3904
-                      </span>
-                    </div>
-                  </div>
-                  <a
-                    href="https://wa.me/966548123904?text=Halo%20Koordinator%20Saudi%20Exit%20to%20Qatar,%20saya%20membutuhkan%20bantuan%20lapangan%20segera..."
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-2xs active:scale-95 transition-all"
-                  >
-                    <span>Hubungi</span>
-                  </a>
-                </div>
-              </div>
-            </div>
+            <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
+              <h3 className="font-serif text-lg font-bold">Petugas lapangan</h3>
+              <p className="mt-2 text-xs leading-relaxed">Gunakan kontak petugas pada informasi keberangkatan atau grup jadwal Anda. Jika belum menerima kontak tersebut, hubungi layanan pelanggan perusahaan.</p>
+              <a href={company.whatsappUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex font-semibold underline">Minta kontak petugas</a>
+            </section>
 
             {/* ── CARD 2: TIM ADMIN MISYKAT (WHATSAPP RESMI) ── */}
             <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
@@ -334,132 +286,31 @@ const Kontak: React.FC = () => {
 
               {/* Staff List */}
               <div className="space-y-3">
-                {/* Staff 1: Mas Gema */}
-                <div className="p-3.5 rounded-xl bg-slate-50/60 border border-slate-200/80 hover:border-brand-primary/30 transition-all space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-primary to-[#730031] text-white flex items-center justify-center font-bold text-sm shadow-2xs shrink-0">
-                        G
+                {displayContacts.map((c) => (
+                  <div key={c.id} className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 transition-colors hover:border-brand-primary/30">
+                    <div className="flex items-start gap-2.5">
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-primary text-sm font-bold text-white">
+                        {c.name.charAt(0).toUpperCase()}
                       </div>
-                      <div>
-                        <h4 className="font-bold text-sm text-slate-900 font-serif leading-tight">Mas Gema</h4>
-                        <p className="text-[11px] text-slate-500 font-normal">
-                          Koordinator Lapangan &amp; Armada Bus
-                        </p>
+                      <div className="min-w-0 flex-1">
+                        <h4 className="font-serif text-sm font-bold leading-tight text-slate-900">{c.name}</h4>
+                        <p className="mt-1 text-[11px] text-slate-500">{c.title}</p>
+                        {c.saudi_shift && <p className="mt-1 text-[11px] text-slate-500">{c.saudi_shift.replace("Saudi :", "").trim()} WAS</p>}
                       </div>
                     </div>
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-slate-200/70 text-slate-700 shrink-0">
-                      08.00 - 22.00 WAS
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-200/60">
-                    <span className="text-xs font-mono font-semibold text-slate-700">
-                      WA: 0812-3779-3902
-                    </span>
-                    <a
-                      href="https://wa.me/6281237793902?text=Halo%20Mas%20Gema,%20saya%20ingin%20konsultasi%20mengenai%20armada%20bus%20dan%20keberangkatan..."
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#00A884] hover:bg-[#008f70] text-white font-semibold text-xs shadow-2xs active:scale-95 transition-all cursor-pointer"
-                    >
-                      <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-                      </svg>
-                      <span>Chat WhatsApp</span>
-                    </a>
-                  </div>
-                </div>
-
-                {/* Staff 2: Mba Astria */}
-                <div className="p-3.5 rounded-xl bg-slate-50/60 border border-slate-200/80 hover:border-brand-primary/30 transition-all space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-amber-600 to-amber-700 text-white flex items-center justify-center font-bold text-sm shadow-2xs shrink-0">
-                        A
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-sm text-slate-900 font-serif leading-tight">Mba Astria</h4>
-                        <p className="text-[11px] text-slate-500 font-normal">
-                          Konsultasi Visa &amp; Administrasi
-                        </p>
-                      </div>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/60 pt-3">
+                      <span className="break-all font-mono text-xs font-semibold text-slate-700">WA: {c.phone}</span>
+                      <a
+                        href={"https://wa.me/" + c.phone.replace(/[^0-9]/g, "") + "?text=" + encodeURIComponent("Halo " + c.name + ", saya ingin konsultasi layanan Exit By Misykat.")}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-9 items-center rounded-lg bg-[#00A884] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#008f70]"
+                      >
+                        Chat WhatsApp
+                      </a>
                     </div>
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-slate-200/70 text-slate-700 shrink-0">
-                      09.00 - 20.00 WAS
-                    </span>
                   </div>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-200/60">
-                    <span className="text-xs font-mono font-semibold text-slate-700">
-                      WA Layanan Konsultasi
-                    </span>
-                    <a
-                      href="https://wa.me/628131937564?text=Halo%20Mba%20Astria,%20saya%20ingin%20konsultasi%20mengenai%20pengurusan%20visa%20dan%20administrasi..."
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#00A884] hover:bg-[#008f70] text-white font-semibold text-xs shadow-2xs active:scale-95 transition-all cursor-pointer"
-                    >
-                      <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-                      </svg>
-                      <span>Chat WhatsApp</span>
-                    </a>
-                  </div>
-                </div>
-
-                {/* Additional contacts from backend store (Strictly non-demo) */}
-                {contacts
-                  .filter(
-                    (c) =>
-                      c.is_active &&
-                      !c.is_urgent &&
-                      !isDemoContact(c) &&
-                      !c.name.toLowerCase().includes("gema") &&
-                      !c.name.toLowerCase().includes("astria")
-                  )
-                  .map((c) => (
-                    <div
-                      key={c.id}
-                      className="p-3.5 rounded-xl bg-slate-50/60 border border-slate-200/80 hover:border-brand-primary/30 transition-all space-y-2.5"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-9 h-9 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-sm shadow-2xs shrink-0">
-                            {c.name.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <h4 className="font-bold text-sm text-slate-900 font-serif leading-tight">{c.name}</h4>
-                            <p className="text-[11px] text-slate-500 font-normal">
-                              {c.title}
-                            </p>
-                          </div>
-                        </div>
-                        {c.saudi_shift && (
-                          <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-slate-200/70 text-slate-700 shrink-0">
-                            {c.saudi_shift.replace("Saudi :", "").trim()}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-200/60">
-                        <span className="text-xs font-mono font-semibold text-slate-700">
-                          WA: {c.phone}
-                        </span>
-                        <a
-                          href={`https://wa.me/${c.phone.replace(/[^0-9]/g, "")}?text=Halo%20Admin%20${encodeURIComponent(c.name)},%20saya%20ingin%20konsultasi%20layanan%20Exit%20to%20Qatar...`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#00A884] hover:bg-[#008f70] text-white font-semibold text-xs shadow-2xs active:scale-95 transition-all cursor-pointer"
-                        >
-                          <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
-                          </svg>
-                          <span>Chat WhatsApp</span>
-                        </a>
-                      </div>
-                    </div>
-                  ))}
+                ))}
               </div>
             </div>
 

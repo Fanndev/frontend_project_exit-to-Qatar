@@ -4,15 +4,11 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useBookingStore } from "../../stores/bookingStore";
 import {
   Search,
-  MapPin,
-  ChevronRight,
-  ChevronDown,
   Bus,
   CalendarCheck,
   Loader2,
   Users,
   AlertCircle,
-  FileText,
   CheckCircle2,
   Clock,
   Package,
@@ -23,7 +19,6 @@ import {
   ShieldCheck,
   Utensils,
   MessageCircle,
-  SlidersHorizontal,
   Info,
   Calendar,
   User,
@@ -746,7 +741,7 @@ const JadwalBus: React.FC = () => {
     const path = selectedPackage && guestRegistrationPath(selectedPackage);
     if (selectedPackage && path) {
       setSelectedPaket(selectedPackage as any);
-      navigate(path);
+      navigate(`${path}?package=${selectedPackage.id}`);
     }
   };
 
@@ -910,7 +905,7 @@ const JadwalBus: React.FC = () => {
       </section>
 
       {/* ── FILTER & ACTION CONTROLS SECTION (SESUAI REFERENSI FILTER & ACTION CONTROLS SECTION.png) ── */}
-      <section className="relative z-20 max-w-[1280px] w-full mx-auto px-5 sm:px-8 lg:px-12 -mt-6 sm:-mt-10 lg:-mt-14 mb-8">
+      <section className="relative z-30 max-w-[1280px] w-full mx-auto px-5 sm:px-8 lg:px-12 -mt-6 sm:-mt-10 lg:-mt-14 mb-8">
         <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-[0_12px_36px_-8px_rgba(0,0,0,0.08)] border border-gray-100/90">
           {/* Top Row: Category Tabs */}
           <div className="border-b border-gray-200">
@@ -994,10 +989,12 @@ const JadwalBus: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsMonthPickerOpen((prev) => !prev)}
+                aria-expanded={isMonthPickerOpen}
+                aria-controls="pilihan-bulan-jadwal"
                 className="w-full sm:w-auto flex items-center justify-center gap-2.5 btn-gradient-primary hover:opacity-95 active:scale-[0.98] text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl sm:rounded-2xl shadow-md shadow-brand-gradient-down/30 border border-white/20 transition-all cursor-pointer"
               >
                 <CalendarCheck size={18} className="text-white shrink-0" />
-                <span>Calender</span>
+                <span>Kalender</span>
                 {selectedMonth !== "all" && (
                   <span className="bg-white/20 text-white text-[11px] font-semibold px-2 py-0.5 rounded-full ml-1">
                     {selectedMonth}
@@ -1007,7 +1004,7 @@ const JadwalBus: React.FC = () => {
 
               {/* Popover / Dropdown Menu for Month Selection */}
               {isMonthPickerOpen && (
-                <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-xl border border-gray-100 p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div id="pilihan-bulan-jadwal" className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-xl border border-gray-100 p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
                   <div className="px-3 py-1.5 text-[11px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-50 mb-1">
                     Filter Bulan
                   </div>
@@ -1020,7 +1017,7 @@ const JadwalBus: React.FC = () => {
                     className={`w-full text-left mb-2 px-3 py-2 rounded-xl text-xs sm:text-[13px] font-semibold transition-colors flex items-center justify-between ${
                       selectedMonth === "all"
                         ? "bg-white text-brand-gradient-top"
-                        : "text-white hover:bg-gray-50"
+                        : "text-slate-700 hover:bg-gray-50"
                     }`}
                   >
                     <span>Semua Bulan</span>
@@ -1037,7 +1034,7 @@ const JadwalBus: React.FC = () => {
                       className={`w-full text-left px-3 py-2 rounded-xl text-xs sm:text-[13px] font-semibold transition-colors flex items-center justify-between ${
                         selectedMonth === m
                           ? "bg-brand-gradient-top/10 text-brand-gradient-top"
-                          : "text-white hover:bg-gray-50"
+                          : "text-slate-700 hover:bg-gray-50"
                       }`}
                     >
                       <span>{m}</span>
