@@ -64,3 +64,4 @@ scripts/
 architecture-*.json
 architecture-overview.md
 refactoring-roadmap.json
+*.md
