@@ -32,7 +32,7 @@ import {
   Bell,
   CircleDot
 } from "lucide-react";
-import { formatRupiah } from "../../../../utils/formatRupiah";
+import { invoiceMoney } from "../../../../features/admin-finance/adminFinance";
 import MyPagination from "../../../../components/MyPagination";
 import { toast } from "react-toastify";
 
@@ -67,6 +67,7 @@ interface RefundCase {
   jamaah_domicile?: string;
   invoice_id: string;
   invoice_number: string;
+  currency?: "SAR" | "IDR" | null;
   invoice_total_paid: number;
   invoice_total_amount?: number;
   invoice_dp_amount?: number;
@@ -89,193 +90,6 @@ interface ReminderItem {
   count: number;
   type: "warning" | "urgent" | "info";
 }
-
-// ─── Mock Data ────────────────────────────────────────────────────────────────
-
-const MOCK_REFUNDS: RefundCase[] = [
-  {
-    id: "1",
-    status: "waiting_decision",
-    decision: "undecided",
-    reason: "Tidak bisa berangkat karena alasan keluarga",
-    admin_notes: "Jamaah meminta waktu 2 hari untuk diskusi keluarga. Follow up tanggal 12.",
-    refund_amount: 17000000,
-    jamaah_id: "j-1",
-    jamaah_name: "Citra Dewi",
-    jamaah_phone: "6281234567890",
-    invoice_id: "inv-1",
-    invoice_number: "INV-20260408-C0B8EE",
-    invoice_total_paid: 20000000,
-    invoice_status: "paid",
-    package_id: "p-1",
-    package_name: "Umroh Qatar VIP 2026",
-    new_package_id: null,
-    new_package_name: null,
-    created_at: "2026-04-08T10:00:00Z",
-    updated_at: "2026-04-08T10:00:00Z",
-    timeline: [
-      { date: "2026-04-08T10:00:00Z", label: "Pengajuan refund diterima", type: "info" },
-      { date: "2026-04-09T10:00:00Z", label: "Admin menghubungi jamaah via WhatsApp", type: "contact" },
-      { date: "2026-04-10T10:00:00Z", label: "Menunggu keputusan jamaah", type: "info" },
-    ]
-  },
-  {
-    id: "2",
-    status: "pending_process",
-    decision: "refund",
-    reason: "Masalah kesehatan, tidak diizinkan dokter",
-    admin_notes: "Surat dokter sudah diterima. Potongan admin 15%. Dana dikembalikan via transfer bank.",
-    refund_amount: 17000000,
-    jamaah_id: "j-2",
-    jamaah_name: "Alex Rahman",
-    jamaah_phone: "6281234567891",
-    invoice_id: "inv-2",
-    invoice_number: "INV-20260408-236598",
-    invoice_total_paid: 20000000,
-    invoice_status: "paid",
-    package_id: "p-1",
-    package_name: "Umroh Qatar VIP 2026",
-    new_package_id: null,
-    new_package_name: null,
-    created_at: "2026-04-05T10:00:00Z",
-    updated_at: "2026-04-05T10:00:00Z",
-    timeline: [
-      { date: "2026-04-05T10:00:00Z", label: "Pengajuan refund diterima", type: "info" },
-      { date: "2026-04-06T10:00:00Z", label: "Admin menghubungi jamaah", type: "contact" },
-      { date: "2026-04-07T10:00:00Z", label: "Jamaah memilih refund uang", type: "decision" },
-      { date: "2026-04-08T10:00:00Z", label: "Refund diproses oleh finance", type: "process" },
-    ]
-  },
-  {
-    id: "3",
-    status: "completed",
-    decision: "reschedule",
-    reason: "Jadwal bentrok dengan pekerjaan",
-    admin_notes: "Jamaah dipindahkan ke paket Juni. Selisih harga Rp2.000.000 sudah dibayar.",
-    refund_amount: 0,
-    jamaah_id: "j-3",
-    jamaah_name: "Budi Santoso",
-    jamaah_phone: "6281234567892",
-    invoice_id: "inv-3",
-    invoice_number: "INV-20260320-F1A2B3",
-    invoice_total_paid: 15000000,
-    invoice_status: "paid",
-    package_id: "p-2",
-    package_name: "Umroh Reguler Mei 2026",
-    new_package_id: "p-3",
-    new_package_name: "Umroh Premium Juni 2026",
-    created_at: "2026-04-01T10:00:00Z",
-    updated_at: "2026-04-01T10:00:00Z",
-    timeline: [
-      { date: "2026-04-01T10:00:00Z", label: "Pengajuan refund diterima", type: "info" },
-      { date: "2026-04-02T10:00:00Z", label: "Admin menghubungi jamaah", type: "contact" },
-      { date: "2026-04-03T10:00:00Z", label: "Jamaah memilih reschedule ke Juni 2026", type: "decision" },
-      { date: "2026-04-04T10:00:00Z", label: "Paket baru dikonfirmasi", type: "done" },
-    ]
-  },
-  {
-    id: "4",
-    status: "completed",
-    decision: "refund",
-    reason: "Keluarga mendadak tidak bisa ikut",
-    admin_notes: "Refund selesai. Bukti transfer sudah dikirim via WA.",
-    refund_amount: 10200000,
-    jamaah_id: "j-4",
-    jamaah_name: "Dewi Kartika",
-    jamaah_phone: "6281234567893",
-    invoice_id: "inv-4",
-    invoice_number: "INV-20260315-D4E5F6",
-    invoice_total_paid: 12000000,
-    invoice_status: "paid",
-    package_id: "p-4",
-    package_name: "Umroh Ekonomi April 2026",
-    new_package_id: null,
-    new_package_name: null,
-    created_at: "2026-03-20T10:00:00Z",
-    updated_at: "2026-03-20T10:00:00Z",
-    timeline: [
-      { date: "2026-03-20T10:00:00Z", label: "Pengajuan refund diterima", type: "info" },
-      { date: "2026-03-21T10:00:00Z", label: "Admin menghubungi jamaah", type: "contact" },
-      { date: "2026-03-22T10:00:00Z", label: "Jamaah memilih refund uang", type: "decision" },
-      { date: "2026-03-25T10:00:00Z", label: "Refund diproses finance", type: "process" },
-      { date: "2026-03-28T10:00:00Z", label: "Dana refund sudah ditransfer", type: "done" },
-    ]
-  },
-  {
-    id: "5",
-    status: "pending_contact",
-    decision: "undecided",
-    reason: "Visa ditolak",
-    admin_notes: "",
-    refund_amount: 0,
-    jamaah_id: "j-5",
-    jamaah_name: "Eko Prasetyo",
-    jamaah_phone: "6281234567894",
-    invoice_id: "inv-5",
-    invoice_number: "INV-20260410-G7H8I9",
-    invoice_total_paid: 20000000,
-    invoice_status: "paid",
-    package_id: "p-1",
-    package_name: "Umroh Qatar VIP 2026",
-    new_package_id: null,
-    new_package_name: null,
-    created_at: "2026-04-10T10:00:00Z",
-    updated_at: "2026-04-10T10:00:00Z",
-    timeline: [
-      { date: "2026-04-10T10:00:00Z", label: "Pengajuan refund diterima", type: "info" },
-    ]
-  },
-  {
-    id: "6",
-    status: "pending_contact",
-    decision: "undecided",
-    reason: "Alasan pribadi",
-    admin_notes: "",
-    refund_amount: 0,
-    jamaah_id: "j-6",
-    jamaah_name: "Fitri Amalia",
-    jamaah_phone: "6281234567895",
-    invoice_id: "inv-6",
-    invoice_number: "INV-20260412-J0K1L2",
-    invoice_total_paid: 18000000,
-    invoice_status: "paid",
-    package_id: "p-3",
-    package_name: "Umroh Premium Juni 2026",
-    new_package_id: null,
-    new_package_name: null,
-    created_at: "2026-04-12T10:00:00Z",
-    updated_at: "2026-04-12T10:00:00Z",
-    timeline: [
-      { date: "2026-04-12T10:00:00Z", label: "Pengajuan refund diterima", type: "info" },
-    ]
-  },
-  {
-    id: "7",
-    status: "cancelled",
-    decision: "undecided",
-    reason: "Jamaah membatalkan pengajuan refund",
-    admin_notes: "Jamaah memutuskan tetap berangkat sesuai jadwal.",
-    refund_amount: 0,
-    jamaah_id: "j-7",
-    jamaah_name: "Gunawan Hadi",
-    jamaah_phone: "6281234567896",
-    invoice_id: "inv-7",
-    invoice_number: "INV-20260225-M3N4O5",
-    invoice_total_paid: 14000000,
-    invoice_status: "cancelled",
-    package_id: "p-5",
-    package_name: "Umroh Keluarga Maret 2026",
-    new_package_id: null,
-    new_package_name: null,
-    created_at: "2026-03-01T10:00:00Z",
-    updated_at: "2026-03-01T10:00:00Z",
-    timeline: [
-      { date: "2026-03-01T10:00:00Z", label: "Pengajuan refund diterima", type: "info" },
-      { date: "2026-03-02T10:00:00Z", label: "Admin menghubungi jamaah", type: "contact" },
-      { date: "2026-03-04T10:00:00Z", label: "Jamaah membatalkan — tetap berangkat", type: "done" },
-    ]
-  },
-];
 
 // AVAILABLE_PACKAGES now dynamically passed
 
@@ -358,7 +172,6 @@ function StatusBadge({ status }: { status: RefundStatus }) {
     <span
       className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap border ${cfg.bg} ${cfg.color} ${cfg.border}`}
     >
-      <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
       {cfg.label}
     </span>
   );
@@ -473,7 +286,6 @@ function FilterDropdown({
                 onMouseEnter={(e) => { if (opt.value !== value) e.currentTarget.style.background = "#f8fafc"; }}
                 onMouseLeave={(e) => { if (opt.value !== value) e.currentTarget.style.background = "transparent"; }}
               >
-                {opt.value === value && <span className="w-1.5 h-1.5 rounded-full bg-[#7a1f1f] shrink-0" />}
                 {opt.label}
               </button>
             ))}
@@ -492,7 +304,7 @@ const REMINDER_ICON: Record<string, { cls: string }> = {
   info: { cls: "bg-sky-100 text-sky-600 border-sky-200" },
 };
 
-function ReminderPanel({ reminders }: { reminders: ReminderItem[] }) {
+function ReminderPanel({ reminders, refundCases }: { reminders: ReminderItem[]; refundCases: RefundCase[] }) {
   const active = reminders.filter((r) => r.count > 0);
 
   return (
@@ -549,8 +361,8 @@ function ReminderPanel({ reminders }: { reminders: ReminderItem[] }) {
         <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Ringkasan Cepat</div>
         <div className="grid grid-cols-2 gap-2">
           {[
-            { label: "Total Aktif", value: MOCK_REFUNDS.filter((r) => !["completed", "cancelled"].includes(r.status)).length },
-            { label: "Selesai Bulan Ini", value: MOCK_REFUNDS.filter((r) => r.status === "completed").length },
+            { label: "Total Aktif", value: refundCases.filter((r) => !["completed", "cancelled"].includes(r.status)).length },
+            { label: "Selesai Bulan Ini", value: refundCases.filter((r) => r.status === "completed" && new Date(r.updated_at).getMonth() === new Date().getMonth() && new Date(r.updated_at).getFullYear() === new Date().getFullYear()).length },
           ].map((s) => (
             <div key={s.label} className="text-center bg-white rounded-lg border border-slate-100 p-2">
               <div className="text-base font-bold text-gray-900">{s.value}</div>
@@ -609,7 +421,7 @@ function RefundDetailDialog({
   refundCase: RefundCase | null;
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  onSuccess: () => void;
+  onSuccess: (updated?: RefundCase) => void;
   availablePackages: { id: string | number; name: string }[];
 }) {
   const [localDecision, setLocalDecision] = useState<JamaahDecision>("undecided");
@@ -627,14 +439,18 @@ function RefundDetailDialog({
 
   const handleUpdateStatus = async (status: string) => {
     if (!refundCase) return;
+    if (status === "completed" && (refundCase.decision === "undecided" || localDecision !== refundCase.decision || (localDecision === "reschedule" && selectedPackage !== String(refundCase.new_package_id ?? "")))) {
+      toast.error("Simpan keputusan refund atau paket tujuan terlebih dahulu sebelum menandai selesai.");
+      return;
+    }
     try {
       setLoading(true);
-      await api.patch(`/v1/admin/refunds/${refundCase.id}/status/`, { status });
-      onSuccess();
+      const response = await api.patch(`/v1/admin/refunds/${refundCase.id}/status/`, { status });
+      onSuccess(response.data?.data);
       onOpenChange(false);
-    } catch (error) {
-      console.error(error);
-      toast.error("Gagal mengupdate status");
+    } catch (error: any) {
+      const data = error?.response?.data;
+      toast.error(data?.decision?.[0] || data?.status?.[0] || data?.message || "Gagal memperbarui status refund.");
     } finally {
       setLoading(false);
     }
@@ -644,16 +460,16 @@ function RefundDetailDialog({
     if (!refundCase) return;
     try {
       setLoading(true);
-      await api.patch(`/v1/admin/refunds/${refundCase.id}/details/`, {
+      const response = await api.patch(`/v1/admin/refunds/${refundCase.id}/details/`, {
         decision: localDecision,
         new_package_id: localDecision === "reschedule" ? selectedPackage : null,
         admin_notes: adminNote
       });
-      onSuccess();
+      onSuccess(response.data?.data);
       toast.success("Detail berhasil disimpan");
-    } catch (error) {
-      console.error(error);
-      toast.error("Gagal menyimpan detail");
+    } catch (error: any) {
+      const data = error?.response?.data;
+      toast.error(data?.message || data?.detail || "Gagal menyimpan detail refund.");
     } finally {
       setLoading(false);
     }
@@ -704,7 +520,7 @@ function RefundDetailDialog({
                   { label: "Nama", value: refundCase.jamaah_name, icon: <UserCheck className="w-3.5 h-3.5" /> },
                   { label: "No. HP", value: refundCase.jamaah_phone.replace("62", "+62 "), icon: <Phone className="w-3.5 h-3.5" /> },
                   { label: "Paket Awal", value: refundCase.package_name, icon: <FileText className="w-3.5 h-3.5" /> },
-                  { label: "Total Dibayar", value: formatRupiah(refundCase.invoice_total_paid), icon: <Banknote className="w-3.5 h-3.5" /> },
+                  { label: "Total Dibayar", value: invoiceMoney(refundCase, refundCase.invoice_total_paid), icon: <Banknote className="w-3.5 h-3.5" /> },
                 ].map((item, i) => (
                   <div key={i} className="bg-slate-50 rounded-xl p-3 border border-slate-100 flex gap-3 items-center">
                     <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-400 shrink-0 shadow-sm">
@@ -754,14 +570,13 @@ function RefundDetailDialog({
                       </span>
                     </div>
                     <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${localDecision === "refund" ? "border-blue-500" : "border-slate-300"}`}>
-                      {localDecision === "refund" && <div className="w-2 h-2 bg-blue-500 rounded-full" />}
                     </div>
                   </div>
                   <p className="text-[11px] text-gray-500 leading-snug flex-1">Kembalikan dana ke jamaah sesuai kebijakan yang berlaku</p>
                   {localDecision === "refund" && refundCase.refund_amount !== null && refundCase.refund_amount > 0 && (
                     <div className="mt-3 pt-3 border-t border-blue-100 flex items-center justify-between w-full">
                       <span className="text-xs font-medium text-blue-600/70">Est. Pengembalian</span>
-                      <span className="text-sm font-bold text-blue-700">{formatRupiah(refundCase.refund_amount)}</span>
+                      <span className="text-sm font-bold text-blue-700">{invoiceMoney(refundCase, refundCase.refund_amount)}</span>
                     </div>
                   )}
                 </button>
@@ -783,7 +598,6 @@ function RefundDetailDialog({
                       </span>
                     </div>
                     <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${localDecision === "reschedule" ? "border-violet-500" : "border-slate-300"}`}>
-                      {localDecision === "reschedule" && <div className="w-2 h-2 bg-violet-500 rounded-full" />}
                     </div>
                   </div>
                   <p className="text-[11px] text-gray-500 leading-snug flex-1">Pindahkan jamaah ke paket keberangkatan lain</p>
@@ -1237,7 +1051,7 @@ export default function AdminRefundPage() {
                         <div className="text-sm text-gray-700 truncate">{r.package_name}</div>
 
                         {/* Amount */}
-                        <div className="text-sm font-semibold text-gray-900">{formatRupiah(r.invoice_total_paid)}</div>
+                        <div className="text-sm font-semibold text-gray-900">{invoiceMoney(r, r.invoice_total_paid)}</div>
 
                         {/* Status */}
                         <StatusBadge status={r.status} />
@@ -1293,13 +1107,13 @@ export default function AdminRefundPage() {
 
             {/* Right: Reminder Panel */}
             <div className="hidden xl:block">
-              <ReminderPanel reminders={dynamicReminders} />
+              <ReminderPanel reminders={dynamicReminders} refundCases={renderedData} />
             </div>
           </div>
 
           {/* Mobile Reminders */}
           <div className="xl:hidden mt-6">
-            <ReminderPanel reminders={dynamicReminders} />
+            <ReminderPanel reminders={dynamicReminders} refundCases={renderedData} />
           </div>
         </div>
         <MyPagination
@@ -1316,7 +1130,10 @@ export default function AdminRefundPage() {
         refundCase={selectedCase}
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
-        onSuccess={fetchRefunds}
+        onSuccess={(updated) => {
+          if (updated) setSelectedCase(updated);
+          fetchRefunds();
+        }}
         availablePackages={packages}
       />
 
@@ -1324,6 +1141,7 @@ export default function AdminRefundPage() {
         open={createOpen}
         onOpenChange={setCreateOpen}
         onSuccess={fetchRefunds}
+        mode="case"
       />
     </>
   );

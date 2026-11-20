@@ -13,10 +13,12 @@ import {
   Hotel
 } from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
+import Footer from "../../components/guest/Footer";
 import { company } from "../../config/company";
 
 const TentangKami: React.FC = () => {
   return (
+    <>
     <div className="about-v1 min-h-[100dvh] bg-brand-bg font-sans overflow-x-hidden selection:bg-brand-primary selection:text-white pb-16 lg:pb-20">
       {/* Shared Navigation Header */}
       <Navbar activeKey="beranda" />
@@ -140,6 +142,7 @@ const TentangKami: React.FC = () => {
                 <p>
                   <strong>{company.brand}</strong> adalah brand perjalanan yang dikelola oleh <strong>{company.legalName}</strong>. Kami berfokus pada layanan perjalanan Exit Qatar dan kebutuhan visa bagi pelanggan yang ingin kembali ke Arab Saudi.
                 </p>
+                <p><strong>Alamat kantor terdaftar:</strong> {company.address}</p>
                 <p>
                   Kami menyediakan pilihan perjalanan Exit Qatar dan Visa Only. Re-Activation Visa dan Paket LA Group sedang dipersiapkan dan segera hadir. Fasilitas, jadwal, persyaratan dokumen, serta biaya layanan yang tersedia dapat dilihat pada paket sebelum pendaftaran.
                 </p>
@@ -503,6 +506,8 @@ const TentangKami: React.FC = () => {
       </section>
 
     </div>
+    <Footer />
+    </>
   );
 };
 

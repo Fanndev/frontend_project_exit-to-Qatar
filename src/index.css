@@ -5,97 +5,38 @@
    Palet: Maroon #8D1B3D · Deep #5C0F26 · Gold #C9A84C · Sand #F5EFE6
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@300;400;500;700&display=swap');
-
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
-/* Landing page palette from the V2 design, scoped to the landing page. */
-.landing-v2 {
-  --brand-primary: #4D0021;
-  --brand-bg: #FFFCF5;
-  --brand-gradient-top: #BD0050;
-  --brand-gradient-down: #730031;
-  --brand-gold: #D4AF37;
-}
-
-.landing-v2 .hero-title-accent {
-  font-family: Georgia, Cambria, serif;
-  font-style: italic;
-  font-weight: 700;
-  color: var(--brand-gradient-top);
-  -webkit-text-stroke: 4px white;
-  paint-order: stroke fill;
-  text-shadow: 0 0 24px rgba(255, 255, 255, .9), 0 0 48px rgba(255, 255, 255, .6);
-}
-
-.landing-v2 .btn-gradient-primary {
-  background: linear-gradient(180deg, var(--brand-gradient-top), var(--brand-gradient-down));
-}
-
-.guest-navbar {
-  --brand-primary: #4D0021;
-  --brand-gold: #D4AF37;
-  --brand-gradient-top: #BD0050;
-  --brand-gradient-down: #730031;
-}
-
-.guest-navbar .btn-gradient-primary {
-  background: linear-gradient(180deg, var(--brand-gradient-top), var(--brand-gradient-down));
-}
-
-/* V1 About page palette, scoped so the rest of V3 keeps its theme. */
-.about-v1 {
-  --brand-primary: #4D0021;
-  --brand-bg: #FFFCF5;
-  --brand-gold: #D4AF37;
-}
-
-.about-v1 p { margin-bottom: 0; }
-
-.landing-v2 .no-scrollbar {
-  scrollbar-width: none;
-}
-
-.landing-v2 .no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-@theme inline {
-  --color-brand-primary: var(--brand-primary);
-  --color-brand-bg: var(--brand-bg);
-  --color-brand-gradient-top: var(--brand-gradient-top);
-  --color-brand-gradient-down: var(--brand-gradient-down);
-  --color-brand-gold: var(--brand-gold);
-}
-
-/* Keep the guest footer compact despite the site's global link and list spacing. */
-.guest-footer a { min-height: 0; }
-.guest-footer li { margin-bottom: 0; }
-.guest-footer h3 { font-family: 'Tajawal', 'Segoe UI', sans-serif; }
-
 @custom-variant dark (&:is(.dark *));
 
 /* ============================================================
-   CSS VARIABLES — shadcn tokens mapped ke Qatar palette
+   CSS VARIABLES — Core Brand + shadcn tokens
    ============================================================ */
 
 :root {
+  /* ── Core Brand Palette (Brief_Redesign_Website/Core.txt) ── */
+  --brand-primary:         #4D0021;
+  --brand-bg:              #FFFCF5;
+  --brand-gradient-top:    #BD0050;
+  --brand-gradient-down:   #730031;
+  --brand-gold:            #D4AF37;
+
   /* ── Qatar raw colors ── */
-  --qatar-maroon:        #8D1B3D;
-  --qatar-maroon-deep:   #5C0F26;
-  --qatar-maroon-light:  #B5294F;
-  --qatar-maroon-pale:   #F7EEF1;
-  --qatar-white:         #FFFFFF;
-  --qatar-sand:          #F5EFE6;
-  --qatar-sand-dark:     #E8DDD0;
-  --qatar-gold:          #C9A84C;
-  --qatar-gold-light:    #E2C87A;
-  --qatar-gold-pale:     #FBF6EC;
-  --qatar-text:          #2B1014;
-  --qatar-muted:         #7A5A62;
+  --qatar-maroon:          var(--brand-primary);
+  --qatar-maroon-deep:     #380018;
+  --qatar-maroon-light:    var(--brand-gradient-top);
+  --qatar-maroon-pale:     #F7EEF1;
+  --qatar-white:           #FFFFFF;
+  --qatar-sand:            var(--brand-bg);
+  --qatar-sand-dark:       #E8DDD0;
+  --qatar-gold:            #C9A84C;
+  --qatar-gold-light:      #E2C87A;
+  --qatar-gold-pale:       #FBF6EC;
+  --qatar-text:            #2B1014;
+  --qatar-muted:           #7A5A62;
 
   /* ── shadcn semantic tokens (light mode) ── */
   --background:          var(--qatar-sand);
@@ -142,6 +83,7 @@
   --sidebar-accent-foreground:  var(--qatar-gold-light);
   --sidebar-border:             rgba(255,255,255,0.1);
   --sidebar-ring:               var(--qatar-gold);
+  --admin-sidebar-surface:      linear-gradient(160deg, #5C0F26 0%, #790D36 52%, #420817 100%);
 
   /* ── Radius ── */
   --radius:    0.5rem;
@@ -195,12 +137,19 @@
   --sidebar-accent-foreground:  var(--qatar-gold-light);
   --sidebar-border:             rgba(255,255,255,0.08);
   --sidebar-ring:               var(--qatar-gold);
+  --admin-sidebar-surface:      linear-gradient(160deg, #3D0A18 0%, #5C0F26 52%, #2A0711 100%);
 }
 
 /* ── Tailwind theme bridge ── */
 @theme inline {
-  --font-sans: 'Tajawal', 'Geist Variable', sans-serif;
-  --font-serif: 'Amiri', 'Georgia', serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, Cambria, serif;
+
+  --color-brand-primary:           var(--brand-primary);
+  --color-brand-bg:                var(--brand-bg);
+  --color-brand-gradient-top:      var(--brand-gradient-top);
+  --color-brand-gradient-down:     var(--brand-gradient-down);
+  --color-brand-gold:              var(--brand-gold);
 
   --color-background:              var(--background);
   --color-foreground:              var(--foreground);
@@ -261,6 +210,9 @@
     font-size: 15px;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+    max-width: 100vw;
+    width: 100%;
     @apply font-sans;
   }
 
@@ -268,18 +220,26 @@
   @media (min-width: 1024px) { html { font-size: 16px;   } }
 
   body {
-    font-family: 'Tajawal', 'Segoe UI', sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     background-color: var(--background);
     color: var(--foreground);
     line-height: 1.7;
-    min-height: 100dvh;           /* dvh: safer on mobile browsers */
+    min-height: 100dvh;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
+    max-width: 100vw;
+    width: 100%;
+  }
+
+  #root {
+    overflow-x: hidden;
+    max-width: 100vw;
+    width: 100%;
   }
 
   /* ── Typography ── */
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Amiri', 'Georgia', serif;
+    font-family: 'Inter', sans-serif;
     color: var(--qatar-maroon-deep);
     line-height: 1.25;
     font-weight: 700;
@@ -318,20 +278,13 @@
 
   /* ── Links ── */
   a {
-    color: var(--primary);
+    color: inherit;
     text-decoration: none;
     transition: color 0.2s ease;
-    font-weight: 500;
-    /* Larger tap target on mobile */
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
   }
 
   a:hover {
-    color: var(--qatar-gold);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    text-decoration: none;
   }
 
   a:focus-visible {
@@ -409,7 +362,6 @@
     max-width: 100%;
     height: auto;
     display: block;
-    border-radius: var(--radius);
   }
 
   figcaption {
@@ -498,9 +450,10 @@
     letter-spacing: 0.02em;
   }
 
-  input,
-  textarea,
-  select {
+  /* Default form styles apply only when elements are NOT stripped/styled with utility classes */
+  input:where(:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-none"]):not([type="checkbox"]):not([type="radio"]):not([type="range"])),
+  textarea:where(:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-none"])),
+  select:where(:not([class*="bg-transparent"]):not([class*="border-0"]):not([class*="border-none"])) {
     width: 100%;
     /* min 44px height for touch targets */
     min-height: 44px;
@@ -509,12 +462,29 @@
     border-radius: var(--radius);
     background-color: var(--card);
     color: var(--foreground);
-    font-family: 'Tajawal', sans-serif;
-    font-size: 1rem;             /* prevents iOS zoom on focus (≥16px) */
+    font-family: inherit;
+    font-size: 1rem;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
     outline: none;
     appearance: none;
     -webkit-appearance: none;
+  }
+
+  /* Reset for inputs/textareas inside combined search bars, pills, or with transparent/borderless utility classes */
+  input.border-none,
+  input.border-0,
+  input[class*="border-none"],
+  input[class*="border-0"],
+  input[class*="bg-transparent"],
+  textarea.border-none,
+  textarea.border-0,
+  textarea[class*="border-none"],
+  textarea[class*="border-0"],
+  textarea[class*="bg-transparent"] {
+    border: 0 !important;
+    background-color: transparent !important;
+    min-height: unset;
+    box-shadow: none !important;
   }
 
   input:focus,
@@ -581,7 +551,7 @@
     letter-spacing: 0.05em;
   }
 
-  /* ── Buttons (touch-optimized) ── */
+  /* ── Buttons (touch-optimized base resets) ── */
   button,
   [type="button"],
   [type="submit"],
@@ -590,42 +560,39 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    /* min 44px for touch */
+    font-family: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    outline: none;
+    white-space: nowrap;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Primary button styling applies to legacy/explicit primary buttons, not naked reset buttons */
+  button:where(.btn-primary, .button-primary, [data-button-primary]) {
     min-height: 44px;
     padding: 0 1.25rem;
     background-color: var(--primary);
     color: var(--primary-foreground);
     border: 2px solid transparent;
     border-radius: var(--radius);
-    font-family: 'Tajawal', sans-serif;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    cursor: pointer;
     transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
-    letter-spacing: 0.02em;
-    text-decoration: none;
-    outline: none;
-    white-space: nowrap;
-    /* Prevent double-tap zoom on mobile */
-    touch-action: manipulation;
-    user-select: none;
-    -webkit-user-select: none;
   }
 
-  /* Hover only on non-touch devices */
   @media (hover: hover) {
-    button:hover,
-    [type="button"]:hover,
-    [type="submit"]:hover {
+    button:where(.btn-primary, .button-primary, [data-button-primary]):hover {
       background-color: var(--qatar-maroon-deep);
       box-shadow: 0 4px 16px rgba(141, 27, 61, 0.35);
       transform: translateY(-1px);
     }
   }
 
-  button:active,
-  [type="button"]:active,
-  [type="submit"]:active {
+  button:where(.btn-primary, .button-primary, [data-button-primary]):active {
     transform: scale(0.97);
     box-shadow: none;
     background-color: var(--qatar-maroon-deep);
@@ -641,11 +608,7 @@
   button:disabled,
   [type="button"]:disabled,
   [type="submit"]:disabled {
-    opacity: 0.45;
     cursor: not-allowed;
-    transform: none;
-    box-shadow: none;
-    pointer-events: none;
   }
 
   /* ── Scrollbar ── */
@@ -669,6 +632,100 @@
    ============================================================ */
 
 @layer components {
+
+  /* ── Core Brand Typography ── */
+  .font-sans {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  }
+
+  .font-serif {
+    font-family: 'Source Serif 4', Georgia, Cambria, serif !important;
+  }
+
+  .hero-title-accent {
+    font-family: 'Source Serif 4', Georgia, Cambria, serif !important;
+    font-style: italic;
+    font-weight: 700;
+    color: var(--brand-gradient-top);
+    -webkit-text-stroke: 4px #FFFFFF;
+    paint-order: stroke fill;
+    text-shadow: 0 0 24px rgba(255, 255, 255, 0.9), 0 0 48px rgba(255, 255, 255, 0.6);
+  }
+
+  .btn-glass-ios,
+  .btn-liquid-glass {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 100%);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    box-shadow: 
+      inset 0 1.5px 2px rgba(255, 255, 255, 0.7),
+      inset 0 -1.5px 2px rgba(255, 255, 255, 0.1),
+      0 8px 24px -4px rgba(0, 0, 0, 0.28);
+    color: #ffffff !important;
+    text-decoration: none !important;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .btn-glass-ios:hover,
+  .btn-liquid-glass:hover {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.15) 100%);
+    border-color: rgba(255, 255, 255, 0.8);
+    box-shadow: 
+      inset 0 2px 3px rgba(255, 255, 255, 0.9),
+      0 12px 32px -4px rgba(0, 0, 0, 0.35);
+    transform: translateY(-1px) scale(1.02);
+    text-decoration: none !important;
+  }
+
+  .btn-glass-ios:active,
+  .btn-liquid-glass:active {
+    transform: scale(0.98);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.1) 100%);
+    text-decoration: none !important;
+  }
+
+  .card-liquid-glass {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 50%, rgba(0, 0, 0, 0.38) 100%);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    box-shadow: 
+      inset 0 1.5px 2.5px rgba(255, 255, 255, 0.6),
+      inset 0 -1px 2px rgba(255, 255, 255, 0.1),
+      0 20px 50px -10px rgba(0, 0, 0, 0.4);
+  }
+
+  .btn-gradient-primary {
+    background: linear-gradient(180deg, var(--brand-gradient-top) 0%, var(--brand-gradient-down) 100%);
+    text-decoration: none !important;
+  }
+
+  .btn-gradient-primary:hover {
+    background: linear-gradient(180deg, #cf075b 0%, #820338 100%);
+    text-decoration: none !important;
+  }
+
+  .bg-brand-primary {
+    background-color: var(--brand-primary);
+  }
+
+  .text-brand-primary {
+    color: var(--brand-primary);
+  }
+
+  .border-brand-primary {
+    border-color: var(--brand-primary);
+  }
+
+  .bg-brand-body {
+    background-color: var(--brand-bg);
+  }
+
+  .admin-sidebar[data-sidebar="sidebar"],
+  .admin-sidebar [data-sidebar="sidebar"] {
+    background: var(--admin-sidebar-surface);
+  }
 
   /* ── Container / Section ── */
   .container {

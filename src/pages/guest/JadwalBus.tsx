@@ -1,10 +1,34 @@
-import { isGuestPackageBookable } from "../../utils/guestServiceAvailability";
+import { publicManifest, publicBusFleet, guestManifestStatus } from "../../utils/guestManifest";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useBookingStore } from "../../stores/bookingStore";
-import { Search, MapPin, ChevronRight, ChevronDown, Bus, CalendarCheck, Loader2, Users, AlertCircle, Package, Stamp, X } from "lucide-react";
+import {
+  Search,
+  Bus,
+  CalendarCheck,
+  Loader2,
+  Users,
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  Package,
+  Stamp,
+  X,
+  Bookmark,
+  ArrowRight,
+  ShieldCheck,
+  Utensils,
+  MessageCircle,
+  Info,
+  Calendar,
+  User,
+  Filter,
+} from "lucide-react";
 import { Sheet, SheetContent } from "../../components/ui/sheet";
-import GuestPageHero from "../../components/guest/GuestPageHero";
+import Navbar from "../../components/guest/Navbar";
+import Footer from "../../components/guest/Footer";
+import { publicGuestPackages, guestTabMatches, guestRegistrationPath, guestServiceLabel } from "../../utils/guestCatalog";
+import GuestCatalogInformation from "../../components/guest/GuestCatalogInformation";
 import { publicApi } from "../../services/axios";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -12,19 +36,22 @@ import { publicApi } from "../../services/axios";
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Category filter tabs */
-type CategoryTab = "full_package" | "visa_only";
+type CategoryTab = "full_package" | "visa_only" | "reactivation_visa" | "paket_la";
 
 /** Backend shape from GET /v1/paket/ */
 interface TravelPackageBackend {
-  is_open?: boolean;
   id: number;
   name: string;
   price: string;
   departure_date: string;
   quota: number;
   is_active: boolean;
-  package_type?: string;
-  variants?: { variant_type?: string; is_active?: boolean }[];
+  is_archived?: boolean;
+  is_open?: boolean;
+  total_jamaah?: number;
+  description?: string;
+  variants?: any[];
+  package_type?: "full_package" | "visa_only" | "reactivation_visa" | "land_arrangement" | null;
   has_full_package?: boolean;
   has_visa_only?: boolean;
   full_package_stage?: string;
@@ -47,7 +74,7 @@ interface JamaahManifestItem {
   passport_number?: string;
   status: string;
   invoice_status: string | null;
-  seat_number?: number | null;
+  seat_number?: string | number | null;
   bus_number?: number | null;
   // Paginated DRF fields (when pagination is active)
   results?: JamaahManifestItem[];
@@ -86,6 +113,7 @@ interface BusScheduleEntry {
 const formatIndoDate = (dateStr: string): string => {
   try {
     const date = new Date(dateStr + "T00:00:00");
+    if (Number.isNaN(date.getTime())) return "Jadwal belum tersedia";
     return date.toLocaleDateString("id-ID", {
       weekday: "long",
       day: "numeric",
@@ -100,6 +128,7 @@ const formatIndoDate = (dateStr: string): string => {
 const getMonthName = (dateStr: string): string => {
   try {
     const date = new Date(dateStr + "T00:00:00");
+    if (Number.isNaN(date.getTime())) return "Informasi Layanan";
     return date.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
   } catch {
     return "Lainnya";
@@ -115,18 +144,10 @@ const getInitials = (name?: string): string => {
   return parts[0] ? parts[0][0].toUpperCase() : "JM";
 };
 
-const translateStatus = (status: string): string => {
-  const map: Record<string, string> = {
-    pending_approval: "Menunggu Verifikasi",
-    registered: "Terdaftar",
-    active: "Aktif",
-    departed: "Berangkat",
-    returned: "Kembali",
-    cancelled: "Dibatalkan",
-    rejected: "Ditolak",
-    switched: "Pindah Paket",
-  };
-  return map[status] ?? status;
+const manifestBadgeClass = {
+  amber: "border-amber-200 bg-amber-50 text-amber-800",
+  emerald: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  slate: "border-slate-200 bg-slate-50 text-slate-700",
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -144,9 +165,9 @@ const TabPill: React.FC<{
     onClick={onClick}
     className={`px-5 py-2.5 rounded-full text-[13px] font-bold tracking-wide transition-all duration-300 whitespace-nowrap ${active
         ? accentGold
-          ? "bg-[#D4AF37] text-[#1a1200] shadow-lg shadow-[#D4AF37]/30 scale-[1.04]"
-          : "bg-[#8A1538] text-white shadow-lg shadow-[#8A1538]/30 scale-[1.04]"
-        : "bg-white/80 text-gray-600 hover:bg-white hover:text-[#8A1538] border border-gray-200/80 hover:border-[#8A1538]/30"
+          ? "bg-brand-gold text-gray-950 shadow-lg shadow-brand-gold/30 scale-[1.04]"
+          : "bg-brand-primary text-white shadow-lg shadow-brand-primary/30 scale-[1.04]"
+        : "bg-white/80 text-gray-600 hover:bg-white hover:text-brand-primary border border-gray-200/80 hover:border-brand-primary/30"
       }`}
   >
     {label}
@@ -191,12 +212,12 @@ const BusScheduleTable: React.FC<{
       {/* Section Header */}
       <div className="flex items-center justify-between px-1">
         <div>
-          <h3 className="text-[17px] font-black text-[#111]">Jadwal Armada Bus</h3>
+          <h3 className="text-[17px] font-black text-gray-950">Jadwal Armada Bus</h3>
           <p className="text-[12px] text-gray-500 font-medium">Rute keberangkatan dan kapasitas armada</p>
         </div>
         <div className="text-right">
           <div className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">Terisi</div>
-          <div className="text-[16px] font-black text-[#8A1538]">{currentCount} / {displayCapacity}</div>
+          <div className="text-[16px] font-black text-brand-primary">{currentCount} / {displayCapacity}</div>
         </div>
       </div>
 
@@ -213,23 +234,23 @@ const BusScheduleTable: React.FC<{
       </div>
 
       {/* Unified Departure & Bus Card */}
-      <div className="p-5 rounded-[20px] bg-[#FDFBF7] border border-[#F5F1EB] shadow-sm">
+      <div className="p-5 rounded-[20px] bg-brand-bg/70 border border-brand-primary/10 shadow-sm">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#8A1538] text-white flex items-center justify-center shrink-0 shadow-md">
+          <div className="w-12 h-12 rounded-2xl bg-brand-primary text-white flex items-center justify-center shrink-0 shadow-md">
             <Bus size={22} />
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-[11px] font-black uppercase tracking-wider text-gray-400 mb-0.5">Jadwal Keberangkatan</p>
-            <p className="text-[15px] font-black text-[#111] leading-tight">{formatIndoDate(departureDate)}</p>
+            <p className="text-[15px] font-black text-gray-950 leading-tight">{formatIndoDate(departureDate)}</p>
           </div>
         </div>
 
         {/* Route info strip */}
         <div className="mt-4 grid grid-cols-3 gap-3">
           {[
-            { label: "Asal", value: "Aziziyyah, Makkah", icon: <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg> },
-            { label: "Destinasi", value: "Doha, Qatar", icon: <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg> },
-            { label: "Tujuan", value: "Aziziyyah, Makkah", icon: <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8B1E3F" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg> },
+            { label: "Asal", value: "Aziziyyah, Makkah", icon: <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-brand-gold" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg> },
+            { label: "Destinasi", value: "Doha, Qatar", icon: <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-brand-gold" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg> },
+            { label: "Tujuan", value: "Aziziyyah, Makkah", icon: <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-brand-primary" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg> },
           ].map(({ label, value, icon }) => (
             <div key={label} className="text-center p-2.5 bg-white rounded-xl border border-gray-100 shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
               <div className="flex justify-center mb-1">{icon}</div>
@@ -241,7 +262,7 @@ const BusScheduleTable: React.FC<{
 
         {/* Bus Breakdown Section */}
         {hasSchedules ? (
-          <div className="mt-5 pt-4 border-t border-dashed border-[#E5DFD5]">
+          <div className="mt-5 pt-4 border-t border-dashed border-brand-primary/15">
             <p className="text-[11px] font-black uppercase tracking-wider text-gray-400 mb-3">Detail Jumlah Penumpang Per Bus</p>
             <div className="space-y-3">
               {schedules.map((s) => {
@@ -264,7 +285,7 @@ const BusScheduleTable: React.FC<{
                     className={`p-3 bg-white rounded-xl border transition-all ${
                       s.status === "cancelled"
                         ? "border-rose-100 bg-rose-50/20 opacity-60"
-                        : "border-gray-100 hover:border-[#8A1538]/20 hover:shadow-sm"
+                        : "border-gray-100 hover:border-brand-primary/20 hover:shadow-sm"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-2">
@@ -272,7 +293,7 @@ const BusScheduleTable: React.FC<{
                         <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-black text-[12px] ${
                           s.status === "cancelled"
                             ? "bg-rose-100 text-rose-600"
-                            : "bg-[#8A1538]/10 text-[#8A1538]"
+                            : "bg-brand-primary/10 text-brand-primary"
                         }`}>
                           {s.bus_number}
                         </div>
@@ -284,7 +305,7 @@ const BusScheduleTable: React.FC<{
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className={`text-[12px] font-black ${isBusFull ? "text-rose-500" : "text-[#8A1538]"}`}>
+                        <span className={`text-[12px] font-black ${isBusFull ? "text-rose-500" : "text-brand-primary"}`}>
                           {busCount} / {s.capacity} Penumpang
                         </span>
                       </div>
@@ -325,11 +346,51 @@ const JadwalBus: React.FC = () => {
   const { setSelectedPaket } = useBookingStore();
 
   // ── List State ──────────────────────────────────────────────────────────────
+  // ── Hero Showcase Carousel State (Refrensi_MenuLayanan.png) ──
+  const [activeSlide, setActiveSlide] = useState(0);
+  const heroSlides = useMemo(
+    () => [
+      {
+        image: "/assets/Image_HeroSection_MenuLayanan.jpg",
+        alt: "Check-in Layanan Bandara Qatar Airways",
+      },
+      {
+        image: "/images/Exit To Qatar ( Bus & Visa ).webp",
+        alt: "Armada Bus Premium Exit by Misykat",
+      },
+      {
+        image: "/images/Visa Umrah Only (Long Stay).webp",
+        alt: "Pengurusan Dokumen & Visa Umrah",
+      },
+    ],
+    []
+  );
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % heroSlides.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [heroSlides.length]);
+
   const initialSearch = new URLSearchParams(location.search).get("search") || "";
   const [searchQuery, setSearchQuery] = useState(initialSearch);
-  const initialTab = (new URLSearchParams(location.search).get("tab") as CategoryTab) || "full_package";
+  const initialTab: CategoryTab = new URLSearchParams(location.search).get("tab") === "visa_only" ? "visa_only" : "full_package";
   const [activeTab, setActiveTab] = useState<CategoryTab>(initialTab);
   const [selectedMonth, setSelectedMonth] = useState<string>("all");
+  const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
+  const monthPickerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (monthPickerRef.current && !monthPickerRef.current.contains(e.target as Node)) {
+        setIsMonthPickerOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   const [packages, setPackages] = useState<TravelPackageBackend[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -345,6 +406,8 @@ const JadwalBus: React.FC = () => {
 
   // Full Package — bus schedules
   const [packageBuses, setPackageBuses] = useState<any[]>([]);
+  const [isLoadingBuses, setIsLoadingBuses] = useState(false);
+  const [busError, setBusError] = useState<string | null>(null);
 
   // Visa Only — wave detail / timeline
   const [visaDetail, setVisaDetail] = useState<VisaOnlyDetail | null>(null);
@@ -357,8 +420,8 @@ const JadwalBus: React.FC = () => {
   const busAbortRef = useRef<AbortController | null>(null);
 
   const activeManifestJamaah = useMemo(() => {
-    return jamaahList.filter(j => 
-      ["registered", "active", "departed", "returned"].includes(j.status) && 
+    return jamaahList.filter(j =>
+      ["registered", "active", "departed", "returned"].includes(j.status) &&
       j.seat_number != null
     );
   }, [jamaahList]);
@@ -376,7 +439,7 @@ const JadwalBus: React.FC = () => {
     const defaultCapacity = selectedPackage.quota > 0 ? selectedPackage.quota : 51;
 
     rawBuses.forEach((b: any) => {
-      const bNum = Number(b.bus_number) || 1;
+      const bNum = Number(b.bus_number) || 0;
       busMap.set(bNum, {
         bus_number: bNum,
         departure_time: b.departure_time ?? selectedPackage.departure_date,
@@ -430,6 +493,46 @@ const JadwalBus: React.FC = () => {
     return Math.max(baseCapacity, activeManifestJamaah.length);
   }, [selectedPackage, computedSchedules, activeManifestJamaah.length]);
 
+  // ── Popup Passenger Search & Bus Fleet States ──────────────────────────────
+  const [popupSearchJamaah, setPopupSearchJamaah] = useState("");
+  const [selectedBusFilter, setSelectedBusFilter] = useState<number | "all">("all");
+  const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
+  const filterDropdownRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (filterDropdownRef.current && !filterDropdownRef.current.contains(event.target as Node)) {
+        setIsFilterDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const effectiveManifestJamaah = useMemo(() => publicManifest(jamaahList), [jamaahList]);
+  const popupBusFleet = useMemo(() => publicBusFleet(packageBuses, effectiveManifestJamaah), [packageBuses, effectiveManifestJamaah]);
+  const popupTotalOccupancy = useMemo(() => {
+    const totalFilled = popupBusFleet.reduce((sum, b) => sum + b.currentCount, 0);
+    const totalCap = popupBusFleet.reduce((sum, b) => sum + b.capacity, 0);
+    const percentage = totalCap > 0 ? Math.min(100, Math.round((totalFilled / totalCap) * 100)) : 0;
+    return { totalFilled, totalCap, percentage };
+  }, [popupBusFleet]);
+
+  const filteredPopupJamaah = useMemo(() => {
+    const query = popupSearchJamaah.trim().toLowerCase();
+    return effectiveManifestJamaah.filter((j) => {
+      const name = (j.full_name || j.jamaah_name || "").toLowerCase();
+      const passport = (j.passport_number || "").toLowerCase();
+      const matchQuery = !query || name.includes(query) || passport.includes(query);
+
+      const bNum = Number(j.bus_number ?? (j as any).bus?.bus_number ?? (j as any).bus) || 0;
+      const matchBus = selectedBusFilter === "all" || bNum === selectedBusFilter;
+
+      return matchQuery && matchBus;
+    });
+  }, [effectiveManifestJamaah, popupSearchJamaah, selectedBusFilter]);
+
+
   // ── Fetch Package List ──────────────────────────────────────────────────────
   useEffect(() => {
     const controller = new AbortController();
@@ -437,19 +540,11 @@ const JadwalBus: React.FC = () => {
     setError(null);
 
     publicApi
-      .get("/v1/paket/", { signal: controller.signal })
+      .get("/v1/paket/", { signal: controller.signal, timeout: 12000 })
       .then((res) => {
         const payload = res.data?.results ?? res.data?.data ?? res.data;
         if (Array.isArray(payload)) {
-          setPackages(payload.filter((p: TravelPackageBackend) => {
-            if (!p.is_active || !isGuestPackageBookable(p)) return false;
-            // Filter full package: only show if stage is 'departure_preparation' or 'in_journey'
-            const stage = p.full_package_stage;
-            if (p.has_full_package && stage !== 'departure_preparation' && stage !== 'in_journey') {
-              return false;
-            }
-            return true;
-          }));
+          setPackages(publicGuestPackages(payload));
         } else {
           setError("Gagal memuat jadwal keberangkatan.");
         }
@@ -475,12 +570,13 @@ const JadwalBus: React.FC = () => {
     setJamaahError(null);
     setJamaahList([]);
 
-    const timeoutId = setTimeout(() => controller.abort(), 12000);
+
 
     publicApi
-      .get(`/v1/jamaah/all-with-visa/?package_id=${pkg.id}&page_size=100`, { signal: controller.signal })
+      .get(`/v1/jamaah/all-with-visa/?package_id=${pkg.id}&page_size=100`, { signal: controller.signal, timeout: 12000 })
       .then((res) => {
         // Handle DRF paginated: { results: [...] } or envelope { data: [...] } or raw []
+        if (controller.signal.aborted) return;
         const raw = res.data;
         const data: any[] =
           Array.isArray(raw?.results) ? raw.results
@@ -509,7 +605,7 @@ const JadwalBus: React.FC = () => {
         }
       })
       .finally(() => {
-        clearTimeout(timeoutId);
+        if (controller.signal.aborted) return;
         setIsLoadingJamaah(false);
       });
   }, []);
@@ -524,12 +620,13 @@ const JadwalBus: React.FC = () => {
     setVisaError(null);
     setVisaDetail(null);
 
-    const timeoutId = setTimeout(() => controller.abort(), 12000);
+
 
     // Try to fetch visa-specific data; fall back to a summary shape
     publicApi
-      .get(`/v1/jamaah/all-with-visa/?package_id=${pkg.id}&page_size=200`, { signal: controller.signal })
+      .get(`/v1/jamaah/all-with-visa/?package_id=${pkg.id}&page_size=200`, { signal: controller.signal, timeout: 12000 })
       .then((res) => {
+        if (controller.signal.aborted) return;
         const raw = res.data;
         const data: any[] =
           Array.isArray(raw?.results) ? raw.results
@@ -546,7 +643,7 @@ const JadwalBus: React.FC = () => {
             { key: 'visa_processing', label: 'Proses Pengajuan Visa' },
             { key: 'visa_issued', label: 'Visa Telah Terbit' },
           ];
-          
+
           let maxIndex = 0;
           data.forEach((j: any) => {
             const idx = visaStages.findIndex(s => s.key === j.visa_status);
@@ -554,7 +651,7 @@ const JadwalBus: React.FC = () => {
               maxIndex = idx;
             }
           });
-          
+
           const currentStage = visaStages[maxIndex]?.key || "form_filled";
           const currentIndex = visaStages.findIndex(s => s.key === currentStage);
           const timeline: VisaTimelineItem[] = visaStages.map((stage, index) => {
@@ -591,7 +688,7 @@ const JadwalBus: React.FC = () => {
         }
       })
       .finally(() => {
-        clearTimeout(timeoutId);
+        if (controller.signal.aborted) return;
         setIsLoadingVisa(false);
       });
   }, []);
@@ -599,43 +696,41 @@ const JadwalBus: React.FC = () => {
   // ── Fetch Package Buses (Full Package) ──────────────────────────────────────
   const fetchPackageBuses = useCallback((pkg: TravelPackageBackend) => {
     busAbortRef.current?.abort();
-    const controller = new AbortController();
-    busAbortRef.current = controller;
-
-    publicApi
-      .get(`/v1/bus/?package=${pkg.id}`, { signal: controller.signal })
-      .then((res) => {
-        const raw = res.data;
-        const data: any[] =
-          Array.isArray(raw?.results) ? raw.results
-          : Array.isArray(raw?.data) ? raw.data
-          : Array.isArray(raw) ? raw
-          : [];
-        setPackageBuses(data);
-      })
-      .catch((err) => {
-        if (err.name !== "CanceledError" && err.name !== "AbortError") {
-          console.warn("Gagal memuat jadwal armada bus:", err);
-        }
-      });
+    const controller=new AbortController();
+    busAbortRef.current=controller;
+    setIsLoadingBuses(true);setBusError(null);
+    publicApi.get(`/v1/bus/?package=${pkg.id}`,{signal:controller.signal,timeout:12000}).then(res=>{
+      if(controller.signal.aborted)return;
+      const rows=res.data?.results ?? res.data?.data ?? res.data;
+      if(!Array.isArray(rows))throw Error('Data armada tidak valid.');
+      setPackageBuses(rows);
+    }).catch(()=>{
+      if(!controller.signal.aborted){setPackageBuses([]);setBusError('Armada belum dapat dimuat. Tutup dan buka kembali detail paket untuk mencoba lagi.');}
+    }).finally(()=>{if(!controller.signal.aborted)setIsLoadingBuses(false);});
   }, []);
-
   // ── Handle Card Click ───────────────────────────────────────────────────────
   const handleCardClick = (item: TravelPackageBackend) => {
     setSelectedPackage(item);
     setIsPopupOpen(true);
     setPackageBuses((item as any).buses || []);
+    setPopupSearchJamaah("");
+    setSelectedBusFilter("all");
+    setIsFilterDropdownOpen(false);
 
-    if (item.has_visa_only) {
-      fetchVisaDetail(item);
-    } else {
+    if (item.package_type === "full_package") {
       fetchJamaahManifest(item);
       fetchPackageBuses(item);
+    } else {
+      jamaahAbortRef.current?.abort(); visaAbortRef.current?.abort(); busAbortRef.current?.abort();
+      setJamaahList([]); setPackageBuses([]); setVisaDetail(null);
     }
   };
 
   const handleCloseSheet = () => {
     setIsPopupOpen(false);
+    setPopupSearchJamaah("");
+    setSelectedBusFilter("all");
+    setIsFilterDropdownOpen(false);
     // Cancel pending requests when closing
     jamaahAbortRef.current?.abort();
     visaAbortRef.current?.abort();
@@ -643,19 +738,16 @@ const JadwalBus: React.FC = () => {
   };
 
   const handleRegisterClick = () => {
-    if (selectedPackage && selectedPackage.is_open !== false && isGuestPackageBookable(selectedPackage)) {
+    const path = selectedPackage && guestRegistrationPath(selectedPackage);
+    if (selectedPackage && path) {
       setSelectedPaket(selectedPackage as any);
-      navigate(selectedPackage.has_visa_only ? "/daftar-visa" : "/register");
+      navigate(`${path}?package=${selectedPackage.id}`);
     }
   };
 
   // ── Filter & Group ──────────────────────────────────────────────────────────
   const getFilteredGrouped = (): GroupedPackage[] => {
-    const tabFiltered = packages.filter((pkg) => {
-      if (activeTab === "full_package") return !pkg.has_visa_only;
-      if (activeTab === "visa_only") return pkg.has_visa_only === true;
-      return true;
-    });
+    const tabFiltered = packages.filter(pkg => guestTabMatches(pkg, activeTab));
 
     const monthFiltered = tabFiltered.filter((pkg) => {
       if (selectedMonth === "all") return true;
@@ -692,16 +784,13 @@ const JadwalBus: React.FC = () => {
   const groupedPackages = getFilteredGrouped();
 
   // Count helpers for badges
-  const fullPackageCount = packages.filter((p) => !p.has_visa_only).length;
-  const visaOnlyCount = packages.filter((p) => p.has_visa_only === true).length;
+  const fullPackageCount = packages.filter((p) => guestTabMatches(p, "full_package")).length;
+  const visaOnlyCount = packages.filter((p) => guestTabMatches(p, "visa_only")).length;
 
   const tabFilteredPackages = useMemo(() => {
-    return packages.filter((pkg) => {
-      if (activeTab === "full_package") return !pkg.has_visa_only;
-      if (activeTab === "visa_only") return pkg.has_visa_only === true;
-      return true;
-    });
+    return packages.filter(pkg => guestTabMatches(pkg, activeTab));
   }, [packages, activeTab]);
+
 
   const uniqueMonths = useMemo(() => {
     const allMonths = tabFilteredPackages
@@ -721,78 +810,249 @@ const JadwalBus: React.FC = () => {
   // RENDER
   // ─────────────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-[100dvh] bg-brand-bg font-sans pb-32 lg:pb-24 selection:bg-[#8A1538] selection:text-white">
-      <GuestPageHero title="Jadwal & Layanan" description="Pilih jadwal perjalanan Exit Qatar atau layanan Visa Only sesuai kebutuhan Anda." activeKey="jadwal-bus" />
-      <div className="relative z-20 mx-auto -mt-8 mb-8 max-w-[1280px] px-4 sm:px-6 lg:px-8"><div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
-            {/* Month Filter */}
-            <div className="relative group w-full sm:w-[200px] lg:w-[220px]">
-              <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
-                <CalendarCheck size={20} className="text-[#8A1538]/60" />
-              </div>
-              <select
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                className="w-full bg-white bg-none rounded-full py-4 pl-12 pr-10 text-[#111] focus:outline-none shadow-[0_15px_30px_rgba(0,0,0,0.18)] font-medium text-[15px] transition-all focus:ring-2 focus:ring-[#D4AF37]/40 appearance-none cursor-pointer"
-              >
-                <option value="all">Semua Bulan</option>
-                {uniqueMonths.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-              <div className="absolute inset-y-0 right-0 pr-5 flex items-center pointer-events-none">
-                <ChevronDown size={18} className="text-[#8A1538]/60" />
-              </div>
-            </div>
+    <div className="min-h-[100dvh] bg-brand-bg font-sans overflow-x-hidden pb-16 lg:pb-0 selection:bg-brand-primary selection:text-white">
+      <Navbar activeKey="jadwal-bus" />
 
-            {/* Search */}
-            <div className="relative group w-full sm:w-[280px] lg:w-[320px]">
-              <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
-                <Search size={20} className="text-[#8A1538]/60" />
-              </div>
-              <input
-                type="text"
-                placeholder="Cari tanggal atau paket..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-white rounded-full py-4 pl-12 pr-6 text-[#111] placeholder:text-gray-400 focus:outline-none shadow-[0_15px_30px_rgba(0,0,0,0.18)] font-medium text-[15px] transition-all focus:ring-2 focus:ring-[#D4AF37]/40"
-              />
-            </div>
-          </div></div>
-
-
-        {/* ── CATEGORY TABS ── */}
-        <div className="relative z-10 max-w-[1280px] w-full mx-auto px-6 lg:px-8 mt-8">
-          <div className="flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar">
-            <TabPill
-              label={`Exit to Qatar${fullPackageCount > 0 ? ` (${fullPackageCount})` : ""}`}
-              active={activeTab === "full_package"}
-              onClick={() => setActiveTab("full_package")}
+      {/* ── HERO HEADER (SESUAI REFERENSI Refrensi_MenuLayanan.png & KONSISTEN DENGAN LANDING) ── */}
+      <section className="relative w-full min-h-[580px] sm:min-h-[660px] lg:min-h-[720px] xl:min-h-[760px] flex items-center justify-center overflow-hidden pt-20 sm:pt-24 lg:pt-28 pb-14 sm:pb-18 lg:pb-24">
+        {/* Background Image & Warm Sunset Atmosphere */}
+        <div className="absolute inset-0 z-0">
+          <img
+            src="/assets/Background_SectionHero_MenuLayanan.jpeg"
+            alt="Doha Skyline Sunset"
+            className="w-full h-full object-cover object-[center_35%] scale-x-[-1] pointer-events-none select-none"
+            fetchPriority="high"
+          />
+          {/* Top Navbar Dark Gradient Transition */}
+          <div className="absolute top-0 left-0 right-0 w-full pointer-events-none select-none z-[1]">
+            <img
+              src="/assets/TopBackgroundNavbar_heroSection.png"
+              alt="Top Navbar Shadow"
+              className="w-full h-32 sm:h-44 md:h-56 lg:h-64 object-fill object-top select-none pointer-events-none"
             />
-            <TabPill
-              label={`Visa Only${visaOnlyCount > 0 ? ` (${visaOnlyCount})` : ""}`}
-              active={activeTab === "visa_only"}
-              onClick={() => setActiveTab("visa_only")}
-              accentGold={true}
+          </div>
+          {/* Subtle Dark Atmospheric Overlay untuk keterbacaan teks dan kedalaman sinematik */}
+          <div className="absolute inset-0 bg-black/35 pointer-events-none z-[2]" />
+          <div className="absolute inset-0 bg-brand-primary/10 mix-blend-multiply pointer-events-none z-[3]" />
+
+          {/* Section transition: soft shadow gradient overlay to brand-bg matching TransisiBottom_heroSection.png */}
+          <div className="absolute -bottom-1 left-0 right-0 w-full pointer-events-none z-10 overflow-hidden leading-none select-none">
+            <img
+              src="/assets/TransisiBottom_heroSection.png"
+              alt="Transisi Bottom Hero"
+              className="w-full h-20 sm:h-28 md:h-36 lg:h-44 object-fill object-bottom select-none pointer-events-none"
             />
           </div>
         </div>
 
-      <section aria-label="Layanan segera hadir" className="mx-auto mt-5 flex w-full max-w-[1280px] flex-wrap gap-3 px-6 lg:px-8">
-        {["Re-Activation Visa", "Paket LA Group"].map(name => (
-          <div key={name} className="flex flex-wrap items-center gap-2 rounded-full border border-brand-primary/15 bg-white px-4 py-2 text-xs font-semibold text-brand-primary">
-            <span>{name}</span>
-            <span className="rounded-full bg-brand-primary/10 px-2.5 py-1">Segera hadir</span>
+        {/* Content Container */}
+        <div className="relative z-10 max-w-[1280px] w-full mx-auto px-5 sm:px-8 lg:px-12 py-2 sm:py-4 lg:py-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
+            {/* Left Column: Heading & Subtitle exactly matching Refrensi_MenuLayanan.png */}
+            <div className="lg:col-span-7 text-center lg:text-left flex flex-col justify-center">
+              <h1 className="font-sans font-bold text-white text-[32px] sm:text-[50px] lg:text-[62px] xl:text-[70px] leading-[1.12] mb-2 sm:mb-3">
+                <span className="block font-sans font-bold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.6)]">
+                  Jadwal &amp; Layanan
+                </span>
+                <span className="block mt-1 sm:mt-2 hero-title-accent">
+                  Exit by Misykat
+                </span>
+              </h1>
+              <p className="text-white/90 text-xs sm:text-sm lg:text-[15px] font-medium mt-2 sm:mt-3 max-w-lg leading-relaxed drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)] mx-auto lg:mx-0">
+                Bus Premium &amp; Pengurusan Visa Dokumen Lengkap Menuju Qatar
+              </p>
+            </div>
+
+            {/* Right Column: Showcase Card with Indicator Dots (Portrait per Reference) */}
+            <div className="lg:col-span-5 flex flex-col items-center lg:items-end justify-center">
+              <div className="w-full max-w-[240px] sm:max-w-[320px] lg:max-w-[380px]">
+                {/* Tall Rounded Card */}
+                <div className="relative aspect-[4/5] rounded-[22px] sm:rounded-[28px] lg:rounded-[32px] overflow-hidden shadow-[0_20px_50px_-10px_rgba(0,0,0,0.55)] border border-white/25 bg-black/20 group">
+                  <img
+                    src={heroSlides[activeSlide].image}
+                    alt={heroSlides[activeSlide].alt}
+                    className="w-full h-full object-cover object-[center_30%] transition-all duration-700 group-hover:scale-105"
+                    loading="eager"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
+                </div>
+
+                {/* Carousel Pagination Dots */}
+                <div className="flex justify-center items-center gap-1.5 mt-3 select-none">
+                  {heroSlides.map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setActiveSlide(idx)}
+                      aria-label={`Slide ${idx + 1}`}
+                      className="p-1 cursor-pointer flex items-center justify-center bg-transparent border-0 outline-none hover:opacity-90"
+                    >
+                      <span
+                        className={`block rounded-full transition-all duration-300 ${
+                          activeSlide === idx
+                            ? "w-2.5 h-2.5 bg-brand-primary border border-white/80 shadow-sm scale-110"
+                            : "w-2 h-2 bg-white/45 hover:bg-white/75"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+
+              </div>
+            </div>
           </div>
-        ))}
+        </div>
+      </section>
+
+      {/* ── FILTER & ACTION CONTROLS SECTION (SESUAI REFERENSI FILTER & ACTION CONTROLS SECTION.png) ── */}
+      <section className="relative z-30 max-w-[1280px] w-full mx-auto px-5 sm:px-8 lg:px-12 -mt-6 sm:-mt-10 lg:-mt-14 mb-8">
+        <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-[0_12px_36px_-8px_rgba(0,0,0,0.08)] border border-gray-100/90">
+          {/* Top Row: Category Tabs */}
+          <div className="border-b border-gray-200">
+            <div className="flex items-center gap-2 sm:gap-6 overflow-x-auto no-scrollbar -mb-[1px]">
+              {/* Tab 1: Exit Qatar */}
+              <button
+                type="button"
+                onClick={() => setActiveTab("full_package")}
+                className={`py-2 px-3.5 sm:px-5 font-sans text-xs sm:text-[14px] transition-all whitespace-nowrap cursor-pointer select-none ${
+                  activeTab === "full_package"
+                    ? "bg-white rounded-t-lg border-b-2 border-solid border-brand-primary text-brand-primary font-bold"
+                    : "bg-transparent border-0 border-b-[3px] border-transparent text-gray-400 hover:text-gray-600 font-semibold"
+                }`}
+              >
+                Exit Qatar{fullPackageCount > 0 ? ` (${fullPackageCount})` : ""}
+              </button>
+
+              {/* Tab 2: Visa Umrah Only */}
+              <button
+                type="button"
+                onClick={() => setActiveTab("visa_only")}
+                className={`py-2 px-3.5 sm:px-5 font-sans text-xs sm:text-[14px] transition-all whitespace-nowrap cursor-pointer select-none ${
+                  activeTab === "visa_only"
+                    ?  "bg-white rounded-t-lg border-b-2 border-solid border-brand-primary text-brand-primary font-bold"
+                    : "bg-transparent border-0 border-b-[3px] border-transparent text-gray-400 hover:text-gray-600 font-semibold"
+                }`}
+              >
+                Visa Umrah Only ({visaOnlyCount})
+              </button>
+
+              {/* Tab 3: Re-Activation Visa */}
+              <button
+                type="button"
+                disabled
+                title="Layanan sedang dipersiapkan"
+                className="cursor-not-allowed whitespace-nowrap border-b-[3px] border-transparent px-3.5 py-2 font-sans text-xs font-semibold text-gray-400 sm:px-5 sm:text-[14px]"
+              >
+                Re-Activation Visa · Segera hadir
+              </button>
+
+              {/* Tab 4: Paket LA */}
+              <button
+                type="button"
+                disabled
+                title="Layanan sedang dipersiapkan"
+                className="cursor-not-allowed whitespace-nowrap border-b-[3px] border-transparent px-3.5 py-2 font-sans text-xs font-semibold text-gray-400 sm:px-5 sm:text-[14px]"
+              >
+                Paket LA · Segera hadir
+              </button>
+            </div>
+          </div>
+
+          {/* Bottom Row: Search Input & Calender Button */}
+          <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 pt-5 sm:pt-6">
+            {/* Search Bar with Brand Outline (Rounded Full) */}
+            <div className="relative flex-1 w-full">
+              <div className="flex items-center w-full rounded-full bg-white border border-slate-300 focus-within:border-brand-primary focus-within:ring-2 focus-within:ring-brand-primary/15 px-4 sm:px-5 py-2 sm:py-2.5 transition-all shadow-xs">
+                <Search size={18} className="text-brand-primary shrink-0 mr-3" />
+                <input
+                  type="text"
+                  placeholder="Cari Ketersediaan"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full !bg-transparent !border-0 !outline-none text-xs sm:text-sm text-gray-800 placeholder:text-gray-400 font-normal !p-0 !min-h-0 !shadow-none focus:!ring-0"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="!bg-transparent !border-0 !p-0 !min-h-0 text-gray-400 hover:text-gray-600 cursor-pointer ml-2 shrink-0 transition-colors"
+                    aria-label="Hapus pencarian"
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Calender Button with Month Selector Popover */}
+            <div className="relative w-full sm:w-auto shrink-0" ref={monthPickerRef}>
+              <button
+                type="button"
+                onClick={() => setIsMonthPickerOpen((prev) => !prev)}
+                aria-expanded={isMonthPickerOpen}
+                aria-controls="pilihan-bulan-jadwal"
+                className="w-full sm:w-auto flex items-center justify-center gap-2.5 btn-gradient-primary hover:opacity-95 active:scale-[0.98] text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl sm:rounded-2xl shadow-md shadow-brand-gradient-down/30 border border-white/20 transition-all cursor-pointer"
+              >
+                <CalendarCheck size={18} className="text-white shrink-0" />
+                <span>Kalender</span>
+                {selectedMonth !== "all" && (
+                  <span className="bg-white/20 text-white text-[11px] font-semibold px-2 py-0.5 rounded-full ml-1">
+                    {selectedMonth}
+                  </span>
+                )}
+              </button>
+
+              {/* Popover / Dropdown Menu for Month Selection */}
+              {isMonthPickerOpen && (
+                <div id="pilihan-bulan-jadwal" className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-xl border border-gray-100 p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                  <div className="px-3 py-1.5 text-[11px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-50 mb-1">
+                    Filter Bulan
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedMonth("all");
+                      setIsMonthPickerOpen(false);
+                    }}
+                    className={`w-full text-left mb-2 px-3 py-2 rounded-xl text-xs sm:text-[13px] font-semibold transition-colors flex items-center justify-between ${
+                      selectedMonth === "all"
+                        ? "bg-white text-brand-gradient-top"
+                        : "text-slate-700 hover:bg-gray-50"
+                    }`}
+                  >
+                    <span>Semua Bulan</span>
+                    {selectedMonth === "all" && <CheckCircle2 size={14} className="text-brand-gradient-top" />}
+                  </button>
+                  {uniqueMonths.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => {
+                        setSelectedMonth(m);
+                        setIsMonthPickerOpen(false);
+                      }}
+                      className={`w-full text-left px-3 py-2 rounded-xl text-xs sm:text-[13px] font-semibold transition-colors flex items-center justify-between ${
+                        selectedMonth === m
+                          ? "bg-brand-gradient-top/10 text-brand-gradient-top"
+                          : "text-slate-700 hover:bg-gray-50"
+                      }`}
+                    >
+                      <span>{m}</span>
+                      {selectedMonth === m && <CheckCircle2 size={14} className="text-brand-gradient-top" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* ── SCHEDULE LIST ──────────────────────────────────────────────────── */}
       <div className="px-6 space-y-12 max-w-[1280px] w-full mx-auto lg:px-8 mt-8 relative z-20">
         {isLoading ? (
           <div className="bg-white rounded-[28px] p-12 text-center border border-gray-100 shadow-sm flex flex-col items-center justify-center min-h-[300px]">
-            <Loader2 className="animate-spin text-[#8A1538] mb-4" size={40} />
+            <Loader2 className="animate-spin text-brand-primary mb-4" size={40} />
             <p className="text-gray-500 font-medium">Memuat jadwal keberangkatan...</p>
           </div>
         ) : error ? (
@@ -805,127 +1065,83 @@ const JadwalBus: React.FC = () => {
             <Users size={40} className="text-gray-300 mb-4" />
             <p className="text-gray-500 font-medium">
               {searchQuery
-                ? "Tidak ada jadwal yang cocok dengan pencarian Anda."
+                ? "Tidak ada layanan yang cocok dengan pencarian Anda."
                 : activeTab === "visa_only"
                   ? "Tidak ada layanan Visa Only yang tersedia saat ini."
                   : activeTab === "full_package"
                     ? "Tidak ada jadwal Exit to Qatar yang tersedia saat ini."
-                    : "Tidak ada jadwal keberangkatan ditemukan."}
+                    : "Belum ada layanan pada kategori ini."}
             </p>
           </div>
         ) : (
           groupedPackages.map((section) => (
             <div key={section.month} className="space-y-6">
-              <h2 className="text-[26px] font-black tracking-tight text-[#111] border-l-4 border-[#8A1538] pl-4 flex items-center gap-3">
-                {section.month}
-                <span className="text-[#D4AF37] text-xl -mt-0.5">•</span>
-              </h2>
+              {/* Month Header matching list_jadwal_exitqatar.png */}
+              <div className="flex items-center gap-3">
+                <span className="w-3.5 h-6.5 bg-brand-gradient-top rounded-[2px] shrink-0 inline-block" />
+                <h2 className="text-2xl sm:text-[28px] font-serif italic font-bold tracking-tight text-gray-950">
+                  {section.month}
+                </h2>
+              </div>
 
-              <div className="space-y-5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-6">
+              {/* 3-Column Schedule Card Grid matching list_jadwal_exitqatar.png */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
                 {section.items.map((item) => {
-                  const isVisaOnly = item.has_visa_only === true;
+                  const isVisaOnly = item.package_type === "visa_only";
+                  const isBusPackage = item.package_type === "full_package";
+                  const displayHotel =
+                    (item as any).hotel_name ||
+                    (item as any).hotel ||
+                    (item as any).meeting_point ||
+                    guestServiceLabel(item);
+                  const applicantCount = item.total_jamaah ?? item.current_count ?? 0;
+
                   return (
                     <div
                       key={item.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Lihat detail ${item.name}`}
+                      onKeyDown={event => {if(event.key==='Enter'||event.key===' '){event.preventDefault();handleCardClick(item);}}}
                       onClick={() => handleCardClick(item)}
-                      className={`bg-white rounded-[28px] overflow-hidden border cursor-pointer transition-all duration-300 relative group ${isVisaOnly
-                          ? "border-[#D4AF37]/20 hover:shadow-[0_20px_50px_-15px_rgba(212,175,55,0.18)] hover:-translate-y-1 shadow-[0_10px_30px_-15px_rgba(212,175,55,0.08)]"
-                          : "border-gray-100/50 hover:shadow-[0_20px_50px_-15px_rgba(138,21,56,0.1)] hover:-translate-y-1 shadow-[0_15px_40px_-15px_rgba(0,0,0,0.05)]"
-                        }`}
+                      className={`bg-white rounded-2xl p-5 sm:p-6 border transition-all duration-300 cursor-pointer flex flex-col justify-between group relative ${
+                        isVisaOnly
+                          ? "border-brand-gold/30 hover:border-brand-gold shadow-[0_4px_20px_-4px_rgba(212,175,55,0.12)] hover:shadow-[0_8px_30px_rgba(212,175,55,0.2)]"
+                          : "border-gray-200/80 hover:border-brand-primary/50 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-[0_10px_25px_-5px_rgba(77,0,33,0.12)] hover:-translate-y-0.5"
+                      }`}
                     >
-                      {/* Service type indicator strip */}
-                      <div
-                        className={`h-1 w-full ${isVisaOnly
-                            ? "bg-gradient-to-r from-[#D4AF37] to-[#f0d060]"
-                            : "bg-gradient-to-r from-[#8A1538] to-[#b52049]"
-                          }`}
-                      />
-
-                      <div className="p-7">
-                        {/* Service label badge */}
-                        <div className="flex items-center justify-between mb-5">
-                          <div className="flex items-center gap-2">
-                            <div
-                              className={`w-7 h-7 rounded-full flex items-center justify-center ${isVisaOnly ? "bg-[#FBF6E0]" : "bg-brand-bg"
-                                }`}
-                            >
-                              {isVisaOnly ? (
-                                <Stamp size={14} className="text-[#D4AF37]" />
-                              ) : (
-                                <MapPin size={14} className="text-[#8A1538]" />
-                              )}
-                            </div>
-                            <span className="text-[13px] font-bold text-gray-400">
-                              {isVisaOnly ? "Layanan Visa Dokumen" : "Rute Exit to Qatar"}
-                            </span>
-                          </div>
-
-                          {isVisaOnly && (
-                            <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-[#D4AF37]/10 text-[#9e7d00] border border-[#D4AF37]/20 uppercase tracking-wider">
-                              VISA ONLY
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex justify-between items-end">
-                          <div className="min-w-0">
-                            <h3
-                              className={`text-[19px] font-black mb-1.5 leading-snug line-clamp-2 transition-colors ${isVisaOnly
-                                  ? "text-[#111] group-hover:text-[#9e7d00]"
-                                  : "text-[#111] group-hover:text-[#8A1538]"
-                                }`}
-                            >
-                              {item.name}
-                            </h3>
-                            {!isVisaOnly && (
-                              <p className="text-gray-500 font-medium text-[13px] flex items-center gap-1.5">
-                                <Bus size={13} className="text-[#D4AF37] shrink-0" />
-                                <span className="line-clamp-1">
-                                  {formatIndoDate(item.departure_date)}
-                                </span>
-                              </p>
-                            )}
-                          </div>
-
-                          {/* Quota display — conditional label */}
-                          <div className="text-right shrink-0 ml-4">
-                            <div
-                              className={`text-[30px] font-black leading-none mb-1 drop-shadow-sm ${isVisaOnly ? "text-[#D4AF37]" : "text-[#8A1538]"
-                                }`}
-                            >
-                              {isVisaOnly ? "∞" : item.quota}
-                            </div>
-                            <p className="text-[10px] text-gray-400 font-extrabold uppercase tracking-widest leading-tight max-w-[80px] text-right">
-                              {isVisaOnly ? "Kuota Dokumen / Slot Visa" : "Total Kuota"}
-                            </p>
-                          </div>
+                      {/* Top Section: Title & Hotel / Meeting point */}
+                      <div>
+                        <h3 className="text-sm sm:text-[15px] font-bold text-gray-950 group-hover:text-brand-gradient-top transition-colors leading-snug line-clamp-1 mb-1.5">
+                          {item.name}
+                        </h3>
+                        <div className="flex items-center gap-1.5 text-xs text-gray-500 font-medium">
+                          <Bookmark size={14} className="text-amber-500 fill-amber-500 shrink-0" />
+                          <span className="line-clamp-1">{displayHotel}</span>
                         </div>
                       </div>
 
-                      {/* Card Bottom Action Bar */}
-                      <div
-                        className={`border-t py-3.5 px-7 flex justify-between items-center transition-colors ${isVisaOnly
-                            ? "border-[#D4AF37]/10 bg-[#FDFBF0] group-hover:bg-[#FAF5DC]"
-                            : "border-gray-50 bg-brand-bg group-hover:bg-[#FDFBF7]"
+                      {/* Bottom Section: Total Pendaftar & Circular Arrow Action */}
+                      <div className="mt-8 pt-2 flex items-end justify-between">
+                        <div>
+                          <div className="text-lg sm:text-xl font-black text-brand-gradient-top leading-snug mb-1">
+                            {isBusPackage ? applicantCount : guestServiceLabel(item)}
+                          </div>
+                          <p className="text-[11px] sm:text-xs text-gray-400 font-medium tracking-wide">
+                            {isBusPackage ? "Total Pendaftar" : "Informasi Layanan"}
+                          </p>
+                        </div>
+
+                        {/* Circular Action Button */}
+                        <div
+                          className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-white shadow-md transition-all shrink-0 ${
+                            isVisaOnly
+                              ? "bg-brand-gold shadow-brand-gold/25 group-hover:scale-105 active:scale-95 text-gray-950"
+                              : "bg-brand-gradient-top shadow-brand-primary/25 group-hover:scale-105 active:scale-95"
                           }`}
-                      >
-                        <span className="text-[#555] font-semibold text-[12px] text-ellipsis overflow-hidden whitespace-nowrap pr-4">
-                          <span
-                            className={`inline-block w-2 h-2 rounded-full mr-2 ${isVisaOnly ? "bg-[#D4AF37]" : "bg-[#D4AF37]"
-                              }`}
-                          />
-                          {isVisaOnly
-                            ? "Klik untuk melihat status gelombang dokumen"
-                            : "Klik untuk melihat daftar penumpang resmi"}
-                        </span>
-                        <button
-                          className={`flex items-center justify-center w-8 h-8 rounded-full bg-white shadow-sm transition-colors shrink-0 ${isVisaOnly
-                              ? "text-[#D4AF37] group-hover:bg-[#D4AF37] group-hover:text-white"
-                              : "text-[#8A1538] group-hover:bg-[#8A1538] group-hover:text-white"
-                            }`}
                         >
-                          <ChevronRight size={16} strokeWidth={3} />
-                        </button>
+                          <ArrowRight size={18} strokeWidth={2.5} />
+                        </div>
                       </div>
                     </div>
                   );
@@ -936,251 +1152,531 @@ const JadwalBus: React.FC = () => {
         )}
       </div>
 
-      {/* ── DETAIL BOTTOM SHEET ────────────────────────────────────────────── */}
+      {/* ── KEUNGGULAN LAYANAN KAMI SECTION (SESUAI DENGAN LANDING PAGE) ── */}
+      <section id="section-keunggulan" className="relative overflow-hidden bg-brand-bg pt-14 pb-24 sm:py-24 lg:py-28 min-h-[580px] lg:min-h-0 lg:h-[600px] flex items-center justify-center mt-12 sm:mt-16">
+        {/* Curved Background Graphic */}
+        <div className="absolute inset-0 z-0 pointer-events-none select-none">
+          <img
+            src="/assets/Background_section_keunggulan_layanan_kami.webp"
+            alt="Keunggulan Layanan Kami Background"
+            className="w-full h-full object-fill"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+
+        <div className="relative z-10 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          {/* Header */}
+          <div className="mb-4 sm:mb-10 lg:mb-12">
+            <span className="text-brand-gold font-bold text-xs sm:text-sm block mb-1 tracking-wider drop-shadow-sm uppercase">
+              KEUNGGULAN LAYANAN KAMI
+            </span>
+            <h2 className="text-2xl sm:text-3xl lg:text-[40px] text-white leading-tight font-serif font-bold drop-shadow-sm">
+              <span>Kenapa </span>
+              <span className="italic">Memilih </span>
+              <span>Misykat?</span>
+            </h2>
+            <p className="text-white/80 text-xs sm:text-[13px] max-w-md mx-auto mt-1 sm:mt-2 leading-relaxed drop-shadow-sm">
+              Kelebihan Kami Diantara Yang Lain
+            </p>
+          </div>
+
+          {/* 4 Feature Items */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-x-3 sm:gap-x-6 gap-y-4 sm:gap-y-6 lg:gap-8 max-w-[320px] sm:max-w-[1140px] mx-auto">
+            {/* Item 1: Bus Premium */}
+            <div className="flex flex-col items-center text-center group">
+              <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-full bg-white flex items-center justify-center mb-1.5 sm:mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300">
+                <Bus className="w-5 h-5 sm:w-7 sm:h-7 text-brand-primary" strokeWidth={2.2} />
+              </div>
+              <h3 className="font-bold text-white text-xs sm:text-base lg:text-lg mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
+                Bus Premium
+              </h3>
+              <p className="text-white/85 text-[10px] sm:text-[12px] leading-tight sm:leading-relaxed max-w-[130px] sm:max-w-[200px] drop-shadow-sm">
+                Full AC, Charger, &amp; Fasilitas Lengkap
+              </p>
+            </div>
+
+            {/* Item 2: Aman terpercaya */}
+            <div className="flex flex-col items-center text-center group">
+              <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-full bg-white flex items-center justify-center mb-1.5 sm:mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300">
+                <ShieldCheck className="w-5 h-5 sm:w-7 sm:h-7 text-brand-primary" strokeWidth={2.2} />
+              </div>
+              <h3 className="font-bold text-white text-xs sm:text-base lg:text-lg mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
+                Aman terpercaya
+              </h3>
+              <p className="text-white/85 text-[10px] sm:text-[12px] leading-tight sm:leading-relaxed max-w-[130px] sm:max-w-[200px] drop-shadow-sm">
+                Tim Profesional &amp; Berpengalaman
+              </p>
+            </div>
+
+            {/* Item 3: Itenerary efisien */}
+            <div className="flex flex-col items-center text-center group">
+              <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-full bg-white flex items-center justify-center mb-1.5 sm:mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300">
+                <Utensils className="w-5 h-5 sm:w-7 sm:h-7 text-brand-primary" strokeWidth={2.2} />
+              </div>
+              <h3 className="font-bold text-white text-xs sm:text-base lg:text-lg mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
+                Itenerary efisien
+              </h3>
+              <p className="text-white/85 text-[10px] sm:text-[12px] leading-tight sm:leading-relaxed max-w-[130px] sm:max-w-[200px] drop-shadow-sm">
+                City Tour Doha &amp; Konsumsi Indonesia
+              </p>
+            </div>
+
+            {/* Item 4: Pelayanan Terbaik */}
+            <div className="flex flex-col items-center text-center group">
+              <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-full bg-white flex items-center justify-center mb-1.5 sm:mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300">
+                <Users className="w-5 h-5 sm:w-7 sm:h-7 text-brand-primary" strokeWidth={2.2} />
+              </div>
+              <h3 className="font-bold text-white text-xs sm:text-base lg:text-lg mb-0.5 sm:mb-1 leading-snug drop-shadow-sm">
+                Pelayanan Terbaik
+              </h3>
+              <p className="text-white/85 text-[10px] sm:text-[12px] leading-tight sm:leading-relaxed max-w-[130px] sm:max-w-[200px] drop-shadow-sm">
+                Ribuan Jamaah Puas Bersama Misykat
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── FOOTER ── */}
+      <Footer />
+
+      {/* ── DETAIL BOTTOM SHEET / POPUP JADWAL BUS ──────────────────────────── */}
       <Sheet open={isPopupOpen} onOpenChange={(open) => { if (!open) handleCloseSheet(); }}>
         <SheetContent
           side="bottom"
-          className="rounded-t-[40px] px-0 pt-0 pb-10 sm:max-w-lg mx-auto border-none bg-white h-auto max-h-[92dvh] overflow-y-auto outline-none no-scrollbar shadow-2xl"
+          className="rounded-t-[36px] sm:rounded-t-[36px] md:rounded-[32px] px-0 pt-0 pb-8 sm:max-w-xl md:max-w-2xl lg:max-w-[760px] mx-auto border border-gray-100 bg-white h-auto max-h-[92dvh] overflow-y-auto outline-none no-scrollbar shadow-2xl sm:bottom-4 md:bottom-6"
           showCloseButton={false}
         >
           {selectedPackage && (
             <>
-              {/* Header accent strip */}
-              <div
-                className={`h-1.5 w-full rounded-t-[40px] ${selectedPackage.has_visa_only
-                    ? "bg-gradient-to-r from-[#D4AF37] to-[#f0d060]"
-                    : "bg-gradient-to-r from-[#8A1538] to-[#b52049]"
-                  }`}
-              />
+              {/* Drag handle */}
+              <div className="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mt-3 mb-2" />
 
-              <div className="px-8 pt-2 pb-2">
-                {/* Drag handle */}
-                <div className="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6 mt-2" />
-
-                {/* ── SHEET HEADER ── */}
-                <div className="flex items-start justify-between mb-6">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1.5">
-                      {selectedPackage.has_visa_only ? (
-                        <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-[#D4AF37]/10 text-[#9e7d00] border border-[#D4AF37]/20 uppercase tracking-wider">
-                          Visa Only
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-[#8A1538]/10 text-[#8A1538] border border-[#8A1538]/15 uppercase tracking-wider">
-                          Exit to Qatar
-                        </span>
-                      )}
-                    </div>
-                    <h2 className="text-[20px] font-black text-[#111] leading-tight line-clamp-2">
-                      {selectedPackage.name}
-                    </h2>
-                    {!selectedPackage.has_visa_only && (
-                      <p className="text-[13px] text-gray-500 font-medium mt-1">
-                        {formatIndoDate(selectedPackage.departure_date)}
-                      </p>
+              {/* ── POPUP HEADER ── */}
+              <div className="flex items-center justify-between px-6 sm:px-8 py-3.5 border-b border-gray-100">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-brand-primary flex items-center justify-center text-white shrink-0 shadow-md shadow-brand-primary/20">
+                    {selectedPackage.package_type === "visa_only" ? (
+                      <Stamp className="w-5 h-5 sm:w-6 sm:h-6" />
+                    ) : (
+                      <Bus className="w-5 h-5 sm:w-6 sm:h-6" />
                     )}
                   </div>
-                  <button
-                    onClick={handleCloseSheet}
-                    className="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 transition-colors ml-3 shrink-0 mt-1"
-                  >
-                    <X size={16} />
-                  </button>
+                  <div>
+                    <h2 className="text-lg sm:text-2xl font-serif font-black text-gray-900 tracking-tight leading-tight">
+                      {guestServiceLabel(selectedPackage)}
+                    </h2>
+                    <p className="text-[11px] sm:text-xs text-gray-500 font-medium">
+                      Transparan & Terjadwal • Kenyamanan Prioritas Kami
+                    </p>
+                  </div>
                 </div>
 
-                {/* ── INFO CARD ── */}
-                <div
-                  className={`rounded-[24px] p-5 mb-6 relative overflow-hidden ${selectedPackage.has_visa_only
-                      ? "bg-[#FDFBF0] border border-[#D4AF37]/20 shadow-[0_8px_20px_-10px_rgba(212,175,55,0.2)]"
-                      : "bg-[#FDFBF7] border border-[#F5F1EB] shadow-[0_8px_20px_-10px_rgba(212,175,55,0.15)]"
-                    }`}
-                >
-                  <div className="absolute -right-4 -bottom-4 opacity-5">
-                    {selectedPackage.has_visa_only ? (
-                      <Stamp size={100} className="text-[#D4AF37]" />
-                    ) : (
-                      <Bus size={100} className="text-[#8A1538]" />
-                    )}
-                  </div>
-
-                  {!selectedPackage.has_visa_only && (
-                    <div className="flex items-center gap-3 relative z-10 mb-3">
-                      <div
-                        className="w-11 h-11 rounded-[14px] flex items-center justify-center text-white shadow-lg bg-[#8A1538]"
-                      >
-                        <CalendarCheck size={18} />
-                      </div>
-                      <div>
-                        <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">
-                          Jadwal Bus
-                        </p>
-                        <span className="text-[14px] font-black text-[#111]">
-                          {formatIndoDate(selectedPackage.departure_date)}
+                <div className="flex items-center gap-3">
+                  {selectedPackage.package_type === "full_package" && (
+                    <div className="bg-[#FAF7F2] border border-[#EBE3D5] rounded-xl px-3.5 py-1.5 text-right hidden sm:block">
+                      <div className="text-[11px] font-bold text-gray-700">
+                        Total Terisi :{" "}
+                        <span className="font-extrabold text-brand-primary">
+                          {String(popupTotalOccupancy.totalFilled).padStart(2, "0")} / {popupTotalOccupancy.totalCap}
                         </span>
+                      </div>
+                      <div className="w-28 h-1.5 bg-gray-200 rounded-full mt-1 overflow-hidden">
+                        <div
+                          className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                          style={{ width: `${popupTotalOccupancy.percentage}%` }}
+                        />
                       </div>
                     </div>
                   )}
 
-                  <div className="flex items-center gap-3 relative z-10">
-                    <div className="w-11 h-11 rounded-[14px] bg-white border border-gray-100 flex items-center justify-center shadow-sm">
-                      {selectedPackage.has_visa_only ? (
-                        <Package size={18} className="text-[#D4AF37]" />
-                      ) : (
-                        <Bus size={18} className="text-[#D4AF37]" />
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">
-                        {selectedPackage.has_visa_only ? "Jenis Layanan" : "Tipe Armada"}
-                      </p>
-                      <span className="text-[14px] font-black text-[#111]">
-                        {selectedPackage.has_visa_only
-                          ? "Pengurusan Dokumen Visa"
-                          : "Luxury Premium Coach"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* ── CONDITIONAL CONTENT SECTION ── */}
-
-                {selectedPackage.has_visa_only ? null : (
-                  /* ======================================================
-                     FULL PACKAGE: Jamaah Manifest + Bus Schedule Table
-                     ====================================================== */
-                  <div className="space-y-5">
-                    <div className="flex justify-between items-end px-1">
-                      <div>
-                        <h3 className="text-[17px] font-black text-[#111]">Daftar Penumpang</h3>
-                        <p className="text-[12px] text-gray-500 font-medium">
-                          Berdasarkan data manifest resmi
-                        </p>
-                      </div>
-                      <div className="bg-[#8A1538]/10 text-[#8A1538] px-3 py-1 rounded-full text-[12px] font-black border border-[#8A1538]/10">
-                        Terisi {activeManifestJamaah.length} / {effectiveTotalCapacity}
-                      </div>
-                    </div>
-
-                    {isLoadingJamaah ? (
-                      <div className="py-8 text-center flex flex-col items-center gap-2">
-                        <Loader2 className="animate-spin text-[#8A1538]" size={24} />
-                        <span className="text-xs text-gray-400">Memuat manifest penumpang...</span>
-                      </div>
-                    ) : jamaahError ? (
-                      <div className="py-6 text-center text-xs text-rose-500 font-medium bg-rose-50 rounded-2xl">
-                        {jamaahError}
-                      </div>
-                    ) : activeManifestJamaah.length === 0 ? (
-                      <div className="py-8 text-center text-xs text-gray-400">
-                        Belum ada penumpang terdaftar di paket ini.
-                      </div>
-                    ) : (
-                      <div className="space-y-3 max-h-[260px] overflow-y-auto pr-1 no-scrollbar">
-                        {activeManifestJamaah.map((jamaah) => {
-                          // Prioritize full_name (now returned by backend), fallback gracefully
-                          const displayName =
-                            jamaah.full_name ||
-                            jamaah.jamaah_name ||
-                            (jamaah.passport_number ? `Jamaah (${jamaah.passport_number})` : "Jamaah");
-                          const busNum =
-                            jamaah.bus_number ??
-                            (typeof (jamaah as any).bus === "object"
-                              ? (jamaah as any).bus?.bus_number
-                              : (jamaah as any).bus);
-
-                          return (
-                            <div
-                              key={jamaah.jamaah_id ?? jamaah.id}
-                              className="flex items-center justify-between p-4 bg-brand-bg border border-gray-100 rounded-2xl hover:bg-white transition-all hover:shadow-sm cursor-default"
-                            >
-                              <div className="flex items-center gap-3">
-                                <div className="w-11 h-11 rounded-full bg-[#8A1538]/10 text-[#8A1538] flex items-center justify-center font-bold text-sm shrink-0">
-                                  {getInitials(displayName)}
-                                </div>
-                                <div>
-                                  <h4 className="text-[14px] font-bold text-[#111] leading-tight">
-                                    {displayName}
-                                  </h4>
-                                  <div className="flex items-center gap-2 mt-0.5">
-                                    <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">
-                                      {translateStatus(jamaah.status)}
-                                    </p>
-                                    {Boolean(busNum && computedSchedules.length > 1) && (
-                                      <>
-                                        <span className="text-gray-300">•</span>
-                                        <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">
-                                          Bus {busNum}
-                                        </p>
-                                      </>
-                                    )}
-                                    {jamaah.seat_number && (
-                                      <>
-                                        <span className="text-gray-300">•</span>
-                                        <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">
-                                          Kursi {jamaah.seat_number}
-                                        </p>
-                                      </>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                              {jamaah.invoice_status && (
-                                <span
-                                  className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0 ml-2 ${
-                                    jamaah.invoice_status === "fully_paid"
-                                      ? "bg-emerald-50 text-emerald-600 border border-emerald-100"
-                                      : jamaah.invoice_status === "dp_paid"
-                                        ? "bg-amber-50 text-amber-600 border border-amber-100"
-                                        : "bg-gray-50 text-gray-400 border border-gray-100"
-                                  }`}
-                                >
-                                  {jamaah.invoice_status === "fully_paid"
-                                    ? "Lunas"
-                                    : jamaah.invoice_status === "dp_paid"
-                                      ? "DP Paid"
-                                      : "Pending"}
-                                </span>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* ── BUS SCHEDULE TABLE ── */}
-                    <div className="pt-5 border-t border-dashed border-gray-100">
-                      <BusScheduleTable
-                        schedules={computedSchedules}
-                        departureDate={selectedPackage.departure_date}
-                        quota={selectedPackage.quota}
-                        currentCount={activeManifestJamaah.length}
-                        jamaahList={activeManifestJamaah}
-                        totalCapacity={effectiveTotalCapacity}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {/* ── ACTION BUTTONS ── */}
-                <div className="flex flex-col gap-3 mt-8">
+                  {/* Close button bulat marun */}
                   <button
-                    onClick={handleRegisterClick}
-                    disabled={selectedPackage.is_open === false}
-                    className={`w-full flex items-center justify-center active:scale-[0.98] transition-all text-white font-bold py-4 rounded-full text-[15px] shadow-xl disabled:cursor-not-allowed disabled:opacity-60 ${selectedPackage.has_visa_only
-                        ? "bg-[#D4AF37] hover:bg-[#c09d2a] shadow-[#D4AF37]/25 text-[#1a1200]"
-                        : "bg-[#8A1538] hover:bg-[#7a1a36] shadow-[#8A1538]/20"
-                      }`}
-                  >
-                    {selectedPackage.is_open === false ? "Pendaftaran ditutup" : selectedPackage.has_visa_only ? "Daftar Visa Sekarang" : "Daftar Sekarang"}
-                  </button>
-                  <button
+                    type="button"
                     onClick={handleCloseSheet}
-                    className="w-full bg-gray-100 hover:bg-gray-200 active:scale-[0.98] transition-all text-gray-700 font-bold py-4 rounded-full text-[15px]"
+                    className="w-10 h-10 rounded-full bg-brand-primary hover:bg-brand-primary/90 text-white flex items-center justify-center transition-all shadow-md shadow-brand-primary/25 active:scale-95 shrink-0 cursor-pointer border border-white/20"
+                    aria-label="Tutup Detail"
                   >
-                    Tutup Detail
+                    <X size={20} strokeWidth={2.5} color="#FFFFFF" className="text-white shrink-0 stroke-white" />
                   </button>
                 </div>
               </div>
+
+              {/* ── POPUP BODY CONTENT ── */}
+              {selectedPackage.package_type !== "full_package" ? <GuestCatalogInformation pkg={selectedPackage} onRegister={handleRegisterClick}/> : (
+              <div className="px-6 sm:px-8 pt-5 pb-4 space-y-4 sm:space-y-5">
+                {/* 1. Card Jadwal Keberangkatan */}
+                <div className="grid gap-4 rounded-2xl border border-[#F0E6D8] bg-[#FAF6F0] p-4 shadow-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-5">
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white border border-[#EBDCC8] flex items-center justify-center text-brand-primary shadow-sm shrink-0">
+                      <Calendar className="w-5 h-5 sm:w-6 sm:h-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[10px] sm:text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">
+                        JADWAL KEBERANGKATAN
+                      </p>
+                      <h3 className="mt-1 text-base font-black leading-snug text-slate-900 sm:text-lg">
+                        {formatIndoDate(selectedPackage.departure_date)}
+                      </h3>
+                    </div>
+                  </div>
+
+                  <div className="flex min-w-0 items-center gap-2 rounded-xl border border-[#EBDCC8] bg-white px-3.5 py-2.5 shadow-sm sm:max-w-52">
+                    <Clock className="h-4 w-4 shrink-0 text-brand-primary" />
+                    <div className="min-w-0 text-xs leading-snug">
+                      <span className="block font-semibold text-slate-600">Jam keberangkatan</span>
+                      <span className="font-bold text-brand-primary">Menunggu konfirmasi admin</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. Route Origin & Destination Cards */}
+                <p className="text-[11px] text-gray-500">Rute layanan umum. Titik kumpul aktual dikonfirmasi oleh petugas.</p>
+                <div className="relative">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                    {/* Origin Card */}
+                    <div className="bg-white border border-gray-100 rounded-2xl p-3 sm:p-3.5 flex items-center gap-3 shadow-sm hover:border-gray-200 transition-all">
+                      <img
+                        src="/assets/popup/thumb_asal.webp"
+                        alt="Aziziyah, Mekkah"
+                        className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover shrink-0 border border-gray-100 shadow-sm"
+                      />
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-gray-100 text-gray-600 uppercase tracking-wider">
+                          ASAL
+                        </span>
+                        <h4 className="text-xs sm:text-sm font-bold text-gray-900 mt-0.5 truncate">
+                          Aziziyah, Mekkah
+                        </h4>
+                        <p className="text-[10px] sm:text-[11px] text-gray-400 truncate">
+                          Hotel / Titik Kumpul
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Destination Card */}
+                    <div className="bg-white border border-gray-100 rounded-2xl p-3 sm:p-3.5 flex items-center gap-3 shadow-sm hover:border-gray-200 transition-all">
+                      <img
+                        src="/assets/popup/thumb_destinasi.webp"
+                        alt="Doha, Qatar"
+                        className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover shrink-0 border border-gray-100 shadow-sm"
+                      />
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-brand-primary/10 text-brand-primary uppercase tracking-wider">
+                          DESTINASI
+                        </span>
+                        <h4 className="text-xs sm:text-sm font-bold text-gray-900 mt-0.5 truncate">
+                          Doha, Qatar
+                        </h4>
+                        <p className="text-[10px] sm:text-[11px] text-gray-400 truncate">
+                          Perbatasan Salwa / Bandara Hamad
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Centered Arrow Circle (Desktop & Tablet) */}
+                  <div className="hidden sm:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-brand-primary text-white items-center justify-center shadow-md shadow-brand-primary/30 border-2 border-white pointer-events-none">
+                    <ArrowRight size={16} strokeWidth={2.5} color="#FFFFFF" className="text-white shrink-0 stroke-white" />
+                  </div>
+                </div>
+
+                {/* 3. Centered CTA Button */}
+                <div>
+                  <button
+                    onClick={handleRegisterClick}
+                    disabled={!guestRegistrationPath(selectedPackage)}
+                    className="w-full btn-gradient-primary hover:opacity-95 active:scale-[0.99] text-white font-bold py-3.5 px-6 rounded-full text-sm sm:text-base shadow-lg shadow-brand-gradient-down/25 flex items-center justify-center gap-2 transition-all border border-white/20"
+                  >
+                    <span>{guestRegistrationPath(selectedPackage) ? "Daftar Sekarang" : "Pendaftaran Ditutup"}</span>
+                    <ArrowRight size={18} strokeWidth={2.5} color="#FFFFFF" className="text-white shrink-0 stroke-white" />
+                  </button>
+                </div>
+
+                {/* 4. Detail Armada Bus (Full Package) or Visa Timeline (Visa Only) */}
+                  <>
+                    {/* Header Detail Armada Bus */}
+                    <div className="flex items-center justify-between pt-1">
+                      <div className="flex items-center gap-2">
+                        <Bus className="w-4 h-4 text-brand-primary" />
+                        <h3 className="text-xs sm:text-sm font-extrabold text-gray-900 uppercase tracking-wider">
+                          ARMADA & PENDAFTAR ({popupBusFleet.length} Armada Aktif)
+                        </h3>
+                      </div>
+                      <span className="text-[11px] font-bold text-gray-500 sm:hidden">
+                        Kursi {popupTotalOccupancy.totalFilled}/{popupTotalOccupancy.totalCap}
+                      </span>
+                    </div>
+
+                    {/* 2 Bus Cards Grid */}
+                    {isLoadingBuses && <p role="status" className="text-xs text-gray-500">Memuat armada dari server…</p>}
+                    {busError && <p role="alert" className="text-xs text-rose-700">{busError}</p>}
+                    {!isLoadingBuses && !busError && !popupBusFleet.length && <p className="text-xs text-gray-500">Data armada belum tersedia untuk paket ini.</p>}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {popupBusFleet.map((bus) => (
+                        <div
+                          key={bus.busNumber}
+                          className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm hover:border-gray-200 transition-all flex flex-col justify-between"
+                        >
+                          <div>
+                            {/* Bus Card Top Bar */}
+                            <div className="flex items-center justify-between mb-3">
+                              <h4 className="text-base font-black text-gray-900">
+                                Bus {bus.busNumber}
+                              </h4>
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${
+                                    bus.isFull
+                                      ? "bg-rose-50 text-rose-600 border-rose-200"
+                                      : "bg-emerald-50 text-emerald-600 border-emerald-200"
+                                  }`}
+                                >
+                                  {bus.statusText}
+                                </span>
+                                <span className="text-xs font-black text-gray-900">
+                                  {String(bus.currentCount).padStart(2, "0")} / {bus.capacity > 0 ? String(bus.capacity).padStart(2, "0") : '—'}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* 2 Foto Thumbnail (Exterior & Interior) */}
+                            <div className="grid grid-cols-2 gap-2 mb-3">
+                              <div className="rounded-xl overflow-hidden aspect-[4/3] bg-gray-100 border border-gray-100">
+                                <img
+                                  src={bus.exteriorImg}
+                                  alt={`Ilustrasi layanan perjalanan Bus ${bus.busNumber}`}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                              <div className="rounded-xl overflow-hidden aspect-[4/3] bg-gray-100 border border-gray-100">
+                                <img
+                                  src={bus.interiorImg}
+                                  alt={`Ilustrasi layanan perjalanan Bus ${bus.busNumber}`}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          <p className="mb-2 text-[10px] text-gray-400">Foto ilustrasi layanan. Armada aktual dikonfirmasi petugas.</p>
+                          {/* Koordinator Driver & WhatsApp Button */}
+                          <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <div className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 shrink-0">
+                                <User className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-gray-900 truncate leading-tight">
+                                  {bus.driverName}
+                                </p>
+                                <p className="text-[10px] text-gray-400 truncate leading-tight">
+                                  {bus.driverRole}
+                                </p>
+                              </div>
+                            </div>
+
+                            <a
+                              href="/kontak"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors shrink-0"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5 text-emerald-600 fill-emerald-600" />
+                              <span>{bus.driverPhone}</span>
+                            </a>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* 5. Search & Filter Bar (Sesuai Referensi Popup_jadwal_bus.png) */}
+                    <div className="space-y-3 pt-1">
+                      <div className="flex items-center gap-2.5 sm:gap-3">
+                        {/* Search Input Box */}
+                        <div className="relative flex-1">
+                          <Search className="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            type="text"
+                            placeholder="Cari Nama Penumpang"
+                            value={popupSearchJamaah}
+                            onChange={(e) => setPopupSearchJamaah(e.target.value)}
+                            className="w-full bg-[#FAF7F2] border border-[#EBE3D5] rounded-full pl-11 pr-10 py-2.5 sm:py-3 text-xs sm:text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-brand-primary focus:bg-white transition-all shadow-xs"
+                          />
+                          {popupSearchJamaah && (
+                            <button
+                              type="button"
+                              onClick={() => setPopupSearchJamaah("")}
+                              className="w-5 h-5 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-600 flex items-center justify-center absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer transition-colors"
+                              title="Hapus pencarian"
+                            >
+                              <X size={12} strokeWidth={2.5} />
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Filter Button (Maroon Pill with Dropdown) */}
+                        <div className="relative" ref={filterDropdownRef}>
+                          <button
+                            type="button"
+                            onClick={() => setIsFilterDropdownOpen((prev) => !prev)}
+                            className="btn-gradient-primary hover:opacity-95 text-white font-bold py-2.5 sm:py-3 px-5 sm:px-6 rounded-full text-xs sm:text-sm shadow-md shadow-brand-gradient-down/20 flex items-center gap-2 transition-all cursor-pointer shrink-0 border border-white/20 active:scale-95"
+                          >
+                            <Filter className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white shrink-0 fill-white/20" />
+                            <span>{selectedBusFilter === "all" ? "Filter" : `Bus ${selectedBusFilter}`}</span>
+                          </button>
+
+                          {/* Filter Dropdown Popover */}
+                          {isFilterDropdownOpen && (
+                            <div className="absolute right-0 top-full mt-2 w-52 bg-white rounded-2xl shadow-2xl border border-gray-100 p-2 z-40 animate-in fade-in zoom-in-95 duration-150">
+                              <p className="text-[10px] font-extrabold text-gray-400 uppercase tracking-wider px-3 py-1.5">
+                                Filter Armada Bus
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedBusFilter("all");
+                                  setIsFilterDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-between cursor-pointer ${
+                                  selectedBusFilter === "all"
+                                    ? "bg-brand-primary text-white shadow-xs"
+                                    : "bg-white hover:bg-gray-100 text-gray-800"
+                                }`}
+                              >
+                                <span>Semua Bus</span>
+                                <span
+                                  className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                                    selectedBusFilter === "all"
+                                      ? "bg-white/20 text-white"
+                                      : "bg-gray-100 text-gray-600"
+                                  }`}
+                                >
+                                  {effectiveManifestJamaah.length}
+                                </span>
+                              </button>
+                              {popupBusFleet.map(bus => <button key={bus.busNumber} type="button" onClick={() => {setSelectedBusFilter(bus.busNumber);setIsFilterDropdownOpen(false);}} className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-between mt-1 cursor-pointer ${selectedBusFilter===bus.busNumber?'bg-brand-primary text-white':'bg-white hover:bg-gray-100 text-gray-800'}`}><span>Bus {bus.busNumber}</span><span>{effectiveManifestJamaah.filter(j=>Number(j.bus_number)===bus.busNumber).length}</span></button>)}                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Filter Status Bar (Shows only when filter or search is active) */}
+                      {(selectedBusFilter !== "all" || popupSearchJamaah) && (
+                        <div className="flex items-center justify-between px-2 text-xs">
+                          <span className="text-gray-500 font-medium">
+                            Menampilkan <strong className="text-gray-900">{filteredPopupJamaah.length}</strong> pendaftar
+                            {selectedBusFilter !== "all" ? ` di Bus ${selectedBusFilter}` : ""}
+                            {popupSearchJamaah ? ` dengan kata kunci "${popupSearchJamaah}"` : ""}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedBusFilter("all");
+                              setPopupSearchJamaah("");
+                            }}
+                            className="text-white hover:underline font-bold text-xs cursor-pointer"
+                          >
+                            Reset
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Passenger Manifest List Container */}
+                      <div className="space-y-2 rounded-2xl border border-[#EBE3D5]/80 bg-[#FAF9F6] p-3 sm:max-h-80 sm:overflow-y-auto sm:p-3.5 sm:no-scrollbar">
+                        {isLoadingJamaah ? (
+                          <div className="py-6 text-center flex flex-col items-center justify-center gap-2 text-xs text-gray-400">
+                            <Loader2 className="animate-spin text-brand-primary" size={20} />
+                            <span>Memuat manifest penumpang...</span>
+                          </div>
+                        ) : filteredPopupJamaah.length === 0 ? (
+                          <div className="py-6 text-center text-xs text-gray-500 space-y-2">
+                            <p>Tidak ada penumpang yang sesuai dengan pencarian atau filter.</p>
+                            {(popupSearchJamaah || selectedBusFilter !== "all") && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPopupSearchJamaah("");
+                                  setSelectedBusFilter("all");
+                                }}
+                                className="text-brand-primary hover:underline font-bold text-xs inline-block cursor-pointer"
+                              >
+                                Reset Filter & Pencarian
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          filteredPopupJamaah.map((jamaah) => {
+                            const displayName =
+                              jamaah.full_name ||
+                              jamaah.jamaah_name ||
+                              (jamaah.passport_number ? `Jamaah (••••${jamaah.passport_number.slice(-3)})` : "Jamaah");
+                            const busNum =
+                              Number(
+                                jamaah.bus_number ??
+                                  (typeof (jamaah as any).bus === "object"
+                                    ? (jamaah as any).bus?.bus_number
+                                    : (jamaah as any).bus)
+                              ) || 0;
+                            const status = guestManifestStatus(jamaah);
+
+                            return (
+                              <div
+                                key={jamaah.jamaah_id ?? jamaah.id}
+                                className="flex flex-col gap-3 rounded-xl border border-gray-100 bg-white p-3.5 shadow-xs transition-all hover:border-gray-200 sm:flex-row sm:items-center sm:justify-between"
+                              >
+                                <div className="flex min-w-0 flex-1 items-start gap-3">
+                                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-brand-primary/10 text-brand-primary font-black flex items-center justify-center shrink-0 text-xs border border-brand-primary/15">
+                                    {getInitials(displayName)}
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="break-words text-sm font-bold leading-snug text-slate-900 [overflow-wrap:anywhere]">
+                                        {displayName}
+                                    </p>
+                                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                      <span
+                                        className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-700"
+                                      >
+                                        {busNum > 0 ? `Bus ${busNum}` : "Bus belum ditetapkan"}
+                                      </span>
+                                    </div>
+                                    <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] leading-snug text-slate-500">
+                                      <span>Kursi {jamaah.seat_number ?? "Belum ditetapkan"}</span>
+                                      {jamaah.passport_number && (
+                                        <>
+                                          <span>•</span>
+                                          <span>Paspor: ••••{jamaah.passport_number.slice(-3)}</span>
+                                        </>
+                                      )}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex flex-wrap gap-1.5 pl-11 sm:max-w-48 sm:flex-col sm:items-end sm:pl-0">
+                                  <span className={`rounded-full border px-2.5 py-1 text-[10px] font-bold leading-tight ${manifestBadgeClass[status.registration.tone]}`}>
+                                    Pendaftaran: {status.registration.label}
+                                  </span>
+                                  <span className={`rounded-full border px-2.5 py-1 text-[10px] font-bold leading-tight ${manifestBadgeClass[status.payment.tone]}`}>
+                                    Pembayaran: {status.payment.label}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  </>
+
+
+                {/* 6. Footer Privacy Note (Sesuai Referensi Popup_jadwal_bus.png) */}
+                <div className="bg-[#FAF9F6] border border-[#EBE3D5]/80 rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 text-gray-500">
+                  <Info className="w-4 h-4 text-gray-400 shrink-0" />
+                  <p className="text-[11px] sm:text-xs leading-relaxed text-gray-500">
+                    Status pendaftaran dan pembayaran mengikuti data admin. Jumlah kursi terisi hanya menghitung jamaah yang sudah mendapat kursi.
+                  </p>
+                </div>
+              </div>
+              )}
             </>
           )}
         </SheetContent>

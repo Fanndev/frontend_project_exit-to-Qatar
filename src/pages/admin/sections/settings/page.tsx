@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Settings, Save, MessageSquare, Info, Send, Coins, ArrowRightLeft, Sparkles } from "lucide-react";
+import { Settings, Save, MessageSquare, Info, Send, Coins, ArrowRightLeft, Sparkles, KeyRound, Lock, Eye, EyeOff, CheckCircle2, Clock } from "lucide-react";
 import { toast } from "react-toastify";
 import api from "../../../../services/axios";
 import { useSettingsStore } from "../../../../stores/settingsStore";
@@ -8,14 +8,15 @@ import AdminLayout from "../../../../layouts/AdminLayout";
 import { TemplateSection } from "../../../../components/admin/TemplateSection";
 import { SendPreparationBroadcastModal } from "../../../../components/admin/SendPreparationBroadcastModal";
 import { DEFAULT_SAR_RATE, formatRupiah, formatSar, convertIdrToSar } from "../../../../utils/currency";
+import { company } from "../../../../config/company";
 
 const DEFAULT_WA_REGISTRATION = "Assalamualaikum, {{name}} 🕌\n\n✅ PENDAFTARAN BERHASIL!\n\n📋 DETAIL PENDAFTARAN\n* Paket: {{package_name}}\n* No. Invoice: {{invoice_number}}\n\n💳 TAGIHAN PEMBAYARAN\n* Total: {{total_amount}}\n* Down Payment: {{dp_amount}}\n\n{{bank_info}}📌 CARA PEMBAYARAN\n1. Transfer sesuai nominal ke rekening di atas.\n2. Simpan bukti transfer.\n3. Upload bukti transfer melalui website untuk proses konfirmasi.\n\n💵 PEMBAYARAN DI TEMPAT\nJika memilih pembayaran di tempat, mohon menyiapkan uang pas sesuai nominal pembayaran agar proses pembayaran lebih cepat dan tidak perlu menunggu kembalian.\n\n⚠️ Segera lakukan pembayaran agar pendaftaran dan kursi Anda dapat segera dikonfirmasi.\n\nJazakumullahu khairan 🙏\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
-const DEFAULT_WA_PROOF_UPLOADED = "Assalamualaikum, {{name}}! 🙏\n\n📋 BUKTI TRANSFER TELAH DITERIMA 📄\n\n* Invoice: {{invoice_number}}\n* Nominal: {{amount}}\n* Status: ⏳ Menunggu Verifikasi\n\nTerima kasih telah mengirimkan bukti transfer. 🙏\n\n📌 Selanjutnya:\nTim Exit By Misykat akan segera melakukan verifikasi pembayaran.\n\nJika membutuhkan bantuan, silakan hubungi:\n\n👤 Fita Apriliyanti\n💬 https://wa.me/628131937564\n\nTerima kasih atas perhatian dan kerja samanya.🙏😇\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
+const DEFAULT_WA_PROOF_UPLOADED = "Assalamualaikum, {{name}}! 🙏\n\n📋 BUKTI TRANSFER TELAH DITERIMA 📄\n\n* Invoice: {{invoice_number}}\n* Nominal: {{amount}}\n* Status: ⏳ Menunggu Verifikasi\n\nTerima kasih telah mengirimkan bukti transfer. 🙏\n\n📌 Selanjutnya:\nTim Exit By Misykat akan segera melakukan verifikasi pembayaran.\n\nJika membutuhkan bantuan, silakan hubungi:\n\n👤 Tim Admin Exit By Misykat\n💬 https://wa.me/6287824111114\n\nTerima kasih atas perhatian dan kerja samanya.🙏😇\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
 const DEFAULT_WA_PAYMENT_DP = "Assalamu'alaikum, *{{name}}*! 🕌\n\n✅ *DP berhasil diterima!*\n\n📋 *Detail Pembayaran:*\n• Invoice: {{invoice_number}}\n• Nominal: *{{amount}}*\n• Tipe: DP\n\n💳 Sisa pembayaran: *{{remaining_amount}}*\nSilakan lunasi sebelum jatuh tempo.\n\n{{whatsapp_group}}\nJazakumullah khairan 🙏\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 const DEFAULT_WA_PAYMENT_FULL = "PENDAFTARAN ANDA TELAH DISETUJUI & DIKONFIRMASI!\n\n📋 DETAIL PENDAFTARAN\n* Paket: {{package_name}}\n* Tanggal Keberangkatan: {{departure_date}}\n* No. Invoice: {{invoice_number}}\n* Bus: {{bus_name}}\n* No. Kursi: {{seat_number}}\n\n✅ PEMBAYARAN TELAH DIKONFIRMASI\n\nPembayaran Anda telah berhasil diverifikasi oleh sistem.\n\n📋 INFORMASI KEBERANGKATAN\n\n📍 Titik Kumpul:\nhttps://maps.app.goo.gl/cygDdk65iAyzfhJBA?g_st=ic\n\n🕔 Jam Keberangkatan:\n17.00 SLT (Saudi Local Time) 🇸🇦\n\n⏳ Wajib Tiba:\n1 jam sebelum keberangkatan, paling lambat 16.00 SLT\n\n🕌 PERSIAPAN SEBELUM BERANGKAT\n\nJangan lupa menunaikan shalat Ashar terlebih dahulu sebelum berangkat. 🤲\n\n📱 GRUP WHATSAPP KEBERANGKATAN\n\n🔗 Link Grup WhatsApp:\n{{whatsapp_group}}\n\nMohon hadir tepat waktu.\n\nJazakumullahu khairan 🙏\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 const DEFAULT_WA_INSTALLMENT = "Assalamu'alaikum, *{{name}}*! 🕌\n\n✅ *Pembayaran Cicilan Berhasil Diterima!*\n\n📋 *Detail Transaksi:*\n• Paket: {{package_name}}\n• Invoice: {{invoice_number}}\n• Nominal Cicilan: *{{amount}}*\n• Sisa Tagihan: *{{remaining_amount}}*\n\nTerima kasih atas pembayaran Anda.\n\nJazakumullah khairan 🙏\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
-const DEFAULT_WA_PAYMENT_FAILED = "Assalamu'alaikum, {{name}}.\n\n❌ PENDAFTARAN BELUM TERKONFIRMASI\n\nMohon maaf, pendaftaran Anda untuk:\n\n📋 Paket: {{package_name}}\n\nbelum dapat kami konfirmasi.\n\n📝 Keterangan:\n{{reason}}\n\n➡️ LANJUTAN:\nSilakan buka data pribadi Anda di Lacak Visa untuk melakukan perbaikan.\n\nJika membutuhkan bantuan:\n👤 Fita Apriliyanti\n💬 https://wa.me/628131937564\n\nTerima kasih.🙏\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
-const DEFAULT_WA_CANCELLED = "Assalamualaikum, *{{name}}*.\n\n❌ PENDAFTARAN BELUM TERKONFIRMASI\n\nMohon maaf, pendaftaran Anda untuk:\n\n📋 Paket: {{package_name}}\n\nbelum dapat kami konfirmasi.\n\n📝 Keterangan:\n{{reason}}\n\n➡️ LANJUTAN:\nSilakan buka data pribadi Anda di Lacak Visa.\n\nJika membutuhkan bantuan:\n👤 Fita Apriliyanti\n💬 https://wa.me/628131937564\n\nTerima kasih.🙏\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
+const DEFAULT_WA_PAYMENT_FAILED = "Assalamu'alaikum, {{name}}.\n\n❌ PENDAFTARAN BELUM TERKONFIRMASI\n\nMohon maaf, pendaftaran Anda untuk:\n\n📋 Paket: {{package_name}}\n\nbelum dapat kami konfirmasi.\n\n📝 Keterangan:\n{{reason}}\n\n➡️ LANJUTAN:\nSilakan buka data pribadi Anda di Lacak Visa untuk melakukan perbaikan.\n\nJika membutuhkan bantuan:\n👤 Tim Admin Exit By Misykat\n💬 https://wa.me/6287824111114\n\nTerima kasih.🙏\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
+const DEFAULT_WA_CANCELLED = "Assalamualaikum, *{{name}}*.\n\n❌ PENDAFTARAN BELUM TERKONFIRMASI\n\nMohon maaf, pendaftaran Anda untuk:\n\n📋 Paket: {{package_name}}\n\nbelum dapat kami konfirmasi.\n\n📝 Keterangan:\n{{reason}}\n\n➡️ LANJUTAN:\nSilakan buka data pribadi Anda di Lacak Visa.\n\nJika membutuhkan bantuan:\n👤 Tim Admin Exit By Misykat\n💬 https://wa.me/6287824111114\n\nTerima kasih.🙏\n\n🇶🇦 EXIT QATAR BY MISYKAT\n🚌 Exit Hemat, Perjalanan Hebat";
 const DEFAULT_WA_TRANSFER = "Assalamu'alaikum, *{{name}}*! 🕌\n\n✅ *Pindah Paket Berhasil!*\n\n📋 *Detail Perubahan:*\n• Paket Lama: {{old_package_name}}\n• Paket Baru: *{{new_package_name}}*\n• Tanggal Berangkat: {{new_departure_date}}\n• Nomor Bus: {{bus_number}}\n• Nomor Kursi: {{seat_number}}\n\n💳 *Info Pembayaran:*\n• Total: {{total_amount}}\n• Sisa: *{{remaining_amount}}*\n\nSegera lunasi pembayaran Anda untuk mendapatkan QR Code.\n\nJazakumullah khairan 🙏\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 const DEFAULT_WA_REFUND_APPROVED = "Assalamu'alaikum, *{{name}}*! 🕌\n\n✅ *Permintaan Refund Disetujui!*\n\n📋 *Detail Refund:*\n• Invoice: {{invoice_number}}\n• Jumlah Refund: *{{amount}}*\n\nDana akan segera dikembalikan.\n\nJazakumullah khairan 🙏\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 const DEFAULT_WA_REFUND_REJECTED = "Assalamu'alaikum, *{{name}}*.\n\n❌ Mohon maaf, permintaan refund Anda *tidak dapat diproses.*\n\n📋 *Detail:*\n• Invoice: {{invoice_number}}\n• Jumlah yang Diminta: {{amount}}\n\n📝 *Alasan:* {{reason}}\n\nJika ada pertanyaan:\n📞 {{company_wa}}\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
@@ -32,14 +33,56 @@ const DEFAULT_WA_STAGE_IN_JOURNEY = "Assalamu'alaikum, *{{name}}*! 🕌\n\n📢 
 const DEFAULT_WA_STAGE_JOURNEY_COMPLETED = "Assalamu'alaikum, *{{name}}*! 🕌\n\n📢 *PEMBARUAN TAHAPAN PAKET PERJALANAN*\n\n• Paket: *{{package_name}}*\n• Tahapan Status: *Selesai*\n\nPerjalanan paket ini telah resmi *Selesai*. Terima kasih telah memercayakan perjalanan Anda bersama EXIT BY MISYKAT! 🙏\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
 const DEFAULT_WA_STAGE_VISA_COUNTING = "Assalamu'alaikum, *{{name}}*! 🕌\n\n📢 *PEMBARUAN TAHAPAN PAKET PERJALANAN*\n\n• Paket: *{{package_name}}*\n• Tahapan Status: *Hitung Masa Aktif Visa*\n\nMasa aktif visa Anda telah mulai dihitung. Silakan cek detail visa Anda di menu Lacak Visa.\n\nJazakumullah khairan 🙏\nEXIT BY MISYKAT";
 
+const DEFAULT_WA_DEPARTURE_VISA_REMINDER = "Assalamu'alaikum, {{name}}.\n\n*PENGINGAT PEMBUATAN VISA H-7*\nPaket: {{package_name}}\nKeberangkatan: {{departure_date}}\n\nMohon pastikan dokumen pengajuan visa sudah lengkap dan koordinasikan prosesnya dengan staff. Checklist kesiapan dan konfirmasi keberangkatan tetap tersedia melalui Lacak Pendaftaran.\n\nEXIT BY MISYKAT";
+const DEFAULT_WA_DEPARTURE_HAYYA = "Assalamu'alaikum, {{name}}.\n\n*CHECKLIST/VERIFIKASI HAYYA H-2*\nPaket: {{package_name}}\nKeberangkatan: {{departure_date}}\n\nSilakan periksa checklist kesiapan pada Lacak Pendaftaran dan koordinasikan verifikasi Hayya serta kelengkapan dokumen dengan staff.\n\nEXIT BY MISYKAT";
+const DEFAULT_WA_DEPARTURE_MEETING_POINT = "Assalamu'alaikum, {{name}}.\n\n*INFO TITIK KUMPUL H-1*\nPaket: {{package_name}}\nKeberangkatan: {{departure_date}}\n\nTitik kumpul: https://maps.app.goo.gl/cygDdk65iAyzfhJBA?g_st=ic\nKeberangkatan pukul 17.00 waktu Saudi. Mohon hadir paling lambat pukul 16.00 waktu Saudi dan ikuti arahan tim pendamping.\n\nEXIT BY MISYKAT";
+const DEFAULT_WA_DEPARTURE_ITINERARY = "Assalamu'alaikum, {{name}}.\n\n*INFORMASI ITINERARY PERJALANAN*\nPaket: {{package_name}}\nTanggal keberangkatan: {{departure_date}}\n\nBerikut susunan perjalanan untuk paket Anda:\n\n{{itinerary}}\n\nMohon mempersiapkan dokumen perjalanan dan mengikuti waktu serta arahan tim pendamping. Jika ada informasi yang belum jelas, silakan hubungi staff melalui grup WhatsApp keberangkatan.\n\nSemoga perjalanan Anda diberikan kelancaran, keselamatan, dan keberkahan.\n\nEXIT BY MISYKAT\nExit Hemat, Perjalanan Hebat.";
+
 const SettingsPage = () => {
   const { settings, fetchSettings, updateSettings, isLoading } = useSettingsStore();
-  const [activeTab, setActiveTab] = useState<"system" | "whatsapp">("system");
+  const [activeTab, setActiveTab] = useState<"system" | "whatsapp" | "password">("system");
+  const [passwordForm, setPasswordForm] = useState({
+    old_password: "",
+    new_password: "",
+    confirm_password: "",
+  });
+  const [showOldPassword, setShowOldPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passwordForm.old_password || !passwordForm.new_password) {
+      toast.error("Password lama dan password baru wajib diisi.");
+      return;
+    }
+    if (passwordForm.new_password !== passwordForm.confirm_password) {
+      toast.error("Konfirmasi password baru tidak cocok.");
+      return;
+    }
+    if (passwordForm.new_password.length < 8) {
+      toast.error("Password baru minimal 8 karakter.");
+      return;
+    }
+
+    setIsChangingPassword(true);
+    try {
+      const res = await api.post("/v1/accounts/change-password/", passwordForm);
+      toast.success(res.data?.message || "Password berhasil diubah!");
+      setPasswordForm({ old_password: "", new_password: "", confirm_password: "" });
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail || "Gagal mengubah password.";
+      toast.error(String(detail));
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
   const [isPreparationModalOpen, setIsPreparationModalOpen] = useState(false);
 
   const [formData, setFormData] = useState({
     SAR_EXCHANGE_RATE: String(DEFAULT_SAR_RATE),
-    ADMIN_WA: "628131937564",
+    ADMIN_WA: String(company.whatsappNumber),
     DEFAULT_VISA_DAYS: "85",
     VISA_REMINDER_DAYS_LEVEL_1: "30",
     VISA_REMINDER_DAYS_LEVEL_2: "20",
@@ -69,6 +112,10 @@ const SettingsPage = () => {
     WA_TEMPLATE_STAGE_IN_JOURNEY: DEFAULT_WA_STAGE_IN_JOURNEY,
     WA_TEMPLATE_STAGE_JOURNEY_COMPLETED: DEFAULT_WA_STAGE_JOURNEY_COMPLETED,
     WA_TEMPLATE_STAGE_VISA_COUNTING: DEFAULT_WA_STAGE_VISA_COUNTING,
+    WA_TEMPLATE_DEPARTURE_VISA_REMINDER: DEFAULT_WA_DEPARTURE_VISA_REMINDER,
+    WA_TEMPLATE_DEPARTURE_HAYYA: DEFAULT_WA_DEPARTURE_HAYYA,
+    WA_TEMPLATE_DEPARTURE_MEETING_POINT: DEFAULT_WA_DEPARTURE_MEETING_POINT,
+    WA_TEMPLATE_DEPARTURE_ITINERARY: DEFAULT_WA_DEPARTURE_ITINERARY,
   });
 
   useEffect(() => { fetchSettings(); }, []);
@@ -77,7 +124,7 @@ const SettingsPage = () => {
     if (Object.keys(settings).length > 0) {
       setFormData({
         SAR_EXCHANGE_RATE: settings.SAR_EXCHANGE_RATE || settings.KURS_SAR_TO_IDR || String(DEFAULT_SAR_RATE),
-        ADMIN_WA: settings.ADMIN_WA || settings.COMPANY_WA || "628131937564",
+        ADMIN_WA: settings.ADMIN_WA || settings.COMPANY_WA || company.whatsappNumber,
         DEFAULT_VISA_DAYS: settings.DEFAULT_VISA_DAYS || "85",
         VISA_REMINDER_DAYS_LEVEL_1: settings.VISA_REMINDER_DAYS_LEVEL_1 || "30",
         VISA_REMINDER_DAYS_LEVEL_2: settings.VISA_REMINDER_DAYS_LEVEL_2 || "20",
@@ -107,6 +154,10 @@ const SettingsPage = () => {
         WA_TEMPLATE_STAGE_IN_JOURNEY: settings.WA_TEMPLATE_STAGE_IN_JOURNEY || DEFAULT_WA_STAGE_IN_JOURNEY,
         WA_TEMPLATE_STAGE_JOURNEY_COMPLETED: settings.WA_TEMPLATE_STAGE_JOURNEY_COMPLETED || DEFAULT_WA_STAGE_JOURNEY_COMPLETED,
         WA_TEMPLATE_STAGE_VISA_COUNTING: settings.WA_TEMPLATE_STAGE_VISA_COUNTING || DEFAULT_WA_STAGE_VISA_COUNTING,
+        WA_TEMPLATE_DEPARTURE_VISA_REMINDER: settings.WA_TEMPLATE_DEPARTURE_VISA_REMINDER || DEFAULT_WA_DEPARTURE_VISA_REMINDER,
+        WA_TEMPLATE_DEPARTURE_HAYYA: settings.WA_TEMPLATE_DEPARTURE_HAYYA || DEFAULT_WA_DEPARTURE_HAYYA,
+        WA_TEMPLATE_DEPARTURE_MEETING_POINT: settings.WA_TEMPLATE_DEPARTURE_MEETING_POINT || DEFAULT_WA_DEPARTURE_MEETING_POINT,
+        WA_TEMPLATE_DEPARTURE_ITINERARY: settings.WA_TEMPLATE_DEPARTURE_ITINERARY || DEFAULT_WA_DEPARTURE_ITINERARY,
       });
     }
   }, [settings]);
@@ -115,7 +166,20 @@ const SettingsPage = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSave = async () => { await updateSettings(formData); };
+  const handleSave = async () => {
+    // Only send modified keys per spec: "Body POST berupa object key-value. Simpan hanya key yang diubah."
+    const changedKeys: Record<string, string> = {};
+    for (const [key, val] of Object.entries(formData)) {
+      if ((settings[key] ?? "") !== (val ?? "")) {
+        changedKeys[key] = val;
+      }
+    }
+    if (Object.keys(changedKeys).length === 0) {
+      toast.info("Tidak ada perubahan pengaturan untuk disimpan.");
+      return;
+    }
+    await updateSettings(changedKeys);
+  };
 
   const activeSarRate = parseFloat(formData.SAR_EXCHANGE_RATE.replace(/\D/g, "")) || DEFAULT_SAR_RATE;
 
@@ -142,12 +206,12 @@ const SettingsPage = () => {
         </div>
 
         <div className="flex border-b border-gray-200">
-          {(["system", "whatsapp"] as const).map((tab) => (
+          {(["system", "whatsapp", "password"] as const).map((tab) => (
             <div key={tab} role="button" onClick={() => setActiveTab(tab)}
               className={`flex items-center gap-2 py-3 px-6 font-bold text-sm border-b-2 transition-all cursor-pointer bg-transparent ${
                 activeTab === tab ? "border-[#8B1E3F] text-[#8B1E3F]" : "border-transparent text-gray-500 hover:text-gray-700"
               }`}>
-              {tab === "system" ? <><Settings size={18} /> Pengaturan Sistem &amp; Kurs</> : <><MessageSquare size={18} /> Template WhatsApp</>}
+              {tab === "system" ? <><Settings size={18} /> Pengaturan Sistem &amp; Kurs</> : tab === "whatsapp" ? <><MessageSquare size={18} /> Template WhatsApp</> : <><KeyRound size={18} /> Ubah Password</>}
             </div>
           ))}
         </div>
@@ -306,12 +370,12 @@ const SettingsPage = () => {
                           const raw = e.target.value.replace(/[^\d]/g, "");
                           setFormData({ ...formData, ADMIN_WA: raw });
                         }}
-                        placeholder="628131937564"
+                        placeholder={company.whatsappNumber}
                         className="w-full pl-20 pr-4 py-3 rounded-2xl border-2 border-green-300 focus:border-green-600 focus:ring-4 focus:ring-green-500/10 text-gray-900 font-bold bg-white shadow-2xs outline-none transition-all"
                       />
                     </div>
                     <p className="text-[11px] text-gray-500 mt-1.5">
-                      💡 Contoh: <b>628131937564</b> (untuk +62 813-1937-564)
+                      💡 Contoh: <b>{company.whatsappNumber}</b> (untuk {company.whatsappDisplay})
                     </p>
                   </div>
                   <div className="bg-white rounded-2xl p-4 border border-green-200/70 shadow-xs">
@@ -320,7 +384,7 @@ const SettingsPage = () => {
                       Preview Link WA
                     </div>
                     <div className="text-xs text-gray-500 font-mono break-all bg-gray-50 p-2 rounded-lg border border-gray-100">
-                      https://wa.me/<span className="text-green-700 font-bold">{formData.ADMIN_WA.replace(/\D/g, "") || "628131937564"}</span>
+                      https://wa.me/<span className="text-green-700 font-bold">{formData.ADMIN_WA.replace(/\D/g, "") || company.whatsappNumber}</span>
                     </div>
                     <p className="text-[10px] text-gray-400 mt-2">
                       Nomor ini tampil di halaman: Status Pembayaran, Refund, Konfirmasi Data Duplikat, dan template WA.
@@ -461,7 +525,80 @@ const SettingsPage = () => {
                 </div>
               </div>
 
-              {/* 5. Tahapan Status Paket */}
+              {/* 5. Otomatisasi Keberangkatan Full Package */}
+              <div className="border-b pb-8">
+                <div className="flex items-center justify-between mb-1">
+                  <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <Clock className="w-5 h-5 text-[#8B1E3F]" />
+                    Template Otomatisasi Keberangkatan Full Package
+                  </h3>
+                  <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-md bg-[#8B1E3F]/10 text-[#8B1E3F]">
+                    Global Template
+                  </span>
+                </div>
+                <p className="text-xs text-gray-500 mb-5">
+                  Template pesan bersama yang dikirim otomatis oleh scheduler server mengikuti jadwal dan zona waktu masing-masing paket. Rincian itinerary diisi staff per paket.
+                </p>
+                <div className="space-y-3">
+                  <TemplateSection
+                    label="Pengingat Pembuatan Visa (H-7)"
+                    description="Dikirim otomatis H-7 sebelum tanggal keberangkatan paket sebagai pengingat dokumen visa."
+                    name="WA_TEMPLATE_DEPARTURE_VISA_REMINDER"
+                    value={formData.WA_TEMPLATE_DEPARTURE_VISA_REMINDER}
+                    onChange={handleChange}
+                    placeholders={["name", "package_name", "departure_date"]}
+                    badge="Jadwal H-7"
+                    badgeColor="bg-sky-100 text-sky-800"
+                    rows={8}
+                  />
+                  <TemplateSection
+                    label="Checklist / Verifikasi Hayya (H-2)"
+                    description="Dikirim otomatis H-2 sebelum keberangkatan untuk mengingatkan checklist kesiapan Hayya dan dokumen."
+                    name="WA_TEMPLATE_DEPARTURE_HAYYA"
+                    value={formData.WA_TEMPLATE_DEPARTURE_HAYYA}
+                    onChange={handleChange}
+                    placeholders={["name", "package_name", "departure_date"]}
+                    badge="Jadwal H-2"
+                    badgeColor="bg-amber-100 text-amber-800"
+                    rows={8}
+                  />
+                  <TemplateSection
+                    label="Info Titik Kumpul (H-1)"
+                    description="Dikirim otomatis H-1 sebelum keberangkatan berisi lokasi titik kumpul dan arahan tim pendamping."
+                    name="WA_TEMPLATE_DEPARTURE_MEETING_POINT"
+                    value={formData.WA_TEMPLATE_DEPARTURE_MEETING_POINT}
+                    onChange={handleChange}
+                    placeholders={["name", "package_name", "departure_date"]}
+                    badge="Jadwal H-1"
+                    badgeColor="bg-blue-100 text-blue-800"
+                    rows={8}
+                  />
+                  <TemplateSection
+                    label="Info Itinerary Perjalanan (Hari H)"
+                    description="Dikirim otomatis pada hari H keberangkatan. Wajib memuat token {{itinerary}} yang akan diisi rincian perjalanan aktual paket."
+                    name="WA_TEMPLATE_DEPARTURE_ITINERARY"
+                    value={formData.WA_TEMPLATE_DEPARTURE_ITINERARY}
+                    onChange={handleChange}
+                    placeholders={["name", "package_name", "departure_date", "itinerary"]}
+                    badge="Jadwal Hari H"
+                    badgeColor="bg-emerald-100 text-emerald-800"
+                    rows={12}
+                  />
+                  <TemplateSection
+                    label="Ucapan Perjalanan Selesai (Manual)"
+                    description="Dikirim sekali ke jamaah saat staff/admin menandai Selesai secara manual. Undangan Pesan & Kesan mengikuti alur feedback 24 jam kemudian."
+                    name="WA_TEMPLATE_STAGE_JOURNEY_COMPLETED"
+                    value={formData.WA_TEMPLATE_STAGE_JOURNEY_COMPLETED}
+                    onChange={handleChange}
+                    placeholders={["name", "package_name"]}
+                    badge="Selesai Manual"
+                    badgeColor="bg-purple-100 text-purple-800"
+                    rows={7}
+                  />
+                </div>
+              </div>
+
+              {/* 6. Tahapan Status Paket */}
               <div>
                 <h3 className="text-lg font-bold text-gray-900 mb-1">Template Tahapan Status Paket</h3>
                 <p className="text-xs text-gray-500 mb-5">Pesan tahapan paket perjalanan ke jamaah. Khusus Tahap 1: Persiapan dikirimkan secara manual per paket.</p>
@@ -497,12 +634,137 @@ const SettingsPage = () => {
             </div>
           )}
 
-          <div className="mt-8 pt-6 border-t flex justify-end">
-            <Button onClick={handleSave} disabled={isLoading} className="bg-[#8B1E3F] hover:bg-rose-900 text-white rounded-xl px-6 py-2.5 font-bold flex items-center gap-2">
-              {isLoading ? <span className="animate-spin text-lg">↻</span> : <Save size={18} />}
-              Simpan Pengaturan
-            </Button>
-          </div>
+
+          {activeTab === "password" && (
+            <div className="max-w-xl mx-auto py-4">
+              <div className="bg-gradient-to-br from-slate-50 to-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs">
+                <div className="flex items-center gap-3.5 pb-5 mb-6 border-b border-slate-100">
+                  <div className="w-12 h-12 rounded-2xl bg-[#8B1E3F]/10 flex items-center justify-center text-[#8B1E3F] shrink-0 shadow-xs">
+                    <KeyRound className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-800">Ubah Password Akun</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Perbarui kata sandi untuk mengamankan akses akun Anda ke dashboard Exit to Qatar.
+                    </p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleChangePassword} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                      Password Lama <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showOldPassword ? "text" : "password"}
+                        value={passwordForm.old_password}
+                        onChange={(e) => setPasswordForm({ ...passwordForm, old_password: e.target.value })}
+                        className="w-full pl-3.5 pr-10 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-[#8B1E3F] focus:ring-2 focus:ring-[#8B1E3F]/15 transition-all shadow-xs"
+                        placeholder="Masukkan password saat ini..."
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowOldPassword(!showOldPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
+                        tabIndex={-1}
+                      >
+                        {showOldPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                      Password Baru <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showNewPassword ? "text" : "password"}
+                        value={passwordForm.new_password}
+                        onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
+                        className="w-full pl-3.5 pr-10 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-[#8B1E3F] focus:ring-2 focus:ring-[#8B1E3F]/15 transition-all shadow-xs"
+                        placeholder="Minimal 8 karakter..."
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
+                        tabIndex={-1}
+                      >
+                        {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                      Konfirmasi Password Baru <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showConfirmPassword ? "text" : "password"}
+                        value={passwordForm.confirm_password}
+                        onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
+                        className="w-full pl-3.5 pr-10 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-[#8B1E3F] focus:ring-2 focus:ring-[#8B1E3F]/15 transition-all shadow-xs"
+                        placeholder="Ulangi password baru..."
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
+                        tabIndex={-1}
+                      >
+                        {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-3 bg-amber-50/70 rounded-xl border border-amber-200/60 text-xs text-amber-800 space-y-1">
+                    <p className="font-semibold flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 text-amber-700" /> Tips Keamanan:
+                    </p>
+                    <ul className="list-disc list-inside space-y-0.5 text-amber-700/90 pl-1">
+                      <li>Gunakan minimal 8 karakter dengan kombinasi angka dan huruf.</li>
+                      <li>Hindari menggunakan tanggal lahir atau kata yang mudah ditebak.</li>
+                    </ul>
+                  </div>
+
+                  <div className="pt-3">
+                    <button
+                      type="submit"
+                      disabled={isChangingPassword}
+                      className="w-full py-2.5 px-4 bg-[#8B1E3F] hover:bg-rose-900 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-60 cursor-pointer"
+                    >
+                      {isChangingPassword ? (
+                        <>
+                          <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                          <span>Menyimpan Password...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="w-4 h-4" />
+                          <span>Perbarui Password</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {activeTab !== "password" && (
+            <div className="mt-8 pt-6 border-t flex justify-end">
+              <Button onClick={handleSave} disabled={isLoading} className="bg-[#8B1E3F] hover:bg-rose-900 text-white rounded-xl px-6 py-2.5 font-bold flex items-center gap-2">
+                {isLoading ? <span className="animate-spin text-lg">↻</span> : <Save size={18} />}
+                Simpan Pengaturan
+              </Button>
+            </div>
+          )}
         </div>
       </div>
 

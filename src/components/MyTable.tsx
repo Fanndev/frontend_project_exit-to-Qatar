@@ -35,6 +35,7 @@ export function MyTable<T extends { id: string | number }>({
   selectedIds: controlledSelectedIds,
   onSelectionChange,
   disableBulkActionBar = false,
+  showSelection = true,
 }: DynamicTableProps<T>) {
   const navigate = useNavigate();
   const [internalSelectedIds, setInternalSelectedIds] = useState<(string | number)[]>([]);
@@ -89,7 +90,7 @@ export function MyTable<T extends { id: string | number }>({
       )}
 
       {/* ── Bulk Action Bar ───────────────────────────────────────────────── */}
-      {!disableBulkActionBar && selectedIds.length > 0 && (
+      {showSelection && !disableBulkActionBar && selectedIds.length > 0 && (
         <div className="flex items-center justify-between p-3.5 bg-rose-50/60 border border-[#7a1f1f]/20 rounded-2xl shadow-sm backdrop-blur-sm animate-in slide-in-from-top-4 duration-200">
           <div className="flex items-center gap-3">
             <span className="text-sm font-bold text-[#7a1f1f]">
@@ -139,14 +140,14 @@ export function MyTable<T extends { id: string | number }>({
         <Table>
           <TableHeader>
             <TableRow className="bg-slate-50">
-              <TableHead className="w-[48px] text-center">
+              {showSelection && <TableHead className="w-[48px] text-center">
                 <Checkbox
                   checked={
                     selectedIds.length === data.length && data.length > 0
                   }
                   onCheckedChange={toggleSelectAll}
                 />
-              </TableHead>
+              </TableHead>}
               {columns.map((col) => (
                 <TableHead
                   key={String(col.key)}
@@ -162,7 +163,7 @@ export function MyTable<T extends { id: string | number }>({
             {isLoading ? (
               <TableRow>
                 <TableCell
-                  colSpan={columns.length + 1}
+                  colSpan={columns.length + (showSelection ? 1 : 0)}
                   className="text-center py-12 text-muted-foreground text-sm"
                 >
                   Memuat data...
@@ -171,14 +172,14 @@ export function MyTable<T extends { id: string | number }>({
             ) : data.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={columns.length + 1}
+                  colSpan={columns.length + (showSelection ? 1 : 0)}
                   className="text-center py-12 text-muted-foreground text-sm"
                 >
                   Tidak ada data.
                 </TableCell>
               </TableRow>
             ) : (
-              data.map((item) => (
+              data.map((item, index) => (
                 <TableRow
                   key={item.id}
                   onClick={() => onRowClick?.(item)}
@@ -190,7 +191,7 @@ export function MyTable<T extends { id: string | number }>({
                         : "hover:bg-slate-50/80"
                   }`}
                 >
-                  <TableCell
+                  {showSelection && <TableCell
                     className="text-center"
                     onClick={(e) => {
                       e.stopPropagation();
@@ -198,11 +199,11 @@ export function MyTable<T extends { id: string | number }>({
                     }}
                   >
                     <Checkbox checked={selectedIds.includes(item.id)} />
-                  </TableCell>
+                  </TableCell>}
                   {columns.map((col) => (
                     <TableCell key={String(col.key)} className="text-sm font-medium text-slate-700">
                       {col.render
-                        ? col.render(item)
+                        ? col.render(item, index)
                         : (item[col.key as keyof T] as React.ReactNode)}
                     </TableCell>
                   ))}
@@ -220,7 +221,7 @@ export function MyTable<T extends { id: string | number }>({
         ) : data.length === 0 ? (
           <MobileEmpty>Tidak ada data.</MobileEmpty>
         ) : (
-          data.map((item) => {
+          data.map((item, index) => {
             const isSelected = selectedIds.includes(item.id);
             const titleCol = dataCols[0];
             const subtitleCol = dataCols[1];
@@ -244,7 +245,7 @@ export function MyTable<T extends { id: string | number }>({
                     else if (detailURL) navigate(`${detailURL}/${item.id}`);
                   }}
                 >
-                  <div
+                  {showSelection && <div
                     onClick={(e) => {
                       e.stopPropagation();
                       toggleSelectOne(item.id);
@@ -252,18 +253,18 @@ export function MyTable<T extends { id: string | number }>({
                     className="mt-1 shrink-0"
                   >
                     <Checkbox checked={isSelected} />
-                  </div>
+                  </div>}
 
                   <div className="flex-1 min-w-0">
                     <div className="font-bold text-[15px] text-slate-800 leading-snug line-clamp-2">
                       {titleCol?.render
-                        ? titleCol.render(item)
+                        ? titleCol.render(item, index)
                         : (item[titleCol?.key as keyof T] as React.ReactNode)}
                     </div>
                     {subtitleCol && (
                       <div className="text-xs font-semibold text-slate-500 mt-1 line-clamp-1">
                         {subtitleCol.render
-                          ? subtitleCol.render(item)
+                          ? subtitleCol.render(item, index)
                           : (item[
                               subtitleCol.key as keyof T
                             ] as React.ReactNode)}
@@ -292,7 +293,7 @@ export function MyTable<T extends { id: string | number }>({
                           </p>
                           <div className="text-xs font-semibold text-slate-700 min-w-0 overflow-hidden">
                             {col.render
-                              ? col.render(item)
+                              ? col.render(item, index)
                               : (item[col.key as keyof T] as React.ReactNode)}
                           </div>
                         </div>
@@ -330,3 +331,5 @@ function MobileEmpty({ children }: { children: React.ReactNode }) {
 }
 
 export default MyTable;
+
+

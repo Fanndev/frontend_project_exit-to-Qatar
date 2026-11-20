@@ -11,5 +11,7 @@ export function informationView(item: Destination) {
     image: item.image || null, mapLink: item.map_link || "", date,
     content, description: content.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
     bottomTag: "Diterbitkan", bottomValue: date || "Tanggal belum tersedia",
+    detail: { dayaTarik: content, yangBisaDilihat: [] as string[], caraKeSana: [] as string[],
+      waktuPerjalanan: "", tipsBerkunjung: "", quote: "" },
   };
 }

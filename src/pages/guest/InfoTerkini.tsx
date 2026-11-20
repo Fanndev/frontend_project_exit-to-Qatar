@@ -1,8 +1,19 @@
-import { company } from "../../config/company";
 import React, { useState, useEffect, useMemo } from "react";
-import { Search, MapPin, ArrowRight, Bus, MessageCircle, Calendar, Compass, Bookmark, Sparkles } from "lucide-react";
+import {
+  Search,
+  MapPin,
+  ArrowRight,
+  Bus,
+  MessageCircle,
+  Calendar,
+  Compass,
+  Bookmark,
+  Sparkles,
+  Check,
+} from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../../components/guest/Navbar";
+import Footer from "../../components/guest/Footer";
 import useDestinationStore from "../../stores/destinationStore";
 import { informationView } from "../../utils/information";
 import { ImageIcon, AlertCircle, Loader2 } from "lucide-react";
@@ -81,7 +92,7 @@ const InfoTerkini: React.FC = () => {
           <div className="max-w-3xl mx-auto space-y-4">
             {/* Eyebrow Badge Pill */}
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-[11px] sm:text-xs font-semibold tracking-wider uppercase shadow-sm">
-              <span>INFORMASI PERJALANAN</span>
+              <span>UPDATE 24 JAM • MISYKAT PORTAL</span>
             </div>
 
             {/* Main Headline */}
@@ -176,7 +187,7 @@ const InfoTerkini: React.FC = () => {
         {isLoading ? (
           <p role="status" className="p-10 text-center text-sm text-gray-500"><Loader2 aria-hidden="true" className="mx-auto mb-3 animate-spin" />Memuat informasi dari server…</p>
         ) : isError ? (
-          <div role="alert" className="rounded-3xl border border-gray-200 bg-white p-10 text-center"><AlertCircle aria-hidden="true" className="mx-auto mb-3 text-brand-primary" /><p>Informasi belum dapat dimuat.</p><button type="button" onClick={() => void getAllData()} className="mt-4 rounded-full bg-brand-primary px-5 py-3 text-white">Coba lagi</button></div>
+          <div role="alert" className="rounded-3xl border border-gray-200 bg-white p-10 text-center"><AlertCircle aria-hidden="true" className="mx-auto mb-3 text-brand-primary" /><p>Informasi belum dapat dimuat.</p><button type="button" onClick={() => void getAllData()} className="mt-4 rounded-full px-5 py-3 text-white">Coba lagi</button></div>
         ) : filteredDestinations.length === 0 ? (
           <div className="bg-white rounded-3xl p-12 text-center border border-gray-200/80 shadow-xs">
             <Compass size={36} className="text-gray-300 mx-auto mb-3" />
@@ -186,7 +197,7 @@ const InfoTerkini: React.FC = () => {
                 setActiveFilter("all");
                 setSearchQuery("");
               }}
-              className="mt-3 text-xs font-bold text-brand-primary hover:underline cursor-pointer"
+              className="mt-3 text-xs font-bold text-white hover:underline cursor-pointer"
             >
               Reset Filter Pencarian
             </button>
@@ -259,10 +270,10 @@ const InfoTerkini: React.FC = () => {
             </div>
             <div>
               <h4 className="text-sm sm:text-base font-serif font-bold text-gray-900">
-                Perjalanan Exit Qatar Bersama Misykat
+                Layanan City Tour Bersama MisyKat
               </h4>
               <p className="text-xs text-gray-600 font-normal mt-0.5">
-                Lihat fasilitas dan jadwal pada paket Exit Qatar yang tersedia sebelum mendaftar.
+                Armada bus shuttle kami siap mengantarkan rombongan jamaah ke seluruh destinasi di atas selama masa transit.
               </p>
             </div>
           </div>
@@ -272,7 +283,7 @@ const InfoTerkini: React.FC = () => {
             onClick={() => navigate("/jadwal-bus")}
             className="w-full sm:w-auto px-6 py-2.5 bg-brand-primary hover:bg-brand-primary/90 active:scale-95 text-white text-xs font-bold rounded-xl transition-all shadow-sm shrink-0 cursor-pointer text-center"
           >
-            Lihat Paket Exit Qatar
+            Booking Tour Transit
           </button>
         </div>
       </section>
@@ -334,7 +345,7 @@ const InfoTerkini: React.FC = () => {
 
                   {/* Author & Bookmark Action */}
                   <div className="pt-4 border-t border-gray-100 flex items-center justify-between mt-auto">
-                    <button type="button" onClick={() => handleCardClick(art)} className="rounded-lg bg-brand-primary px-3 py-2 text-xs text-white">Baca artikel <ArrowRight aria-hidden="true" size={14} /></button>
+                    <button type="button" onClick={() => handleCardClick(art)} className="rounded-lg px-3 py-2 text-xs text-white">Baca artikel <ArrowRight aria-hidden="true" size={14} /></button>
 
                     <button
                       type="button"
@@ -366,7 +377,7 @@ const InfoTerkini: React.FC = () => {
             {/* Top Eyebrow Tag */}
             <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/10 text-white text-[11px] font-bold mb-4 backdrop-blur-xs border border-white/15">
               <MessageCircle size={13} className="text-brand-gold" />
-              <span>Layanan Pelanggan</span>
+              <span>Pusat Bantuan Jamaah 24/7</span>
             </div>
 
             {/* Title */}
@@ -376,19 +387,19 @@ const InfoTerkini: React.FC = () => {
 
             {/* Description */}
             <p className="text-xs sm:text-sm text-white/85 font-normal leading-relaxed mb-7 sm:mb-8 max-w-xl mx-auto">
-              Hubungi tim Exit By Misykat untuk informasi jadwal, persyaratan layanan, dan paket yang tersedia.
+              Konsultasikan jadwal kepulangan, pengurusan visa kilat, dan ketersediaan kursi bus bersama fasilitator resmi MisyKat Group 24/7.
             </p>
 
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
               <a
-                href={company.whatsappUrl}
+                href="/kontak"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full sm:w-auto px-6 py-3.5 bg-brand-gold hover:brightness-110 active:scale-95 text-gray-950 font-bold text-xs sm:text-sm rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
               >
                 <MessageCircle size={16} />
-                <span>Hubungi Kami via WhatsApp</span>
+                <span>Konsultasi Gratis via WhatsApp</span>
               </a>
 
               <button
@@ -405,6 +416,7 @@ const InfoTerkini: React.FC = () => {
       </section>
 
       {/* ─── 7. FOOTER ──────────────────────────────────────────────────────── */}
+      <Footer />
     </div>
   );
 };

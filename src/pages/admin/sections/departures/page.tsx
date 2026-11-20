@@ -31,9 +31,9 @@ import {
 } from "lucide-react";
 import { Html5QrcodeScanner } from "html5-qrcode";
 import { useNavigate } from "react-router-dom";
-import useServiceStore from "../../../../stores/serviceStore";
+import usePaketStore from "../../../../stores/usePaketStore";
 import useBusStore from "../../../../stores/busStore";
-import useCustomerStore from "../../../../stores/customerStore";
+import { useJamaahStore } from "../../../../stores/useJamaahStore";
 
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -124,7 +124,6 @@ function StatusBadge({ status }: { status: string }) {
     <span
       className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap border ${cfg.bg} ${cfg.color} ${cfg.border}`}
     >
-      <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
       {cfg.label}
     </span>
   );
@@ -248,9 +247,6 @@ function FilterDropdown({
                 onMouseEnter={(e) => { if (opt.value !== value) (e.currentTarget).style.background = "#f8fafc"; }}
                 onMouseLeave={(e) => { if (opt.value !== value) (e.currentTarget).style.background = "transparent"; }}
               >
-                {opt.value === value && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#7a1f1f] shrink-0" />
-                )}
                 {opt.label}
               </button>
             ))}
@@ -278,10 +274,6 @@ function ActivityPanel({ activities }: { activities: ActivityItem[] }) {
           <div className="h-4 w-1 rounded-full bg-[#7a1f1f]" />
           <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Aktivitas Real-time</h2>
         </div>
-        <span className="relative flex h-2.5 w-2.5">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-        </span>
       </div>
       <div className="divide-y divide-slate-50 max-h-[420px] overflow-y-auto">
         {activities.map((act) => {
@@ -572,9 +564,9 @@ const SORT_OPTIONS: FilterOption[] = [
 export default function AdminDeparturePage() {
   const navigate = useNavigate();
   // Real stores
-  const { services, getAllData: getPackages } = useServiceStore();
+  const { pakets: services, getAllData: getPackages } = usePaketStore();
   const { buses, getAllData: getBuses } = useBusStore();
-  const { customers, getAllData: getCustomers, checkInByQR } = useCustomerStore();
+  const { jamaahList: customers, getAllData: getCustomers, checkInByQR } = useJamaahStore();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
@@ -629,11 +621,11 @@ export default function AdminDeparturePage() {
           package_name: pkg.name,
           package_group: pkg.group || "Reguler",
           departure_date: String(pkg.departure_date),
-          total_jamaah: Number(pkg.total_jamaah || 0),
+          total_jamaah: Number((pkg as any).total_jamaah || pkgJamaah.length || 0),
           total_buses: pkgBuses.length,
           // Backend bus uses `status: "active"` not `is_active: true`
           active_buses: pkgBuses.filter(b => (b as any).status === "active" || b.is_active === true).length,
-          checked_in: Number(pkg.checked_in_count || 0),
+          checked_in: Number((pkg as any).checked_in_count || pkgJamaah.filter(c => c.is_checked_in).length || 0),
           status: status,
         buses: pkgBuses.map(b => ({
           id: b.id,

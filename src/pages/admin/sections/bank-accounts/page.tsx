@@ -289,7 +289,7 @@ export default function AdminBankAccountPage() {
 
           <Button
             onClick={() => navigate("/admin/bank-accounts/form")}
-            className="gap-1.5 bg-[#7a1f1f] hover:bg-[#651818] text-white shrink-0"
+            className="min-h-11 gap-1.5 px-4 text-sm bg-[#7a1f1f] hover:bg-[#651818] text-white shrink-0"
           >
             <Plus className="w-4 h-4" />
             Tambah Rekening
@@ -299,7 +299,6 @@ export default function AdminBankAccountPage() {
         {/* ── Stats summary ── */}
         <div className="flex flex-wrap gap-3 mb-6">
           <div className="flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="w-2 h-2 rounded-full bg-emerald-500" />
             <span className="text-sm text-gray-600">
               <span className="font-bold text-gray-900">
                 {bankAccounts.filter((a) => a.is_active).length}
@@ -347,7 +346,7 @@ export default function AdminBankAccountPage() {
             </p>
             <Button
               onClick={() => navigate("/admin/bank-accounts/form")}
-              className="gap-1.5 bg-[#7a1f1f] hover:bg-[#651818] text-white"
+              className="min-h-11 gap-1.5 px-4 text-sm bg-[#7a1f1f] hover:bg-[#651818] text-white"
             >
               <Plus className="w-4 h-4" />
               Tambah Rekening Pertama

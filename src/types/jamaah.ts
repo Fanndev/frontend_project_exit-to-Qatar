@@ -1,10 +1,12 @@
 import type { Paket } from "./paket";
 import type { Invoice } from "./invoice";
+import type { Currency } from "./currency";
 
 export type JamaahStatus = "pending_approval" | "registered" | "active" | "departed" | "returned" | "cancelled" | "blacklist" | "switched" | "rejected";
 export type DocStatus = "pending" | "approved";
 
 export interface Jamaah {
+  service_type?: 'full_package' | 'visa_only' | 'reactivation_visa' | 'land_arrangement';
   id: number;
   package: Paket;
   package_id?: number;
@@ -64,6 +66,7 @@ export interface Jamaah {
 }
 
 export interface JamaahRegistrationPayload {
+  currency: Currency;
   package_id: number;
   variant_id?: number;
   full_name: string;
@@ -72,7 +75,7 @@ export interface JamaahRegistrationPayload {
   email: string;
   domicile: string;
   profession_saudi: string;
-  passport_photo: File;
+  passport_photo?: File;
   passport_photo_endorse?: File;
   ktp_photo?: File;
   flight_ticket?: File;

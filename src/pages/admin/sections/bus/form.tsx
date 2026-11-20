@@ -45,6 +45,7 @@ export default function BusForm() {
   const [packageId, setPackageId] = useState(preselectedPackageId);
   const [busNumber, setBusNumber] = useState("");
   const [capacity, setCapacity] = useState("");
+  const [coordinatorName, setCoordinatorName] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [packageDropdownOpen, setPackageDropdownOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -74,6 +75,7 @@ export default function BusForm() {
         setPackageId(data.package?.toString() ?? data.package_id?.toString() ?? "");
         setBusNumber(data.bus_number?.toString() ?? "");
         setCapacity(data.capacity?.toString() ?? "");
+        setCoordinatorName(data.coordinator_name ?? "");
       }).catch(err => {
         console.error(err);
         toast.error("Gagal memuat data bus.");
@@ -95,8 +97,8 @@ export default function BusForm() {
       newErrors.capacity = "Kapasitas wajib diisi.";
     } else {
       const num = parseInt(capacity, 10);
-      if (isNaN(num) || num < 1) {
-        newErrors.capacity = "Kapasitas harus lebih dari 0.";
+      if (isNaN(num) || num < 20 || num > 60) {
+        newErrors.capacity = "Kapasitas harus 20 sampai 60 kursi.";
       }
     }
 
@@ -114,6 +116,7 @@ export default function BusForm() {
         package: packageId,
         bus_number: busNumber ? parseInt(busNumber, 10) : undefined,
         capacity: parseInt(capacity, 10),
+        coordinator_name: coordinatorName.trim(),
       };
       if (id) {
         await updateData({ ...payload, id });
@@ -138,7 +141,7 @@ export default function BusForm() {
         {/* ── Back button ── */}
         <button
           onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-sm font-medium text-white hover:text-slate-800 transition-colors mb-6 group"
+          className="flex min-h-11 items-center gap-2 text-sm font-medium text-[#7a1f1f] hover:text-[#631818] transition-colors mb-6 group"
         >
           <ChevronLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
           Kembali ke daftar bus
@@ -351,7 +354,8 @@ export default function BusForm() {
                 </div>
                 <input
                   type="number"
-                  min={1}
+                  min={20}
+                  max={60}
                   placeholder="Contoh: 30"
                   value={capacity}
                   onChange={(e) => {
@@ -382,6 +386,12 @@ export default function BusForm() {
                   Masukkan jumlah kapasitas penumpang.
                 </p>
               )}
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="bus-coordinator-name" className="block text-xs font-bold uppercase tracking-widest text-slate-500">Nama Koordinator Bus / Sopir</label>
+              <input id="bus-coordinator-name" type="text" maxLength={120} value={coordinatorName} onChange={(event) => setCoordinatorName(event.target.value)} placeholder="Nama petugas yang bertanggung jawab" className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 px-4 py-3.5 text-sm font-medium text-slate-800 outline-none focus:border-[#7a1f1f] focus:bg-white" />
+              <p className="text-xs text-slate-500">Nama ini akan tampil pada informasi armada untuk jamaah. Kosongkan jika belum ditentukan.</p>
             </div>
 
             {/* ── Actions ── */}

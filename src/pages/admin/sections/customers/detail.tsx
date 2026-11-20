@@ -38,6 +38,8 @@ import {
   Banknote,
 } from "lucide-react";
 import VerifyPaymentModal from "./VerifyPaymentModal";
+import { VisaHandoverPanel } from "../../../../features/feedback/VisaHandoverPanel";
+import "./detail.css";
 
 export const resolveUrl = (src: string) => {
   if (!src) return "";
@@ -86,7 +88,7 @@ function StatusPill({ type, value, displayValue }: { type: "jamaah" | "payment" 
   if (type === "doc") {
     const entry = DOC_BADGE[key] ?? { cls: "bg-gray-100 text-gray-600 border border-gray-200", label: displayValue || value || "—", icon: <span /> };
     return (
-      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${entry.cls}`}>
+      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-normal ${entry.cls}`}>
         {entry.icon}
         {entry.label}
       </span>
@@ -95,7 +97,7 @@ function StatusPill({ type, value, displayValue }: { type: "jamaah" | "payment" 
   const map = type === "jamaah" ? STATUS_BADGE : PAYMENT_BADGE;
   const entry = map[key] ?? { cls: "bg-gray-100 text-gray-600 border border-gray-200", label: value || "—" };
   return (
-    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${entry.cls}`}>
+    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-normal ${entry.cls}`}>
       {entry.label}
     </span>
   );
@@ -105,23 +107,21 @@ function StatusPill({ type, value, displayValue }: { type: "jamaah" | "payment" 
 
 function SectionTitle({ children }: { children: React.ReactNode; }) {
   return (
-    <div className="flex items-center gap-2 mb-4">
-      <div className="h-4 w-1 rounded-full bg-[#7a1f1f]" />
-      <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">{children}</h2>
+    <div className="mb-3">
+      <h2 className="customer-detail-section-title text-sm font-semibold text-slate-800">{children}</h2>
     </div>
   );
 }
 
 // ─── Info row inside a card
 
-function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode; }) {
+function InfoRow({ label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode; }) {
   return (
-    <div className="flex items-start justify-between py-3 border-b border-slate-100 last:border-0 gap-4">
-      <div className="flex items-center gap-2 text-gray-500 text-sm shrink-0">
-        <span className="text-[#7a1f1f] shrink-0">{icon}</span>
+    <div className="customer-detail-info-row py-2.5 border-b border-slate-100 last:border-0">
+      <div className="text-slate-600 text-sm">
         {label}
       </div>
-      <div className="font-semibold text-gray-900 text-sm text-right">{value || "—"}</div>
+      <div className="customer-detail-value font-semibold text-gray-900 text-sm">{value || "—"}</div>
     </div>
   );
 }
@@ -131,7 +131,7 @@ function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string;
 function PhotoCard({ src, label, onPreview, onDownload }: { src?: string; label: string; onPreview: (src: string, label: string) => void; onDownload: (src: string, label: string) => void }) {
   if (!src) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 h-40 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 text-gray-400">
+      <div className="flex flex-col items-center justify-center gap-2 h-40 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 text-slate-600">
         <FileImage className="w-8 h-8 opacity-40" />
         <span className="text-xs">{label} belum diupload</span>
       </div>
@@ -139,14 +139,15 @@ function PhotoCard({ src, label, onPreview, onDownload }: { src?: string; label:
   }
   const fullSrc = resolveUrl(src);
   return (
-    <div className="rounded-xl overflow-hidden border border-slate-200 shadow-sm relative group bg-slate-900">
-      <img src={fullSrc} alt={label} className="w-full h-44 object-cover group-hover:opacity-75 transition-opacity" />
-      <div className="absolute inset-0 flex items-center justify-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
+    <div className="rounded-xl overflow-hidden border border-slate-200 shadow-sm bg-white">
+      <img src={fullSrc} alt={label} className="w-full h-44 object-cover" />
+      <div className="flex flex-wrap items-center justify-center gap-3 py-2 bg-slate-50">
         <button
           type="button"
           onClick={() => onPreview(fullSrc, label)}
           className="p-2 bg-white rounded-full text-slate-800 hover:bg-slate-100 transition-colors shadow-lg"
           title="Lihat Detail"
+          aria-label={`Lihat ${label}`}
         >
           <Eye className="w-4.5 h-4.5 text-blue-600" />
         </button>
@@ -155,11 +156,12 @@ function PhotoCard({ src, label, onPreview, onDownload }: { src?: string; label:
           onClick={() => onDownload(fullSrc, label)}
           className="p-2 bg-white rounded-full text-slate-800 hover:bg-slate-100 transition-colors shadow-lg"
           title="Download Gambar"
+          aria-label={`Unduh ${label}`}
         >
-          <Download className="w-4.5 h-4.5 text-emerald-600" />
+          <Download className="w-4.5 h-4.5 text-emerald-700" />
         </button>
       </div>
-      <div className="text-xs text-center py-2 text-gray-500 bg-slate-50">{label}</div>
+      <div className="text-xs text-center py-2 text-slate-600 bg-slate-50">{label}</div>
     </div>
   );
 }
@@ -172,12 +174,14 @@ export default function CustomerDetail() {
   const [customer, setCustomer] = useState<any>(null);
   const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sendingInvoice, setSendingInvoice] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"approve" | "reject" | "cancel" | "send_invoice" | "verify_hayya" | "undo_hayya" | null>(null);
+  const [actionReason, setActionReason] = useState("");
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState("");
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<any>(null);
   const [visaModalOpen, setVisaModalOpen] = useState(false);
-  const [reasonAction, setReasonAction] = useState<"reject" | "cancel" | null>(null);
-  const [actionReason, setActionReason] = useState("");
-  const [submittingReason, setSubmittingReason] = useState(false);
   const [previewImg, setPreviewImg] = useState<{ src: string; label: string } | null>(null);
   const [isUploadingDoc, setIsUploadingDoc] = useState<{ visa: boolean; ticket: boolean; flight_ticket: boolean }>({ visa: false, ticket: false, flight_ticket: false });
 
@@ -265,6 +269,82 @@ export default function CustomerDetail() {
   const pkg = customer?.package ?? {};
   const bus = customer?.bus ?? {};
   const statusEntry = STATUS_BADGE[customer?.status?.toLowerCase()] ?? null;
+  const pendingDpNeedsVerification = invoice.status === "dp_paid"
+    && Number(invoice.remaining_amount) === Number(invoice.total_amount)
+    && paymentHistory.some((ph) => ph.status === "pending" && ph.payment_type === "dp")
+    && !paymentHistory.some((ph) => ph.status === "success");
+
+  const openAction = (action: "approve" | "reject" | "cancel" | "send_invoice" | "verify_hayya" | "undo_hayya") => {
+    if (action === "send_invoice" && !invoice?.invoice_number) {
+      toast.error("Invoice tidak ditemukan untuk jamaah ini.");
+      return;
+    }
+    setActionReason("");
+    setActionError("");
+    setPendingAction(action);
+  };
+
+  const closeAction = () => {
+    if (actionBusy) return;
+    setPendingAction(null);
+    setActionReason("");
+    setActionError("");
+  };
+
+  const confirmAction = async () => {
+    if (!pendingAction || actionBusy || !customer?.id) return;
+    const reason = actionReason.trim();
+    if (["reject", "cancel"].includes(pendingAction) && !reason) {
+      setActionError("Alasan wajib diisi sebelum melanjutkan.");
+      return;
+    }
+    setActionBusy(true);
+    setActionError("");
+    try {
+      if (pendingAction === "approve") {
+        await api.patch(`/v1/jamaah/${id}/approve/`);
+        toast.success(`${customer.full_name} berhasil disetujui.`);
+      } else if (pendingAction === "reject") {
+        await api.patch(`/v1/jamaah/${id}/reject/`, { reason });
+        toast.success("Jamaah berhasil ditolak.");
+      } else if (pendingAction === "cancel") {
+        const response = await api.patch(`/v1/jamaah/${id}/cancel/`, { reason });
+        toast.success("Keberangkatan berhasil dibatalkan.");
+        if (response.data?.cancelled?.refund_required) {
+          toast.warn("Jamaah sudah membayar. Proses pengembalian dana melalui menu Refund.");
+        }
+      } else if (pendingAction === "verify_hayya" || pendingAction === "undo_hayya") {
+        const verified = pendingAction === "verify_hayya";
+        await api.patch(`/v1/jamaah/${id}/verify-hayya/`, { verified });
+        toast.success(verified ? "Dokumen Hayya berhasil diverifikasi." : "Verifikasi Hayya berhasil dibatalkan.");
+      } else {
+        setSendingInvoice(true);
+        const currency = invoice.currency === "SAR" ? "SAR" : "Rp";
+        const amount = (value: unknown) => `${currency} ${Number(value ?? 0).toLocaleString("id-ID")}`;
+        const message = [
+          `Halo ${customer.full_name},`, "", "Berikut ringkasan invoice pendaftaran Anda:",
+          `Nomor invoice: ${invoice.invoice_number}`,
+          `Paket: ${pkg?.name || "Layanan Kami"}`,
+          `Total tagihan: ${amount(invoice.total_amount)}`,
+          `Sisa tagihan: ${amount(invoice.remaining_amount)}`,
+          `Status: ${String(invoice.status || "pending").replaceAll("_", " ").toUpperCase()}`,
+          "", "Silakan hubungi admin untuk bantuan pembayaran. Terima kasih.",
+        ].join("\n");
+        await api.post("/v1/jamaah/broadcast-whatsapp/", { ids: [customer.id], message });
+        toast.success("Pengiriman ringkasan invoice dijadwalkan ke WhatsApp jamaah.");
+      }
+      setPendingAction(null);
+      setActionReason("");
+      fetchData();
+    } catch (err: any) {
+      const data = err?.response?.data;
+      const detail = data?.detail ?? data?.reason ?? data?.message;
+      setActionError(Array.isArray(detail) ? detail.join(" ") : typeof detail === "string" ? detail : "Tindakan gagal diproses. Periksa data dan coba lagi.");
+    } finally {
+      setSendingInvoice(false);
+      setActionBusy(false);
+    }
+  };
 
   const paymentMethod = (
     customer?.payment_method ||
@@ -277,11 +357,11 @@ export default function CustomerDetail() {
 
   const renderDetailPaymentMethod = (method: string) => {
     const m = (method || "").toLowerCase().trim();
-    if (!m) return <span className="text-gray-400 italic font-normal text-xs">Belum dipilih</span>;
+    if (!m) return <span className="text-slate-600 italic font-normal text-xs">Belum dipilih</span>;
     if (m === "bayar_di_tempat" || m === "bayar_ditempat" || m.includes("tempat")) {
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
-          <Banknote className="w-3.5 h-3.5 text-amber-600" />
+          <Banknote className="w-3.5 h-3.5 text-amber-800" />
           Bayar di Tempat
         </span>
       );
@@ -289,7 +369,7 @@ export default function CustomerDetail() {
     if (m === "cash" || m === "cash_sar" || m.includes("tunai")) {
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-          <Banknote className="w-3.5 h-3.5 text-emerald-600" />
+          <Banknote className="w-3.5 h-3.5 text-emerald-700" />
           Cash (Tunai)
         </span>
       );
@@ -320,7 +400,7 @@ export default function CustomerDetail() {
     }
     return (
       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-50 text-gray-700 border border-gray-200">
-        <CreditCard className="w-3.5 h-3.5 text-gray-500" />
+        <CreditCard className="w-3.5 h-3.5 text-slate-600" />
         {m.replace(/_/g, " ").toUpperCase()}
       </span>
     );
@@ -328,64 +408,30 @@ export default function CustomerDetail() {
 
   const avatarLetter = customer?.full_name?.charAt(0)?.toUpperCase() ?? "?";
 
-  const closeReasonDialog = () => {
-    if (submittingReason) return;
-    setReasonAction(null);
-    setActionReason("");
-  };
-
-  const submitReasonAction = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const reason = actionReason.trim();
-    if (!id || !reason || !reasonAction || submittingReason) return;
-    setSubmittingReason(true);
-    try {
-      await api.patch(`/v1/jamaah/${id}/${reasonAction === "reject" ? "reject" : "cancel"}/`, { reason });
-      toast.success(reasonAction === "reject" ? "Jamaah berhasil ditolak. Notifikasi dikirim." : "Keberangkatan berhasil dibatalkan!");
-      setReasonAction(null);
-      setActionReason("");
-      fetchData();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.detail || (reasonAction === "reject" ? "Gagal menolak jamaah." : "Gagal membatalkan keberangkatan."));
-    } finally {
-      setSubmittingReason(false);
-    }
-  };
-
   return (
     <AdminLayout>
-      <div className="container mx-auto py-8 max-w-5xl">
+      <div className="customer-detail container mx-auto py-1 max-w-5xl">
 
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div className="customer-detail-actions mb-6">
           <Button
             size="sm"
+            variant="outline"
             onClick={() => navigate("/admin/customers")}
-            className="flex items-center gap-1.5 bg-slate-600 hover:bg-slate-700 text-white font-bold transition-all px-3 py-1.5 rounded-xl shadow-sm border border-transparent"
+            className="customer-detail-back gap-1.5 px-3"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali ke Daftar Jamaah
           </Button>
           
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             {customer?.status?.toLowerCase() === "pending_approval" && (
               <>
                 <Button
                   size="sm"
                   variant="outline"
                   className="gap-1.5 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 hover:text-emerald-800"
-                  onClick={async () => {
-                    try {
-                      await api.patch(`/v1/jamaah/${id}/approve/`);
-                      toast.success(`${customer?.full_name || "Jamaah"} berhasil di-approve! Notifikasi dikirim.`);
-                      setTimeout(() => {
-                        window.location.reload();
-                      }, 1000);
-                    } catch (err: any) {
-                      const msg = err?.response?.data?.detail ?? "Gagal approve jamaah.";
-                      toast.error(msg);
-                    }
-                  }}
+                  onClick={() => openAction("approve")}
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   Approve
@@ -394,7 +440,7 @@ export default function CustomerDetail() {
                   size="sm"
                   variant="outline"
                   className="gap-1.5 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 hover:text-red-800"
-                  onClick={() => setReasonAction("reject")}
+                  onClick={() => openAction("reject")}
                 >
                   <XCircle className="w-4 h-4" />
                   Reject
@@ -405,24 +451,9 @@ export default function CustomerDetail() {
             <Button
               size="sm"
               variant="outline"
+              disabled={sendingInvoice}
               className="gap-1.5 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 hover:text-emerald-800"
-              onClick={async () => {
-                if (!invoice?.invoice_number) {
-                  toast.error("Invoice tidak ditemukan untuk jamaah ini.");
-                  return;
-                }
-                const message = `Halo ${customer.full_name},\n\nBerikut adalah tagihan Anda untuk pendaftaran ${pkg?.name || "Layanan Kami"}:\nTotal Tagihan: Rp ${Number(invoice.total_amount).toLocaleString('id-ID')}\nStatus: ${invoice.status.replace("_", " ").toUpperCase()}\n\nSilakan klik tautan berikut untuk melihat detail dan membayar tagihan Anda:\n${window.location.origin}/package-payment/${invoice.invoice_number}\n\nTerima kasih.`;
-                
-                try {
-                  await api.post("/v1/jamaah/broadcast-whatsapp/", {
-                    jamaah_ids: [customer.id],
-                    message,
-                  });
-                  toast.success("Invoice berhasil dikirim ke WhatsApp jamaah.");
-                } catch (err: any) {
-                  toast.error(err?.response?.data?.detail ?? "Gagal mengirim invoice WhatsApp.");
-                }
-              }}
+              onClick={() => openAction("send_invoice")}
             >
               <Send className="w-4 h-4" />
               Kirim Invoice WA
@@ -433,7 +464,7 @@ export default function CustomerDetail() {
                 size="sm"
                 variant="outline"
                 className="gap-1.5 border-red-200 bg-red-50 hover:bg-red-100 text-red-700 hover:text-red-800"
-                onClick={() => setReasonAction("cancel")}
+                onClick={() => openAction("cancel")}
               >
                 <XCircle className="w-4 h-4" />
                 Batalkan Keberangkatan
@@ -452,30 +483,33 @@ export default function CustomerDetail() {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center h-64 text-gray-400 text-sm">Memuat data jamaah...</div>
+          <div className="flex items-center justify-center h-64 text-slate-600 text-sm">Memuat data jamaah...</div>
         ) : !customer ? (
-          <div className="flex items-center justify-center h-64 text-gray-400 text-sm">Data tidak ditemukan.</div>
+          <div className="flex items-center justify-center h-64 text-slate-600 text-sm">Data tidak ditemukan.</div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-4">
 
             {/* ── Hero Card ── */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="bg-gradient-to-r from-[#7a1f1f] to-[#9b2c2c] px-6 py-6">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              <div className="bg-[#7a1f1f] p-5">
+                <div className="customer-detail-hero">
                   {/* Avatar */}
-                  <div className="h-16 w-16 rounded-2xl bg-white/20 flex items-center justify-center text-white text-2xl font-bold shrink-0 border-2 border-white/30">
+                  <div className="h-12 w-12 rounded-full bg-white/15 flex items-center justify-center text-white text-xl font-semibold shrink-0">
                     {avatarLetter}
                   </div>
-                  <div className="flex-1">
-                    <div className="text-white/60 text-xs font-semibold uppercase tracking-widest mb-0.5">
+                  <div className="min-w-0">
+                    <div className="text-white/90 text-xs font-semibold uppercase tracking-widest mb-0.5">
                       Jamaah #{customer.id}
                     </div>
-                    <h1 className="text-2xl md:text-3xl font-bold text-white">{customer.full_name}</h1>
+                    <h1 className="text-2xl md:text-3xl font-bold text-white [overflow-wrap:anywhere]">{customer.full_name}</h1>
                     <div className="flex flex-wrap items-center gap-2 mt-2">
                       {statusEntry && (
-                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${statusEntry.cls}`}>
-                          {statusEntry.label}
-                        </span>
+                        <>
+                          <span className="text-xs text-white">Pendaftaran</span>
+                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${statusEntry.cls}`}>
+                            {statusEntry.label}
+                          </span>
+                        </>
                       )}
                       {customer.is_checked_in && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/20 text-white border border-white/30">
@@ -486,23 +520,24 @@ export default function CustomerDetail() {
                   </div>
                   {/* Payment badge top right */}
                   {invoice.status && (
-                    <div className="shrink-0">
+                    <div className="customer-detail-payment-status flex flex-wrap items-center gap-2">
+                      <span className="text-xs text-white">Pembayaran</span>
                       <StatusPill type="payment" value={invoice.status} />
                     </div>
                   )}
 
                   {customer.flight_ticket ? (
-                    <div className="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition-all">
+                    <div className="customer-detail-document flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition-all">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="p-2.5 bg-rose-50 text-[#7a1f1f] rounded-xl shrink-0">
                           <FileText className="w-5 h-5" />
                         </div>
                         <div className="min-w-0">
-                          <span className="block text-sm font-bold text-gray-800 truncate">Tiket PP (Penerbangan)</span>
-                          <span className="block text-[10px] text-emerald-600 font-bold uppercase tracking-wider mt-0.5">Sudah Diunggah</span>
+                          <span className="block text-sm font-bold text-gray-800 [overflow-wrap:anywhere]">Tiket PP (Penerbangan)</span>
+                          <span className="block text-xs text-emerald-700 font-bold uppercase tracking-wider mt-0.5">Sudah Diunggah</span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
                         <a
                           href={resolveUrl(customer.flight_ticket)}
                           target="_blank"
@@ -516,7 +551,9 @@ export default function CustomerDetail() {
                           type="file"
                           accept="application/pdf"
                           id="reupload-flight-ticket-input"
-                          className="hidden"
+                          disabled={isUploadingDoc.flight_ticket}
+                          aria-label="Unggah Tiket PP"
+                          className="sr-only customer-detail-file-input"
                           onChange={(e) => {
                             const file = e.target.files?.[0];
                             if (file) handleUploadDoc("flight_ticket", file);
@@ -532,14 +569,14 @@ export default function CustomerDetail() {
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between p-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 shadow-sm">
+                    <div className="customer-detail-document flex items-center justify-between p-4 rounded-xl border border-dashed border-slate-200 bg-white shadow-sm">
                       <div className="flex items-center gap-3">
-                        <div className="p-2.5 bg-slate-100 text-slate-400 rounded-xl shrink-0">
+                        <div className="p-2.5 bg-slate-100 text-slate-600 rounded-xl shrink-0">
                           <FileText className="w-5 h-5" />
                         </div>
                         <div>
-                          <span className="block text-sm font-bold text-gray-400">Tiket PP (Penerbangan)</span>
-                          <span className="block text-[10px] text-rose-500 font-bold uppercase tracking-wider mt-0.5">Belum Tersedia</span>
+                          <span className="block text-sm font-bold text-slate-600">Tiket PP (Penerbangan)</span>
+                          <span className="block text-xs text-rose-700 font-bold uppercase tracking-wider mt-0.5">Belum Tersedia</span>
                         </div>
                       </div>
                       <div className="shrink-0">
@@ -547,7 +584,9 @@ export default function CustomerDetail() {
                           type="file"
                           accept="application/pdf"
                           id="upload-flight-ticket-input"
-                          className="hidden"
+                          disabled={isUploadingDoc.flight_ticket}
+                          aria-label="Unggah Tiket PP"
+                          className="sr-only customer-detail-file-input"
                           onChange={(e) => {
                             const file = e.target.files?.[0];
                             if (file) handleUploadDoc("flight_ticket", file);
@@ -567,7 +606,7 @@ export default function CustomerDetail() {
               </div>
 
               {/* Quick stats row */}
-              <div className={`grid grid-cols-2 ${customer?.service_type === "visa_only" ? "sm:grid-cols-2" : "sm:grid-cols-5"} divide-x divide-slate-100 border-t border-slate-100`}>
+              <div className={`customer-detail-summary grid grid-cols-1 sm:grid-cols-2 ${customer?.service_type === "visa_only" ? "" : "lg:grid-cols-3 xl:grid-cols-5"} border-t border-slate-100`}>
                 {[
                   { label: "Paket", value: (pkg.name ?? customer.package_name ?? "-") + (customer.variant_name ? ` (${customer.variant_name})` : "") },
                   ...(customer?.service_type !== "visa_only" ? [
@@ -590,9 +629,9 @@ export default function CustomerDetail() {
                     { label: "Kursi", value: customer.seat_number ? `Kursi ${customer.seat_number}` : "—" },
                   ] : []),
                 ].map((s) => (
-                  <div key={s.label} className="px-4 py-3">
-                    <div className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">{s.label}</div>
-                    <div className="text-sm font-bold text-gray-900 truncate mt-0.5">{s.value}</div>
+                  <div key={s.label} className="min-w-0 px-4 py-3 border-b border-slate-100">
+                    <div className="text-xs text-slate-600 font-semibold uppercase tracking-wider">{s.label}</div>
+                    <div className="text-sm font-bold text-gray-900 [overflow-wrap:anywhere] mt-1">{s.value}</div>
                   </div>
                 ))}
               </div>
@@ -619,10 +658,10 @@ export default function CustomerDetail() {
               )}
             </div>
 
-            {/* ── Two-column grid ── */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Cards flow down each column, without reserving empty grid rows. */}
+            <div className="customer-detail-data-grid">
 
-              {/* Left: Personal Info */}
+              {/* Personal info */}
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                 <SectionTitle>Data Pribadi</SectionTitle>
                 <InfoRow icon={<User className="w-4 h-4" />} label="Nama Lengkap" value={customer.full_name} />
@@ -631,14 +670,12 @@ export default function CustomerDetail() {
                 <InfoRow icon={<CalendarDays className="w-4 h-4" />} label="Tanggal Lahir" value={customer.date_of_birth ? new Date(customer.date_of_birth).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "—"} />
                 <InfoRow icon={<Phone className="w-4 h-4" />} label="No. HP" value={customer.phone} />
                 <InfoRow icon={<Mail className="w-4 h-4" />} label="Email" value={customer.email} />
-                <InfoRow icon={<Globe className="w-4 h-4" />} label="Media Sosial" value={customer.social_media_link ? <a href={customer.social_media_link.startsWith("http") ? customer.social_media_link : `https://${customer.social_media_link}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">{customer.social_media_link}</a> : "—"} />
+                <InfoRow icon={<Globe className="w-4 h-4" />} label="Media Sosial" value={customer.social_media_link ? <a href={customer.social_media_link.startsWith("http") ? customer.social_media_link : `https://${customer.social_media_link}`} target="_blank" rel="noopener noreferrer" className="text-blue-700 hover:underline [overflow-wrap:anywhere]">{customer.social_media_link}</a> : "—"} />
                 {customer.can_edit_data && (
-                  <InfoRow icon={<ShieldCheck className="w-4 h-4" />} label="Akses Edit Mandiri" value={<span className="text-emerald-600 font-bold">🔓 Diizinkan (Open)</span>} />
+                  <InfoRow icon={<ShieldCheck className="w-4 h-4" />} label="Akses Edit Mandiri" value={<span className="text-emerald-700 font-bold">🔓 Diizinkan (Open)</span>} />
                 )}
               </div>
 
-              {/* Right: Passport, Visa & Document Status */}
-              <div className="space-y-4">
                  {/* Passport Info */}
                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                    <SectionTitle>Data Paspor</SectionTitle>
@@ -652,7 +689,7 @@ export default function CustomerDetail() {
                      <div className="rounded-xl bg-slate-50 border border-slate-100 p-4 flex flex-col gap-2">
                        <div className="flex items-center gap-2">
                          <ShieldCheck className="w-4 h-4 text-[#7a1f1f]" />
-                         <span className="text-xs font-bold text-gray-500 uppercase tracking-wide">Status Visa</span>
+                         <span className="text-xs font-bold text-slate-600 uppercase tracking-wide">Status Visa</span>
                        </div>
                        <StatusPill type="doc" value={customer.visa_status ?? "pending"} displayValue={customer.visa_status_display} />
                      </div>
@@ -668,7 +705,7 @@ export default function CustomerDetail() {
                    )}
                    {customer.visa_days_remaining !== undefined && customer.visa_days_remaining !== null && (
                      <InfoRow icon={<Clock className="w-4 h-4" />} label="Sisa Masa Visa" value={
-                       <span className={customer.visa_days_remaining <= 14 ? "text-red-600 font-bold" : customer.visa_days_remaining <= 30 ? "text-amber-600 font-bold" : "text-emerald-600 font-bold"}>
+                       <span className={customer.visa_days_remaining <= 14 ? "text-red-700 font-bold" : customer.visa_days_remaining <= 30 ? "text-amber-800 font-bold" : "text-emerald-700 font-bold"}>
                          {customer.visa_days_remaining} hari
                        </span>
                      } />
@@ -686,6 +723,36 @@ export default function CustomerDetail() {
                    </div>
                  </div>
 
+                 {customer.service_type === 'full_package' && (
+                   <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                     <SectionTitle>Verifikasi Dokumen Hayya</SectionTitle>
+                     <p className="mt-2 text-sm leading-relaxed text-slate-600">Periksa dokumen dan checklist Hayya jamaah sebelum mencatat hasil verifikasi. Pengingat otomatis H-2 tidak menandai dokumen sebagai terverifikasi.</p>
+                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                       <div>
+                         <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-bold ${customer.hayya_verified_at ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
+                           {customer.hayya_verified_at ? 'Hayya terverifikasi' : 'Hayya belum diverifikasi'}
+                         </span>
+                         {customer.hayya_verified_at && <p className="mt-2 text-xs text-slate-600">Dicatat pada {new Date(customer.hayya_verified_at).toLocaleString('id-ID')}</p>}
+                       </div>
+                       <Button
+                         type="button"
+                         variant={customer.hayya_verified_at ? 'outline' : 'default'}
+                         className={customer.hayya_verified_at ? 'min-h-11 px-4' : 'min-h-11 bg-[#7a1f1f] px-4 text-white hover:bg-[#651818]'}
+                         disabled={!['registered', 'manasik', 'active', 'departed'].includes(customer.status)}
+                         onClick={() => openAction(customer.hayya_verified_at ? 'undo_hayya' : 'verify_hayya')}
+                       >
+                         <ShieldCheck className="mr-2 h-4 w-4" />
+                         {customer.hayya_verified_at ? 'Batalkan Verifikasi' : 'Verifikasi Hayya'}
+                       </Button>
+                     </div>
+                     {!['registered', 'manasik', 'active', 'departed'].includes(customer.status) && <p className="mt-2 text-xs text-amber-900">Setujui pendaftaran jamaah terlebih dahulu.</p>}
+                   </div>
+                 )}
+
+                 {String(customer.id) === id && customer.service_type === 'visa_only' && (
+                   <VisaHandoverPanel jamaah={customer} />
+                 )}
+
                  {/* Address & Emergency */}
                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                    <SectionTitle>Alamat & Kontak Darurat</SectionTitle>
@@ -696,19 +763,19 @@ export default function CustomerDetail() {
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                   <SectionTitle>Status Check-In</SectionTitle>
                   <div className="flex flex-col gap-4">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${customer.is_checked_in ? "bg-emerald-100" : "bg-slate-100"}`}>
                           {customer.is_checked_in
-                            ? <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                            : <XCircle className="w-5 h-5 text-gray-400" />}
+                            ? <CheckCircle2 className="w-5 h-5 text-emerald-700" />
+                            : <XCircle className="w-5 h-5 text-slate-600" />}
                         </div>
                         <div>
-                          <div className={`font-semibold text-sm ${customer.is_checked_in ? "text-emerald-700" : "text-gray-500"}`}>
+                          <div className={`font-semibold text-sm ${customer.is_checked_in ? "text-emerald-700" : "text-slate-600"}`}>
                             {customer.is_checked_in ? "Sudah Check-In" : "Belum Check-In"}
                           </div>
                           {customer.check_in_time && (
-                            <div className="text-xs text-gray-400 mt-0.5">
+                            <div className="text-xs text-slate-600 mt-0.5">
                               {new Date(customer.check_in_time).toLocaleString("id-ID")}
                             </div>
                           )}
@@ -745,28 +812,22 @@ export default function CustomerDetail() {
                         </div>
                         <div className="min-w-0">
                           <span className="block text-xs font-bold text-gray-800">QR Code Absensi</span>
-                          <span className="block text-[10px] text-gray-400 font-semibold mt-0.5 truncate">Token: {customer.qr_token}</span>
+                          <span className="block text-xs text-slate-600 font-semibold mt-0.5 [overflow-wrap:anywhere]">Token: {customer.qr_token}</span>
                         </div>
                       </div>
                     ) : customer.status === "pending_approval" ? (
                       <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center gap-2">
-                        <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                        <AlertCircle className="w-4 h-4 text-amber-800 shrink-0" />
                         <span><strong>Belum Approved:</strong> Approve jamaah terlebih dahulu di status pendaftaran untuk mengaktifkan QR Absensi.</span>
                       </div>
                     ) : (customer.invoice?.status !== "fully_paid" && customer.payment_status !== "fully_paid") ? (
                       <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center gap-2">
-                        <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                        <AlertCircle className="w-4 h-4 text-amber-800 shrink-0" />
                         <span><strong>Pembayaran Belum Lunas:</strong> QR Code Absensi hanya aktif jika status pembayaran sudah LUNAS (Fully Paid).</span>
                       </div>
                     ) : null}
                   </div>
                 </div>
-              </div>
-            </div>
-
-            {/* ── Package & Bus row ── */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-
               {/* Package */}
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                 <SectionTitle>Paket Perjalanan</SectionTitle>
@@ -775,8 +836,8 @@ export default function CustomerDetail() {
                     <Luggage className="w-5 h-5 text-[#7a1f1f]" />
                   </div>
                   <div>
-                    <div className="font-semibold text-gray-800">{pkg.name ?? customer.package_name ?? "—"}</div>
-                    <div className="text-xs text-gray-400 mt-0.5">{pkg.group ?? "Reguler"} {customer.variant_name && <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200">{customer.variant_name}</span>}</div>
+                    <div className="font-semibold text-gray-800 [overflow-wrap:anywhere]">{pkg.name ?? customer.package_name ?? "—"}</div>
+                    <div className="text-xs text-slate-600 mt-0.5">{pkg.group ?? "Reguler"} {customer.variant_name && <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-violet-50 text-violet-700 border border-violet-200">{customer.variant_name}</span>}</div>
                   </div>
                 </div>
                 {(pkg.departure_date ?? customer.package_departure_date) && (
@@ -810,13 +871,13 @@ export default function CustomerDetail() {
                         </div>
                         <div>
                           <div className="font-semibold text-gray-800">Bus {bus.bus_number ?? "—"}</div>
-                          <div className="text-xs text-gray-400 mt-0.5">
+                          <div className="text-xs text-slate-600 mt-0.5">
                             {customer.seat_number ? `Kursi ${customer.seat_number}` : "Kursi belum di-assign"}
                           </div>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Hash className="w-4 h-4 text-gray-400" />
+                        <Hash className="w-4 h-4 text-slate-600" />
                         <span className="text-sm text-gray-600">Nomor Kursi:
                           <span className="font-semibold text-gray-800 ml-1">
                             {customer.seat_number ?? "—"}
@@ -835,8 +896,7 @@ export default function CustomerDetail() {
                       )}
                     </>
                   ) : (
-                    <div className="flex flex-col items-center justify-center py-8 text-gray-400">
-                      <Bus className="w-8 h-8 opacity-30 mb-2" />
+                    <div className="py-3 text-slate-600">
                       <p className="text-sm">Belum di-assign ke bus</p>
                     </div>
                   )}
@@ -868,17 +928,22 @@ export default function CustomerDetail() {
                     value: invoice.due_date ? new Date(invoice.due_date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "—"
                   },
                 ].map((row) => (
-                  <div key={row.label} className="flex items-center justify-between px-5 py-3.5">
-                    <div className="flex items-center gap-2 text-gray-500 text-sm">
+                  <div key={row.label} className="customer-detail-info-row px-5 py-3.5">
+                    <div className="flex items-center gap-2 text-slate-600 text-sm">
                       <span className="text-[#7a1f1f]">{row.icon}</span>
                       {row.label}
                     </div>
-                    <div className="font-semibold text-gray-900 text-sm text-right">{row.value}</div>
+                    <div className="customer-detail-value font-semibold text-gray-900 text-sm">{row.value}</div>
                   </div>
                 ))}
               </div>
               {invoice.id && (
                 <div className="px-5 py-4 border-t border-slate-100 bg-slate-50 flex flex-col gap-3">
+                  {pendingDpNeedsVerification && (
+                    <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+                      Status invoice belum sesuai dengan bukti DP yang masih menunggu. Periksa bukti transfer, lalu verifikasi DP agar tagihan tersinkron.
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     <Button
                       size="sm"
@@ -895,7 +960,7 @@ export default function CustomerDetail() {
                         <Button
                           key={ph.id}
                           size="sm"
-                          className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+                          className="gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white"
                           onClick={() => {
                             setSelectedPayment(ph);
                             setVerifyOpen(true);
@@ -929,17 +994,17 @@ export default function CustomerDetail() {
                <SectionTitle>Dokumen Perjalanan (Visa & Tiket)</SectionTitle>
                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                  {customer.visa_document ? (
-                   <div className="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition-all">
+                   <div className="customer-detail-document flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition-all">
                      <div className="flex items-center gap-3 min-w-0">
                        <div className="p-2.5 bg-rose-50 text-[#7a1f1f] rounded-xl shrink-0">
                          <FileText className="w-5 h-5" />
                        </div>
                        <div className="min-w-0">
-                         <span className="block text-sm font-bold text-gray-800 truncate">E-Visa</span>
-                         <span className="block text-[10px] text-emerald-600 font-bold uppercase tracking-wider mt-0.5">Sudah Diunggah</span>
+                         <span className="block text-sm font-bold text-gray-800 [overflow-wrap:anywhere]">E-Visa</span>
+                         <span className="block text-xs text-emerald-700 font-bold uppercase tracking-wider mt-0.5">Sudah Diunggah</span>
                        </div>
                      </div>
-                     <div className="flex items-center gap-2 shrink-0">
+                     <div className="flex flex-wrap items-center gap-2 min-w-0">
                        <a
                          href={resolveUrl(customer.visa_document)}
                          target="_blank"
@@ -960,14 +1025,14 @@ export default function CustomerDetail() {
                      </div>
                    </div>
                  ) : (
-                   <div className="flex items-center justify-between p-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 shadow-sm">
+                   <div className="customer-detail-document flex items-center justify-between p-4 rounded-xl border border-dashed border-slate-200 bg-white shadow-sm">
                      <div className="flex items-center gap-3">
-                       <div className="p-2.5 bg-slate-100 text-slate-400 rounded-xl shrink-0">
+                       <div className="p-2.5 bg-slate-100 text-slate-600 rounded-xl shrink-0">
                          <FileText className="w-5 h-5" />
                        </div>
                        <div>
-                         <span className="block text-sm font-bold text-gray-400">E-Visa</span>
-                         <span className="block text-[10px] text-rose-500 font-bold uppercase tracking-wider mt-0.5">Belum Tersedia</span>
+                         <span className="block text-sm font-bold text-slate-600">E-Visa</span>
+                         <span className="block text-xs text-rose-700 font-bold uppercase tracking-wider mt-0.5">Belum Tersedia</span>
                        </div>
                      </div>
                      <div className="shrink-0">
@@ -984,17 +1049,17 @@ export default function CustomerDetail() {
                  )}
 
                  {customer.ticket_document ? (
-                   <div className="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition-all">
+                   <div className="customer-detail-document flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition-all">
                      <div className="flex items-center gap-3 min-w-0">
                        <div className="p-2.5 bg-rose-50 text-[#7a1f1f] rounded-xl shrink-0">
                          <FileText className="w-5 h-5" />
                        </div>
                        <div className="min-w-0">
-                         <span className="block text-sm font-bold text-gray-800 truncate">Tiket Pesawat</span>
-                         <span className="block text-[10px] text-emerald-600 font-bold uppercase tracking-wider mt-0.5">Sudah Diunggah</span>
+                         <span className="block text-sm font-bold text-gray-800 [overflow-wrap:anywhere]">Tiket Pesawat</span>
+                         <span className="block text-xs text-emerald-700 font-bold uppercase tracking-wider mt-0.5">Sudah Diunggah</span>
                        </div>
                      </div>
-                     <div className="flex items-center gap-2 shrink-0">
+                     <div className="flex flex-wrap items-center gap-2 min-w-0">
                        <a
                          href={resolveUrl(customer.ticket_document)}
                          target="_blank"
@@ -1008,7 +1073,9 @@ export default function CustomerDetail() {
                          type="file"
                          accept="application/pdf"
                          id="reupload-ticket-input"
-                         className="hidden"
+                          disabled={isUploadingDoc.ticket}
+                          aria-label="Unggah Tiket Pesawat"
+                         className="sr-only customer-detail-file-input"
                          onChange={(e) => {
                            const file = e.target.files?.[0];
                            if (file) handleUploadDoc("ticket", file);
@@ -1024,14 +1091,14 @@ export default function CustomerDetail() {
                      </div>
                    </div>
                  ) : (
-                   <div className="flex items-center justify-between p-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 shadow-sm">
+                   <div className="customer-detail-document flex items-center justify-between p-4 rounded-xl border border-dashed border-slate-200 bg-white shadow-sm">
                      <div className="flex items-center gap-3">
-                       <div className="p-2.5 bg-slate-100 text-slate-400 rounded-xl shrink-0">
+                       <div className="p-2.5 bg-slate-100 text-slate-600 rounded-xl shrink-0">
                          <FileText className="w-5 h-5" />
                        </div>
                        <div>
-                         <span className="block text-sm font-bold text-gray-400">Tiket Pesawat</span>
-                         <span className="block text-[10px] text-rose-500 font-bold uppercase tracking-wider mt-0.5">Belum Tersedia</span>
+                         <span className="block text-sm font-bold text-slate-600">Tiket Pesawat</span>
+                         <span className="block text-xs text-rose-700 font-bold uppercase tracking-wider mt-0.5">Belum Tersedia</span>
                        </div>
                      </div>
                      <div className="shrink-0">
@@ -1039,7 +1106,9 @@ export default function CustomerDetail() {
                          type="file"
                          accept="application/pdf"
                          id="upload-ticket-input"
-                         className="hidden"
+                          disabled={isUploadingDoc.ticket}
+                          aria-label="Unggah Tiket Pesawat"
+                         className="sr-only customer-detail-file-input"
                          onChange={(e) => {
                            const file = e.target.files?.[0];
                            if (file) handleUploadDoc("ticket", file);
@@ -1059,16 +1128,17 @@ export default function CustomerDetail() {
              </div>
 
             {/* ── Footer ── */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200">
               <Button
-                className="flex-1 gap-2 bg-slate-600 hover:bg-slate-700 text-white font-bold transition-all shadow-sm"
+                variant="outline"
+                className="customer-detail-back gap-2 px-3"
                 onClick={() => navigate("/admin/customers")}
               >
                 <ArrowLeft className="w-4 h-4" />
                 Kembali ke Daftar Jamaah
               </Button>
               <Button
-                className="flex-1 gap-2 bg-[#7a1f1f] hover:bg-[#651818] text-white"
+                className="gap-2 bg-[#7a1f1f] hover:bg-[#651818] text-white"
                 onClick={() => navigate(`/admin/customers/form?id=${id}`)}
               >
                 <Pencil className="w-4 h-4" />
@@ -1079,8 +1149,61 @@ export default function CustomerDetail() {
           </div>
         )}
 
+        <Dialog open={!!pendingAction} onOpenChange={(open) => { if (!open) closeAction(); }}>
+          <DialogContent className="customer-detail-dialog sm:max-w-md rounded-2xl bg-white p-5 sm:p-6">
+            <DialogHeader className="border-b border-slate-100 pb-4 pr-6">
+              <DialogTitle className="text-lg font-bold text-slate-900">
+                {pendingAction === "approve" ? "Setujui pendaftaran jamaah?" : pendingAction === "reject" ? "Tolak pendaftaran jamaah?" : pendingAction === "cancel" ? "Batalkan keberangkatan?" : pendingAction === "verify_hayya" ? "Verifikasi dokumen Hayya?" : pendingAction === "undo_hayya" ? "Batalkan verifikasi Hayya?" : "Kirim ringkasan invoice?"}
+              </DialogTitle>
+              <DialogDescription className="leading-relaxed text-slate-600">
+                {pendingAction === "approve" ? "Periksa identitas, dokumen, dan pembayaran sebelum menyetujui pendaftaran." : pendingAction === "reject" ? "Penolakan akan dicatat bersama alasan yang Anda berikan." : pendingAction === "cancel" ? "Keberangkatan jamaah akan dibatalkan dan alasan tersimpan dalam riwayat." : pendingAction === "verify_hayya" ? "Pastikan dokumen dan checklist Hayya telah diperiksa. Hasil ini akan tampil pada pelacakan jamaah." : pendingAction === "undo_hayya" ? "Status Hayya jamaah akan kembali menjadi belum diverifikasi pada halaman pelacakan." : "Ringkasan invoice akan dikirim ke nomor WhatsApp jamaah yang terdaftar."}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-1">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm">
+                <p className="font-semibold text-slate-900 [overflow-wrap:anywhere]">{customer?.full_name || "Jamaah"}</p>
+                <p className="mt-1 text-xs text-slate-600 [overflow-wrap:anywhere]">{pkg?.name || "Paket belum tersedia"}</p>
+                {pendingAction === "send_invoice" && <p className="mt-2 text-xs font-medium text-slate-700 [overflow-wrap:anywhere]">Invoice: {invoice?.invoice_number || "—"}</p>}
+              </div>
+              {(pendingAction === "reject" || pendingAction === "cancel") && (
+                <div>
+                  <label htmlFor="customer-action-reason" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    {pendingAction === "reject" ? "Alasan penolakan" : "Alasan pembatalan"} <span className="text-red-600">*</span>
+                  </label>
+                  <textarea
+                    id="customer-action-reason"
+                    value={actionReason}
+                    onChange={(event) => { setActionReason(event.target.value); setActionError(""); }}
+                    rows={4}
+                    disabled={actionBusy}
+                    placeholder="Tuliskan alasan yang jelas untuk riwayat jamaah..."
+                    className="w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#7a1f1f] focus:ring-2 focus:ring-[#7a1f1f]/15"
+                  />
+                </div>
+              )}
+              {pendingAction === "cancel" && ["dp_paid", "fully_paid"].includes(invoice?.status) && (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">Pembayaran sudah tercatat. Setelah pembatalan, periksa proses pengembalian dana di menu Refund.</p>
+              )}
+              {actionError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{actionError}</p>}
+            </div>
+            <DialogFooter className="-mx-5 -mb-5 mt-1 rounded-b-2xl border-t border-slate-100 bg-slate-50 p-4 sm:-mx-6 sm:-mb-6 sm:px-6">
+              <Button type="button" variant="outline" onClick={closeAction} disabled={actionBusy}>Kembali</Button>
+              <Button
+                type="button"
+                onClick={() => void confirmAction()}
+                disabled={actionBusy || ((pendingAction === "reject" || pendingAction === "cancel") && !actionReason.trim())}
+                className={pendingAction === "reject" || pendingAction === "cancel" ? "bg-red-700 text-white hover:bg-red-800" : "bg-[#7a1f1f] text-white hover:bg-[#651818]"}
+              >
+                {actionBusy ? "Memproses..." : pendingAction === "approve" ? "Setujui Jamaah" : pendingAction === "reject" ? "Tolak Jamaah" : pendingAction === "cancel" ? "Ya, Batalkan" : pendingAction === "verify_hayya" ? "Ya, Verifikasi Hayya" : pendingAction === "undo_hayya" ? "Ya, Batalkan Verifikasi" : "Kirim Invoice"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
         <VerifyPaymentModal
+          contentClassName="customer-detail-dialog"
           payment={selectedPayment}
+          invoiceNumber={invoice.invoice_number}
           open={verifyOpen}
           onOpenChange={setVerifyOpen}
           onDone={() => {
@@ -1097,55 +1220,19 @@ export default function CustomerDetail() {
           />
         )}
 
-        <Dialog open={reasonAction !== null} onOpenChange={(isOpen) => { if (!isOpen) closeReasonDialog(); }}>
-          <DialogContent className="sm:max-w-md bg-white rounded-2xl p-6">
-            <DialogHeader>
-              <DialogTitle className="text-lg font-bold text-slate-900">
-                {reasonAction === "reject" ? "Tolak pendaftaran jamaah?" : "Batalkan keberangkatan?"}
-              </DialogTitle>
-              <DialogDescription className="text-sm text-slate-600 leading-relaxed">
-                {reasonAction === "reject" ? "Berikan alasan penolakan untuk" : "Berikan alasan pembatalan keberangkatan untuk"} <strong>{customer?.full_name}</strong>.
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={submitReasonAction} className="space-y-4">
-              <div className="space-y-2">
-                <label htmlFor="admin-action-reason" className="block text-sm font-semibold text-slate-700">Alasan <span className="text-red-600">*</span></label>
-                <textarea
-                  id="admin-action-reason"
-                  autoFocus
-                  required
-                  rows={3}
-                  value={actionReason}
-                  onChange={(event) => setActionReason(event.target.value)}
-                  placeholder="Tulis alasan yang jelas untuk jamaah..."
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#7a1f1f]/30"
-                />
-              </div>
-              <DialogFooter className="gap-2 sm:gap-2">
-                <Button type="button" variant="outline" disabled={submittingReason} onClick={closeReasonDialog}>Kembali</Button>
-                <Button type="submit" disabled={submittingReason || !actionReason.trim()} className="bg-red-700 hover:bg-red-800 text-white">
-                  {submittingReason ? "Memproses..." : reasonAction === "reject" ? "Tolak Jamaah" : "Batalkan Keberangkatan"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-
         {/* Fullscreen Image Preview Lightbox */}
         {previewImg && (
-          <div
-            className="fixed inset-0 z-[100] bg-black/90 flex flex-col items-center justify-center p-4"
-            onClick={() => setPreviewImg(null)}
-          >
-            <div className="relative flex flex-col items-center gap-3 max-w-[92vw] max-h-[92vh]" onClick={e => e.stopPropagation()}>
-              <div className="flex items-center justify-between w-full border-b border-white/10 pb-2">
-                <span className="text-white/80 text-xs font-bold uppercase tracking-widest">{previewImg.label} — {customer?.full_name}</span>
+          <Dialog open onOpenChange={(open) => { if (!open) setPreviewImg(null); }}>
+            <DialogContent showCloseButton={false} aria-describedby={undefined} className="customer-detail-dialog z-[100] bg-slate-950 flex flex-col items-center gap-3 sm:max-w-[92vw] max-h-[92dvh]">
+              <div className="flex flex-wrap items-center justify-between gap-3 w-full border-b border-white/10 pb-2">
+                <DialogTitle className="min-w-0 flex-1 text-white text-sm font-bold [overflow-wrap:anywhere]">{previewImg.label} — {customer?.full_name}</DialogTitle>
                 <div className="flex items-center gap-2 ml-4">
                   <button
                     type="button"
                     onClick={() => downloadFile(previewImg.src, previewImg.label)}
                     className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all"
                     title="Download Gambar"
+                    aria-label={`Unduh ${previewImg.label}`}
                   >
                     <Download className="w-4 h-4" />
                   </button>
@@ -1154,6 +1241,7 @@ export default function CustomerDetail() {
                     onClick={() => setPreviewImg(null)}
                     className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all"
                     title="Tutup"
+                    aria-label="Tutup pratinjau"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -1164,8 +1252,8 @@ export default function CustomerDetail() {
                 alt={previewImg.label}
                 className="max-w-full max-h-[80vh] object-contain rounded-xl shadow-2xl"
               />
-            </div>
-          </div>
+            </DialogContent>
+          </Dialog>
         )}
       </div>
     </AdminLayout>
@@ -1177,8 +1265,8 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
   DialogDescription,
+  DialogFooter,
 } from "../../../../components/ui/dialog";
 
 interface UpdateVisaModalProps {
@@ -1271,25 +1359,26 @@ function UpdateVisaModal({ customer, open, onOpenChange, onDone }: UpdateVisaMod
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px] bg-white rounded-2xl p-6">
+      <DialogContent className="customer-detail-dialog sm:max-w-[425px] bg-white rounded-2xl p-6">
         <DialogHeader className="pb-2 border-b border-slate-100">
           <DialogTitle className="text-lg font-bold text-slate-800">Perbarui Data Visa</DialogTitle>
         </DialogHeader>
         
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Status Visa</label>
+            <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider block">Status Visa</label>
             <div className="grid grid-cols-2 gap-2">
               {visaStatuses.map((s) => (
                 <button
                   key={s.value}
                   type="button"
+                  aria-pressed={visaStatus === s.value}
                   onClick={() => setVisaStatus(s.value)}
                   className={[
                     "px-2 py-1.5 rounded-lg text-xs font-semibold border-2 transition-all text-left flex items-center justify-between",
                     visaStatus === s.value
                       ? `${s.color} border-transparent ring-2 ring-offset-1 ring-[#7a1f1f]`
-                      : "bg-gray-50 text-gray-500 border-gray-200 hover:border-gray-300",
+                      : "bg-gray-50 text-slate-600 border-gray-200 hover:border-gray-300",
                   ].join(" ")}
                 >
                   <span>{s.label}</span>
@@ -1300,27 +1389,29 @@ function UpdateVisaModal({ customer, open, onOpenChange, onDone }: UpdateVisaMod
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Dokumen Visa (PDF)</label>
+            <label htmlFor="customer-visa-document" className="text-xs font-semibold text-slate-600 uppercase tracking-wider block">Dokumen Visa (PDF)</label>
             <div className="flex flex-col gap-2">
               {customer.visa_document && !visaFile && (
-                <div className="text-xs text-slate-500 font-medium bg-slate-50 border border-slate-200 rounded-lg p-2 flex items-center justify-between">
-                  <span className="truncate">Dokumen saat ini tersedia</span>
+                <div className="text-xs text-slate-600 font-medium bg-slate-50 border border-slate-200 rounded-lg p-2 flex items-center justify-between">
+                  <span className="[overflow-wrap:anywhere]">Dokumen saat ini tersedia</span>
                   <a href={resolveUrl(customer.visa_document)} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline font-bold">Lihat</a>
                 </div>
               )}
               <input
                 type="file"
                 accept="application/pdf"
+                id="customer-visa-document"
                 onChange={(e) => setVisaFile(e.target.files?.[0] ?? null)}
-                className="block w-full text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#7a1f1f]/5 file:text-[#7a1f1f] hover:file:bg-[#7a1f1f]/10 cursor-pointer"
+                className="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#7a1f1f]/5 file:text-[#7a1f1f] hover:file:bg-[#7a1f1f]/10 cursor-pointer"
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block">Nomor Visa (Opsional)</label>
+            <label htmlFor="customer-visa-number" className="text-xs font-semibold text-slate-600 uppercase tracking-wider block">Nomor Visa (Opsional)</label>
             <input
               type="text"
+              id="customer-visa-number"
               value={visaNumber}
               onChange={(e) => setVisaNumber(e.target.value)}
               placeholder="Masukkan nomor visa..."
@@ -1328,11 +1419,12 @@ function UpdateVisaModal({ customer, open, onOpenChange, onDone }: UpdateVisaMod
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-[10px] font-medium text-gray-400 block mb-1 font-semibold">Tanggal Mulai Berlaku *</label>
+              <label htmlFor="customer-visa-departure" className="text-xs text-slate-600 block mb-1 font-semibold">Tanggal Mulai Berlaku *</label>
               <input
                 type="date"
+                id="customer-visa-departure"
                 value={departureDate}
                 onChange={(e) => setDepartureDate(e.target.value)}
                 className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 font-medium bg-white"
@@ -1340,10 +1432,11 @@ function UpdateVisaModal({ customer, open, onOpenChange, onDone }: UpdateVisaMod
               />
             </div>
             <div>
-              <label className="text-[10px] font-medium text-gray-400 block mb-1 font-semibold">Durasi Visa (Hari) *</label>
+              <label htmlFor="customer-visa-days" className="text-xs text-slate-600 block mb-1 font-semibold">Durasi Visa (Hari) *</label>
               <input
                 type="number"
                 min="1"
+                id="customer-visa-days"
                 value={visaDays}
                 onChange={(e) => setVisaDays(Number(e.target.value))}
                 className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#7a1f1f] focus:ring-1 focus:ring-[#7a1f1f]/20 font-medium bg-white"
@@ -1354,7 +1447,7 @@ function UpdateVisaModal({ customer, open, onOpenChange, onDone }: UpdateVisaMod
           
           {departureDate && visaDays > 0 && (
             <div className="bg-slate-50 border border-slate-200/60 rounded-xl p-3 flex justify-between items-center">
-              <span className="text-xs font-medium text-gray-500">Tanggal Exp otomatis:</span>
+              <span className="text-xs font-medium text-slate-600">Tanggal Exp otomatis:</span>
               <span className="text-xs font-bold text-gray-800">
                 {(() => {
                   const start = new Date(departureDate);
@@ -1383,7 +1476,7 @@ function UpdateVisaModal({ customer, open, onOpenChange, onDone }: UpdateVisaMod
 
         <DialogFooter className="pt-2 border-t border-slate-100 gap-2">
           <Button onClick={() => onOpenChange(false)} disabled={loading} className="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold">Batal</Button>
-          <Button onClick={handleSubmit} disabled={loading || !isValid} className="bg-[#7a1f1f] hover:bg-[#651818] text-white font-bold disabled:bg-gray-300 disabled:text-gray-500">
+          <Button onClick={handleSubmit} disabled={loading || !isValid} className="bg-[#7a1f1f] hover:bg-[#651818] text-white font-bold disabled:bg-gray-300 disabled:text-slate-600">
             {loading ? "Menyimpan..." : "Simpan Perubahan"}
           </Button>
         </DialogFooter>

@@ -1,3 +1,5 @@
+import type { Money } from "./currency";
+
 export interface Paket {
   id: number;
   name: string;
@@ -5,6 +7,12 @@ export interface Paket {
   description: string;
   price: number;
   dp: number;
+  price_sar?: Money | null;
+  price_idr?: Money | null;
+  dp_sar?: Money | null;
+  dp_idr?: Money | null;
+  visa_price_sar?: Money | null;
+  visa_price_idr?: Money | null;
   departure_date: string;
   quota: number;
   terms_and_conditions: string;

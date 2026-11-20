@@ -1,5 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
 import AdminLayout from "../../../../layouts/AdminLayout";
+import { DemoTeamTaskPage } from "../../../../features/admin-dashboard/DemoTeamTaskPage";
+import { getDashboardPreview } from "../../../../features/admin-dashboard/dashboardPreview";
+import { useSearchParams } from "react-router-dom";
 import api from "../../../../services/axios";
 import {
   AreaChart, Area,
@@ -19,10 +22,8 @@ import {
   MessageSquare
 } from "lucide-react";
 import { Button } from "../../../../components/ui/button";
-import {
-  dashboardAmount, dashboardChartRows, dashboardPaymentRows, dashboardSummaryAmount, formatDashboardMoney,
-  type DashboardCurrency, type PaymentDistribution,
-} from "../dashboardFinance";
+import { reportAmount, reportChartData, reportMoney, type CurrencyTotals } from "../../../../features/admin-finance/reportFinance";
+import type { Currency } from "../../../../types/currency";
 import {
   Dialog,
   DialogContent,
@@ -36,13 +37,13 @@ import { toast } from "react-toastify";
 
 interface DashboardData {
   kpi: {
-    total_revenue: { value: number | null; by_currency?: Partial<Record<DashboardCurrency, { value: string | number | null }>>; trend?: number | null; trend_label?: string };
-    revenue_this_month: { value: number | null; by_currency?: Partial<Record<DashboardCurrency, { value: string | number | null }>>; trend?: number | null; trend_label?: string };
+    total_revenue: { value: null; trend?: number; trend_label?: string; by_currency: CurrencyTotals; unresolved_count?: number };
+    revenue_this_month: { value: null; trend?: number; trend_label?: string; by_currency: CurrencyTotals; unresolved_count?: number };
     total_jamaah: { value: number; trend?: number; trend_label?: string };
     total_departures: { value: number };
     refund_rate: { value: number; trend?: number; trend_label?: string };
   };
-  payment_distribution?: PaymentDistribution;
+  payment_distribution: { by_currency: Partial<Record<Currency, { method: string; percentage: number }[]>>; unresolved_count?: number };
   operational_today: { active_buses: number; total_checkin: number; pending_checkin: number; boarding_packages: number };
   activity_logs: { id: string | number; time: string; message: string; type: string }[];
   last_updated: string;
@@ -50,12 +51,12 @@ interface DashboardData {
 
 interface RevenueData {
   period: string;
-  chart_data: { label: string; value: number | null; by_currency?: Partial<Record<DashboardCurrency, { value: string | number | null }>> }[];
+  chart_data: { label: string; value: null; by_currency: CurrencyTotals }[];
   summary: {
-    highest_peak: number | null; average: number | null; total_period: number | null;
-    by_currency?: Partial<Record<DashboardCurrency, {
-      highest_peak: string | number | null; average: string | number | null; total_period: string | number | null;
-    }>>;
+    highest_peak: null;
+    average: null;
+    total_period: null;
+    by_currency: Partial<Record<Currency, { highest_peak?: unknown; average?: unknown; total_period?: unknown }>>;
   };
 }
 
@@ -63,8 +64,8 @@ interface PackagePerformance {
   package_id: string;
   name: string;
   jamaah_count: number;
-  revenue: number | null;
-  by_currency?: Partial<Record<DashboardCurrency, { value: string | number | null }>>;
+  revenue: null;
+  by_currency: CurrencyTotals;
   cancels: number;
 }
 
@@ -72,8 +73,6 @@ const METHOD_COLORS: Record<string, string> = {
   "Bank Transfer": "#10b981",
   "QRIS": "#3b82f6",
   "Refund / Lainnya": "#f43f5e",
-  "cash": "#f59e0b",
-  "midtrans_va": "#8b5cf6",
 };
 
 const LOG_ICONS: Record<string, React.ReactNode> = {
@@ -159,7 +158,7 @@ function StatCard({
   color
 }: {
   label: string;
-  value: string | number;
+  value: React.ReactNode;
   trend?: number;
   trendLabel?: string;
   icon: React.ReactNode;
@@ -184,7 +183,7 @@ function StatCard({
       </div>
 
       <div>
-        <h3 className="text-2xl font-bold text-slate-900 tracking-tight">{value}</h3>
+        <div className="text-2xl font-bold text-slate-900 tracking-tight">{value}</div>
         <p className="text-xs font-medium text-slate-400 uppercase tracking-widest mt-1">{label}</p>
         {trendLabel && (
           <p className="text-[10px] text-slate-400 mt-2 font-medium">
@@ -196,13 +195,22 @@ function StatCard({
   );
 }
 
+function CurrencyValues({ totals }: { totals: CurrencyTotals | undefined }) {
+  return (
+    <div className="space-y-0.5 text-sm leading-tight">
+      <p>{reportMoney(totals, "SAR")}</p>
+      <p>{reportMoney(totals, "IDR")}</p>
+    </div>
+  );
+}
+
 const CustomTooltip = ({ active, payload, label, currency }: any) => {
   if (active && payload && payload.length) {
     return (
       <div className="bg-white border border-slate-100 p-3 shadow-xl rounded-xl ring-1 ring-slate-950/5">
         <p className="text-xs font-bold text-slate-500 mb-1">{label}</p>
         <p className="text-sm font-bold text-rose-950">
-          {formatDashboardMoney(Number(payload[0].value), currency)}
+          {reportAmount(payload[0].value, currency)}
         </p>
       </div>
     );
@@ -213,8 +221,13 @@ const CustomTooltip = ({ active, payload, label, currency }: any) => {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function AdminReportsPage() {
+  const [params] = useSearchParams();
+  return getDashboardPreview() || params.get("view") === "team" ? <DemoTeamTaskPage /> : <ExistingAdminReportsPage />;
+}
+
+function ExistingAdminReportsPage() {
   const [revenueTab, setRevenueTab] = useState<"daily" | "weekly" | "monthly">("monthly");
-  const [selectedCurrency, setSelectedCurrency] = useState<DashboardCurrency>("IDR");
+  const [reportCurrency, setReportCurrency] = useState<Currency>("IDR");
   const [refreshing, setRefreshing] = useState(false);
   const [evaluationOpen, setEvaluationOpen] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState({ id: "", name: "" });
@@ -255,7 +268,7 @@ export default function AdminReportsPage() {
     try {
       const typeParam = filterType !== "all" ? `&service_type=${filterType}` : "";
       const res = await api.get(`/v1/admin/reports/packages/performance?limit=100${typeParam}`);
-      if (res.data.status === "success") setPackagesData(Array.isArray(res.data.data) ? res.data.data : []);
+      if (res.data.status === "success") setPackagesData(res.data.data);
     } catch (err) { console.error(err); }
   };
 
@@ -304,10 +317,11 @@ export default function AdminReportsPage() {
 
   // Safely use data
   const kpi = dashboardData?.kpi;
-  const paymentDist = dashboardPaymentRows(dashboardData?.payment_distribution, selectedCurrency);
-  const revenueChart = dashboardChartRows(revenueData?.chart_data, selectedCurrency);
+  const paymentDist = dashboardData?.payment_distribution.by_currency[reportCurrency] || [];
+  const chartData = revenueData ? reportChartData(revenueData.chart_data, reportCurrency) : [];
+  const summary = revenueData?.summary.by_currency[reportCurrency];
   const ops = dashboardData?.operational_today;
-  const logs = Array.isArray(dashboardData?.activity_logs) ? dashboardData.activity_logs : [];
+  const logs = dashboardData?.activity_logs || [];
   const lastUpdated = dashboardData?.last_updated ? new Date(dashboardData.last_updated).toLocaleString("id-ID", {
     day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit"
   }) : "-";
@@ -322,7 +336,6 @@ export default function AdminReportsPage() {
             <div className="flex items-center gap-2 mb-2">
               <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Laporan & Analytics</h1>
               <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-100 rounded-full px-2.5 py-0.5">
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">Live View</span>
               </div>
             </div>
@@ -332,22 +345,24 @@ export default function AdminReportsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex rounded-xl border border-slate-200 bg-white p-1" role="group" aria-label="Mata uang laporan">
-              {(["IDR", "SAR"] as const).map((currency) => (
+            <div className="text-right mr-2 hidden md:block">
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest leading-none">Terakhir Diupdate</p>
+              <p className="text-xs text-slate-600 font-bold mt-1">{lastUpdated}</p>
+            </div>
+
+            <div className="flex bg-slate-50 p-1 rounded-xl border border-slate-100" aria-label="Mata uang laporan">
+              {(["SAR", "IDR"] as const).map((currency) => (
                 <button
                   key={currency}
-                  type="button"
-                  aria-pressed={selectedCurrency === currency}
-                  onClick={() => setSelectedCurrency(currency)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${selectedCurrency === currency ? "bg-[#7a1f1f] text-white shadow-sm" : "bg-slate-50 text-slate-700 hover:bg-slate-100"}`}
+                  onClick={() => setReportCurrency(currency)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${reportCurrency === currency
+                    ? "bg-white text-rose-900 shadow-sm shadow-rose-900/10 ring-1 ring-slate-200"
+                    : "bg-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-200/50"
+                  }`}
                 >
                   {currency}
                 </button>
               ))}
-            </div>
-            <div className="text-right mr-2 hidden md:block">
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest leading-none">Terakhir Diupdate</p>
-              <p className="text-xs text-slate-600 font-bold mt-1">{lastUpdated}</p>
             </div>
 
             <Button onClick={handleExport} variant="outline" size="sm" className="bg-white border-slate-200 text-slate-700 font-bold gap-2">
@@ -368,17 +383,17 @@ export default function AdminReportsPage() {
         {/* ── KPI Summary Cards ── */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-8">
           <StatCard
-            label={`Total Revenue (${selectedCurrency})`}
-            value={kpi ? formatDashboardMoney(dashboardAmount(kpi.total_revenue, selectedCurrency), selectedCurrency) : "-"}
-            trend={kpi?.total_revenue.trend ?? undefined}
+            label="Total Revenue"
+            value={kpi ? <CurrencyValues totals={kpi.total_revenue.by_currency} /> : "-"}
+            trend={kpi?.total_revenue.trend}
             trendLabel={kpi?.total_revenue.trend_label}
             icon={<Banknote className="w-5 h-5" />}
             color="text-emerald-600"
           />
           <StatCard
-            label={`Revenue Bulan Ini (${selectedCurrency})`}
-            value={kpi ? formatDashboardMoney(dashboardAmount(kpi.revenue_this_month, selectedCurrency), selectedCurrency) : "-"}
-            trend={kpi?.revenue_this_month.trend ?? undefined}
+            label="Revenue Bulan Ini"
+            value={kpi ? <CurrencyValues totals={kpi.revenue_this_month.by_currency} /> : "-"}
+            trend={kpi?.revenue_this_month.trend}
             trendLabel={kpi?.revenue_this_month.trend_label}
             icon={<CreditCard className="w-5 h-5" />}
             color="text-blue-600"
@@ -418,7 +433,7 @@ export default function AdminReportsPage() {
                   <TrendingUp className="w-5 h-5 text-emerald-500" />
                   Analisis Pendapatan
                 </h2>
-                <p className="text-slate-400 text-xs font-bold uppercase tracking-widest mt-1">Laporan finansial berkala · {selectedCurrency}</p>
+                <p className="text-slate-400 text-xs font-bold uppercase tracking-widest mt-1">Laporan finansial berkala</p>
               </div>
 
               <div className="flex bg-slate-50 p-1 rounded-xl border border-slate-100">
@@ -439,7 +454,7 @@ export default function AdminReportsPage() {
 
             <div className="h-[320px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={revenueChart}>
+                <AreaChart data={chartData}>
                   <defs>
                     <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#10b981" stopOpacity={0.15} />
@@ -458,9 +473,9 @@ export default function AdminReportsPage() {
                     axisLine={false}
                     tickLine={false}
                     tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
-                    tickFormatter={(val) => selectedCurrency === "IDR" ? `Rp${(Number(val) / 1000000).toFixed(0)} jt` : `SAR ${(Number(val) / 1000).toFixed(0)} rb`}
+                    tickFormatter={(val) => reportAmount(val, reportCurrency)}
                   />
-                  <Tooltip content={<CustomTooltip currency={selectedCurrency} />} />
+                  <Tooltip content={<CustomTooltip currency={reportCurrency} />} />
                   <Area
                     type="monotone"
                     dataKey="value"
@@ -481,7 +496,7 @@ export default function AdminReportsPage() {
                 </div>
                 <div>
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Puncak Tertinggi</p>
-                  <p className="text-sm font-bold text-slate-800">{revenueData?.summary ? formatDashboardMoney(dashboardSummaryAmount(revenueData.summary, "highest_peak", selectedCurrency), selectedCurrency) : "-"}</p>
+                  <p className="text-sm font-bold text-slate-800">{summary ? reportAmount(summary.highest_peak, reportCurrency) : "-"}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -490,7 +505,7 @@ export default function AdminReportsPage() {
                 </div>
                 <div>
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Rata-rata</p>
-                  <p className="text-sm font-bold text-slate-800">{revenueData?.summary ? formatDashboardMoney(dashboardSummaryAmount(revenueData.summary, "average", selectedCurrency), selectedCurrency) : "-"}</p>
+                  <p className="text-sm font-bold text-slate-800">{summary ? reportAmount(summary.average, reportCurrency) : "-"}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -499,7 +514,7 @@ export default function AdminReportsPage() {
                 </div>
                 <div>
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Total Periode</p>
-                  <p className="text-sm font-bold text-slate-800">{revenueData?.summary ? formatDashboardMoney(dashboardSummaryAmount(revenueData.summary, "total_period", selectedCurrency), selectedCurrency) : "-"}</p>
+                  <p className="text-sm font-bold text-slate-800">{summary ? reportAmount(summary.total_period, reportCurrency) : "-"}</p>
                 </div>
               </div>
             </div>
@@ -512,7 +527,7 @@ export default function AdminReportsPage() {
                 <PieChartIcon className="w-5 h-5 text-rose-800" />
                 Metode Pembayaran
               </h2>
-              <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mt-1">Distribusi transaksi · {selectedCurrency}</p>
+              <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mt-1">Distribusi transaksi</p>
             </div>
 
             <div className="flex-1 flex flex-col items-center justify-center min-h-[300px]">
@@ -542,7 +557,6 @@ export default function AdminReportsPage() {
                 {paymentDist.map((item, index) => (
                   <div key={index} className="flex items-center justify-between group cursor-default">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: METHOD_COLORS[item.method] || "#94a3b8" }} />
                       <span className="text-xs font-bold text-slate-600 transition-colors group-hover:text-slate-900">{item.method}</span>
                     </div>
                     <span className="text-xs font-extrabold text-slate-400 group-hover:text-slate-700">{item.percentage}%</span>
@@ -592,7 +606,7 @@ export default function AdminReportsPage() {
                   <tr className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
                     <th className="text-left pb-3 pt-2 font-bold min-w-[120px] text-slate-400">Paket</th>
                     <th className="text-center pb-3 pt-2 font-bold text-slate-400">Jamaah</th>
-                    <th className="text-right pb-3 pt-2 font-bold text-slate-400">Revenue ({selectedCurrency})</th>
+                    <th className="text-right pb-3 pt-2 font-bold text-slate-400">Revenue</th>
                     <th className="text-center pb-3 pt-2 font-bold text-slate-400">Status</th>
                     <th className="text-right pb-3 pt-2 font-bold text-slate-400">Aksi</th>
                   </tr>
@@ -607,7 +621,7 @@ export default function AdminReportsPage() {
                         <span className="text-sm font-bold text-slate-600">{pkg.jamaah_count}</span>
                       </td>
                       <td className="py-4 text-right">
-                        <span className="text-sm font-bold text-slate-800">{formatDashboardMoney(dashboardAmount(pkg, selectedCurrency), selectedCurrency)}</span>
+                        <span className="text-sm font-bold text-slate-800"><CurrencyValues totals={pkg.by_currency} /></span>
                       </td>
                       <td className="py-4 text-center">
                         <div className="flex flex-col items-center">

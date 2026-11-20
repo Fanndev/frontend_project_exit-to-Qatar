@@ -1,7 +1,19 @@
 import React, { useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ChevronLeft, MapPin, Calendar, ExternalLink, Star, Building2 } from "lucide-react";
+import {
+  ChevronLeft,
+  MapPin,
+  Calendar,
+  ExternalLink,
+  Star,
+  Check,
+  Clock,
+  Info,
+  Building2,
+  Compass,
+} from "lucide-react";
 import Navbar from "../../components/guest/Navbar";
+import Footer from "../../components/guest/Footer";
 import useDestinationStore from "../../stores/destinationStore";
 import { informationView } from "../../utils/information";
 import { ImageIcon, AlertCircle, Loader2 } from "lucide-react";
@@ -97,7 +109,7 @@ const InfoTerkiniDetail: React.FC = () => {
       {/* ─── 2. MAIN CARD DETAIL CONTAINER (Sesuai Referensi Detail_Informasi_Terkini.png) ─ */}
       <main className="max-w-[880px] w-full mx-auto px-4 sm:px-6 -mt-16 sm:-mt-24 lg:-mt-28 relative z-20 mb-16 sm:mb-20">
         {isLoading && <p role="status" className="rounded-3xl bg-white p-10 text-center"><Loader2 aria-hidden="true" className="mx-auto mb-3 animate-spin" />Memuat detail informasi…</p>}
-        {!isLoading && (isError || !destinationData) && <div role="alert" className="rounded-3xl bg-white p-10 text-center"><AlertCircle aria-hidden="true" className="mx-auto mb-3 text-brand-primary" /><p>Informasi tidak ditemukan atau server belum dapat dihubungi.</p><button type="button" onClick={() => id && void getDetailData(Number(id))} className="mt-4 rounded-full bg-brand-primary px-5 py-3 text-white">Coba lagi</button></div>}
+        {!isLoading && (isError || !destinationData) && <div role="alert" className="rounded-3xl bg-white p-10 text-center"><AlertCircle aria-hidden="true" className="mx-auto mb-3 text-brand-primary" /><p>Informasi tidak ditemukan atau server belum dapat dihubungi.</p><button type="button" onClick={() => id && void getDetailData(Number(id))} className="mt-4 rounded-full px-5 py-3 text-white">Coba lagi</button></div>}
         {!isLoading && !isError && destinationData && (
         <div className="bg-white rounded-3xl sm:rounded-[32px] p-5 sm:p-8 lg:p-10 border border-gray-200/90 shadow-[0_20px_50px_rgba(77,0,33,0.08)] space-y-8">
           {/* Main Featured Photo Container */}
@@ -121,7 +133,7 @@ const InfoTerkiniDetail: React.FC = () => {
             </div>
             <div>
               <span className="text-[11px] font-bold text-brand-gold uppercase tracking-wider block">
-                INFORMASI PERJALANAN
+                DESTINASI PILIHAN
               </span>
               <h2 className="text-xl sm:text-2xl font-serif font-bold text-gray-900 leading-tight">
                 {destinationData?.title}
@@ -129,15 +141,92 @@ const InfoTerkiniDetail: React.FC = () => {
             </div>
           </div>
 
-          {/* SECTION 1: INFORMASI */}
+          {/* SECTION 1: DAYA TARIK */}
           <div className="space-y-3">
             <h3 className="text-sm sm:text-base font-serif font-bold text-brand-primary uppercase tracking-wider flex items-center gap-2">
-              <span>INFORMASI</span>
+              <span>DAYA TARIK</span>
             </h3>
             <div
-              className="guest-rich-text min-w-0 max-w-full text-xs sm:text-[13.5px] text-gray-600 font-normal leading-relaxed text-justify sm:text-left [&>p]:mb-3 [&>ul]:list-disc [&>ul]:pl-5 [&>ol]:list-decimal [&>ol]:pl-5"
+              className="text-xs sm:text-[13.5px] text-gray-600 font-normal leading-relaxed text-justify sm:text-left [&>p]:mb-3 [&>ul]:list-disc [&>ul]:pl-5 [&>ol]:list-decimal [&>ol]:pl-5"
               dangerouslySetInnerHTML={{ __html: destinationData.content }}
             />
+          </div>
+
+          {/* SECTION 2: YANG BISA DILIHAT (Container Background Brand BG #FFFCF5) */}
+          <div className="bg-brand-bg rounded-2xl p-5 sm:p-6 border border-brand-primary/15 space-y-4">
+            <h3 className="text-sm sm:text-base font-serif font-bold text-brand-primary uppercase tracking-wider flex items-center gap-2">
+              <span>YANG BISA DILIHAT</span>
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {(destinationData?.detail?.yangBisaDilihat || []).map((item, idx) => (
+                <div
+                  key={idx}
+                  className="bg-white rounded-xl p-3.5 border border-gray-200/80 shadow-2xs flex items-center gap-3"
+                >
+                  <div className="w-5 h-5 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-200/60">
+                    <Check size={12} strokeWidth={3} />
+                  </div>
+                  <span className="text-xs font-medium text-gray-800 leading-tight">
+                    {item}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* SECTION 3: CARA KE SANA (Numbered Steps) */}
+          <div className="space-y-4">
+            <h3 className="text-sm sm:text-base font-serif font-bold text-brand-primary uppercase tracking-wider flex items-center gap-2">
+              <span>CARA KE SANA</span>
+            </h3>
+
+            <div className="space-y-2.5">
+              {(destinationData?.detail?.caraKeSana || []).map((step, idx) => (
+                <div key={idx} className="flex items-start gap-3 text-xs sm:text-[13px] text-gray-600 leading-relaxed">
+                  <span className="w-5 h-5 rounded-full bg-brand-primary/10 text-brand-primary font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5 border border-brand-primary/25">
+                    {idx + 1}
+                  </span>
+                  <span>{step}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* SECTION 4: 2 KOLOM KOTAK KREM (WAKTU PERJALANAN & TIPS BERKUNJUNG) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Kotak Waktu Perjalanan */}
+            <div className="bg-brand-bg rounded-2xl p-5 border border-brand-primary/15 space-y-2 flex flex-col justify-between">
+              <div>
+                <h4 className="text-xs sm:text-sm font-serif font-bold text-brand-primary uppercase tracking-wider flex items-center gap-2">
+                  <Clock size={15} className="text-brand-gold" />
+                  <span>WAKTU PERJALANAN</span>
+                </h4>
+                <p className="text-xs text-gray-600 font-normal leading-relaxed mt-2">
+                  {destinationData?.detail?.waktuPerjalanan || "Belum tersedia pada informasi ini."}
+                </p>
+              </div>
+            </div>
+
+            {/* Kotak Tips Berkunjung */}
+            <div className="bg-brand-bg rounded-2xl p-5 border border-brand-primary/15 space-y-2 flex flex-col justify-between">
+              <div>
+                <h4 className="text-xs sm:text-sm font-serif font-bold text-brand-primary uppercase tracking-wider flex items-center gap-2">
+                  <Info size={15} className="text-brand-gold" />
+                  <span>TIPS BERKUNJUNG</span>
+                </h4>
+                <p className="text-xs text-gray-600 font-normal leading-relaxed mt-2">
+                  {destinationData?.detail?.tipsBerkunjung || "Belum tersedia pada informasi ini."}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* SECTION 5: QUOTE KUTIPAN KELAS DUNIA DENGAN GARIS MERAH BRAND PRIMARY */}
+          <div className="bg-brand-primary/5 rounded-2xl p-5 sm:p-6 border-l-4 border-brand-primary border-t border-r border-b border-brand-primary/15">
+            <p className="font-serif italic text-xs sm:text-sm text-brand-primary leading-relaxed text-center sm:text-left">
+              "{destinationData?.detail?.quote || "Belum tersedia pada informasi ini."}"
+            </p>
           </div>
 
           {/* SECTION 6: LOKASI TERKAIT (GOOGLE MAPS CARD) */}
@@ -191,6 +280,7 @@ const InfoTerkiniDetail: React.FC = () => {
       </main>
 
       {/* ─── 3. FOOTER ──────────────────────────────────────────────────────── */}
+      <Footer />
     </div>
   );
 };

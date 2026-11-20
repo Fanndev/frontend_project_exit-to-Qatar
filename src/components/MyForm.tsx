@@ -43,6 +43,8 @@ export interface FormFieldConfig {
   keyUpdate?: string;
   validate?: (value: FieldValue, allValues: FormValues) => string | null;
   serviceType?: "full_package" | "visa_only" | "";
+  preserveNumberText?: boolean;
+  step?: string;
 }
 
 interface DynamicFormProps {
@@ -51,6 +53,7 @@ interface DynamicFormProps {
   initialData?: FormValues | null;
   isLoading?: boolean;
   submitLabel?: string;
+  submitClassName?: string;
 }
 
 // ─── File Field with Preview ──────────────────────────────────────────────────
@@ -280,8 +283,8 @@ const SearchableSelect: React.FC<SearchableSelectProps> = ({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari opsi..."
               className="
-                flex-1 text-sm bg-transparent outline-none
-                text-slate-800 placeholder:text-slate-400
+                flex-1 text-sm !bg-transparent !border-0 !outline-none
+                text-slate-800 placeholder:text-slate-400 !p-0 !min-h-0 !shadow-none focus:!ring-0
               "
             />
             {search && (
@@ -338,6 +341,7 @@ export const MyForm: React.FC<DynamicFormProps> = ({
   initialData,
   isLoading,
   submitLabel,
+  submitClassName,
 }) => {
   const [formData, setFormData] = useState<FormValues>({});
   const [errors, setErrors] = useState<Record<string, string | null>>({});
@@ -426,7 +430,8 @@ export const MyForm: React.FC<DynamicFormProps> = ({
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
     const { name, value, type } = e.target;
-    updateField(name, type === "number" ? Number(value) : value);
+    const field = fields.find((item) => item.name === name);
+    updateField(name, type === "number" && !field?.preserveNumberText ? Number(value) : value);
   };
 
   const handleBlur = (name: string) => {
@@ -619,6 +624,7 @@ export const MyForm: React.FC<DynamicFormProps> = ({
                     id={field.name}
                     name={field.name}
                     type={field.type}
+                    step={field.step}
                     placeholder={field.placeholder}
                     value={(formData[field.name] as string | number) || ""}
                     onChange={handleChange}
@@ -642,6 +648,7 @@ export const MyForm: React.FC<DynamicFormProps> = ({
             w-full md:w-auto min-w-44 h-10 gap-2 text-sm font-semibold rounded-lg
             shadow-sm transition-all duration-150
             ${isEdit ? "bg-slate-800 hover:bg-slate-900" : "bg-emerald-500 hover:bg-emerald-600"}
+            ${submitClassName ?? ""}
             disabled:opacity-60 disabled:cursor-not-allowed
           `}
         >

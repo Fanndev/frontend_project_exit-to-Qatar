@@ -118,6 +118,7 @@ export default function NewJamaahForm({ onCancel }: { onCancel: () => void }) {
           >
             <option value="full_package">Full Package</option>
             <option value="visa_only">Visa Only</option>
+            <option value="reactivation_visa">Reactivation Visa</option>
           </select>
         </FormField>
         
@@ -125,8 +126,12 @@ export default function NewJamaahForm({ onCancel }: { onCancel: () => void }) {
           <select value={formData.package} onChange={(e) => setFormData(prev => ({...prev, package: e.target.value, variant: ""}))} className={selectCls} required>
             <option value="">-- Pilih Paket --</option>
             {packagesList
-              .filter(p => formData.service_type !== "visa_only" || ((p as any).visa_price && Number((p as any).visa_price) > 0))
-              .map(p => (
+              .filter((p: any) => {
+                if (formData.service_type === "visa_only") return p.has_visa_only || p.package_type === "visa_only" || (p.visa_price && Number(p.visa_price) > 0);
+                if (formData.service_type === "reactivation_visa") return p.package_type === "reactivation_visa";
+                return p.package_type === "full_package" || (!p.has_visa_only && p.package_type !== "visa_only" && p.package_type !== "reactivation_visa" && p.package_type !== "land_arrangement");
+              })
+              .map((p: any) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
           </select>

@@ -49,9 +49,6 @@ function BusStatusBadge({ status }: { status: string }) {
           : "bg-red-100 text-red-700 border border-red-300",
       ].join(" ")}
     >
-      <span
-        className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-emerald-500" : "bg-red-500"}`}
-      />
       {isActive ? "Aktif" : "Dibatalkan"}
     </span>
   );
@@ -686,7 +683,7 @@ export default function AdminBusPage() {
               </div>
               <button
                 onClick={handleClearPackageFilter}
-                className="flex items-center gap-1 text-sm text-white font-medium hover:underline shrink-0"
+                className="flex min-h-11 items-center gap-1 text-sm text-indigo-800 font-semibold hover:underline shrink-0"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Tampilkan semua bus
@@ -710,13 +707,13 @@ export default function AdminBusPage() {
             <div className="flex gap-2 w-full md:w-auto shrink-0 justify-end">
               <Button
                 onClick={() => navigate(packageFilterId ? `/admin/buses/form?package=${packageFilterId}&packageName=${encodeURIComponent(packageFilterName)}` : "/admin/buses/form")}
-                className="bg-[#7a1f1f] hover:bg-[#631818] text-white font-bold"
+                className="min-h-11 px-4 text-sm bg-[#7a1f1f] hover:bg-[#631818] text-white font-bold"
               >
                 <Plus className="w-4 h-4 mr-1.5" /> Tambah Bus
               </Button>
               <Button
                 onClick={() => setIsBulkModalOpen(true)}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                className="min-h-11 px-4 text-sm bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
               >
                 <Plus className="w-4 h-4 mr-1.5" /> Tambah Banyak Bus
               </Button>

@@ -45,6 +45,7 @@ function FormField({ label, required, colSpan, children }: {
 
 const inputCls = "w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#7a1f1f] focus:ring-2 focus:ring-[#7a1f1f]/15 transition-all";
 const selectCls = `${inputCls} bg-white`;
+const fileInputCls = "block w-full min-h-11 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[#7a1f1f]/10 file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-[#7a1f1f] hover:file:bg-[#7a1f1f]/15 focus-visible:outline-2 focus-visible:outline-[#7a1f1f] cursor-pointer file:cursor-pointer";
 
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 
@@ -78,6 +79,12 @@ export default function CustomerForm() {
     seat_number: "",
     status: "",
     can_edit_data: false,
+    flight_number: "",
+    flight_origin: "CGK",
+    flight_destination: "JED",
+    visa_flight_departure_at: "",
+    booked_duration_days: "30",
+    include_hotel_aziziyyah: false,
   });
 
   const [passportPhotoFile, setPassportPhotoFile] = useState<File | null>(null);
@@ -131,6 +138,12 @@ export default function CustomerForm() {
           seat_number: raw.seat_number ? String(raw.seat_number) : "",
           status: raw.status ?? "",
           can_edit_data: raw.can_edit_data ?? false,
+          flight_number: raw.flight_number ?? "",
+          flight_origin: raw.flight_origin ?? "CGK",
+          flight_destination: raw.flight_destination ?? "JED",
+          visa_flight_departure_at: raw.visa_flight_departure_at ? String(raw.visa_flight_departure_at).slice(0, 16) : "",
+          booked_duration_days: raw.booked_duration_days ? String(raw.booked_duration_days) : "30",
+          include_hotel_aziziyyah: !!raw.include_hotel_aziziyyah,
         });
         if (raw.passport_photo) setExistingPassportUrl(raw.passport_photo);
         if (raw.ktp_photo) setExistingKtpUrl(raw.ktp_photo);
@@ -145,11 +158,9 @@ export default function CustomerForm() {
 
     // Validations
     if (!formData.full_name.trim()) { toast.error("Nama lengkap wajib diisi."); return; }
-    if (!formData.ktp_number || formData.ktp_number.length !== 16) { toast.error("Nomor KTP harus 16 digit."); return; }
+    if ((!id || formData.ktp_number) && !/^\d{16}$/.test(formData.ktp_number)) { toast.error("NIK sesuai KTP wajib berisi 16 digit."); return; }
     if (!formData.phone.trim()) { toast.error("Nomor HP wajib diisi."); return; }
-    if (!formData.email.trim()) { toast.error("Email wajib diisi."); return; }
     if (!formData.passport_number.trim()) { toast.error("Nomor Paspor wajib diisi."); return; }
-    if (!formData.emergency_contact_indonesia.trim()) { toast.error("Kontak darurat Indonesia wajib diisi."); return; }
 
     setIsLoading(true);
     try {
@@ -185,13 +196,14 @@ export default function CustomerForm() {
 
   return (
     <AdminLayout>
-      <div className="container mx-auto py-8 max-w-4xl">
+      <div className="container mx-auto py-1 max-w-4xl">
 
         {/* Header */}
-        <div className="flex items-center justify-between gap-4 mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <button
+            type="button"
             onClick={() => navigate(-1)}
-            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#7a1f1f] transition-colors"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:border-[#7a1f1f]/30 hover:text-[#7a1f1f] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             Kembali
@@ -202,9 +214,10 @@ export default function CustomerForm() {
           </div>
           <Button
             type="button"
+            size="lg"
             onClick={handleSubmit}
             disabled={isLoading}
-            className="gap-2 bg-[#7a1f1f] hover:bg-[#651818] text-white px-5"
+            className="h-11 gap-2 rounded-xl bg-[#7a1f1f] hover:bg-[#651818] text-white px-5 text-sm font-bold"
           >
             {isLoading ? (
               <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -220,15 +233,16 @@ export default function CustomerForm() {
           {/* Section: Informasi Paket */}
           <FormSection title="Informasi Paket" icon={<Bus className="w-4 h-4" />}>
             <FormField label="Paket" required colSpan>
-              <select className={selectCls} value={formData.package} onChange={e => set("package", e.target.value)}>
+              <select className={selectCls} value={formData.package} onChange={e => set("package", e.target.value)} disabled={!!id}>
                 <option value="">-- Pilih Paket --</option>
                 {packagesList.map(p => (
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
               </select>
+              {id && <p className="mt-1 text-xs text-slate-500">Gunakan tindakan Pindah Paket agar tarif invoice dan alokasi kursi ikut diperbarui.</p>}
             </FormField>
             <FormField label="Tipe Layanan">
-              <select className={selectCls} value={formData.service_type} onChange={e => set("service_type", e.target.value)}>
+              <select className={selectCls} value={formData.service_type} onChange={e => set("service_type", e.target.value)} disabled={!!id}>
                 <option value="">-- Pilih Tipe --</option>
                 <option value="full_package">Full Paket</option>
                 <option value="visa_only">Visa Only</option>
@@ -241,7 +255,9 @@ export default function CustomerForm() {
                 placeholder="Nomor kursi (opsional)"
                 value={formData.seat_number}
                 onChange={e => set("seat_number", e.target.value)}
+                disabled={!!id}
               />
+              {id && <p className="mt-1 text-xs text-slate-500">Pindahkan kursi melalui tindakan Pindah Bus & Kursi.</p>}
             </FormField>
           </FormSection>
 
@@ -256,7 +272,7 @@ export default function CustomerForm() {
                 onChange={e => set("full_name", e.target.value)}
               />
             </FormField>
-            <FormField label="Nomor KTP (NIK)" required>
+            <FormField label="Nomor KTP (NIK)" required={!id}>
               <input
                 type="text"
                 maxLength={16}
@@ -310,34 +326,10 @@ export default function CustomerForm() {
             </FormField>
             {id && (
               <FormField label="Status Keberangkatan / Approval">
-                <select
-                  className={selectCls}
-                  value={formData.status}
-                  onChange={e => set("status", e.target.value)}
-                >
-                  {formData.service_type === "full_package" ? (
-                    <>
-                      <option value="pending_approval">Menunggu Persetujuan</option>
-                      <option value="registered">Disetujui (Approve)</option>
-                      <option value="rejected">Ditolak (Reject)</option>
-                      <option value="cancelled">Batal Keberangkatan</option>
-                    </>
-                  ) : (
-                    <>
-                      <option value="pending_approval">Menunggu Persetujuan</option>
-                      <option value="registered">Disetujui (Approve)</option>
-                      <option value="manasik">Manasik</option>
-                      <option value="active">Aktif</option>
-                      <option value="inactive">Tidak Aktif</option>
-                      <option value="departed">Sudah Berangkat</option>
-                      <option value="returned">Sudah Pulang</option>
-                      <option value="cancelled">Batal Keberangkatan</option>
-                      <option value="blacklist">Blacklist</option>
-                      <option value="switched">Switched</option>
-                      <option value="rejected">Ditolak (Reject)</option>
-                    </>
-                  )}
-                </select>
+                <div className={`${inputCls} flex items-center bg-slate-50 text-slate-600`}>
+                  {formData.status.replaceAll("_", " ") || "Belum ditentukan"}
+                </div>
+                <p className="mt-1 text-xs text-slate-500">Persetujuan, pembatalan, dan penolakan dilakukan melalui tindakan pada detail jamaah.</p>
               </FormField>
             )}
             <FormField label="Akses Ubah Data di Tracker">
@@ -364,7 +356,7 @@ export default function CustomerForm() {
                 onChange={e => set("phone", e.target.value.replace(/\D/g, ""))}
               />
             </FormField>
-            <FormField label="Email" required>
+            <FormField label="Email">
               <input
                 type="email"
                 className={inputCls}
@@ -433,7 +425,7 @@ export default function CustomerForm() {
                 onChange={e => set("saudi_address", e.target.value)}
               />
             </FormField>
-            <FormField label="Kontak Darurat Indonesia" required colSpan>
+            <FormField label="Kontak Darurat Indonesia" colSpan>
               <input
                 type="tel"
                 className={inputCls}
@@ -441,6 +433,70 @@ export default function CustomerForm() {
                 value={formData.emergency_contact_indonesia}
                 onChange={e => set("emergency_contact_indonesia", e.target.value.replace(/\D/g, ""))}
               />
+            </FormField>
+          </FormSection>
+
+          {/* Section: Penerbangan & Pengurusan Visa */}
+          <FormSection title="Jadwal Penerbangan & Layanan Visa" icon={<Globe className="w-4 h-4" />}>
+            <FormField label="Tanggal & Jam Penerbangan">
+              <input
+                type="datetime-local"
+                className={inputCls}
+                value={formData.visa_flight_departure_at}
+                onChange={e => set("visa_flight_departure_at", e.target.value)}
+              />
+            </FormField>
+            <FormField label="Nomor Penerbangan (Flight Number)">
+              <input
+                type="text"
+                className={inputCls}
+                placeholder="Contoh: GA123 / SV819"
+                value={formData.flight_number}
+                onChange={e => set("flight_number", e.target.value.toUpperCase())}
+              />
+            </FormField>
+            <FormField label="Rute Asal (Origin)">
+              <input
+                type="text"
+                className={inputCls}
+                placeholder="CGK"
+                value={formData.flight_origin}
+                onChange={e => set("flight_origin", e.target.value.toUpperCase())}
+              />
+            </FormField>
+            <FormField label="Rute Tujuan (Destination)">
+              <input
+                type="text"
+                className={inputCls}
+                placeholder="JED"
+                value={formData.flight_destination}
+                onChange={e => set("flight_destination", e.target.value.toUpperCase())}
+              />
+            </FormField>
+            <FormField label="Durasi Varian Visa">
+              <select
+                className={selectCls}
+                value={formData.booked_duration_days}
+                onChange={e => set("booked_duration_days", e.target.value)}
+              >
+                {[9, 12, 16, 30, 60, 90].map(dur => (
+                  <option key={dur} value={String(dur)}>{dur} Hari</option>
+                ))}
+              </select>
+            </FormField>
+            <FormField label="Akomodasi Hotel Aziziyyah">
+              <label className="flex items-start gap-2.5 cursor-pointer mt-2">
+                <input
+                  type="checkbox"
+                  className="w-4 h-4 text-[#7a1f1f] rounded border-gray-300 focus:ring-[#7a1f1f] mt-0.5"
+                  checked={formData.include_hotel_aziziyyah}
+                  onChange={e => setFormData(p => ({ ...p, include_hotel_aziziyyah: e.target.checked }))}
+                />
+                <div>
+                  <span className="text-sm font-semibold text-slate-700 block">Include Hotel Aziziyyah</span>
+                  <span className="text-xs text-slate-400 block">Biaya dinamis menyesuaikan event/musim di Arab Saudi</span>
+                </div>
+              </label>
             </FormField>
           </FormSection>
 
@@ -457,7 +513,7 @@ export default function CustomerForm() {
                 <input
                   type="file"
                   accept="image/*"
-                  className="block w-full text-sm text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#7a1f1f]/5 file:text-[#7a1f1f] hover:file:bg-[#7a1f1f]/10 cursor-pointer"
+                  className={fileInputCls}
                   onChange={e => setPassportPhotoFile(e.target.files?.[0] ?? null)}
                 />
               </div>
@@ -473,7 +529,7 @@ export default function CustomerForm() {
                 <input
                   type="file"
                   accept="image/*"
-                  className="block w-full text-sm text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#7a1f1f]/5 file:text-[#7a1f1f] hover:file:bg-[#7a1f1f]/10 cursor-pointer"
+                  className={fileInputCls}
                   onChange={e => setKtpPhotoFile(e.target.files?.[0] ?? null)}
                 />
               </div>
@@ -498,7 +554,7 @@ export default function CustomerForm() {
                 <input
                   type="file"
                   accept="application/pdf"
-                  className="block w-full text-sm text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#7a1f1f]/5 file:text-[#7a1f1f] hover:file:bg-[#7a1f1f]/10 cursor-pointer"
+                  className={fileInputCls}
                   onChange={e => setVisaDocumentFile(e.target.files?.[0] ?? null)}
                 />
               </div>
@@ -520,7 +576,7 @@ export default function CustomerForm() {
                 <input
                   type="file"
                   accept="application/pdf"
-                  className="block w-full text-sm text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#7a1f1f]/5 file:text-[#7a1f1f] hover:file:bg-[#7a1f1f]/10 cursor-pointer"
+                  className={fileInputCls}
                   onChange={e => setTicketDocumentFile(e.target.files?.[0] ?? null)}
                 />
               </div>
@@ -528,11 +584,12 @@ export default function CustomerForm() {
           </FormSection>
 
           {/* Bottom action */}
-          <div className="flex justify-end pt-2 pb-8">
+          <div className="flex justify-stretch sm:justify-end pt-2 pb-8">
             <Button
               type="submit"
+              size="lg"
               disabled={isLoading}
-              className="gap-2 bg-[#7a1f1f] hover:bg-[#651818] text-white px-8 py-3 text-sm font-bold"
+              className="h-11 w-full sm:w-auto gap-2 rounded-xl bg-[#7a1f1f] hover:bg-[#651818] text-white px-8 text-sm font-bold"
             >
               {isLoading ? (
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

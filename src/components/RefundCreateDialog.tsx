@@ -1,137 +1,61 @@
-import { useState, useEffect } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./ui/dialog";
+import { useEffect, useState } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
 import api from "../services/axios";
 import { toast } from "react-toastify";
+import { currencyPayload, invoiceCurrency, invoiceMoney } from "../features/admin-finance/adminFinance";
 
-export function RefundCreateDialog({
-  open,
-  onOpenChange,
-  onSuccess,
-  initialInvoice = "",
-}: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  onSuccess: () => void;
-  initialInvoice?: string;
+type RefundInvoice = { id?: number; invoice_number?: string; currency?: unknown; remaining_amount?: string | number };
+
+export function RefundCreateDialog({ open, onOpenChange, onSuccess, initialInvoice, signal, mode = "request" }: {
+  open: boolean; onOpenChange: (v: boolean) => void; onSuccess: () => void; initialInvoice?: RefundInvoice | null;
+  signal?: AbortSignal; mode?: "request" | "case";
 }) {
   const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState({
-    invoice: initialInvoice,
-    reason_type: "changed_mind",
-    reason: "",
-    refund_method: "bank_transfer",
-    bank_account_info: "",
-  });
+  const [invoiceId, setInvoiceId] = useState("");
+  const [reason, setReason] = useState("");
+  const [refundAmount, setRefundAmount] = useState("");
+  const [notes, setNotes] = useState("");
+  const currency = invoiceCurrency(initialInvoice ?? {});
 
   useEffect(() => {
-    if (open) {
-      setFormData(prev => ({ ...prev, invoice: initialInvoice }));
-    }
-  }, [open, initialInvoice]);
+    if (!open) return;
+    setInvoiceId(initialInvoice?.id ? String(initialInvoice.id) : "");
+    setReason(""); setRefundAmount(""); setNotes("");
+  }, [open, initialInvoice?.id]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      setLoading(true);
-      await api.post("/v1/admin/refunds/", formData);
-      onSuccess();
-      onOpenChange(false);
-      setFormData({ invoice: "", reason_type: "changed_mind", reason: "", refund_method: "bank_transfer", bank_account_info: "" });
-      toast.success("Pengajuan refund berhasil dibuat");
-    } catch (error: any) {
-      console.error(error);
-      toast.error(error.response?.data?.message || "Gagal membuat pengajuan refund");
-    } finally {
-      setLoading(false);
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!/^\d+$/.test(invoiceId) || (mode === "request" && (!/^\d+(?:\.\d{1,2})?$/.test(refundAmount) || Number(refundAmount) <= 0))) {
+      toast.error(mode === "case" ? "ID invoice wajib valid." : "ID invoice dan nominal refund wajib valid."); return;
     }
+    if (initialInvoice && !currency) {
+      toast.error("Mata uang invoice belum terverifikasi. Hubungi petugas."); return;
+    }
+    setLoading(true);
+    try {
+      const base = mode === "case"
+        ? { invoice_id: Number(invoiceId), reason, additional_details: notes || undefined }
+        : { invoice_id: Number(invoiceId), reason, refund_amount: refundAmount, notes: notes || undefined };
+      await api.post(mode === "case" ? "/v1/admin/refunds/" : "/v1/payment/refund-requests/", currencyPayload(initialInvoice ?? {}, base) ?? base, { signal });
+      if (signal?.aborted) return;
+      toast.success("Pengajuan refund berhasil dibuat."); onSuccess(); onOpenChange(false);
+    } catch (error: any) {
+      if (signal?.aborted) return;
+      toast.error(error.response?.data?.detail || error.response?.data?.message || "Gagal membuat pengajuan refund.");
+    } finally { setLoading(false); }
   };
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle>Create Manual Refund</DialogTitle>
-          <DialogDescription>
-            Buat pengajuan refund baru untuk jamaah berdasarkan Nomor Invoice.
-          </DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Nomor Invoice</label>
-            <input
-              type="text"
-              required
-              placeholder="Contoh: INV-20260408-C0B8EE"
-              className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7a1f1f]/20 focus:border-[#7a1f1f] bg-slate-50"
-              value={formData.invoice}
-              onChange={(e) => setFormData({ ...formData, invoice: e.target.value })}
-              readOnly={!!initialInvoice}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Tipe Alasan</label>
-            <select
-              className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7a1f1f]/20 focus:border-[#7a1f1f]"
-              value={formData.reason_type}
-              onChange={(e) => setFormData({ ...formData, reason_type: e.target.value })}
-            >
-              <option value="changed_mind">Berubah Pikiran</option>
-              <option value="delivery_issue">Kendala Keberangkatan / Visa</option>
-              <option value="other">Lainnya</option>
-            </select>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Detail Alasan</label>
-            <textarea
-              required
-              rows={3}
-              className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7a1f1f]/20 focus:border-[#7a1f1f]"
-              value={formData.reason}
-              onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Metode Pengembalian</label>
-            <select
-              className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7a1f1f]/20 focus:border-[#7a1f1f]"
-              value={formData.refund_method}
-              onChange={(e) => setFormData({ ...formData, refund_method: e.target.value })}
-            >
-              <option value="bank_transfer">Transfer Bank</option>
-              <option value="store_credit">Saldo / Reschedule</option>
-              <option value="original_payment">Metode Pembayaran Asli</option>
-            </select>
-          </div>
-
-          {formData.refund_method === "bank_transfer" && (
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">Info Rekening</label>
-              <textarea
-                required
-                rows={2}
-                placeholder="Contoh: BCA 123456789 a/n Budi Santoso"
-                className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#7a1f1f]/20 focus:border-[#7a1f1f]"
-                value={formData.bank_account_info}
-                onChange={(e) => setFormData({ ...formData, bank_account_info: e.target.value })}
-              />
-            </div>
-          )}
-
-          <div className="flex justify-end gap-2 pt-4">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="bg-slate-600 text-white hover:bg-slate-700 hover:text-white border-0">
-              Batal
-            </Button>
-            <Button type="submit" disabled={loading} className="bg-[#7a1f1f] hover:bg-[#651818] text-white">
-              {loading ? "Menyimpan..." : "Buat Refund"}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
+  return <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogContent className="sm:max-w-[500px]">
+      <DialogHeader><DialogTitle>Buat Pengajuan Refund</DialogTitle><DialogDescription>{mode === "case" ? "Pengajuan ini akan tampil pada daftar Refund. Dana terverifikasi menjadi dasar nominal saat keputusan refund diproses." : "Nominal dan mata uang harus sama dengan invoice asal."}</DialogDescription></DialogHeader>
+      <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+        <div className="space-y-1"><label className="text-sm font-medium text-gray-700">ID Invoice</label><input required inputMode="numeric" className="w-full px-3 py-2 border rounded-lg" value={invoiceId} readOnly={!!initialInvoice?.id} onChange={(event) => setInvoiceId(event.target.value)} />{initialInvoice && <p className="text-xs text-gray-500">{initialInvoice.invoice_number} · {currency || "Mata uang belum terverifikasi"}</p>}</div>
+        {mode === "request" && <div className="space-y-1"><label className="text-sm font-medium text-gray-700">Nominal Refund</label><input required inputMode="decimal" placeholder="Contoh: 1500.00" className="w-full px-3 py-2 border rounded-lg" value={refundAmount} onChange={(event) => setRefundAmount(event.target.value)} />{initialInvoice?.remaining_amount !== undefined && <p className="text-xs text-gray-500">Sisa invoice: {invoiceMoney(initialInvoice, initialInvoice.remaining_amount)}</p>}</div>}
+        <div className="space-y-1"><label className="text-sm font-medium text-gray-700">Alasan</label><textarea required rows={3} className="w-full px-3 py-2 border rounded-lg" value={reason} onChange={(event) => setReason(event.target.value)} /></div>
+        <div className="space-y-1"><label className="text-sm font-medium text-gray-700">Catatan (opsional)</label><textarea rows={2} className="w-full px-3 py-2 border rounded-lg" value={notes} onChange={(event) => setNotes(event.target.value)} /></div>
+        <div className="flex justify-end gap-2 pt-2"><Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Batal</Button><Button type="submit" disabled={loading} className="bg-[#7a1f1f] hover:bg-[#651818] text-white">{loading ? "Menyimpan..." : "Buat Refund"}</Button></div>
+      </form>
+    </DialogContent>
+  </Dialog>;
 }

@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import LoadingPage from "../components/LoadingPage";
 import {
   HomePage,
   AdminLoginPage,
@@ -13,8 +12,6 @@ import {
   AdminDestinasi,
   AdminDestinasiForm,
   AdminDestinasiDetail,
-  AdminInvoice,
-  AdminInvoiceForm,
   AdminCustomer,
   AdminCustomerForm,
   AdminAddJamaah,
@@ -23,7 +20,6 @@ import {
   AdminBus,
   AdminBusDetail,
   AdminBusForm,
-  AdminInvoiceDetail,
   AdminPayment,
   AdminDeparture,
   AdminDepartureDetail,
@@ -50,21 +46,26 @@ import {
   AdminWavesPage,
   PackagePaymentPage,
   AdminThirdParty,
+  AdminFeedback,
+  GuestFeedback,
 } from "./pages";
-import { MyPage } from "../pages/TestComponent";
 import NotFoundPage from "../pages/error/404";
 import AdminSettings from "../pages/admin/sections/settings/page";
-import GuestLayout from "../layouts/GuestLayout";
+import { AdminRouteGuard } from "../features/admin-navigation/AdminRouteGuard";
+import { LegacyInvoiceRedirect } from "../features/admin-finance/LegacyInvoiceRedirect";
+import ScrollToTop from "../components/ScrollToTop";
+import RouteLoadingIndicator from "../components/RouteLoadingIndicator";
 import PolicyPage from "../pages/guest/PolicyPage";
 
 export default function Router() {
   return (
     <BrowserRouter>
-      <Suspense fallback={<LoadingPage />}>
+      <ScrollToTop />
+      <Suspense fallback={<RouteLoadingIndicator />}>
         <Routes>
           <>
-            <Route element={<GuestLayout />}>
             <Route path="/" element={<HomePage />} />
+            <Route path="/pesan-dan-kesan" element={<GuestFeedback />} />
             <Route path="/jadwal-bus" element={<JadwalBusPage />} />
             <Route path="/infoterkini" element={<InfoTerkiniPage />} />
             <Route path="/infoterkini/:id" element={<InfoTerkiniDetailPage />} />
@@ -76,17 +77,16 @@ export default function Router() {
             <Route path="/payment-status" element={<PaymentStatusPage />} />
             <Route path="/check-in" element={<CheckInPage />} />
             <Route path="/tentang-kami" element={<TentangKamiPage />} />
+            <Route path="/syarat-ketentuan" element={<PolicyPage kind="terms" />} />
+            <Route path="/kebijakan-privasi" element={<PolicyPage kind="privacy" />} />
+            <Route path="/kebijakan-pembatalan" element={<PolicyPage kind="cancellation" />} />
             <Route path="/refund" element={<RefundPage />} />
             <Route path="/daftar-visa" element={<VisaRegistrationPage />} />
             <Route path="/visa-payment/:id" element={<VisaPaymentPage />} />
             <Route path="/package-payment/:invoice" element={<PackagePaymentPage />} />
-            <Route path="/syarat-ketentuan" element={<PolicyPage kind="terms" />} />
-            <Route path="/kebijakan-privasi" element={<PolicyPage kind="privacy" />} />
-            <Route path="/kebijakan-pembatalan" element={<PolicyPage kind="cancellation" />} />
-            </Route>
-            <Route path="/testc" element={<MyPage />} />
             <Route path="/admin">
               <Route path="login" element={<AdminLoginPage />} />
+              <Route element={<AdminRouteGuard />}>
               <Route path="dashboard" element={<AdminDashboard />} />
               {/* STAFF ROUTES */}
               <Route path="staffs" element={<AdminStaff />} />
@@ -101,9 +101,9 @@ export default function Router() {
               <Route path="infoterkini/form" element={<AdminDestinasiForm />} />
               <Route path="infoterkini/:id" element={<AdminDestinasiDetail />} />
               {/* INVOICE ROUTES */}
-              <Route path="invoices" element={<AdminInvoice />} />
-              <Route path="invoices/form" element={<AdminInvoiceForm />} />
-              <Route path="invoices/:id" element={<AdminInvoiceDetail />} />
+              <Route path="invoices" element={<LegacyInvoiceRedirect />} />
+              <Route path="invoices/form" element={<LegacyInvoiceRedirect />} />
+              <Route path="invoices/:id" element={<LegacyInvoiceRedirect />} />
               {/* CUSTOMER ROUTES */}
               <Route path="customers" element={<AdminCustomer />} />
               <Route path="customers/add" element={<AdminAddJamaah />} />
@@ -118,6 +118,7 @@ export default function Router() {
               <Route path="refunds" element={<AdminRefund />} />
               {/* REPORT ROUTES */}
               <Route path="reports" element={<AdminReports />} />
+              <Route path="feedback" element={<AdminFeedback />} />
               {/* BUS ROUTES */}
               <Route path="buses" element={<AdminBus />} />
               <Route path="buses/form" element={<AdminBusForm />} />
@@ -135,6 +136,7 @@ export default function Router() {
               {/* THIRD PARTY CONFIG ROUTES */}
               <Route path="third-party" element={<AdminThirdParty />} />
               <Route path="settings" element={<AdminSettings />} />
+              </Route>
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </>

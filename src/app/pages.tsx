@@ -3,24 +3,99 @@ import { lazy } from "react";
 //
 export const NotFoundPage = lazy(() => import("./../pages/error/404"));
 
-// Guest Pages
-export const HomePage = lazy(() => import("./../pages/guest/Home"));
-export const JadwalBusPage = lazy(() => import("./../pages/guest/JadwalBus"));
-export const InfoTerkiniPage = lazy(() => import("./../pages/guest/InfoTerkini"));
-export const InfoTerkiniDetailPage = lazy(() => import("./../pages/guest/InfoTerkiniDetail"));
-export const CalculatorPage = lazy(() => import("./../pages/guest/CalculatorPage"));
-export const KontakPage = lazy(() => import("./../pages/guest/Kontak"));
-export const RegisterPage = lazy(() => import("./../pages/guest/RegisterPage"));
-export const InvoiceDetailPage = lazy(() => import("./../pages/guest/InvoiceDetailPage"));
-export const PaymentStatusPage = lazy(() => import("./../pages/guest/PaymentStatusPage"));
-export const CheckInPage = lazy(() => import("./../pages/guest/CheckInPage"));
-export const TentangKamiPage = lazy(() => import("./../pages/guest/TentangKami"));
-export const RefundPage = lazy(() => import("./../pages/guest/RefundPage"));
-export const VisaRegistrationPage = lazy(() => import("./../pages/guest/VisaRegistrationPage"));
-export const VisaPaymentPage = lazy(() => import("./../pages/guest/VisaPaymentPage"));
-export const PackagePaymentPage = lazy(
-  () => import("../pages/guest/PackagePaymentPage"),
-);
+// Guest Page Loaders (Prefetchable)
+const loadHome = () => import("./../pages/guest/Home");
+const loadJadwalBus = () => import("./../pages/guest/JadwalBus");
+const loadInfoTerkini = () => import("./../pages/guest/InfoTerkini");
+const loadInfoTerkiniDetail = () => import("./../pages/guest/InfoTerkiniDetail");
+const loadCalculator = () => import("./../pages/guest/CalculatorPage");
+const loadKontak = () => import("./../pages/guest/Kontak");
+const loadRegister = () => import("./../pages/guest/RegisterPage");
+const loadInvoiceDetail = () => import("./../pages/guest/InvoiceDetailPage");
+const loadPaymentStatus = () => import("./../pages/guest/PaymentStatusPage");
+const loadCheckIn = () => import("./../pages/guest/CheckInPage");
+const loadTentangKami = () => import("./../pages/guest/TentangKami");
+const loadRefund = () => import("./../pages/guest/RefundPage");
+const loadVisaRegistration = () => import("./../pages/guest/VisaRegistrationPage");
+const loadVisaPayment = () => import("./../pages/guest/VisaPaymentPage");
+const loadPackagePayment = () => import("../pages/guest/PackagePaymentPage");
+
+export const HomePage = lazy(loadHome);
+export const JadwalBusPage = lazy(loadJadwalBus);
+export const InfoTerkiniPage = lazy(loadInfoTerkini);
+export const InfoTerkiniDetailPage = lazy(loadInfoTerkiniDetail);
+export const CalculatorPage = lazy(loadCalculator);
+export const KontakPage = lazy(loadKontak);
+export const RegisterPage = lazy(loadRegister);
+export const InvoiceDetailPage = lazy(loadInvoiceDetail);
+export const PaymentStatusPage = lazy(loadPaymentStatus);
+export const CheckInPage = lazy(loadCheckIn);
+export const TentangKamiPage = lazy(loadTentangKami);
+export const RefundPage = lazy(loadRefund);
+export const VisaRegistrationPage = lazy(loadVisaRegistration);
+export const VisaPaymentPage = lazy(loadVisaPayment);
+export const PackagePaymentPage = lazy(loadPackagePayment);
+
+/**
+ * Prefetch target route code chunk before user clicks
+ */
+export const prefetchRoute = (path: string) => {
+  const cleanPath = path.toLowerCase().split("?")[0];
+  switch (cleanPath) {
+    case "/":
+    case "beranda":
+      loadHome();
+      break;
+    case "/jadwal-bus":
+    case "jadwal-bus":
+      loadJadwalBus();
+      loadRegister();
+      break;
+    case "/calculator":
+    case "/lacak-visa":
+    case "calculator":
+      loadCalculator();
+      break;
+    case "/infoterkini":
+    case "info terkini":
+      loadInfoTerkini();
+      break;
+    case "/kontak":
+    case "kontak":
+      loadKontak();
+      break;
+    case "/register":
+      loadRegister();
+      break;
+    case "/tentang-kami":
+      loadTentangKami();
+      break;
+    default:
+      break;
+  }
+};
+
+/**
+ * Prefetch all primary guest routes during idle time
+ */
+export const prefetchAllGuestRoutes = () => {
+  if (typeof window === "undefined") return;
+
+  const prefetch = () => {
+    loadHome();
+    loadJadwalBus();
+    loadCalculator();
+    loadInfoTerkini();
+    loadKontak();
+    loadRegister();
+  };
+
+  if ("requestIdleCallback" in window) {
+    (window as any).requestIdleCallback(prefetch, { timeout: 3000 });
+  } else {
+    setTimeout(prefetch, 1200);
+  }
+};
 
 export const AdminBlacklist = lazy(
   () => import("../pages/admin/sections/blacklist/page"),
@@ -69,17 +144,6 @@ export const AdminDestinasiDetail = lazy(
   () => import("../pages/admin/sections/destinasi/detail"),
 );
 
-// Admin/Invoices
-export const AdminInvoice = lazy(
-  () => import("../pages/admin/sections/invoices/page"),
-);
-export const AdminInvoiceForm = lazy(
-  () => import("../pages/admin/sections/invoices/form"),
-);
-export const AdminInvoiceDetail = lazy(
-  () => import("../pages/admin/sections/invoices/detail"),
-);
-
 // Admin/Customers
 export const AdminCustomer = lazy(
   () => import("../pages/admin/sections/customers/page"),
@@ -116,6 +180,11 @@ export const AdminRefund = lazy(
 export const AdminReports = lazy(
   () => import("../pages/admin/sections/reports/page"),
 );
+
+export const AdminFeedback = lazy(
+  () => import("../pages/admin/sections/feedback/page"),
+);
+export const GuestFeedback = lazy(() => import('../pages/guest/FeedbackPage'));
 
 // Admin/Buses
 export const AdminBus = lazy(() => import("../pages/admin/sections/bus/page"));

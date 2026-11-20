@@ -25,7 +25,7 @@ import {
 import { MyTable } from "../../../../components/MyTable";
 import type { ColumnConfig } from "../../../../types/table";
 import { formatDate } from "../../../../utils/formatDate";
-import { formatRupiah } from "../../../../utils/formatRupiah";
+import { invoiceCurrency, invoiceMoney } from "../../../../features/admin-finance/adminFinance";
 import { toast } from "react-toastify";
 import { CustomSelect } from "../../../../components/ui/custom-select";
 import {
@@ -90,6 +90,9 @@ export default function DepartureDetail() {
   const [totalJamaah, setTotalJamaah] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [exporting, setExporting] = useState(false);
+  const [passportExportOpen, setPassportExportOpen] = useState(false);
+  const [passportVariantId, setPassportVariantId] = useState("");
+  const [exportingPassports, setExportingPassports] = useState(false);
   const [selectedBusId, setSelectedBusId] = useState("");
   const [selectedReadiness, setSelectedReadiness] = useState("");
   const [selectedCheckInStatus, setSelectedCheckInStatus] = useState("");
@@ -304,6 +307,57 @@ export default function DepartureDetail() {
     }
   };
 
+  const handleExportPassports = async () => {
+    if (!id || !passportVariantId || exportingPassports) return;
+    const variant = packageData?.variants?.find((item: any) => String(item.id) === passportVariantId);
+    if (!variant) {
+      toast.error("Pilih variant paket yang tersedia terlebih dahulu.");
+      return;
+    }
+    setExportingPassports(true);
+    try {
+      const response = await api.get("/v1/jamaah/export-passports-pdf/", {
+        params: { package_id: id, variant_id: passportVariantId },
+        responseType: "blob",
+        timeout: 300000,
+      });
+      const downloadUrl = window.URL.createObjectURL(response.data);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = `Paspor_${packageData.name}_${variant.name}.pdf`.replace(/[\\/:*?"<>|]/g, "_");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(downloadUrl), 1000);
+      const missingCount = Number(response.headers["x-passport-missing-count"] || 0);
+      if (missingCount > 0) {
+        toast.warn(`PDF diunduh. ${missingCount} scan paspor tidak tersedia atau rusak; keterangannya dicantumkan dalam PDF.`);
+      } else {
+        toast.success(`PDF paspor variant ${variant.name} berhasil diunduh.`);
+      }
+      setPassportExportOpen(false);
+    } catch (error: any) {
+      let message = "Gagal mengunduh PDF paspor. Silakan coba lagi.";
+      const status = error.response?.status;
+      if (status >= 500) {
+        message = `Server gagal menyiapkan PDF paspor (HTTP ${status}). Hubungi pengelola backend dengan kode ini.`;
+      } else if (error.code === "ECONNABORTED") {
+        message = "Waktu menunggu PDF paspor habis. Hubungi pengelola backend untuk memeriksa proses ekspor.";
+      }
+      if (error.response?.data instanceof Blob) {
+        try {
+          const body = JSON.parse(await error.response.data.text());
+          message = body.detail || body.message || message;
+        } catch {
+          // Keep the HTTP status message for non-JSON error responses.
+        }
+      }
+      toast.error(message);
+    } finally {
+      setExportingPassports(false);
+    }
+  };
+
   // Handle Search Debounce
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -359,7 +413,9 @@ export default function DepartureDetail() {
         return (
           <div>
             <div className="font-semibold text-gray-900 text-sm">{item.full_name}</div>
-            <div className="text-xs text-gray-500 font-medium mt-0.5">{variantName}</div>
+            <span className="inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200 max-w-full" title={String(variantName)}>
+              📦 {variantName}
+            </span>
           </div>
         );
       },
@@ -382,14 +438,8 @@ export default function DepartureDetail() {
       key: "nominal_payment",
       label: "Nominal Tagihan",
       render: (item) => {
-        const totalAmount = Number(
-          item.invoice?.total_amount ||
-          item.total_amount ||
-          item.variant_price ||
-          item.variant?.price ||
-          packageData?.price ||
-          0
-        );
+        const invoice = typeof item.invoice === "object" && item.invoice ? item.invoice : item;
+        const totalAmount = invoice.total_amount;
 
         // Ambil data DP tersimpan (dari localStorage jika ada penyesuaian admin atau invoice)
         const stored = getStoredDpInfo(item);
@@ -416,7 +466,7 @@ export default function DepartureDetail() {
         const sarTotal = convertIdrToSar(totalAmount, sarRate);
 
         // Deteksi mata uang yang dipilih jamaah / admin
-        const paymentCurrency = detectPaymentCurrency(item);
+        const paymentCurrency = invoiceCurrency(invoice);
         const isSarPaid = paymentCurrency === "SAR";
         const isIdrPaid =
           paymentCurrency === "IDR" ||
@@ -448,7 +498,7 @@ export default function DepartureDetail() {
                       : "bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold"
                   }`}
                 >
-                  RP
+                  {paymentCurrency ?? "—"}
                 </span>
                 <span
                   className={`text-xs ${
@@ -459,7 +509,7 @@ export default function DepartureDetail() {
                       : "font-bold text-gray-800"
                   }`}
                 >
-                  {formatRupiah(totalAmount)}
+                  {invoiceMoney(invoice, totalAmount)}
                 </span>
               </div>
               {isIdrPaid && (
@@ -471,7 +521,7 @@ export default function DepartureDetail() {
 
             {/* Baris Nominal SAR (Saudi Riyal) */}
             <div
-              className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl transition-all ${
+              className={`hidden flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl transition-all ${
                 isSarPaid
                   ? "bg-amber-50 border-2 border-amber-500/80 shadow-xs ring-1 ring-amber-500/20"
                   : isIdrPaid
@@ -511,7 +561,7 @@ export default function DepartureDetail() {
             </div>
 
             {/* Sub-info rincian jika status DP / Ada sisa */}
-            {isDpPaid && dpAmount !== null && (
+            {false && isDpPaid && dpAmount !== null && (
               <button
                 type="button"
                 onClick={(e) => {
@@ -533,13 +583,13 @@ export default function DepartureDetail() {
                           DP: 🇸🇦 {exactDpSar.toLocaleString("id-ID")} Real
                         </span>
                         <span className="text-amber-800/80 font-semibold text-[9px]">
-                          ({formatRupiah(dpAmount)})
+                          ({invoiceMoney(invoice, dpAmount)})
                         </span>
                       </>
                     ) : (
                       <>
                         <span className="text-blue-950 font-black">
-                          DP: {formatRupiah(dpAmount)}
+                          DP: {invoiceMoney(invoice, dpAmount)}
                         </span>
                         <span className="text-amber-800 font-semibold text-[9px]">
                           (🇸🇦 {exactDpSar.toLocaleString("id-ID")} Real)
@@ -547,7 +597,7 @@ export default function DepartureDetail() {
                       </>
                     )}
                   </div>
-                  {remainingAmount !== null && remainingAmount > 0 && (
+                  {Number(remainingAmount) > 0 && (
                     <div
                       className={`font-medium text-[9px] ${
                         isSarPaid ? "text-amber-900/80" : "text-blue-700/80"
@@ -555,11 +605,11 @@ export default function DepartureDetail() {
                     >
                       {isSarPaid ? (
                         <>
-                          Sisa: 🇸🇦 {exactRemainingSar.toLocaleString("id-ID")} Real ({formatRupiah(remainingAmount)})
+                          Sisa: 🇸🇦 {exactRemainingSar.toLocaleString("id-ID")} Real ({invoiceMoney(invoice, remainingAmount!)})
                         </>
                       ) : (
                         <>
-                          Sisa: {formatRupiah(remainingAmount)} ({exactRemainingSar.toLocaleString("id-ID")} Real)
+                          Sisa: {invoiceMoney(invoice, remainingAmount!)} ({exactRemainingSar.toLocaleString("id-ID")} Real)
                         </>
                       )}
                     </div>
@@ -583,7 +633,6 @@ export default function DepartureDetail() {
       label: "Status Pembayaran",
       render: (item) => {
         const currentStatus = item.invoice?.status || item.payment_status || "pending";
-        const isLoading = !!updatingStatusIds[Number(item.id)];
         const invoiceId = item.invoice?.id || item.invoice_id || (typeof item.invoice === "number" || typeof item.invoice === "string" ? item.invoice : null);
 
         const getPaymentBadgeClass = (val: string) => {
@@ -596,18 +645,10 @@ export default function DepartureDetail() {
 
         return (
           <div className="flex items-center gap-1.5 min-w-[180px]" onClick={(e) => e.stopPropagation()}>
-            {isLoading ? (
-              <span className="w-4 h-4 border-2 border-[#7a1f1f]/30 border-t-[#7a1f1f] rounded-full animate-spin shrink-0" />
-            ) : (
-              <CreditCard className="w-3.5 h-3.5 text-[#7a1f1f] shrink-0" />
-            )}
-            <CustomSelect
-              value={currentStatus}
-              options={PAYMENT_STATUS_OPTIONS}
-              disabled={isLoading || !invoiceId}
-              onChange={(val) => handleInvoiceStatusChange(item, val)}
-              getBadgeClass={getPaymentBadgeClass}
-            />
+            <CreditCard className="w-3.5 h-3.5 text-[#7a1f1f] shrink-0" />
+            <a href={invoiceId ? `/admin/invoices/${invoiceId}` : undefined} className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${getPaymentBadgeClass(currentStatus)}`}>
+              {PAYMENT_STATUS_OPTIONS.find((option) => option.value === currentStatus)?.label ?? currentStatus}
+            </a>
           </div>
         );
       },
@@ -863,7 +904,7 @@ export default function DepartureDetail() {
                 <p className="text-xs text-slate-500 font-normal">Saring dan temukan data jamaah secara cepat dan akurat</p>
               </div>
             </div>
-            <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+            <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
               {isAnyFilterActive && (
                 <button
                   type="button"
@@ -874,6 +915,18 @@ export default function DepartureDetail() {
                   <span>Reset Filter</span>
                 </button>
               )}
+              <Button
+                onClick={() => {
+                  const variants = packageData.variants || [];
+                  setPassportVariantId(variants.length === 1 ? String(variants[0].id) : "");
+                  setPassportExportOpen(true);
+                }}
+                disabled={exportingPassports}
+                className="flex items-center justify-center gap-2 bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-xs h-9 px-4 rounded-xl font-bold shadow-xs"
+              >
+                <Download className="w-4 h-4" />
+                {exportingPassports ? "Menyiapkan Paspor..." : "Download Paspor PDF"}
+              </Button>
               <Button
                 onClick={handleExportPDF}
                 disabled={exporting}
@@ -1023,6 +1076,43 @@ export default function DepartureDetail() {
       </div>
 
       {/* ── Modal Preview Paspor Jamaah ── */}
+      <Dialog open={passportExportOpen} onOpenChange={(open) => { if (!exportingPassports) setPassportExportOpen(open); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Download Paspor per Variant Paket</DialogTitle>
+            <DialogDescription>
+              Semua paspor jamaah terverifikasi pada variant pilihan akan digabungkan menjadi satu PDF, termasuk halaman endorsement jika tersedia.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <label htmlFor="passport-export-variant" className="text-sm font-semibold text-slate-700">Variant paket</label>
+            <select
+              id="passport-export-variant"
+              value={passportVariantId}
+              onChange={(event) => setPassportVariantId(event.target.value)}
+              disabled={exportingPassports}
+              className="w-full rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-sm text-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-300"
+            >
+              <option value="">Pilih variant paket...</option>
+              {(packageData.variants || []).map((variant: any) => (
+                <option key={variant.id} value={String(variant.id)}>{variant.name}</option>
+              ))}
+            </select>
+            {!(packageData.variants?.length) && (
+              <p className="text-sm text-amber-700">Paket ini belum memiliki variant yang dapat dipilih.</p>
+            )}
+            <p className="text-xs text-slate-500">Download mencakup seluruh jamaah pada variant ini, tanpa mengikuti filter atau halaman tabel yang sedang dibuka.</p>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" disabled={exportingPassports} onClick={() => setPassportExportOpen(false)}>Batal</Button>
+            <Button onClick={handleExportPassports} disabled={!passportVariantId || exportingPassports} className="bg-violet-700 hover:bg-violet-800 text-white">
+              <Download className="mr-2 h-4 w-4" />
+              {exportingPassports ? "Menyiapkan PDF..." : "Download PDF Paspor"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={isPassportModalOpen} onOpenChange={setIsPassportModalOpen}>
         <DialogContent className="max-w-md md:max-w-xl max-h-[90vh] overflow-y-auto bg-white rounded-3xl p-6 border border-slate-100 shadow-2xl">
           <DialogHeader className="border-b border-slate-100 pb-4">

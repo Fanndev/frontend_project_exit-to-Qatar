@@ -1,75 +1,137 @@
-import { useNavigate } from "react-router-dom";
-import { Home, ArrowLeft, Search, Map } from "lucide-react";
+import React from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  Home,
+  ArrowLeft,
+  Compass,
+  Bus,
+  Ticket,
+  MessageCircle
+} from "lucide-react";
+import Navbar from "../../components/guest/Navbar";
+import Footer from "../../components/guest/Footer";
 
 export default function NotFoundPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] font-sans antialiased flex items-center justify-center px-4">
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Playfair+Display:wght@700;900&display=swap');
-        :root { 
-          --brand-maroon: #8D1B3D; 
-          --brand-gold: #C49A3C; 
-        }
-        .font-serif { font-family: 'Playfair Display', serif; }
-        .font-sans { font-family: 'Plus Jakarta Sans', sans-serif; }
-      `}</style>
+    <div className="min-h-[100dvh] bg-brand-bg font-sans overflow-x-hidden selection:bg-brand-primary selection:text-white flex flex-col justify-between">
+      {/* Global Shared Navbar with Solid Mode (agar logo & menu gelap terlihat kontras di background krem) */}
+      <Navbar activeKey="beranda" forceSolid={true} />
 
-      <div className="max-w-xl w-full text-center">
-        {/* Visual 404 Besar */}
-        <div className="relative inline-block mb-8">
-          <h1 className="text-[120px] md:text-[180px] font-serif font-black text-[#F3F1ED] leading-none select-none">
-            404
-          </h1>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="w-20 h-20 md:w-32 md:h-32 bg-white rounded-3xl shadow-2xl flex items-center justify-center rotate-12 border border-slate-50">
-              <Map
-                size={48}
-                className="text-[var(--brand-maroon)] md:w-16 md:h-16"
-              />
+      {/* ─── MAIN 404 CONTENT CONTAINER ─── */}
+      <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-28 md:pt-36 pb-12 sm:pb-16 flex items-center justify-center">
+        <div className="max-w-xl w-full text-center space-y-6 sm:space-y-8 animate-in fade-in duration-300">
+          
+          {/* Eyebrow Badge Pill */}
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-primary/10 border border-brand-primary/20 text-brand-primary text-[10px] sm:text-xs font-bold tracking-wider uppercase">
+              <Compass size={13} className="text-brand-primary" />
+              <span>ERROR 404 · HALAMAN TIDAK DITEMUKAN</span>
             </div>
           </div>
-        </div>
 
-        {/* Teks Deskripsi */}
-        <div className="space-y-4 mb-10">
-          <h2 className="text-3xl md:text-4xl font-serif text-slate-800">
-            Halaman Tidak Ditemukan
-          </h2>
-          <p className="text-slate-500 max-w-sm mx-auto leading-relaxed">
-            Sepertinya Anda tersesat di gurun digital. Halaman yang Anda cari
-            tidak ada atau telah dipindahkan.
-          </p>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-          <button
-            onClick={() => navigate(-1)}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-4 bg-white text-slate-700 font-bold rounded-2xl border border-slate-200 shadow-sm hover:bg-slate-50 transition-all active:scale-95"
-          >
-            <ArrowLeft size={18} />
-            Kembali
-          </button>
-
-          <button
-            onClick={() => navigate("/")}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-4 bg-[var(--brand-maroon)] text-white font-bold rounded-2xl shadow-[0_10px_20px_rgba(141,27,61,0.2)] hover:bg-[#751632] transition-all active:scale-95"
-          >
-            <Home size={18} />
-            Ke Dashboard
-          </button>
-        </div>
-
-        {/* Footer Kecil */}
-        <div className="mt-16 pt-8 border-t border-slate-200/60">
-          <div className="flex items-center justify-center gap-2 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase">
-            <Search size={12} />
-            <span>Verifikasi URL Anda atau hubungi admin</span>
+          {/* 404 Visual Compact Typography */}
+          <div className="relative inline-block select-none my-1">
+            <span className="font-serif font-black text-7xl sm:text-8xl md:text-9xl text-slate-200/90 leading-none tracking-tight block">
+              404
+            </span>
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex items-center justify-center text-brand-primary">
+                <Compass size={24} className="text-brand-primary sm:w-8 sm:h-8 animate-spin [animation-duration:14s]" />
+              </div>
+            </div>
           </div>
+
+          {/* Headline & Description */}
+          <div className="space-y-2.5 max-w-md mx-auto">
+            <h1 className="font-serif text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 tracking-tight leading-snug">
+              Tersesat di Luar Rute Perjalanan?
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-600 font-normal leading-relaxed">
+              Halaman atau tautan yang Anda tuju tidak tersedia di domain <strong>ExitByMisykat</strong>. Tautan mungkin telah diperbarui, dipindahkan, atau terdapat salah ketik pada URL.
+            </p>
+          </div>
+
+          {/* Primary Action Buttons (2-Kolom Berdampingan di Mobile agar Muat Pas dalam Layar) */}
+          <div className="grid grid-cols-2 gap-2.5 max-w-sm mx-auto pt-1">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="w-full py-3 px-3 sm:px-5 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold rounded-xl border border-slate-200/90 shadow-2xs flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
+            >
+              <ArrowLeft size={15} />
+              <span>Sebelumnya</span>
+            </button>
+
+            <Link
+              to="/"
+              className="w-full py-3 px-3 sm:px-5 !bg-brand-primary hover:!bg-[#72112e] !text-white text-xs sm:text-sm font-bold rounded-xl shadow-2xs flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95"
+            >
+              <Home size={15} />
+              <span>Ke Beranda</span>
+            </Link>
+          </div>
+
+          {/* Rute Populer / Quick Jump Cards */}
+          <div className="pt-6 border-t border-slate-200/70 text-left">
+            <p className="text-center text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">
+              Atau kunjungi layanan utama berikut:
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-lg mx-auto">
+              <Link
+                to="/jadwal-bus"
+                className="p-3 rounded-xl bg-white border border-slate-200/80 hover:border-brand-primary/40 shadow-2xs transition-all group flex items-center gap-2.5"
+              >
+                <div className="w-8 h-8 rounded-lg bg-brand-primary/10 text-brand-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <Bus size={16} />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900 group-hover:text-brand-primary transition-colors">
+                    Jadwal Bus
+                  </h4>
+                  <span className="text-[10px] text-slate-500 block">Cek kuota kursi</span>
+                </div>
+              </Link>
+
+              <Link
+                to="/calculator"
+                className="p-3 rounded-xl bg-white border border-slate-200/80 hover:border-brand-primary/40 shadow-2xs transition-all group flex items-center gap-2.5"
+              >
+                <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 border border-amber-200/60 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <Ticket size={16} />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900 group-hover:text-brand-primary transition-colors">
+                    Lacak Visa
+                  </h4>
+                  <span className="text-[10px] text-slate-500 block">Status nomor paspor</span>
+                </div>
+              </Link>
+
+              <Link
+                to="/kontak"
+                className="p-3 rounded-xl bg-white border border-slate-200/80 hover:border-brand-primary/40 shadow-2xs transition-all group flex items-center gap-2.5"
+              >
+                <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <MessageCircle size={16} />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900 group-hover:text-brand-primary transition-colors">
+                    Pusat Bantuan
+                  </h4>
+                  <span className="text-[10px] text-slate-500 block">Hubungi WhatsApp</span>
+                </div>
+              </Link>
+            </div>
+          </div>
+
         </div>
-      </div>
+      </main>
+
+      {/* Global Shared Footer */}
+      <Footer />
     </div>
   );
 }
