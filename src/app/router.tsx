@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from "react";
+import { Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import {
   HomePage,
@@ -48,7 +48,6 @@ import {
   AdminThirdParty,
   AdminFeedback,
   GuestFeedback,
-  prefetchAllGuestRoutes,
 } from "./pages";
 import NotFoundPage from "../pages/error/404";
 import AdminSettings from "../pages/admin/sections/settings/page";
@@ -59,10 +58,6 @@ import RouteLoadingIndicator from "../components/RouteLoadingIndicator";
 import PolicyPage from "../pages/guest/PolicyPage";
 
 export default function Router() {
-  useEffect(() => {
-    prefetchAllGuestRoutes();
-  }, []);
-
   return (
     <BrowserRouter>
       <ScrollToTop />

@@ -45,6 +45,7 @@ interface JamaahState {
   departJamaah: (id: number | string, visaDays?: number) => Promise<boolean>;
 
   preCheck: (payload: { package_id: number; ktp_number: string }) => Promise<any>;
+  checkInByQR: (qrToken: string) => Promise<any>;
   setCurrentJamaah: (jamaah: Jamaah | null) => void;
   selectPaymentMethod: (payload: { invoice_number: string, payment_method: string, payment_type: string, amount?: string }) => Promise<any>;
 }
@@ -358,6 +359,21 @@ export const useJamaahStore = create<JamaahState>((set, get) => ({
       const response = await publicApi.post("/v1/jamaah/pre-check/", payload);
       return response.data;
     } catch (e: any) {
+      throw e;
+    } finally {
+      set({ isLoading: false });
+    }
+  },
+
+  checkInByQR: async (qrToken: string) => {
+    try {
+      set({ isLoading: true });
+      const response = await api.post("/v1/jamaah/check-in/", { qr_token: qrToken });
+      toast.success("Check-in berhasil! Jamaah terverifikasi.");
+      get().getAllData();
+      return response.data;
+    } catch (e) {
+      handleApiError(e, "Gagal melakukan check-in");
       throw e;
     } finally {
       set({ isLoading: false });

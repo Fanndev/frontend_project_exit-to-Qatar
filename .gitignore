@@ -57,3 +57,10 @@ docs/qa/account-rbac-2026-10-11/
 .qa_runtime
 
 Brief_Redesign_Website/
+
+# Local documents, scripts & audit artifacts
+docs/
+scripts/
+architecture-*.json
+architecture-overview.md
+refactoring-roadmap.json

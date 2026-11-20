@@ -144,17 +144,6 @@ export const AdminDestinasiDetail = lazy(
   () => import("../pages/admin/sections/destinasi/detail"),
 );
 
-// Admin/Invoices
-export const AdminInvoice = lazy(
-  () => import("../pages/admin/sections/invoices/page"),
-);
-export const AdminInvoiceForm = lazy(
-  () => import("../pages/admin/sections/invoices/form"),
-);
-export const AdminInvoiceDetail = lazy(
-  () => import("../pages/admin/sections/invoices/detail"),
-);
-
 // Admin/Customers
 export const AdminCustomer = lazy(
   () => import("../pages/admin/sections/customers/page"),

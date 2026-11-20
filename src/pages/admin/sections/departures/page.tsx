@@ -31,9 +31,9 @@ import {
 } from "lucide-react";
 import { Html5QrcodeScanner } from "html5-qrcode";
 import { useNavigate } from "react-router-dom";
-import useServiceStore from "../../../../stores/serviceStore";
+import usePaketStore from "../../../../stores/usePaketStore";
 import useBusStore from "../../../../stores/busStore";
-import useCustomerStore from "../../../../stores/customerStore";
+import { useJamaahStore } from "../../../../stores/useJamaahStore";
 
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -564,9 +564,9 @@ const SORT_OPTIONS: FilterOption[] = [
 export default function AdminDeparturePage() {
   const navigate = useNavigate();
   // Real stores
-  const { services, getAllData: getPackages } = useServiceStore();
+  const { pakets: services, getAllData: getPackages } = usePaketStore();
   const { buses, getAllData: getBuses } = useBusStore();
-  const { customers, getAllData: getCustomers, checkInByQR } = useCustomerStore();
+  const { jamaahList: customers, getAllData: getCustomers, checkInByQR } = useJamaahStore();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
@@ -621,11 +621,11 @@ export default function AdminDeparturePage() {
           package_name: pkg.name,
           package_group: pkg.group || "Reguler",
           departure_date: String(pkg.departure_date),
-          total_jamaah: Number(pkg.total_jamaah || 0),
+          total_jamaah: Number((pkg as any).total_jamaah || pkgJamaah.length || 0),
           total_buses: pkgBuses.length,
           // Backend bus uses `status: "active"` not `is_active: true`
           active_buses: pkgBuses.filter(b => (b as any).status === "active" || b.is_active === true).length,
-          checked_in: Number(pkg.checked_in_count || 0),
+          checked_in: Number((pkg as any).checked_in_count || pkgJamaah.filter(c => c.is_checked_in).length || 0),
           status: status,
         buses: pkgBuses.map(b => ({
           id: b.id,
