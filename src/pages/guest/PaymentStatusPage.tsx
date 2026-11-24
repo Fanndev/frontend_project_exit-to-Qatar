@@ -13,14 +13,17 @@ import {
   AlertCircle,
   WifiOff,
   Users,
+  Banknote,
+  ShieldCheck,
 } from "lucide-react";
 import usePaymentStore from "../../stores/paymentStore";
 import { useBookingStore } from "../../stores/bookingStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import Footer from "../../components/guest/Footer";
 import Navbar from "../../components/guest/Navbar";
-import { formatMoney } from '../../utils/currency';
+import { formatMoney, readCurrency } from '../../utils/currency';
 import { publicApi } from '../../services/axios';
+import { fetchPaymentSessionStatus, type GuestPaymentSessionStatus } from '../../services/guestPayment';
 
 // ─── Polling Config ───────────────────────────────────────────────────────────
 const POLL_INTERVAL_MS = 5_000;  // 5 detik
@@ -36,43 +39,9 @@ const PaymentStatusPage: React.FC = () => {
   const phId = searchParams.get("ph_id");
   const method = searchParams.get("method"); // "transfer" | "cash" | "bayar_di_tempat"
   const invoiceNumber = searchParams.get("invoice");
-  const [cashProof, setCashProof] = useState<File | null>(null);
-  const [cashProofSending, setCashProofSending] = useState(false);
-  const [cashProofSent, setCashProofSent] = useState(false);
-  const [cashProofError, setCashProofError] = useState("");
-  const [cashPassport, setCashPassport] = useState("");
-  const [cashBirthDate, setCashBirthDate] = useState("");
   const hasInvoiceToken = Boolean(registrationToken && currentInvoice?.invoice_number === invoiceNumber);
 
-  const submitCashProof = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!cashProof || !invoiceNumber || cashProofSending) return;
-    if (!hasInvoiceToken && (!cashPassport.trim() || !cashBirthDate)) {
-      setCashProofError("Isi nomor paspor dan tanggal lahir sesuai pendaftaran.");
-      return;
-    }
-    if (!["image/jpeg", "image/png", "image/webp"].includes(cashProof.type) || cashProof.size > 2 * 1024 * 1024) {
-      setCashProofError("Bukti harus berupa JPG, PNG, atau WEBP maksimal 2 MB.");
-      return;
-    }
-    setCashProofSending(true);
-    setCashProofError("");
-    try {
-      const body = new FormData();
-      body.set("invoice_number", invoiceNumber);
-      body.set("photo", cashProof);
-      if (!hasInvoiceToken) {
-        body.set("passport_number", cashPassport.trim().toUpperCase());
-        body.set("date_of_birth", cashBirthDate);
-      }
-      await publicApi.post("/v1/payment/cash-proof/", body,
-        hasInvoiceToken ? { headers: { "X-Registration-Token": registrationToken! } } : undefined);
-      setCashProofSent(true);
-    } catch {
-      setCashProofError("Bukti belum terkirim. Coba lagi atau hubungi admin dengan nomor invoice Anda.");
-    } finally { setCashProofSending(false); }
-  };
-
+  const [serverStatus, setServerStatus] = useState<GuestPaymentSessionStatus | null>(null);
   const [status, setStatus] = useState<"pending" | "success" | "failed" | "expired">("pending");
   const [pollingExhausted, setPollingExhausted] = useState(false);
   const [isManualChecking, setIsManualChecking] = useState(false);
@@ -91,6 +60,19 @@ const PaymentStatusPage: React.FC = () => {
 
   const effectiveWaGroupUrl = waGroupUrl || settings?.WA_GROUP_URL || settings?.DEFAULT_WA_GROUP || "";
   const adminWaNumber = (settings?.COMPANY_WA || settings?.ADMIN_WA || "6287824111114").replace(/\D/g, "");
+
+  // ─── Check server status on mount / reload ───────────────────────────────
+  useEffect(() => {
+    if (!registrationToken || !invoiceNumber) return;
+    fetchPaymentSessionStatus(invoiceNumber, registrationToken).then(data => {
+      if (data) {
+        setServerStatus(data);
+        if (data.status === 'fully_paid') {
+          setStatus('success');
+        }
+      }
+    }).catch(() => {});
+  }, [invoiceNumber, registrationToken]);
 
   // ─── Refs for cleanup ─────────────────────────────────────────────────────
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -210,7 +192,16 @@ const PaymentStatusPage: React.FC = () => {
       {invoiceNumber && <div className="mb-4 rounded-2xl border border-brand-primary/10 bg-white px-5 py-4 text-left shadow-sm">
         <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Nomor invoice</p>
         <p className="mt-1 break-all font-mono text-base font-bold text-brand-primary">{invoiceNumber}</p>
-        {hasInvoiceToken && <p className="mt-1 text-xs text-slate-600">Sisa tagihan: {formatMoney(currentInvoice!.remaining_amount, currentInvoice!.currency)}</p>}
+        {Boolean(hasInvoiceToken || serverStatus) && (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2 text-xs">
+            <span className="text-slate-600">
+              Sisa tagihan: <strong>{formatMoney(serverStatus?.remaining_amount ?? currentInvoice?.remaining_amount ?? '0', readCurrency(serverStatus?.currency) ?? readCurrency(currentInvoice?.currency) ?? (method === 'transfer' ? 'IDR' : 'SAR'))}</strong>
+            </span>
+            <span className="font-semibold text-brand-primary">
+              Status: {status === 'success' || (serverStatus?.status === 'fully_paid') ? 'Lunas' : (serverStatus?.status === 'dp_paid') ? 'DP Terverifikasi' : 'Menunggu Konfirmasi'}
+            </span>
+          </div>
+        )}
       </div>}
 
       {/* ── PENDING STATE ── */}
@@ -235,38 +226,30 @@ const PaymentStatusPage: React.FC = () => {
           <div className="space-y-2">
             <h2 className="font-serif text-2xl font-bold text-brand-primary">
               {method === "cash" || method === "bayar_di_tempat"
-                ? "Pendaftaran Berhasil"
+                ? "Pilihan Tunai Tersimpan"
                 : method === "transfer"
-                ? "Pendaftaran Berhasil"
+                ? "Bukti Terkirim, Menunggu Verifikasi Petugas"
                 : "Menunggu Pembayaran"}
             </h2>
-            <p className="text-gray-500 max-w-xs mx-auto text-sm leading-relaxed">
+            <p className="text-gray-500 max-w-sm mx-auto text-sm leading-relaxed">
               {method === "cash" || method === "bayar_di_tempat"
-                ? `Pilihan tunai dicatat; invoice belum dinyatakan lunas. Silakan bayar ${method === 'cash' ? 'di kantor' : 'di tempat keberangkatan'} dengan menunjukkan nomor invoice.`
+                ? `Pilihan tunai tersimpan. Serahkan pembayaran kepada petugas ${method === 'cash' ? 'di kantor kami' : 'di tempat keberangkatan'}. Petugas akan mencatat penerimaan setelah uang diserahkan.`
                 : method === "transfer"
-                ? "Bukti transfer Anda telah berhasil dikirim dan sedang diverifikasi oleh admin. Kami akan memberitahu Anda via WhatsApp setelah diverifikasi."
+                ? "Bukti transfer Anda telah berhasil dikirim dan menunggu verifikasi petugas. Invoice belum dinyatakan lunas."
                 : "Silakan selesaikan pembayaran di aplikasi mobile banking Anda."}
             </p>
           </div>
 
-          {method === "bayar_di_tempat" && invoiceNumber &&
-            <form onSubmit={submitCashProof} className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 text-left text-sm">
-              <h3 className="font-bold text-slate-900">Bukti bayar di tempat</h3>
-              <p className="text-xs leading-relaxed text-slate-600">Unggah foto bukti hanya setelah membayar kepada petugas. Bukti tetap menunggu verifikasi admin.</p>
-              {cashProofSent ? <p role="status" className="rounded-xl bg-emerald-50 p-3 text-emerald-800">Bukti diterima. Menunggu verifikasi admin.</p> : <>
-                {!hasInvoiceToken && <div className="grid gap-3">
-                  <label className="grid gap-1 font-semibold">Nomor paspor sesuai pendaftaran
-                    <input type="text" autoComplete="off" value={cashPassport} onChange={(event) => setCashPassport(event.target.value)} required className="min-h-11 rounded-xl border border-gray-300 px-3 font-normal" />
-                  </label>
-                  <label className="grid gap-1 font-semibold">Tanggal lahir
-                    <input type="date" value={cashBirthDate} onChange={(event) => setCashBirthDate(event.target.value)} required className="min-h-11 rounded-xl border border-gray-300 px-3 font-normal" />
-                  </label>
-                </div>}
-                <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Foto bukti bayar di tempat" onChange={(event) => setCashProof(event.target.files?.[0] || null)} className="block w-full text-xs" />
-                {cashProofError && <p role="alert" className="text-xs text-red-700">{cashProofError}</p>}
-                <button type="submit" disabled={!cashProof || cashProofSending} className="min-h-11 w-full rounded-xl bg-[#8B1E3F] px-4 font-bold text-white disabled:opacity-50">{cashProofSending ? "Mengirim…" : "Kirim Foto Bukti"}</button>
-              </>}
-            </form>}
+          {(method === "cash" || method === "bayar_di_tempat") && (
+            <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 text-left text-xs leading-relaxed text-blue-900 space-y-2">
+              <p className="font-bold text-sm text-blue-950">Cara Pembayaran Tunai</p>
+              <ul className="list-disc list-inside space-y-1">
+                <li>Tunjukkan nomor invoice resmi <strong>{invoiceNumber}</strong> kepada petugas.</li>
+                <li>Serahkan uang tunai {method === 'bayar_di_tempat' ? 'di lokasi keberangkatan' : 'di kantor Exit By Misykat'}.</li>
+                <li>Petugas akan mencatat penerimaan dan status Lunas akan terbit di sistem.</li>
+              </ul>
+            </div>
+          )}
 
           {/* Action buttons for manual transfer and cash */}
           {(method === "transfer" || method === "cash" || method === "bayar_di_tempat") && (
