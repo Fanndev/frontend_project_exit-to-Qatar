@@ -148,6 +148,7 @@ const RegisterPage: React.FC = () => {
 
   // ── DATA STEP FORM ──
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [agreedWhatsappUpdates, setAgreedWhatsappUpdates] = useState(false);
   const [ktpPhoto, setKtpPhoto] = useState<File | null>(null);
 
   const [agreedIdentity, setAgreedIdentity] = useState(false);
@@ -2389,6 +2390,7 @@ const RegisterPage: React.FC = () => {
               <section className="rounded-[26px] border border-gray-200/80 bg-white p-5 sm:p-7 shadow-[0_10px_30px_rgba(0,0,0,0.04)] space-y-4">
                 <div className="flex items-start gap-3.5"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-primary text-xs font-bold text-white">5</span><div><h2 className="font-serif text-lg font-bold text-gray-900 sm:text-xl">Pernyataan & Kebijakan Layanan</h2><p className="mt-1 text-xs text-gray-500">Konfirmasi Pendaftaran Full Package</p><p className="mt-3 text-xs leading-relaxed text-gray-700">{company.brand} dikelola oleh {company.legalName}. {refundPolicy.summary} <Link to="/kebijakan-pembatalan" target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-primary underline">Baca kebijakan pembatalan</Link>.</p></div></div>
                 <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-gray-700"><input type="checkbox" checked={agreedToTerms} onChange={(event) => setAgreedToTerms(event.target.checked)} className="mt-0.5 accent-brand-primary" /> Saya memastikan identitas, paket, mata uang, dan rencana pembayaran sudah benar. Saya akan mengikuti nominal serta instruksi resmi pada invoice server.</label>
+                <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-gray-700"><input type="checkbox" checked={agreedWhatsappUpdates} onChange={(event) => setAgreedWhatsappUpdates(event.target.checked)} className="mt-0.5 accent-brand-primary" /> Saya bersedia menerima pembaruan status pendaftaran, pembayaran, dan informasi keberangkatan melalui WhatsApp resmi {company.brand}. Saya dapat berhenti kapan saja dengan membalas <strong>STOP</strong>.</label>
                 <p className="text-xs font-semibold text-gray-900">{formData.full_name || "Nama jamaah belum diisi"} · {formData.passport_number || "Paspor belum diisi"}</p>
               </section>
             </div>
