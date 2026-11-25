@@ -111,10 +111,11 @@ export const SendPreparationBroadcastModal: React.FC<SendPreparationBroadcastMod
         await api.post("/v1/admin/broadcast/bulk-send/", {
           ids: jamaahIds,
           message: message.trim(),
+          template_name: "departure_preparation_v1",
         });
       } catch (bulkErr) {
         await api.post("/v1/jamaah/broadcast-whatsapp/", {
-          jamaah_ids: jamaahIds,
+          ids: jamaahIds,
           message: message.trim(),
         });
       }
@@ -331,6 +332,9 @@ export const SendPreparationBroadcastModal: React.FC<SendPreparationBroadcastMod
               <p className="text-[11px] text-slate-500 mt-1.5 font-medium">
                 💡 Placeholder <code className="bg-slate-100 text-[#8B1E3F] px-1.5 py-0.5 rounded border border-slate-200 font-bold">{"{{name}}"}</code> otomatis digantikan nama masing-masing jamaah saat terkirim.
               </p>
+              <div className="mt-2 bg-emerald-50/60 border border-emerald-200 rounded-xl px-3 py-2 text-[11px] text-emerald-800 leading-relaxed">
+                🛡️ <span className="font-semibold">Meta Cloud API:</span> Broadcast menggunakan template <code className="font-mono font-bold">departure_preparation_v1</code> dengan jeda anti-burst & otomatis melewati jamaah yang telah membalas <strong>STOP</strong>.
+              </div>
             </div>
           )}
         </div>
