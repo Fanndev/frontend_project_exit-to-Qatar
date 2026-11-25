@@ -134,7 +134,7 @@ const RegisterPage: React.FC = () => {
   const [paymentType, setPaymentType] = useState<"dp" | "full">("full");
   const [dpChoice, setDpChoice] = useState<"standard" | "custom">("standard");
   const [customDp, setCustomDp] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"bank_transfer" | "manual_qris" | "cash" | "bayar_di_tempat">("bank_transfer");
+  const [paymentMethod, setPaymentMethod] = useState<"bank_transfer" | "cash" | "bayar_di_tempat">("bank_transfer");
   useEffect(() => {
     setPaymentMethod(currency === "SAR" ? "bayar_di_tempat" : "bank_transfer");
   }, [currency]);
@@ -707,10 +707,6 @@ const RegisterPage: React.FC = () => {
       registeredPath = result.paymentPath;
       const invoiceNumber = useBookingStore.getState().currentInvoice?.invoice_number;
       if (!invoiceNumber) throw Error("Invoice belum lengkap. Hubungi operator sebelum mendaftar ulang.");
-      if (paymentMethod === "manual_qris") {
-        navigate(result.paymentPath, { state: { paymentType, dpChoice, customDp, paymentMethod } });
-        return;
-      }
       const amount = paymentType === "dp" && dpChoice === "custom" ? customDp : undefined;
       let paymentResult: unknown;
       if (currency === "IDR") {
@@ -2332,11 +2328,10 @@ const RegisterPage: React.FC = () => {
                 </div>
                 {currency ? <div className="space-y-3">
                   {(currency === "IDR" ? [
-                    { id: "bank_transfer" as const, title: "Transfer Bank Manual", description: "Gunakan rekening resmi dan kirim bukti pada invoice.", icon: Building2 },
-                    ...(paymentType === "dp" && dpChoice === "custom" ? [] : [{ id: "manual_qris" as const, title: "QRIS Manual", description: "QRIS dibuat dari nominal invoice setelah pendaftaran.", icon: QrCode }]),
+                    { id: "bank_transfer" as const, title: "Transfer Bank Manual", description: "Transfer ke rekening resmi Misykat dan kirim bukti transfer.", icon: Building2 },
                   ] : [
-                    { id: "cash" as const, title: "Tunai di Kantor", description: "Bayar kepada petugas setelah invoice tersedia.", icon: Banknote },
-                    { id: "bayar_di_tempat" as const, title: "Bayar di Tempat Keberangkatan", description: "Bayar kepada petugas, lalu unggah foto bukti setelah pembayaran dilakukan.", icon: Banknote },
+                    { id: "cash" as const, title: "Tunai di Kantor", description: "Serahkan uang tunai kepada petugas di kantor kami.", icon: Banknote },
+                    { id: "bayar_di_tempat" as const, title: "Bayar di Tempat Keberangkatan", description: "Serahkan uang tunai kepada petugas di lokasi keberangkatan.", icon: Banknote },
                   ]).map((option) => <label key={option.id} className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 transition-colors ${paymentMethod === option.id ? "border-brand-primary bg-[#FFFDF9]" : "border-gray-200 bg-white hover:border-brand-primary/40"}`}>
                     <input type="radio" name="payment-method-preview" checked={paymentMethod === option.id} onChange={() => { setPaymentMethod(option.id); setPaymentProof(null); }} className="mt-1 accent-brand-primary" />
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-primary"><option.icon size={18} /></span>
@@ -2354,8 +2349,8 @@ const RegisterPage: React.FC = () => {
                     <p className="mt-1 text-xs leading-relaxed text-gray-500">Nomor rekening aktif diambil langsung dari backend.</p>
                   </div>
                 </div>
-                {currency === "IDR" ? paymentBankLoading ? <p role="status" className="text-sm text-gray-500">Memuat rekening…</p> : paymentBankError ? <div className="space-y-2 text-sm text-red-700"><p role="alert">{paymentBankError}</p><button type="button" onClick={() => setPaymentBankAttempt((value) => value + 1)} className="font-bold underline">Coba lagi</button></div> : paymentBanks.length ? <div className="space-y-3">{paymentBanks.map((bank) => <div key={bank.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"><div className="min-w-0"><p className="text-[11px] font-bold uppercase text-gray-500">{bank.display_bank_name || bank.bank_name}</p><p className="mt-1 break-all font-mono text-base font-bold tracking-wide text-gray-900">{bank.account_number}</p><p className="mt-1 text-[11px] text-gray-500">a.n. {bank.account_holder_name}</p></div><button type="button" aria-label={`Salin rekening ${bank.display_bank_name || bank.bank_name}`} onClick={() => navigator.clipboard.writeText(bank.account_number).catch(() => setError("Gagal menyalin nomor rekening. Salin secara manual."))} className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-2 text-[11px] font-semibold text-gray-700 hover:border-brand-primary"><Copy size={13} /> Salin No. Rek</button></div>)}</div> : <p className="text-sm text-amber-900">Belum ada rekening aktif. Pilih metode lain atau hubungi operator.</p>
-                  : <p className="rounded-xl bg-[#FAF8F5] p-4 text-xs leading-relaxed text-gray-600">{currency === "SAR" ? "Pembayaran SAR dilakukan tunai sesuai instruksi pada invoice, tanpa rekening transfer." : "Pilih mata uang IDR untuk melihat rekening transfer."}</p>}
+                {currency === "IDR" ? paymentBankLoading ? <p role="status" className="text-sm text-gray-500">Memuat rekening…</p> : paymentBankError ? <div className="space-y-2 text-sm text-red-700"><p role="alert">{paymentBankError}</p><button type="button" onClick={() => setPaymentBankAttempt((value) => value + 1)} className="font-bold underline">Coba lagi</button></div> : paymentBanks.length ? <div className="space-y-3">{paymentBanks.map((bank) => <div key={bank.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"><div className="min-w-0"><p className="text-[11px] font-bold uppercase text-gray-500">{bank.display_bank_name || bank.bank_name}</p><p className="mt-1 break-all font-mono text-base font-bold tracking-wide text-gray-900">{bank.account_number}</p><p className="mt-1 text-[11px] text-gray-500">a.n. {bank.account_holder_name}</p></div><button type="button" aria-label={`Salin rekening ${bank.display_bank_name || bank.bank_name}`} onClick={() => navigator.clipboard.writeText(bank.account_number).catch(() => setError("Gagal menyalin nomor rekening. Salin secara manual."))} className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-2 text-[11px] font-semibold text-gray-700 hover:border-brand-primary"><Copy size={13} /> Salin No. Rek</button></div>)}</div> : <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900"><p className="font-bold">Rekening Belum Tersedia</p><p className="mt-1">Belum ada rekening tujuan aktif dari sistem. Pembayaran transfer dinonaktifkan sementara. Silakan hubungi admin.</p></div>
+                  : <p className="rounded-xl bg-[#FAF8F5] p-4 text-xs leading-relaxed text-gray-600">{currency === "SAR" ? "Pembayaran SAR dilakukan tunai kepada petugas sesuai instruksi invoice tanpa transfer rekening." : "Pilih mata uang IDR untuk melihat rekening transfer."}</p>}
                 <p className="flex gap-2 rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900"><AlertCircle size={16} className="shrink-0" /> Pastikan nama penerima dan nominal pada instruksi invoice sebelum melakukan transfer.</p>
               </section>
 
@@ -2363,12 +2358,32 @@ const RegisterPage: React.FC = () => {
                 <div className="flex items-start gap-3.5">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-primary text-xs font-bold text-white">4</span>
                   <div>
-                    <h2 className="font-serif text-lg font-bold text-gray-900 sm:text-xl">Unggah Bukti Transfer</h2>
-                    <p className="mt-1 text-xs leading-relaxed text-gray-500">Siapkan gambar bukti transfer; pengiriman dilakukan setelah invoice dibuat.</p>
+                    <h2 className="font-serif text-lg font-bold text-gray-900 sm:text-xl">{currency === "SAR" ? "Instruksi Penyerahan Pembayaran" : "Unggah Bukti Transfer"}</h2>
+                    <p className="mt-1 text-xs leading-relaxed text-gray-500">{currency === "SAR" ? "Pembayaran tunai diverifikasi langsung oleh petugas." : "Siapkan gambar bukti transfer; pengiriman dilakukan setelah invoice dibuat."}</p>
                   </div>
                 </div>
-                {currency === "IDR" && paymentMethod === "bank_transfer" ? <label className={`flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center focus-within:ring-2 focus-within:ring-brand-primary/30 ${paymentProof ? "border-emerald-300 bg-emerald-50" : "border-gray-200 bg-[#FAF8F5]"}`} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); choosePaymentProof(event.dataTransfer.files[0]); }}><Upload size={24} className={paymentProof ? "text-emerald-700" : "text-brand-primary"} /><strong className="text-xs text-gray-800">{paymentProof ? paymentProof.name : "Pilih atau seret bukti transfer ke sini"}</strong><span className="text-[11px] text-gray-500">JPG, PNG, atau WEBP maksimal 2 MB</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => choosePaymentProof(event.target.files?.[0])} className="mt-2 max-w-full text-xs" aria-label="Pilih bukti transfer" /></label> : <div className="rounded-2xl border border-dashed border-gray-200 bg-[#FAF8F5] p-6 text-center text-xs leading-relaxed text-gray-500">{currency === "SAR" ? "Pembayaran tunai tidak memerlukan unggah bukti transfer di halaman ini." : currency === "IDR" ? "Bukti QRIS dapat diunggah setelah QRIS invoice dibuat." : "Pilih mata uang dan metode pembayaran untuk menyiapkan bukti."}</div>}
-                <p className="text-[11px] leading-relaxed text-gray-500">Bukti transfer dikirim setelah invoice resmi dibuat. Pembayaran baru lunas setelah diverifikasi admin.</p>
+                {currency === "IDR" && paymentMethod === "bank_transfer" ? (
+                  paymentBankLoading ? (
+                    <div className="rounded-2xl border border-gray-200 bg-[#FAF8F5] p-6 text-center text-xs text-gray-500">Memuat rekening tujuan…</div>
+                  ) : paymentBankError || !paymentBanks.length ? (
+                    <div className="rounded-2xl border border-dashed border-red-200 bg-red-50/60 p-6 text-center text-xs leading-relaxed text-red-800">
+                      <p className="font-bold">Unggah Bukti Dinonaktifkan</p>
+                      <p className="mt-1 text-gray-600">Rekening tujuan transfer belum tersedia dari server. Anda tidak dapat mengirim bukti tanpa rekening tujuan aktif.</p>
+                    </div>
+                  ) : (
+                    <label className={`flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center focus-within:ring-2 focus-within:ring-brand-primary/30 ${paymentProof ? "border-emerald-300 bg-emerald-50" : "border-gray-200 bg-[#FAF8F5]"}`} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); choosePaymentProof(event.dataTransfer.files[0]); }}>
+                      <Upload size={24} className={paymentProof ? "text-emerald-700" : "text-brand-primary"} />
+                      <strong className="text-xs text-gray-800">{paymentProof ? paymentProof.name : "Pilih atau seret bukti transfer ke sini"}</strong>
+                      <span className="text-[11px] text-gray-500">JPG, PNG, atau WEBP maksimal 2 MB</span>
+                      <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => choosePaymentProof(event.target.files?.[0])} className="mt-2 max-w-full text-xs" aria-label="Pilih bukti transfer" />
+                    </label>
+                  )
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-gray-200 bg-[#FAF8F5] p-6 text-center text-xs leading-relaxed text-gray-600">
+                    {currency === "SAR" ? "Pembayaran tunai tidak memerlukan unggah bukti transfer. Petugas akan mencatat penerimaan setelah uang diserahkan." : "Pilih mata uang IDR dan metode transfer untuk menyiapkan bukti."}
+                  </div>
+                )}
+                <p className="text-[11px] leading-relaxed text-gray-500">{currency === "SAR" ? "Status lunas akan tercatat di sistem setelah petugas menerima pembayaran tunai." : "Bukti transfer diverifikasi oleh petugas setelah invoice dibuat. Pembayaran baru dinyatakan lunas setelah disetujui."}</p>
               </section>
 
               <section className="rounded-[26px] border border-gray-200/80 bg-white p-5 sm:p-7 shadow-[0_10px_30px_rgba(0,0,0,0.04)] space-y-4">
@@ -2395,7 +2410,7 @@ const RegisterPage: React.FC = () => {
                     <div className="flex justify-between gap-4"><dt className="text-gray-600">Harga Paket (1 Jamaah)</dt><dd className="text-right font-bold text-gray-900">{quote ? formatMoney(quote.price, quote.currency) : "Tarif belum tersedia"}</dd></div>
                     <div className="flex justify-between gap-4"><dt className="text-gray-600">Layanan dalam paket</dt><dd className="text-right font-bold text-emerald-700">Mengikuti varian</dd></div>
                     <div className="flex justify-between gap-4"><dt className="text-gray-600">Tipe Pembayaran</dt><dd className="text-right font-bold text-brand-primary">{paymentType === "dp" ? "DP Uang Muka" : "Lunas Penuh"}</dd></div>
-                    <div className="flex justify-between gap-4"><dt className="text-gray-600">Metode Direncanakan</dt><dd className="text-right font-bold text-gray-900">{currency === "SAR" ? paymentMethod === "bayar_di_tempat" ? "Tunai di tempat" : "Tunai di kantor" : currency === "IDR" ? paymentMethod === "manual_qris" ? "QRIS manual" : "Transfer bank" : "Belum dipilih"}</dd></div>
+                    <div className="flex justify-between gap-4"><dt className="text-gray-600">Metode Direncanakan</dt><dd className="text-right font-bold text-gray-900">{currency === "SAR" ? paymentMethod === "bayar_di_tempat" ? "Tunai di tempat" : "Tunai di kantor" : currency === "IDR" ? "Transfer bank" : "Belum dipilih"}</dd></div>
                   </dl>
                   <div className="border-t border-dashed border-gray-200 pt-4">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Estimasi dibayar melalui invoice</p>
@@ -2405,8 +2420,8 @@ const RegisterPage: React.FC = () => {
                   </div>
                   {error && <p role="alert" className="rounded-xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
                   <div className="space-y-2 pt-1">
-                    <button type="button" disabled={isSubmittingPayment || isLoading || !quote || !isDataComplete || invalidCustomDp || !agreedToTerms || registrationUncertain} onClick={handleFinalPaymentSubmit} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-gradient-top to-brand-gradient-down px-6 py-4 text-sm font-bold text-white shadow-lg shadow-brand-primary/20 transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50">
-                      {isSubmittingPayment ? <><Loader2 className="animate-spin" size={18} /> Memproses…</> : <>{paymentMethod === "manual_qris" ? "Daftar & Tampilkan QRIS" : "Selesaikan Pendaftaran"} <ArrowRight size={18} /></>}
+                    <button type="button" disabled={isSubmittingPayment || isLoading || !quote || !isDataComplete || invalidCustomDp || !agreedToTerms || registrationUncertain || (currency === "IDR" && (!paymentBanks.length || paymentBankLoading || !!paymentBankError || !paymentProof))} onClick={handleFinalPaymentSubmit} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-gradient-top to-brand-gradient-down px-6 py-4 text-sm font-bold text-white shadow-lg shadow-brand-primary/20 transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50">
+                      {isSubmittingPayment ? <><Loader2 className="animate-spin" size={18} /> Memproses…</> : <>Selesaikan Pendaftaran <ArrowRight size={18} /></>}
                     </button>
                     <button type="button" disabled={isSubmittingPayment} onClick={() => { setCurrentStep(2); window.scrollTo({ top: 400, behavior: "smooth" }); }} className="w-full rounded-xl bg-brand-primary px-4 py-3 text-xs font-semibold text-white transition-colors hover:brightness-110 disabled:opacity-50">← Kembali ke Pilihan Paket</button>
                   </div>
